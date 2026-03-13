@@ -335,7 +335,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
               duration: const Duration(milliseconds: 320),
               curve: Curves.easeOutCubic,
               right: 16,
-              bottom: _selectedStation != null ? 260 : 108,
+              bottom: _selectedStation != null ? 292 : 140,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

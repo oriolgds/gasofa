@@ -59,7 +59,7 @@ class ListScreenRedesigned extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 16,
+        top: MediaQuery.of(context).padding.top + 80, // Increased to account for fixed top bar
         left: 20,
         right: 20,
         bottom: 20,
@@ -68,90 +68,36 @@ class ListScreenRedesigned extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const SizedBox(width: 140), // Placeholder space for the global fuel selector
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8.0),
-                  child: Builder(
-                    builder: (context) {
-                      if (provider.loadingState == LoadingState.syncing ||
-                          provider.processingStatus != null) {
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(
-                                width: 12,
-                                height: 12,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  provider.processingStatus ??
-                                      provider.syncStatus ??
-                                      'Cargando...',
-                                  style: TextStyle(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      } else if (stations.isNotEmpty) {
-                        return Text(
-                          '${stations.length} gasolineras',
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 13,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        );
-                      }
-                      return const SizedBox.shrink();
-                    },
+          if (updateAvailable)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12.0),
+              child: GestureDetector(
+                onTap: () => updateService.startFlexibleUpdate(),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.priceGood.withAlpha(40),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.priceGood.withAlpha(80)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.system_update_rounded, size: 18, color: AppColors.priceGood),
+                      SizedBox(width: 8),
+                      Text(
+                        'Actualización disponible',
+                        style: TextStyle(
+                          color: AppColors.priceGood,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              if (updateAvailable)
-                GestureDetector(
-                  onTap: () => updateService.startFlexibleUpdate(),
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 8),
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppColors.priceGood.withAlpha(50),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.system_update_rounded,
-                      size: 20,
-                      color: AppColors.priceGood,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+            ),
 
           // Search bar
           const SizedBox(height: 16),

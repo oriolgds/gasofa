@@ -66,7 +66,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
     return Container(
       padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 16,
+        top: MediaQuery.of(context).padding.top + 80, // Account for fixed top bar
         left: 20,
         right: 20,
         bottom: 20,
@@ -75,7 +75,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 50), // Space for global fuel selector
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -88,14 +87,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '${stations.length} gasolineras guardadas',
-            style: TextStyle(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontSize: 14,
-            ),
           ),
 
           // Sort options
