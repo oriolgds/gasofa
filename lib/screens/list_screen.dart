@@ -1,19 +1,229 @@
-/// Redesigned list screen with full-screen scrolling
+/// Redesigned list screen with full-screen scrolling and geocoding city search
 library;
 
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
+import '../services/place_suggestions_service.dart';
 import '../services/update_service.dart';
 import 'station_detail_screen.dart';
 
-// Map fuel type to its category colour (mirrors fuel_picker_sheet)
-// Removed _fuelCategoryColor as it's now handled by FuelType extension
-
-class ListScreenRedesigned extends StatelessWidget {
+class ListScreenRedesigned extends StatefulWidget {
   const ListScreenRedesigned({super.key});
+
+  @override
+  State<ListScreenRedesigned> createState() => _ListScreenRedesignedState();
+}
+
+class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+  final LayerLink _layerLink = LayerLink();
+  final PlaceSuggestionsService _suggestionsService = PlaceSuggestionsService();
+
+  OverlayEntry? _overlayEntry;
+  List<PlaceSuggestion> _suggestions = [];
+  Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onFocusChange);
+    _searchController.addListener(_onSearchTextChanged);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _removeOverlay();
+    _focusNode.removeListener(_onFocusChange);
+    _searchController.removeListener(_onSearchTextChanged);
+    _searchController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _onFocusChange() {
+    if (!_focusNode.hasFocus) {
+      // Small delay so tap-on-suggestion registers before overlay disappears
+      Future.delayed(const Duration(milliseconds: 150), _removeOverlay);
+    }
+  }
+
+  void _onSearchTextChanged() {
+    final query = _searchController.text;
+    // Live name filter
+    context.read<GasStationsProvider>().setSearchQuery(query);
+
+    _debounce?.cancel();
+    if (query.trim().isEmpty) {
+      _removeOverlay();
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 350), () async {
+      final results = await _suggestionsService.getSuggestions(query);
+      if (!mounted) return;
+      if (_searchController.text.trim().isEmpty) return;
+      setState(() => _suggestions = results);
+      if (_focusNode.hasFocus && query.trim().isNotEmpty) {
+        _showOverlay();
+      } else {
+        _removeOverlay();
+      }
+    });
+  }
+
+  void _showOverlay() {
+    _removeOverlay();
+    final overlay = Overlay.of(context);
+    _overlayEntry = OverlayEntry(builder: (ctx) => _buildOverlay(ctx));
+    overlay.insert(_overlayEntry!);
+  }
+
+  void _removeOverlay() {
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+    if (mounted) setState(() {});
+  }
+
+  Widget _buildOverlay(BuildContext ctx) {
+    final theme = Theme.of(context);
+    return Positioned(
+      width: MediaQuery.of(context).size.width - 40, // matches 20px padding each side
+      child: CompositedTransformFollower(
+        link: _layerLink,
+        showWhenUnlinked: false,
+        offset: const Offset(0, 52), // just below the search bar
+        child: Material(
+          elevation: 8,
+          borderRadius: BorderRadius.circular(14),
+          color: theme.colorScheme.surface,
+          shadowColor: Colors.black.withAlpha(40),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // First option: Exact text search
+                _buildSuggestionItem(
+                  theme,
+                  icon: Icons.search_rounded,
+                  label: 'Buscar: "${_searchController.text.trim()}"',
+                  onTap: () => _triggerCitySearch(context.read<GasStationsProvider>()),
+                  showBorder: _suggestions.isNotEmpty,
+                ),
+                // Nominatim suggestions
+                ..._suggestions.asMap().entries.map((entry) {
+                  final i = entry.key;
+                  final s = entry.value;
+                  return _buildSuggestionItem(
+                    theme,
+                    icon: Icons.location_on_outlined,
+                    label: s.displayName,
+                    onTap: () => _selectSuggestion(s),
+                    showBorder: i < _suggestions.length - 1,
+                  );
+                }),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSuggestionItem(
+    ThemeData theme, {
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    required bool showBorder,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 12,
+        ),
+        decoration: BoxDecoration(
+          border: showBorder
+              ? Border(
+                  bottom: BorderSide(
+                    color: theme.colorScheme.outlineVariant.withAlpha(80),
+                  ),
+                )
+              : null,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(
+              Icons.north_west_rounded,
+              size: 14,
+              color: theme.colorScheme.onSurfaceVariant.withAlpha(120),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _selectSuggestion(PlaceSuggestion suggestion) async {
+    _removeOverlay();
+    _searchController.clear();
+    _focusNode.unfocus();
+    final provider = context.read<GasStationsProvider>();
+    provider.setSearchQuery('');
+    // Coordinates are already known from Nominatim — apply directly, no re-geocoding
+    provider.applyCityFilterDirect(
+      lat: suggestion.lat,
+      lng: suggestion.lng,
+      displayName: suggestion.displayName,
+    );
+  }
+
+  Future<void> _triggerCitySearch(GasStationsProvider provider) async {
+    final query = _searchController.text.trim();
+    if (query.isEmpty) return;
+    _removeOverlay();
+    _focusNode.unfocus();
+    final error = await provider.searchByCity(query);
+    if (error != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 80),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          backgroundColor: AppColors.priceHigh,
+        ),
+      );
+    } else if (error == null && mounted) {
+      _searchController.clear();
+      provider.setSearchQuery('');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,49 +311,152 @@ class ListScreenRedesigned extends StatelessWidget {
 
           // Search bar
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(
-                    theme.brightness == Brightness.dark ? 25 : 8,
+          CompositedTransformTarget(
+            link: _layerLink,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(
+                      theme.brightness == Brightness.dark ? 25 : 8,
+                    ),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
+                ],
+              ),
+              child: TextField(
+                controller: _searchController,
+                focusNode: _focusNode,
+                textInputAction: TextInputAction.search,
+                // onChanged is handled by the controller listener (_onSearchTextChanged)
+                onSubmitted: (_) => _triggerCitySearch(provider),
+                style: TextStyle(color: theme.colorScheme.onSurface),
+                decoration: InputDecoration(
+                  hintText: 'Nombre o ciudad...',
+                  hintStyle: TextStyle(
+                    color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
+                    fontSize: 14,
+                  ),
+                  border: InputBorder.none,
+                  // Left: magnifier (tappable → city search)
+                  prefixIcon: GestureDetector(
+                    onTap: () => _triggerCitySearch(provider),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Icon(
+                        Icons.search_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 42),
+                  // Right: spinner while geocoding, else clear button
+                  suffixIcon: provider.isGeocodingLoading
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : _searchController.text.isNotEmpty
+                          ? GestureDetector(
+                              onTap: () {
+                                _searchController.clear();
+                                _removeOverlay();
+                                provider.setSearchQuery('');
+                              },
+                              child: Icon(
+                                Icons.close_rounded,
+                                color: theme.colorScheme.onSurfaceVariant,
+                                size: 18,
+                              ),
+                            )
+                          : null,
                 ),
-              ],
-            ),
-            child: TextField(
-              onChanged: provider.setSearchQuery,
-              style: TextStyle(color: theme.colorScheme.onSurface),
-              decoration: InputDecoration(
-                hintText: 'Buscar por nombre...',
-                hintStyle: TextStyle(
-                  color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
-                  fontSize: 14,
-                ),
-                border: InputBorder.none,
-                icon: Icon(
-                  Icons.search_rounded,
-                  color: theme.colorScheme.onSurfaceVariant,
-                  size: 20,
-                ),
-                suffixIcon: provider.searchQuery.isNotEmpty
-                    ? GestureDetector(
-                        onTap: () => provider.setSearchQuery(''),
-                        child: Icon(
-                          Icons.close_rounded,
-                          color: theme.colorScheme.onSurfaceVariant,
-                          size: 18,
-                        ),
-                      )
-                    : null,
               ),
             ),
           ),
+
+          // City filter chip — shown when a geo-filter is active
+          if (provider.hasCityFilter) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.location_on_rounded,
+                          size: 15,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            provider.cityFilterName ?? '',
+                            style: TextStyle(
+                              color: theme.colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '· 30 km',
+                          style: TextStyle(
+                            color: theme.colorScheme.onPrimaryContainer
+                                .withAlpha(180),
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: () {
+                            provider.clearCityFilter();
+                            _searchController.clear();
+                            provider.setSearchQuery('');
+                          },
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 15,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${provider.filteredStations.length} gasolineras',
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ],
 
           if (cheapest != null) ...[
             const SizedBox(height: 20),
@@ -271,6 +584,7 @@ class ListScreenRedesigned extends StatelessWidget {
     );
   }
 
+  /// Helper kept as non-static because it now accesses [_triggerCitySearch]
   Widget _buildSortChip(
     BuildContext context,
     GasStationsProvider provider,
@@ -344,6 +658,8 @@ class ListScreenRedesigned extends StatelessWidget {
 
   Widget _buildEmptyState(BuildContext context) {
     final theme = Theme.of(context);
+    final provider = context.read<GasStationsProvider>();
+    final isCityFilter = provider.hasCityFilter;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -357,7 +673,9 @@ class ListScreenRedesigned extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.local_gas_station_outlined,
+                isCityFilter
+                    ? Icons.location_off_outlined
+                    : Icons.local_gas_station_outlined,
                 size: 48,
                 color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
               ),
@@ -373,13 +691,30 @@ class ListScreenRedesigned extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Cambia el tipo de combustible o espera mientras cargamos los datos',
+              isCityFilter
+                  ? 'No hay gasolineras en un radio de 30 km de ${provider.cityFilterName ?? "esta ciudad"}'
+                  : 'Cambia el tipo de combustible o espera mientras cargamos los datos',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontSize: 14,
               ),
             ),
+            if (isCityFilter) ...[ 
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: () {
+                  provider.clearCityFilter();
+                },
+                icon: const Icon(Icons.close_rounded, size: 18),
+                label: const Text('Quitar filtro de ciudad'),
+                style: FilledButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

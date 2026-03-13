@@ -18,6 +18,7 @@ import '../services/location_service.dart';
 import '../services/distance_service.dart';
 import '../services/database_service.dart';
 import '../services/province_lookup_service.dart';
+import '../services/geocoding_service.dart';
 
 enum SortMode { price, distance, combined }
 
@@ -28,6 +29,7 @@ class GasStationsProvider extends ChangeNotifier {
   final LocationService _locationService = LocationService();
   final DistanceService _distanceService = DistanceService();
   final DatabaseService _databaseService = DatabaseService();
+  final GeocodingService _geocodingService = GeocodingService();
 
   final ProvinceLookupService _provinceLookupService = ProvinceLookupService();
 
@@ -53,6 +55,14 @@ class GasStationsProvider extends ChangeNotifier {
       {}; // Track which provinces we've loaded
   Set<String> _visibleProvinceCodes =
       {}; // Track current + nearby provinces (Live/Temp)
+
+  // City geocoding filter state
+  double? _cityFilterLat;
+  double? _cityFilterLng;
+  String? _cityFilterName;
+  bool _isGeocodingLoading = false;
+  String? _geocodingError;
+  static const double _cityFilterRadiusKm = 30.0;
   Set<String> _favoriteStationIds = {}; // Track favorite stations
 
   // Stable List Data (Buffered) - Used by List View
@@ -83,6 +93,12 @@ class GasStationsProvider extends ChangeNotifier {
   bool get hasLocation => _userPosition != null;
   String get searchQuery => _searchQuery;
   String? get processingStatus => _processingStatus;
+
+  // City filter getters
+  bool get hasCityFilter => _cityFilterLat != null && _cityFilterLng != null;
+  String? get cityFilterName => _cityFilterName;
+  bool get isGeocodingLoading => _isGeocodingLoading;
+  String? get geocodingError => _geocodingError;
 
   // Favorites
   Set<String> get favoriteStationIds => _favoriteStationIds;
@@ -148,26 +164,79 @@ class GasStationsProvider extends ChangeNotifier {
   }
 
   /// Get stations filtered by search, fuel AND province (for List)
-  /// Only shows stations in the current or nearby provinces to avoid showing
-  /// stations 500km away in the list.
-  /// Uses the STABLE buffered list to avoid jitter/updates during load.
+  /// When a city geo-filter is active it overrides province and instead shows
+  /// all stations within _cityFilterRadiusKm of the geocoded point.
   List<GasStation> get filteredStations {
-    // 1. Source is STABLE list (already sorted and filtered by province in _updateListStations)
-    // We just need to filter by Search + Valid Price
-    final sourceList = _listStations;
+    // When city filter is active, source is the full station list (not province-limited)
+    final sourceList = hasCityFilter ? _stations : _listStations;
 
-    // 2. Filter by Fuel & Search
-    return sourceList.where((s) {
+    final filtered = sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
+
+      // Geo-radius filter (city search)
+      if (hasCityFilter) {
+        final dist = _haversineKm(
+          _cityFilterLat!,
+          _cityFilterLng!,
+          s.latitude,
+          s.longitude,
+        );
+        if (dist > _cityFilterRadiusKm) return false;
+      }
+
+      // Name filter
       if (_searchQuery.isEmpty) return true;
       return s.name.toLowerCase().contains(_searchQuery.toLowerCase());
     }).toList();
+
+    // When city filter is active, _listStations is bypassed so we must sort inline.
+    // First, stamp each station's distanceKm with its distance from the city centre
+    // so that SortMode.distance and SortMode.combined work correctly.
+    if (hasCityFilter) {
+      for (final s in filtered) {
+        s.distanceKm = _haversineKm(
+          _cityFilterLat!,
+          _cityFilterLng!,
+          s.latitude,
+          s.longitude,
+        );
+      }
+      return _sortStationsWorker({
+        'stations': filtered,
+        'mode': _sortMode,
+        'fuelType': _selectedFuelType,
+      });
+    }
+
+    return filtered;
   }
+
+  /// Haversine distance in km between two lat/lng points
+  static double _haversineKm(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
+    const r = 6371.0;
+    final dLat = _toRad(lat2 - lat1);
+    final dLng = _toRad(lng2 - lng1);
+    final a =
+        sin(dLat / 2) * sin(dLat / 2) +
+        cos(_toRad(lat1)) *
+            cos(_toRad(lat2)) *
+            sin(dLng / 2) *
+            sin(dLng / 2);
+    final c = 2 * atan2(sqrt(a), sqrt(1 - a));
+    return r * c;
+  }
+
+  static double _toRad(double deg) => deg * pi / 180.0;
 
   // Helper set for province names
   Set<String> _visibleProvinceNames = {};
 
-  /// Set search query with debounce
+  /// Set search query with debounce (live name filter)
   void setSearchQuery(String query) {
     if (_searchQuery == query) return;
 
@@ -176,6 +245,59 @@ class GasStationsProvider extends ChangeNotifier {
       _searchQuery = query;
       notifyListeners();
     });
+  }
+
+  /// Geocode [query] and apply a radius filter centred on the result.
+  /// Returns an error string when the city is not found, null on success.
+  Future<String?> searchByCity(String query) async {
+    if (query.trim().isEmpty) return null;
+
+    _isGeocodingLoading = true;
+    _geocodingError = null;
+    notifyListeners();
+
+    final result = await _geocodingService.geocodeCity(query);
+
+    if (result == null) {
+      _isGeocodingLoading = false;
+      _geocodingError = 'Ciudad no encontrada: "$query"';
+      notifyListeners();
+      return _geocodingError;
+    }
+
+    _cityFilterLat = result.lat;
+    _cityFilterLng = result.lng;
+    _cityFilterName = result.displayName;
+    _sortMode = SortMode.price;
+    _isGeocodingLoading = false;
+    _geocodingError = null;
+    notifyListeners();
+    return null;
+  }
+
+  /// Clear the active city geo-filter.
+  void clearCityFilter() {
+    _cityFilterLat = null;
+    _cityFilterLng = null;
+    _cityFilterName = null;
+    _geocodingError = null;
+    notifyListeners();
+  }
+
+  /// Apply a city filter directly from known coordinates (e.g. from autocomplete).
+  /// Avoids re-geocoding when coordinates are already available.
+  void applyCityFilterDirect({
+    required double lat,
+    required double lng,
+    required String displayName,
+  }) {
+    _cityFilterLat = lat;
+    _cityFilterLng = lng;
+    _cityFilterName = displayName;
+    _sortMode = SortMode.price;
+    _isGeocodingLoading = false;
+    _geocodingError = null;
+    notifyListeners();
   }
 
   /// Set fuel type filter
