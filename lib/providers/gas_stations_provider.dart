@@ -268,6 +268,7 @@ class GasStationsProvider extends ChangeNotifier {
     _cityFilterLat = result.lat;
     _cityFilterLng = result.lng;
     _cityFilterName = result.displayName;
+    _sortMode = SortMode.price;
     _isGeocodingLoading = false;
     _geocodingError = null;
     notifyListeners();
@@ -293,6 +294,7 @@ class GasStationsProvider extends ChangeNotifier {
     _cityFilterLat = lat;
     _cityFilterLng = lng;
     _cityFilterName = displayName;
+    _sortMode = SortMode.price;
     _isGeocodingLoading = false;
     _geocodingError = null;
     notifyListeners();

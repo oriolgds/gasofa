@@ -33,7 +33,7 @@ class PlaceSuggestionsService {
     String query, {
     int limit = 5,
   }) async {
-    if (query.trim().length < 2) return [];
+    if (query.trim().isEmpty) return [];
 
     try {
       final uri = Uri.parse(_baseUrl).replace(
@@ -43,6 +43,8 @@ class PlaceSuggestionsService {
           'countrycodes': 'es',
           'limit': '$limit',
           'addressdetails': '1',
+          'featuretype': 'city',
+          'dedupe': '1',
         },
       );
 

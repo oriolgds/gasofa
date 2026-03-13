@@ -59,16 +59,16 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     context.read<GasStationsProvider>().setSearchQuery(query);
 
     _debounce?.cancel();
-    if (query.trim().length < 2) {
+    if (query.trim().isEmpty) {
       _removeOverlay();
       return;
     }
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       final results = await _suggestionsService.getSuggestions(query);
       if (!mounted) return;
-      if (_searchController.text.trim().length < 2) return;
+      if (_searchController.text.trim().isEmpty) return;
       setState(() => _suggestions = results);
-      if (_focusNode.hasFocus && query.trim().length >= 2) {
+      if (_focusNode.hasFocus && query.trim().isNotEmpty) {
         _showOverlay();
       } else {
         _removeOverlay();
