@@ -36,6 +36,7 @@ class GasStationsProvider extends ChangeNotifier {
   static const String _prefsKeyListStationIds = 'list_station_ids';
   static const String _prefsKeyLastLat = 'last_latitude';
   static const String _prefsKeyLastLng = 'last_longitude';
+  static const String _prefsKeyFavorites = 'favorite_station_ids';
 
   // State
   List<GasStation> _stations = [];
@@ -52,6 +53,7 @@ class GasStationsProvider extends ChangeNotifier {
       {}; // Track which provinces we've loaded
   Set<String> _visibleProvinceCodes =
       {}; // Track current + nearby provinces (Live/Temp)
+  Set<String> _favoriteStationIds = {}; // Track favorite stations
 
   // Stable List Data (Buffered) - Used by List View
   List<GasStation> _listStations = [];
@@ -81,6 +83,34 @@ class GasStationsProvider extends ChangeNotifier {
   bool get hasLocation => _userPosition != null;
   String get searchQuery => _searchQuery;
   String? get processingStatus => _processingStatus;
+
+  // Favorites
+  Set<String> get favoriteStationIds => _favoriteStationIds;
+
+  List<GasStation> get favoriteStations {
+    final favList =
+        _stations.where((s) => _favoriteStationIds.contains(s.id)).toList();
+    if (favList.isEmpty) return favList;
+
+    return _sortStationsWorker({
+      'stations': favList,
+      'mode': _sortMode,
+      'fuelType': _selectedFuelType,
+    });
+  }
+
+  bool isFavorite(String stationId) => _favoriteStationIds.contains(stationId);
+
+  Future<void> toggleFavorite(String stationId) async {
+    if (_favoriteStationIds.contains(stationId)) {
+      _favoriteStationIds.remove(stationId);
+    } else {
+      _favoriteStationIds.add(stationId);
+    }
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_prefsKeyFavorites, _favoriteStationIds.toList());
+  }
 
   // Public thresholds
   double? get lowPriceThreshold => _lowPriceThreshold;
@@ -228,6 +258,11 @@ class GasStationsProvider extends ChangeNotifier {
       final savedProvinces = prefs.getStringList(_prefsKeyVisibleProvinces);
       if (savedProvinces != null) {
         _visibleProvinceNames = savedProvinces.toSet();
+      }
+
+      final savedFavs = prefs.getStringList(_prefsKeyFavorites);
+      if (savedFavs != null) {
+        _favoriteStationIds = savedFavs.toSet();
       }
 
       final entities = await _databaseService.getAllStations();

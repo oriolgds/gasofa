@@ -17,4 +17,19 @@ enum FuelType {
   final String apiField;
 
   const FuelType(this.displayName, this.icon, this.apiField);
+
+  Color get color {
+    switch (this) {
+      case FuelType.gasolina95:
+      case FuelType.gasolina98:
+        return const Color(0xFF5B8FC9);
+      case FuelType.dieselA:
+      case FuelType.dieselB:
+      case FuelType.dieselPremium:
+        return const Color(0xFFC49A3C);
+      case FuelType.glp:
+      case FuelType.gnc:
+        return const Color(0xFF5EAD7D);
+    }
+  }
 }

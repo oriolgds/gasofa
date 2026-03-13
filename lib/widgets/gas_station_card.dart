@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
+import 'package:provider/provider.dart';
 import '../providers/gas_stations_provider.dart';
 import 'price_badge.dart';
 
@@ -112,7 +113,37 @@ class GasStationCard extends StatelessWidget {
               ),
 
               // Price badge
-              PriceBadge(price: price, category: priceCategory),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  PriceBadge(price: price, category: priceCategory),
+                  const SizedBox(height: 8),
+                  Consumer<GasStationsProvider>(
+                    builder: (context, provider, _) {
+                      final isFav = provider.isFavorite(station.id);
+                      return GestureDetector(
+                        onTap: () {
+                          provider.toggleFavorite(station.id);
+                        },
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.all(4.0),
+                          child: Icon(
+                            isFav
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_outline_rounded,
+                            color: isFav
+                                ? Colors.red
+                                : theme.colorScheme.onSurfaceVariant,
+                            size: 24,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ],
           ),
         ),

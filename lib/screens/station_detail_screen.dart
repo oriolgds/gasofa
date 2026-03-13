@@ -41,6 +41,28 @@ class StationDetailScreen extends StatelessWidget {
                     foregroundColor: theme.colorScheme.onPrimary,
                   ),
                 ),
+                actions: [
+                  Consumer<GasStationsProvider>(
+                    builder: (context, provider, _) {
+                      final isFav = provider.isFavorite(station.id);
+                      return IconButton(
+                        onPressed: () => provider.toggleFavorite(station.id),
+                        icon: Icon(
+                          isFav
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_outline_rounded,
+                          color: isFav
+                              ? Colors.redAccent
+                              : theme.colorScheme.onPrimary,
+                        ),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black.withAlpha(51),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                ],
               ),
 
               // Content

@@ -4,29 +4,13 @@ library;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/constants.dart';
-import '../models/fuel_type.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/update_service.dart';
-import '../widgets/fuel_picker_sheet.dart';
 import 'station_detail_screen.dart';
-import 'about_screen.dart';
 
 // Map fuel type to its category colour (mirrors fuel_picker_sheet)
-Color _fuelCategoryColor(FuelType fuel) {
-  switch (fuel) {
-    case FuelType.gasolina95:
-    case FuelType.gasolina98:
-      return const Color(0xFF5B8FC9);
-    case FuelType.dieselA:
-    case FuelType.dieselB:
-    case FuelType.dieselPremium:
-      return const Color(0xFFC49A3C);
-    case FuelType.glp:
-    case FuelType.gnc:
-      return const Color(0xFF5EAD7D);
-  }
-}
+// Removed _fuelCategoryColor as it's now handled by FuelType extension
 
 class ListScreenRedesigned extends StatelessWidget {
   const ListScreenRedesigned({super.key});
@@ -75,7 +59,7 @@ class ListScreenRedesigned extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 16,
+        top: MediaQuery.of(context).padding.top + 80, // Increased to account for fixed top bar
         left: 20,
         right: 20,
         bottom: 20,
@@ -84,158 +68,36 @@ class ListScreenRedesigned extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              GestureDetector(
-                onTap: () => showFuelPickerSheet(context, provider),
-                child: Builder(
-                  builder: (context) {
-                    final color = _fuelCategoryColor(provider.selectedFuelType);
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: color.withAlpha(20),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: color.withAlpha(60),
-                          width: 1,
+          if (updateAvailable)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12.0),
+              child: GestureDetector(
+                onTap: () => updateService.startFlexibleUpdate(),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.priceGood.withAlpha(40),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.priceGood.withAlpha(80)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.system_update_rounded, size: 18, color: AppColors.priceGood),
+                      SizedBox(width: 8),
+                      Text(
+                        'Actualización disponible',
+                        style: TextStyle(
+                          color: AppColors.priceGood,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
                         ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            provider.selectedFuelType.icon,
-                            size: 14,
-                            color: color,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            provider.selectedFuelType.displayName,
-                            style: TextStyle(
-                              color: color,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 14,
-                            color: color,
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8.0),
-                  child: Builder(
-                    builder: (context) {
-                      if (provider.loadingState == LoadingState.syncing ||
-                          provider.processingStatus != null) {
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(
-                                width: 12,
-                                height: 12,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  provider.processingStatus ??
-                                      provider.syncStatus ??
-                                      'Cargando...',
-                                  style: TextStyle(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      } else if (stations.isNotEmpty) {
-                        return Text(
-                          '${stations.length} gasolineras',
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 13,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        );
-                      }
-                      return const SizedBox.shrink();
-                    },
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              if (updateAvailable)
-                GestureDetector(
-                  onTap: () => updateService.startFlexibleUpdate(),
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 8),
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppColors.priceGood.withAlpha(50),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.system_update_rounded,
-                      size: 20,
-                      color: AppColors.priceGood,
-                    ),
-                  ),
-                ),
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AboutScreen(),
-                    ),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.info_outline_rounded,
-                    size: 20,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
 
           // Search bar
           const SizedBox(height: 16),
@@ -740,7 +602,33 @@ class _StationCard extends StatelessWidget {
               ),
             ),
 
-            // Arrow
+            // Favorite & Arrow
+            Consumer<GasStationsProvider>(
+              builder: (context, provider, _) {
+                final isFav = provider.isFavorite(station.id);
+                return GestureDetector(
+                  onTap: () {
+                    provider.toggleFavorite(station.id);
+                  },
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8.0,
+                      vertical: 8.0,
+                    ),
+                    child: Icon(
+                      isFav
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_outline_rounded,
+                      color: isFav
+                          ? Colors.red
+                          : theme.colorScheme.onSurfaceVariant,
+                      size: 24,
+                    ),
+                  ),
+                );
+              },
+            ),
             Icon(Icons.chevron_right_rounded, color: theme.colorScheme.outline),
           ],
         ),

@@ -1,12 +1,15 @@
 /// Main shell with bottom navigation bar
 library;
 
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/gas_stations_provider.dart';
 import '../widgets/fuel_picker_sheet.dart';
 import 'list_screen.dart';
 import 'map_screen.dart';
+import 'favorites_screen.dart';
+import 'about_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -16,7 +19,16 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _pageIndex = 0;
+  int _navIndex = 0;
+  bool _hideBottomNav = false;
+
+  int get _pageIndex {
+    if (_navIndex == 0) return 0;
+    if (_navIndex == 1) return 1;
+    if (_navIndex == 3) return 2;
+    if (_navIndex == 4) return 3;
+    return 0;
+  }
 
   @override
   void initState() {
@@ -33,63 +45,284 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _onNavTap(int index) {
-    if (index == 1) {
+    if (index == 2) {
       final provider = context.read<GasStationsProvider>();
       showFuelPickerSheet(context, provider);
       return;
     }
-    setState(() => _pageIndex = index == 0 ? 0 : 1);
+    setState(() => _navIndex = index);
   }
-
-  int get _navIndex => _pageIndex == 0 ? 0 : 2;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: IndexedStack(
-        index: _pageIndex,
-        children: const [ListScreenRedesigned(), MapScreenRedesigned()],
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _pageIndex,
+            children: [
+              const ListScreenRedesigned(),
+              FavoritesScreen(isActive: _pageIndex == 1),
+              MapScreenRedesigned(
+                onStationSelected: (isSelected) {
+                  if (mounted && _hideBottomNav != isSelected) {
+                    setState(() => _hideBottomNav = isSelected);
+                  }
+                },
+              ),
+              const AboutScreen(),
+            ],
+          ),
+          // Persistent Top Bar / Header
+          if (_navIndex != 4)
+            _buildPersistentTopBar(context),
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            left: 0,
+            right: 0,
+            bottom: _hideBottomNav ? -120 : 0,
+            child: _buildFloatingBottomNav(context),
+          ),
+        ],
       ),
-      bottomNavigationBar: _buildBottomNav(context),
     );
   }
 
-  Widget _buildBottomNav(BuildContext context) {
+  Widget _buildPersistentTopBar(BuildContext context) {
+    final theme = Theme.of(context);
+    final topPadding = MediaQuery.of(context).padding.top;
+    final isFixed = _navIndex == 0 || _navIndex == 1;
+
+    if (!isFixed) {
+      // Keep it floating for Map screen to maximize view
+      return Positioned(
+        top: topPadding + 8,
+        left: 20,
+        child: _buildTopFuelSelector(context),
+      );
+    }
+
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: ClipRRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            padding: EdgeInsets.only(
+              top: topPadding,
+              left: 20,
+              right: 20,
+              bottom: 12,
+            ),
+            decoration: BoxDecoration(
+              color: theme.scaffoldBackgroundColor.withAlpha(200),
+              border: Border(
+                bottom: BorderSide(
+                  color: theme.colorScheme.outlineVariant.withAlpha(60),
+                  width: 1,
+                ),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _buildTopFuelSelector(context),
+                    // Sync/Status info in the top bar
+                    _buildTopStatusInfo(context),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopStatusInfo(BuildContext context) {
     final theme = Theme.of(context);
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
-        return Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            border: Border(
-              top: BorderSide(
-                color: theme.colorScheme.outlineVariant,
-                width: 0.5,
-              ),
+        final stations = _navIndex == 0 
+            ? provider.filteredStations 
+            : provider.favoriteStations;
+        
+        final isLoading = provider.loadingState == LoadingState.loading || 
+                          provider.loadingState == LoadingState.syncing ||
+                          provider.processingStatus != null;
+
+        if (isLoading) {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest.withAlpha(150),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Cargando...',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Text(
+          '${stations.length} gasolineras',
+          style: TextStyle(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTopFuelSelector(BuildContext context) {
+    return Consumer<GasStationsProvider>(
+      builder: (context, provider, _) {
+        final selectorColor = provider.selectedFuelType.color;
+        return GestureDetector(
+          onTap: () => showFuelPickerSheet(context, provider),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface.withAlpha(235),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(15),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+              border: Border.all(color: selectorColor.withAlpha(40), width: 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  provider.selectedFuelType.icon,
+                  size: 16,
+                  color: selectorColor,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  provider.selectedFuelType.displayName,
+                  style: TextStyle(
+                    color: selectorColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 16,
+                  color: selectorColor,
+                ),
+              ],
             ),
           ),
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              height: 60,
-              child: Row(
+        );
+      },
+    );
+  }
+
+  Widget _buildFloatingBottomNav(BuildContext context) {
+    final theme = Theme.of(context);
+    return Consumer<GasStationsProvider>(
+      builder: (context, provider, _) {
+        return SafeArea(
+          bottom: true,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 20, right: 20, bottom: 16),
+            child: Container(
+              height: 64,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface.withAlpha(240),
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(
+                      theme.brightness == Brightness.dark ? 60 : 20,
+                    ),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+                border: Border.all(
+                  color: theme.colorScheme.outlineVariant.withAlpha(50),
+                  width: 1,
+                ),
+              ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
                 children: [
-                  _NavItem(
-                    icon: Icons.format_list_bulleted_rounded,
-                    label: 'Lista',
-                    selected: _navIndex == 0,
-                    onTap: () => _onNavTap(0),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _NavItem(
+                        icon: Icons.format_list_bulleted_rounded,
+                        label: 'Lista',
+                        selected: _navIndex == 0,
+                        onTap: () => _onNavTap(0),
+                      ),
+                      _NavItem(
+                        icon: Icons.favorite_rounded,
+                        label: 'Favoritos',
+                        selected: _navIndex == 1,
+                        onTap: () => _onNavTap(1),
+                      ),
+                      // Spacer for the center button
+                      const Expanded(child: SizedBox()),
+                      _NavItem(
+                        icon: Icons.map_outlined,
+                        label: 'Mapa',
+                        selected: _navIndex == 3,
+                        onTap: () => _onNavTap(3),
+                      ),
+                      _NavItem(
+                        icon: Icons.info_outline_rounded,
+                        label: 'Info',
+                        selected: _navIndex == 4,
+                        onTap: () => _onNavTap(4),
+                      ),
+                    ],
                   ),
-                  _FuelNavItem(
-                    selectedFuelType: provider.selectedFuelType.displayName,
-                    onTap: () => _onNavTap(1),
-                  ),
-                  _NavItem(
-                    icon: Icons.map_outlined,
-                    label: 'Mapa',
-                    selected: _navIndex == 2,
-                    onTap: () => _onNavTap(2),
+                  // The highlighted floating Fuel Selector exactly in the middle
+                  Positioned(
+                    top: -12, // Protrudes upwards
+                    child: _FuelNavItem(
+                      iconColor: provider.selectedFuelType.color,
+                      onTap: () => _onNavTap(2),
+                    ),
                   ),
                 ],
               ),
@@ -127,20 +360,26 @@ class _NavItem extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 22, color: color),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                color: color,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: EdgeInsets.all(selected ? 10 : 6),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? theme.colorScheme.primary.withAlpha(40)
+                      : Colors.transparent,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 24, color: color),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -150,62 +389,43 @@ class _NavItem extends StatelessWidget {
 // ── Fuel selector nav item (centre) ────────────────────────────────────────
 
 class _FuelNavItem extends StatelessWidget {
-  final String selectedFuelType;
+  final Color iconColor;
   final VoidCallback onTap;
 
-  const _FuelNavItem({required this.selectedFuelType, required this.onTap});
+  const _FuelNavItem({required this.iconColor, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer.withAlpha(80),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: theme.colorScheme.primary.withAlpha(50),
-                  width: 1,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.local_gas_station_rounded,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      selectedFuelType,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
-                ],
-              ),
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: iconColor.withAlpha(60),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
+          border: Border.all(color: iconColor.withAlpha(50), width: 2),
+        ),
+        child: Container(
+          margin: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: iconColor.withAlpha(20),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.local_gas_station_rounded,
+            size: 28,
+            color: iconColor,
+          ),
         ),
       ),
     );
