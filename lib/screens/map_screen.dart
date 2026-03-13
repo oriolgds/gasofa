@@ -26,6 +26,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   final MapController _mapController = MapController();
   Timer? _debounce;
   GasStation? _selectedStation;
+  GasStation? _lastSelectedStation;
   LatLngBounds? _currentBounds;
   double _currentZoom = 6.0;
 
@@ -103,7 +104,10 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 },
                 onTap: (_, _) {
                   if (_selectedStation != null) {
-                    setState(() => _selectedStation = null);
+                    setState(() {
+                      _lastSelectedStation = _selectedStation;
+                      _selectedStation = null;
+                    });
                     widget.onStationSelected?.call(false);
                   }
                 },
@@ -209,7 +213,10 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         child: GestureDetector(
                           onTap: () {
                             if (_selectedStation?.id != item.station.id) {
-                              setState(() => _selectedStation = item.station);
+                              setState(() {
+                                _lastSelectedStation = _selectedStation;
+                                _selectedStation = item.station;
+                              });
                               widget.onStationSelected?.call(true);
                             }
                             _mapController.move(
@@ -235,55 +242,36 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
               ],
             ),
 
-            // Header
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: Container(
-                padding: EdgeInsets.only(
-                  top: MediaQuery.of(context).padding.top + 12,
-                  left: 16,
-                  right: 16,
-                  bottom: 12,
-                ),
-                decoration: BoxDecoration(color: theme.colorScheme.surface),
-                child: Row(
-                  children: [
-                    const SizedBox(
-                      width: 140,
-                    ),
-                    const Spacer(),
-                    // Update Button
-                    if (updateAvailable)
-                      GestureDetector(
-                        onTap: () => updateService.startFlexibleUpdate(),
-                        child: Container(
-                          margin: const EdgeInsets.only(right: 8),
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: AppColors.priceGood.withAlpha(50),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(
-                                  theme.brightness == Brightness.dark ? 25 : 13,
-                                ),
-                                blurRadius: 8,
-                              ),
-                            ],
+            // Update Button (Floating)
+            if (updateAvailable)
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 0,
+                right: 16,
+                child: GestureDetector(
+                  onTap: () => updateService.startFlexibleUpdate(),
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(
+                            theme.brightness == Brightness.dark ? 40 : 20,
                           ),
-                          child: const Icon(
-                            Icons.system_update_rounded,
-                            color: AppColors.priceGood,
-                            size: 22,
-                          ),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
                         ),
-                      ),
-                  ],
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.system_update_rounded,
+                      color: AppColors.priceGood,
+                      size: 22,
+                    ),
+                  ),
                 ),
               ),
-            ),
 
             // Loading Indicator (Moved below Info Button)
             if (provider.loadingState == LoadingState.loading ||
@@ -343,9 +331,11 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
               ),
 
             // Map Controls (Layers, Zoom, Recenter)
-            Positioned(
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
               right: 16,
-              bottom: _selectedStation != null ? 180 : 100,
+              bottom: _selectedStation != null ? 260 : 108,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -540,21 +530,27 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
               ),
             ),
 
-            // Selected station sheet
-            if (_selectedStation != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: _StationSheet(
-                  station: _selectedStation!,
-                  provider: provider,
-                  onClose: () {
-                    setState(() => _selectedStation = null);
-                    widget.onStationSelected?.call(false);
-                  },
-                ),
-              ),
+            // Selected station sheet (Animated)
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              left: 0,
+              right: 0,
+              bottom: _selectedStation != null ? 0 : -350,
+              child: _selectedStation != null || _lastSelectedStation != null
+                ? _StationSheet(
+                    station: _selectedStation ?? _lastSelectedStation!,
+                    provider: provider,
+                    onClose: () {
+                      setState(() {
+                        _lastSelectedStation = _selectedStation;
+                        _selectedStation = null;
+                      });
+                      widget.onStationSelected?.call(false);
+                    },
+                  )
+                : const SizedBox.shrink(),
+            ),
           ],
         );
       },
