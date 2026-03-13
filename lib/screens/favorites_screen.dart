@@ -4,26 +4,9 @@ library;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/constants.dart';
-import '../models/fuel_type.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
-import '../widgets/fuel_picker_sheet.dart';
 import 'station_detail_screen.dart';
-
-Color _fuelCategoryColor(FuelType fuel) {
-  switch (fuel) {
-    case FuelType.gasolina95:
-    case FuelType.gasolina98:
-      return const Color(0xFF5B8FC9);
-    case FuelType.dieselA:
-    case FuelType.dieselB:
-    case FuelType.dieselPremium:
-      return const Color(0xFFC49A3C);
-    case FuelType.glp:
-    case FuelType.gnc:
-      return const Color(0xFF5EAD7D);
-  }
-}
 
 class FavoritesScreen extends StatefulWidget {
   final bool isActive;
@@ -92,6 +75,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const SizedBox(height: 50), // Space for global fuel selector
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -101,53 +85,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   color: theme.colorScheme.onSurface,
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
-                ),
-              ),
-              GestureDetector(
-                onTap: () => showFuelPickerSheet(context, provider),
-                child: Builder(
-                  builder: (context) {
-                    final color = _fuelCategoryColor(provider.selectedFuelType);
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: color.withAlpha(20),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: color.withAlpha(60),
-                          width: 1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            provider.selectedFuelType.icon,
-                            size: 14,
-                            color: color,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            provider.selectedFuelType.displayName,
-                            style: TextStyle(
-                              color: color,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 14,
-                            color: color,
-                          ),
-                        ],
-                      ),
-                    );
-                  },
                 ),
               ),
             ],

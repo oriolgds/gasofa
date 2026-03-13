@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
 import '../widgets/fuel_picker_sheet.dart';
 import 'list_screen.dart';
@@ -74,6 +73,13 @@ class _MainShellState extends State<MainShell> {
               const AboutScreen(),
             ],
           ),
+          // Constant Top Fuel Selector
+          if (_navIndex != 4)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 0,
+              left: 20,
+              child: _buildTopFuelSelector(context),
+            ),
           AnimatedPositioned(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,
@@ -153,7 +159,7 @@ class _MainShellState extends State<MainShell> {
                   Positioned(
                     top: -12, // Protrudes upwards
                     child: _FuelNavItem(
-                      iconColor: _fuelCategoryColor(provider.selectedFuelType),
+                      iconColor: provider.selectedFuelType.color,
                       onTap: () => _onNavTap(2),
                     ),
                   ),
@@ -166,20 +172,55 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  // Map fuel type to its category color (for the floating icon)
-  Color _fuelCategoryColor(FuelType fuel) {
-    switch (fuel) {
-      case FuelType.gasolina95:
-      case FuelType.gasolina98:
-        return const Color(0xFF5B8FC9);
-      case FuelType.dieselA:
-      case FuelType.dieselB:
-      case FuelType.dieselPremium:
-        return const Color(0xFFC49A3C);
-      case FuelType.glp:
-      case FuelType.gnc:
-        return const Color(0xFF5EAD7D);
-    }
+  Widget _buildTopFuelSelector(BuildContext context) {
+    return Consumer<GasStationsProvider>(
+      builder: (context, provider, _) {
+        final selectorColor = provider.selectedFuelType.color;
+        return GestureDetector(
+          onTap: () => showFuelPickerSheet(context, provider),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface.withAlpha(235),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(15),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+              border: Border.all(color: selectorColor.withAlpha(40), width: 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  provider.selectedFuelType.icon,
+                  size: 16,
+                  color: selectorColor,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  provider.selectedFuelType.displayName,
+                  style: TextStyle(
+                    color: selectorColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 16,
+                  color: selectorColor,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -262,10 +303,7 @@ class _FuelNavItem extends StatelessWidget {
               offset: const Offset(0, 4),
             ),
           ],
-          border: Border.all(
-            color: iconColor.withAlpha(50),
-            width: 2,
-          ),
+          border: Border.all(color: iconColor.withAlpha(50), width: 2),
         ),
         child: Container(
           margin: const EdgeInsets.all(4),
@@ -283,4 +321,3 @@ class _FuelNavItem extends StatelessWidget {
     );
   }
 }
-

@@ -11,8 +11,6 @@ import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/update_service.dart';
-import '../widgets/fuel_picker_sheet.dart';
-import 'about_screen.dart';
 import 'station_detail_screen.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
@@ -252,51 +250,8 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 decoration: BoxDecoration(color: theme.colorScheme.surface),
                 child: Row(
                   children: [
-                    GestureDetector(
-                      onTap: () => showFuelPickerSheet(context, provider),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withAlpha(
-                                theme.brightness == Brightness.dark ? 25 : 13,
-                              ),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              provider.selectedFuelType.icon,
-                              size: 16,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              provider.selectedFuelType.displayName,
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurface,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 16,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ],
-                        ),
-                      ),
+                    const SizedBox(
+                      width: 140,
                     ),
                     const Spacer(),
                     // Update Button
@@ -687,8 +642,14 @@ class _StationSheet extends StatelessWidget {
     };
 
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(20),
+    return GestureDetector(
+      onVerticalDragUpdate: (details) {
+        if (details.primaryDelta! > 7) {
+          onClose();
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -896,6 +857,7 @@ class _StationSheet extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

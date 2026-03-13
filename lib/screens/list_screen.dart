@@ -4,29 +4,13 @@ library;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/constants.dart';
-import '../models/fuel_type.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/update_service.dart';
-import '../widgets/fuel_picker_sheet.dart';
 import 'station_detail_screen.dart';
-import 'about_screen.dart';
 
 // Map fuel type to its category colour (mirrors fuel_picker_sheet)
-Color _fuelCategoryColor(FuelType fuel) {
-  switch (fuel) {
-    case FuelType.gasolina95:
-    case FuelType.gasolina98:
-      return const Color(0xFF5B8FC9);
-    case FuelType.dieselA:
-    case FuelType.dieselB:
-    case FuelType.dieselPremium:
-      return const Color(0xFFC49A3C);
-    case FuelType.glp:
-    case FuelType.gnc:
-      return const Color(0xFF5EAD7D);
-  }
-}
+// Removed _fuelCategoryColor as it's now handled by FuelType extension
 
 class ListScreenRedesigned extends StatelessWidget {
   const ListScreenRedesigned({super.key});
@@ -87,53 +71,7 @@ class ListScreenRedesigned extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              GestureDetector(
-                onTap: () => showFuelPickerSheet(context, provider),
-                child: Builder(
-                  builder: (context) {
-                    final color = _fuelCategoryColor(provider.selectedFuelType);
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: color.withAlpha(20),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: color.withAlpha(60),
-                          width: 1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            provider.selectedFuelType.icon,
-                            size: 14,
-                            color: color,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            provider.selectedFuelType.displayName,
-                            style: TextStyle(
-                              color: color,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 14,
-                            color: color,
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
+              const SizedBox(width: 140), // Placeholder space for the global fuel selector
               Flexible(
                 child: Padding(
                   padding: const EdgeInsets.only(left: 8.0),
@@ -212,28 +150,6 @@ class ListScreenRedesigned extends StatelessWidget {
                     ),
                   ),
                 ),
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AboutScreen(),
-                    ),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.info_outline_rounded,
-                    size: 20,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
             ],
           ),
 
