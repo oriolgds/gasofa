@@ -25,29 +25,61 @@ Color _fuelCategoryColor(FuelType fuel) {
   }
 }
 
-class FavoritesScreen extends StatelessWidget {
-  const FavoritesScreen({super.key});
+class FavoritesScreen extends StatefulWidget {
+  final bool isActive;
+  const FavoritesScreen({super.key, this.isActive = false});
+
+  @override
+  State<FavoritesScreen> createState() => _FavoritesScreenState();
+}
+
+class _FavoritesScreenState extends State<FavoritesScreen> {
+  List<GasStation>? _localList;
+  SortMode? _lastSortMode;
+  dynamic _lastFuelType;
+
+  @override
+  void didUpdateWidget(FavoritesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.isActive && oldWidget.isActive) {
+      _localList = null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
+        bool needsRefresh = _localList == null ||
+            _lastSortMode != provider.sortMode ||
+            _lastFuelType != provider.selectedFuelType;
+
+        if (needsRefresh) {
+          _localList = List.from(provider.favoriteStations);
+          _lastSortMode = provider.sortMode;
+          _lastFuelType = provider.selectedFuelType;
+        }
+
         return CustomScrollView(
           slivers: [
-            SliverToBoxAdapter(child: _buildHeader(context, provider)),
-            if (provider.favoriteStations.isEmpty)
+            SliverToBoxAdapter(
+                child: _buildHeader(context, provider, _localList!)),
+            if (_localList!.isEmpty)
               SliverFillRemaining(child: _buildEmptyState(context))
             else
-              _buildStationsList(context, provider),
+              _buildStationsList(context, provider, _localList!),
           ],
         );
       },
     );
   }
 
-  Widget _buildHeader(BuildContext context, GasStationsProvider provider) {
+  Widget _buildHeader(
+    BuildContext context,
+    GasStationsProvider provider,
+    List<GasStation> stations,
+  ) {
     final theme = Theme.of(context);
-    final stations = provider.favoriteStations;
 
     return Container(
       padding: EdgeInsets.only(
@@ -222,8 +254,8 @@ class FavoritesScreen extends StatelessWidget {
   Widget _buildStationsList(
     BuildContext context,
     GasStationsProvider provider,
+    List<GasStation> stations,
   ) {
-    final stations = provider.favoriteStations;
 
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {

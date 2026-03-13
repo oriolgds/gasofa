@@ -16,7 +16,9 @@ import 'about_screen.dart';
 import 'station_detail_screen.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
-  const MapScreenRedesigned({super.key});
+  final ValueChanged<bool>? onStationSelected;
+
+  const MapScreenRedesigned({super.key, this.onStationSelected});
 
   @override
   State<MapScreenRedesigned> createState() => _MapScreenRedesignedState();
@@ -101,7 +103,12 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     });
                   }
                 },
-                onTap: (_, _) => setState(() => _selectedStation = null),
+                onTap: (_, _) {
+                  if (_selectedStation != null) {
+                    setState(() => _selectedStation = null);
+                    widget.onStationSelected?.call(false);
+                  }
+                },
                 onPositionChanged: (position, hasGesture) {
                   // Debounce map updates to prevent lag
                   if (_debounce?.isActive ?? false) _debounce!.cancel();
@@ -203,7 +210,10 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         height: 36,
                         child: GestureDetector(
                           onTap: () {
-                            setState(() => _selectedStation = item.station);
+                            if (_selectedStation?.id != item.station.id) {
+                              setState(() => _selectedStation = item.station);
+                              widget.onStationSelected?.call(true);
+                            }
                             _mapController.move(
                               LatLng(
                                 item.station.latitude,
@@ -315,37 +325,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                           ),
                         ),
                       ),
-                    // Info Button
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const AboutScreen(),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withAlpha(
-                                theme.brightness == Brightness.dark ? 25 : 13,
-                              ),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          Icons.info_outline_rounded,
-                          color: theme.colorScheme.onSurfaceVariant,
-                          size: 22,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -615,7 +594,10 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 child: _StationSheet(
                   station: _selectedStation!,
                   provider: provider,
-                  onClose: () => setState(() => _selectedStation = null),
+                  onClose: () {
+                    setState(() => _selectedStation = null);
+                    widget.onStationSelected?.call(false);
+                  },
                 ),
               ),
           ],

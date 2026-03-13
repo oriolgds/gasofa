@@ -9,6 +9,7 @@ import '../widgets/fuel_picker_sheet.dart';
 import 'list_screen.dart';
 import 'map_screen.dart';
 import 'favorites_screen.dart';
+import 'about_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -19,11 +20,13 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _navIndex = 0;
+  bool _hideBottomNav = false;
 
   int get _pageIndex {
     if (_navIndex == 0) return 0;
     if (_navIndex == 1) return 1;
     if (_navIndex == 3) return 2;
+    if (_navIndex == 4) return 3;
     return 0;
   }
 
@@ -58,16 +61,25 @@ class _MainShellState extends State<MainShell> {
         children: [
           IndexedStack(
             index: _pageIndex,
-            children: const [
-              ListScreenRedesigned(),
-              FavoritesScreen(),
-              MapScreenRedesigned(),
+            children: [
+              const ListScreenRedesigned(),
+              FavoritesScreen(isActive: _pageIndex == 1),
+              MapScreenRedesigned(
+                onStationSelected: (isSelected) {
+                  if (mounted && _hideBottomNav != isSelected) {
+                    setState(() => _hideBottomNav = isSelected);
+                  }
+                },
+              ),
+              const AboutScreen(),
             ],
           ),
-          Positioned(
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
             left: 0,
             right: 0,
-            bottom: 0,
+            bottom: _hideBottomNav ? -120 : 0,
             child: _buildFloatingBottomNav(context),
           ),
         ],
@@ -102,35 +114,50 @@ class _MainShellState extends State<MainShell> {
                   width: 1,
                 ),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(32),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _NavItem(
-                      icon: Icons.format_list_bulleted_rounded,
-                      label: 'Lista',
-                      selected: _navIndex == 0,
-                      onTap: () => _onNavTap(0),
-                    ),
-                    _NavItem(
-                      icon: Icons.favorite_rounded,
-                      label: 'Favoritos',
-                      selected: _navIndex == 1,
-                      onTap: () => _onNavTap(1),
-                    ),
-                    _FuelNavItem(
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _NavItem(
+                        icon: Icons.format_list_bulleted_rounded,
+                        label: 'Lista',
+                        selected: _navIndex == 0,
+                        onTap: () => _onNavTap(0),
+                      ),
+                      _NavItem(
+                        icon: Icons.favorite_rounded,
+                        label: 'Favoritos',
+                        selected: _navIndex == 1,
+                        onTap: () => _onNavTap(1),
+                      ),
+                      // Spacer for the center button
+                      const Expanded(child: SizedBox()),
+                      _NavItem(
+                        icon: Icons.map_outlined,
+                        label: 'Mapa',
+                        selected: _navIndex == 3,
+                        onTap: () => _onNavTap(3),
+                      ),
+                      _NavItem(
+                        icon: Icons.info_outline_rounded,
+                        label: 'Info',
+                        selected: _navIndex == 4,
+                        onTap: () => _onNavTap(4),
+                      ),
+                    ],
+                  ),
+                  // The highlighted floating Fuel Selector exactly in the middle
+                  Positioned(
+                    top: -12, // Protrudes upwards
+                    child: _FuelNavItem(
                       iconColor: _fuelCategoryColor(provider.selectedFuelType),
                       onTap: () => _onNavTap(2),
                     ),
-                    _NavItem(
-                      icon: Icons.map_outlined,
-                      label: 'Mapa',
-                      selected: _navIndex == 3,
-                      onTap: () => _onNavTap(3),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -218,30 +245,42 @@ class _FuelNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Center(
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: iconColor.withAlpha(20),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: iconColor.withAlpha(60),
-                width: 1,
-              ),
+    final theme = Theme.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: iconColor.withAlpha(60),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
-            child: Icon(
-              Icons.local_gas_station_rounded,
-              size: 24,
-              color: iconColor,
-            ),
+          ],
+          border: Border.all(
+            color: iconColor.withAlpha(50),
+            width: 2,
+          ),
+        ),
+        child: Container(
+          margin: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: iconColor.withAlpha(20),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.local_gas_station_rounded,
+            size: 28,
+            color: iconColor,
           ),
         ),
       ),
     );
   }
 }
+
