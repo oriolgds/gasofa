@@ -740,7 +740,33 @@ class _StationCard extends StatelessWidget {
               ),
             ),
 
-            // Arrow
+            // Favorite & Arrow
+            Consumer<GasStationsProvider>(
+              builder: (context, provider, _) {
+                final isFav = provider.isFavorite(station.id);
+                return GestureDetector(
+                  onTap: () {
+                    provider.toggleFavorite(station.id);
+                  },
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8.0,
+                      vertical: 8.0,
+                    ),
+                    child: Icon(
+                      isFav
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_outline_rounded,
+                      color: isFav
+                          ? Colors.red
+                          : theme.colorScheme.onSurfaceVariant,
+                      size: 24,
+                    ),
+                  ),
+                );
+              },
+            ),
             Icon(Icons.chevron_right_rounded, color: theme.colorScheme.outline),
           ],
         ),

@@ -13,6 +13,7 @@ import '../providers/gas_stations_provider.dart';
 import '../services/update_service.dart';
 import '../widgets/fuel_picker_sheet.dart';
 import 'about_screen.dart';
+import 'station_detail_screen.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
   const MapScreenRedesigned({super.key});
@@ -801,47 +802,105 @@ class _StationSheet extends StatelessWidget {
             const SizedBox(height: 16),
 
             // Actions
-            Row(
+            Column(
               children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () async {
-                      final url = Uri.parse(
-                        'https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}',
-                      );
-                      if (await canLaunchUrl(url)) {
-                        await launchUrl(
-                          url,
-                          mode: LaunchMode.externalApplication,
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.directions_rounded, size: 20),
-                    label: const Text('Cómo llegar'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: theme.colorScheme.primary,
-                      foregroundColor: theme.colorScheme.onPrimary,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  StationDetailScreen(station: station),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.info_outline_rounded, size: 20),
+                        label: const Text('Ver detalles'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: theme.colorScheme.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          side: BorderSide(color: theme.colorScheme.primary),
+                        ),
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Consumer<GasStationsProvider>(
+                      builder: (context, provider, _) {
+                        final isFav = provider.isFavorite(station.id);
+                        return GestureDetector(
+                          onTap: () => provider.toggleFavorite(station.id),
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: isFav
+                                  ? Colors.red.withAlpha(26)
+                                  : theme.colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              isFav
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_outline_rounded,
+                              color: isFav
+                                  ? Colors.red
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: onClose,
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () async {
+                          final url = Uri.parse(
+                            'https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}',
+                          );
+                          if (await canLaunchUrl(url)) {
+                            await launchUrl(
+                              url,
+                              mode: LaunchMode.externalApplication,
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.directions_rounded, size: 20),
+                        label: const Text('Cómo llegar'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: theme.colorScheme.primary,
+                          foregroundColor: theme.colorScheme.onPrimary,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
                     ),
-                    child: Icon(
-                      Icons.close_rounded,
-                      color: theme.colorScheme.onSurfaceVariant,
+                    const SizedBox(width: 12),
+                    GestureDetector(
+                      onTap: onClose,
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.close_rounded,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),

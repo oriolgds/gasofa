@@ -7,6 +7,7 @@ import '../providers/gas_stations_provider.dart';
 import '../widgets/fuel_picker_sheet.dart';
 import 'list_screen.dart';
 import 'map_screen.dart';
+import 'favorites_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -16,7 +17,14 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _pageIndex = 0;
+  int _navIndex = 0;
+
+  int get _pageIndex {
+    if (_navIndex == 0) return 0;
+    if (_navIndex == 1) return 1;
+    if (_navIndex == 3) return 2;
+    return 0;
+  }
 
   @override
   void initState() {
@@ -33,15 +41,13 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _onNavTap(int index) {
-    if (index == 1) {
+    if (index == 2) {
       final provider = context.read<GasStationsProvider>();
       showFuelPickerSheet(context, provider);
       return;
     }
-    setState(() => _pageIndex = index == 0 ? 0 : 1);
+    setState(() => _navIndex = index);
   }
-
-  int get _navIndex => _pageIndex == 0 ? 0 : 2;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +55,11 @@ class _MainShellState extends State<MainShell> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: IndexedStack(
         index: _pageIndex,
-        children: const [ListScreenRedesigned(), MapScreenRedesigned()],
+        children: const [
+          ListScreenRedesigned(),
+          FavoritesScreen(),
+          MapScreenRedesigned(),
+        ],
       ),
       bottomNavigationBar: _buildBottomNav(context),
     );
@@ -81,15 +91,21 @@ class _MainShellState extends State<MainShell> {
                     selected: _navIndex == 0,
                     onTap: () => _onNavTap(0),
                   ),
+                  _NavItem(
+                    icon: Icons.favorite_rounded,
+                    label: 'Favoritos',
+                    selected: _navIndex == 1,
+                    onTap: () => _onNavTap(1),
+                  ),
                   _FuelNavItem(
                     selectedFuelType: provider.selectedFuelType.displayName,
-                    onTap: () => _onNavTap(1),
+                    onTap: () => _onNavTap(2),
                   ),
                   _NavItem(
                     icon: Icons.map_outlined,
                     label: 'Mapa',
-                    selected: _navIndex == 2,
-                    onTap: () => _onNavTap(2),
+                    selected: _navIndex == 3,
+                    onTap: () => _onNavTap(3),
                   ),
                 ],
               ),
