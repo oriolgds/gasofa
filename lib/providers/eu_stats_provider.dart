@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:spreadsheet_decoder/spreadsheet_decoder.dart';
 import '../models/eu_stat.dart';
+import '../services/database_service.dart';
 
 class EuStatsProvider with ChangeNotifier {
   static const String _withTaxesUrl = 'https://energy.ec.europa.eu/document/download/264c2d0f-f161-4ea3-a777-78faae59bea0_en?filename=Weekly%20Oil%20Bulletin%20Weekly%20prices%20with%20Taxes%20-%202024-02-19.xlsx';
@@ -29,22 +30,47 @@ class EuStatsProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final dataWithTaxes = await _fetchAndParse(_withTaxesUrl);
+      // 1. Load from Cache first
+      final db = DatabaseService();
+      final cachedWithTaxes = await db.getEuStats(true);
+      final cachedWithoutTaxes = await db.getEuStats(false);
+      
+      if (cachedWithTaxes.isNotEmpty && cachedWithoutTaxes.isNotEmpty) {
+        _statsWithTaxes = cachedWithTaxes;
+        _statsWithoutTaxes = cachedWithoutTaxes;
+        _reportDate = cachedWithTaxes.first.reportDate;
+        _isLoading = false;
+        notifyListeners();
+      }
+
+      // 2. Fetch from Network
+      final dataWithTaxes = await _fetchAndParse(_withTaxesUrl, true);
+      final dataWithoutTaxes = await _fetchAndParse(_withoutTaxesUrl, false);
+      
       _statsWithTaxes = dataWithTaxes.$1;
       _reportDate = dataWithTaxes.$2;
-
-      final dataWithoutTaxes = await _fetchAndParse(_withoutTaxesUrl);
       _statsWithoutTaxes = dataWithoutTaxes.$1;
+
+      // 3. Save to Cache
+      final combinedStats = <EuStat>[..._statsWithTaxes, ..._statsWithoutTaxes];
+      await db.saveEuStats(combinedStats);
+
     } catch (e) {
-      _error = 'Error al cargar las estadísticas de la UE: $e';
-      print(_error);
+      if (_statsWithTaxes.isEmpty) {
+        _error = 'Error al cargar las estadísticas de la UE: $e';
+      }
+      print('Network fetch failed, used cache. Error: $e');
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (_isLoading) {
+        _isLoading = false;
+        notifyListeners();
+      } else {
+        notifyListeners(); // Force UI update if network data arrived later
+      }
     }
   }
 
-  Future<(List<EuStat>, String?)> _fetchAndParse(String url) async {
+  Future<(List<EuStat>, String?)> _fetchAndParse(String url, bool hasTaxes) async {
     final response = await http.get(Uri.parse(url));
     if (response.statusCode != 200) {
       throw Exception('Failed to load data from $url');
@@ -111,11 +137,13 @@ class EuStatsProvider with ChangeNotifier {
       final double gasoline = _parseDouble(row[1]);
       final double diesel = _parseDouble(row[2]);
 
-      print('Parsed country: $countryName');
+      // print('Parsed country: $countryName');
       stats.add(EuStat(
         countryName: countryName,
         gasoline95Price: gasoline,
         dieselPrice: diesel,
+        hasTaxes: hasTaxes,
+        reportDate: reportDate ?? '',
       ));
     }
 

@@ -2,6 +2,7 @@ import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/station_entity.dart';
 import '../models/discount_plan.dart';
+import '../models/eu_stat.dart';
 import 'package:flutter/foundation.dart';
 
 class DatabaseService {
@@ -18,7 +19,7 @@ class DatabaseService {
     final dir = await getApplicationDocumentsDirectory();
     if (Isar.instanceNames.isEmpty) {
       return await Isar.open(
-        [StationEntitySchema, DiscountPlanSchema],
+        [StationEntitySchema, DiscountPlanSchema, EuStatSchema],
         directory: dir.path,
         inspector: kDebugMode,
       );
@@ -87,5 +88,20 @@ class DatabaseService {
   Future<int> getCount() async {
     final isar = await db;
     return await isar.stationEntitys.count();
+  }
+
+  /// Save EU Stats
+  Future<void> saveEuStats(List<EuStat> stats) async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      await isar.euStats.clear(); // Ensure previous stats are removed
+      await isar.euStats.putAll(stats);
+    });
+  }
+
+  /// Get EU Stats based on taxes flag
+  Future<List<EuStat>> getEuStats(bool hasTaxes) async {
+    final isar = await db;
+    return await isar.euStats.where().filter().hasTaxesEqualTo(hasTaxes).findAll();
   }
 }

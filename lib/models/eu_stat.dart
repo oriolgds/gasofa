@@ -1,12 +1,25 @@
+import 'package:isar/isar.dart';
+
+part 'eu_stat.g.dart';
+
+@collection
 class EuStat {
+  Id id = Isar.autoIncrement;
+
+  @Index(composite: [CompositeIndex('hasTaxes')])
   final String countryName;
+  
   final double gasoline95Price; // Price per liter in EUR
   final double dieselPrice;     // Price per liter in EUR
+  final bool hasTaxes;
+  final String reportDate;
 
-  const EuStat({
+  EuStat({
     required this.countryName,
     required this.gasoline95Price,
     required this.dieselPrice,
+    this.hasTaxes = false,
+    this.reportDate = '',
   });
 
   // Helper mapping for flags
