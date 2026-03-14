@@ -86,4 +86,22 @@ class GasStation {
     }
     return '${distanceKm!.toStringAsFixed(1)} km';
   }
+
+  /// Get simplified brand name for filtering
+  String get brand {
+    final n = name.toUpperCase();
+    if (n.contains('REPSOL')) return 'Repsol';
+    if (n.contains('CEPSA')) return 'Cepsa';
+    if (n.contains('BP') || n.contains('B.P.')) return 'BP';
+    if (n.contains('SHELL')) return 'Shell';
+    if (n.contains('GALP')) return 'Galp';
+    if (n.contains('PLENOIL')) return 'Plenoil';
+    if (n.contains('BALLENOIL')) return 'Ballenoil';
+    if (n.contains('PETROPRIX')) return 'Petroprix';
+    if (n.contains('PETRONOR')) return 'Petronor';
+    if (n.contains('CARREFOUR')) return 'Carrefour';
+    if (n.contains('ALCAMPO')) return 'Alcampo';
+    if (n.contains('EROSKI')) return 'Eroski';
+    return 'Otros';
+  }
 }

@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
+import '../config/constants.dart';
 
 class StationDetailScreen extends StatelessWidget {
   final GasStation station;
@@ -73,11 +74,15 @@ class StationDetailScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Station info
-                      _buildStationInfo(theme),
+                      _buildStationInfo(context, theme),
                       const SizedBox(height: 24),
 
                       // All prices
                       _buildPricesSection(theme, provider.selectedFuelType),
+                      const SizedBox(height: 24),
+
+                      // Savings calculator
+                      _buildSavingsCalculator(context, theme, provider),
                       const SizedBox(height: 24),
 
                       // Actions
@@ -178,78 +183,101 @@ class StationDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStationInfo(ThemeData theme) {
-    return Column(
+  Widget _buildStationInfo(BuildContext context, ThemeData theme) {
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          station.name,
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
+        Hero(
+          tag: 'icon_${station.id}',
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.priceGood.withAlpha(26),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.local_offer_rounded,
+              color: AppColors.priceGood,
+              size: 28,
+            ),
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Icon(
-              Icons.location_on_rounded,
-              size: 16,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                station.address,
-                style: TextStyle(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Icon(
-              Icons.schedule_rounded,
-              size: 16,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                station.schedule,
-                style: TextStyle(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (station.distanceKm != null) ...[
-          const SizedBox(height: 6),
-          Row(
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.near_me_rounded,
-                size: 16,
-                color: theme.colorScheme.outline,
-              ),
-              const SizedBox(width: 4),
               Text(
-                station.distanceFormatted,
+                station.name,
                 style: TextStyle(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontSize: 14,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    Icons.location_on_rounded,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      station.address,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      station.schedule,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (station.distanceKm != null) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.near_me_rounded,
+                      size: 16,
+                      color: theme.colorScheme.outline,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      station.distanceFormatted,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
-        ],
+        ),
       ],
     );
   }
@@ -308,16 +336,22 @@ class StationDetailScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  price != null ? '${price.toStringAsFixed(3)} €/L' : '-',
-                  style: TextStyle(
-                    color: price != null
-                        ? (isSelected
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurface)
-                        : theme.colorScheme.onSurfaceVariant.withAlpha(120),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
+                Hero(
+                  tag: isSelected ? 'price_${station.id}' : 'no_hero_${fuelType.name}_${station.id}',
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Text(
+                      price != null ? '${price.toStringAsFixed(3)} €/L' : '-',
+                      style: TextStyle(
+                        color: price != null
+                            ? (isSelected
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurface)
+                            : theme.colorScheme.onSurfaceVariant.withAlpha(120),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -328,13 +362,60 @@ class StationDetailScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildSavingsCalculator(BuildContext context, ThemeData theme, GasStationsProvider provider) {
+    final price = station.getPrice(provider.selectedFuelType);
+    final highPrice = provider.highPriceThreshold;
+    if (price == null || highPrice == null || price >= highPrice) return const SizedBox.shrink();
+
+    final diff = highPrice - price;
+    final savedOn50L = diff * 50;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.priceGood.withAlpha(20),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.priceGood.withAlpha(50)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.priceGood.withAlpha(40),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.savings_rounded, color: AppColors.priceGood, size: 28),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Calculadora de ahorro',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Ahorras unos ${savedOn50L.toStringAsFixed(2)}€ llenando un depósito de 50L en comparación con la media.',
+                  style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildActionsSection(BuildContext context, ThemeData theme) {
     return Column(
       children: [
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            onPressed: () => _openNavigation(),
+            onPressed: () => _showNavigationOptions(context, theme),
             icon: const Icon(Icons.directions_rounded),
             label: const Text('Cómo llegar'),
             style: FilledButton.styleFrom(
@@ -347,42 +428,66 @@ class StationDetailScreen extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: () => _openInMaps(),
-            icon: const Icon(Icons.map_rounded),
-            label: const Text('Ver en Google Maps'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: theme.colorScheme.primary,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              side: BorderSide(color: theme.colorScheme.primary),
-            ),
-          ),
-        ),
       ],
     );
   }
 
-  Future<void> _openNavigation() async {
-    final url = Uri.parse(
-      'https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}',
+  void _showNavigationOptions(BuildContext context, ThemeData theme) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Abrir con...',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: Icon(Icons.map_rounded, color: theme.colorScheme.primary),
+              title: const Text('Google Maps'),
+              onTap: () {
+                Navigator.pop(context);
+                _launchUrl('https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}');
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.navigation_rounded, color: theme.colorScheme.primary),
+              title: const Text('Waze'),
+              onTap: () {
+                Navigator.pop(context);
+                _launchUrl('https://waze.com/ul?ll=${station.latitude},${station.longitude}&navigate=yes');
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.explore_rounded, color: theme.colorScheme.primary),
+              title: const Text('Apple Maps'),
+              onTap: () {
+                Navigator.pop(context);
+                _launchUrl('http://maps.apple.com/?daddr=${station.latitude},${station.longitude}');
+              },
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
     );
-
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    }
   }
 
-  Future<void> _openInMaps() async {
-    final url = Uri.parse(
-      'https://www.google.com/maps/search/?api=1&query=${station.latitude},${station.longitude}',
-    );
-
+  Future<void> _launchUrl(String urlString) async {
+    final url = Uri.parse(urlString);
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
     }

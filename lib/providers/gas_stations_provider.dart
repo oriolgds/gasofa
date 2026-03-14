@@ -65,6 +65,9 @@ class GasStationsProvider extends ChangeNotifier {
   static const double _cityFilterRadiusKm = 30.0;
   Set<String> _favoriteStationIds = {}; // Track favorite stations
 
+  // Brand filter state
+  Set<String> _selectedBrands = {};
+
   // Stable List Data (Buffered) - Used by List View
   List<GasStation> _listStations = [];
   Set<String> _listVisibleProvinceNames = {};
@@ -102,6 +105,33 @@ class GasStationsProvider extends ChangeNotifier {
 
   // Favorites
   Set<String> get favoriteStationIds => _favoriteStationIds;
+
+  // Brands
+  Set<String> get selectedBrands => _selectedBrands;
+
+  List<String> get availableBrands {
+    final brands = _stations.map((s) => s.brand).toSet().toList();
+    brands.sort();
+    if (brands.remove('Otros')) {
+      brands.add('Otros');
+    }
+    return brands;
+  }
+
+  void toggleBrandFilter(String brand) {
+    if (_selectedBrands.contains(brand)) {
+      _selectedBrands.remove(brand);
+    } else {
+      _selectedBrands.add(brand);
+    }
+    notifyListeners();
+  }
+
+  void clearBrandFilters() {
+    if (_selectedBrands.isEmpty) return;
+    _selectedBrands.clear();
+    notifyListeners();
+  }
 
   List<GasStation> get favoriteStations {
     final favList =
@@ -158,6 +188,10 @@ class GasStationsProvider extends ChangeNotifier {
     return sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
 
+      if (_selectedBrands.isNotEmpty && !_selectedBrands.contains(s.brand)) {
+        return false;
+      }
+
       if (_searchQuery.isEmpty) return true;
       return s.name.toLowerCase().contains(_searchQuery.toLowerCase());
     }).toList();
@@ -172,6 +206,10 @@ class GasStationsProvider extends ChangeNotifier {
 
     final filtered = sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
+
+      if (_selectedBrands.isNotEmpty && !_selectedBrands.contains(s.brand)) {
+        return false;
+      }
 
       // Geo-radius filter (city search)
       if (hasCityFilter) {
