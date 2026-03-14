@@ -9,7 +9,8 @@ import '../widgets/fuel_picker_sheet.dart';
 import 'list_screen.dart';
 import 'map_screen.dart';
 import 'favorites_screen.dart';
-import 'about_screen.dart';
+import 'more_menu_screen.dart';
+import '../services/update_service.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -42,6 +43,11 @@ class _MainShellState extends State<MainShell> {
     final provider = context.read<GasStationsProvider>();
     await provider.fetchUserLocation();
     await provider.fetchStations();
+    
+    // Check for updates at startup
+    if (mounted) {
+      context.read<UpdateService>().checkForUpdate();
+    }
   }
 
   void _onNavTap(int index) {
@@ -71,7 +77,7 @@ class _MainShellState extends State<MainShell> {
                   }
                 },
               ),
-              const AboutScreen(),
+              const MoreMenuScreen(),
             ],
           ),
           // Persistent Top Bar / Header
@@ -308,11 +314,16 @@ class _MainShellState extends State<MainShell> {
                         selected: _navIndex == 3,
                         onTap: () => _onNavTap(3),
                       ),
-                      _NavItem(
-                        icon: Icons.info_outline_rounded,
-                        label: 'Info',
-                        selected: _navIndex == 4,
-                        onTap: () => _onNavTap(4),
+                      Consumer<UpdateService>(
+                        builder: (context, updateService, _) {
+                          return _NavItem(
+                            icon: Icons.menu_rounded,
+                            label: 'Más',
+                            selected: _navIndex == 4,
+                            hasBadge: updateService.updateAvailable,
+                            onTap: () => _onNavTap(4),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -340,12 +351,14 @@ class _NavItem extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool selected;
+  final bool hasBadge;
   final VoidCallback onTap;
 
   const _NavItem({
     required this.icon,
     required this.label,
     required this.selected,
+    this.hasBadge = false,
     required this.onTap,
   });
 
@@ -376,7 +389,12 @@ class _NavItem extends StatelessWidget {
                       : Colors.transparent,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 24, color: color),
+                child: Badge(
+                  isLabelVisible: hasBadge,
+                  backgroundColor: Colors.redAccent,
+                  smallSize: 8,
+                  child: Icon(icon, size: 24, color: color),
+                ),
               ),
             ],
           ),

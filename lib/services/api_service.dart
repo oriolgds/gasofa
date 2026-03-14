@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config/constants.dart';
 import '../models/gas_station.dart';
+import '../models/discount_plan.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -53,6 +54,74 @@ class ApiService {
     } else {
       throw Exception('Error al obtener provincias: ${response.statusCode}');
     }
+  }
+
+  /// Fetch and parse discount plans from CSV
+  Future<List<DiscountPlan>> fetchDiscountPlans() async {
+    final response = await http.get(
+      Uri.parse('https://geoportalgasolineras.es/downloadReportPlanes?extension=CSV'),
+    );
+
+    if (response.statusCode == 200) {
+      // Decode using Latin-1 to properly handle Spanish characters in this specific CSV
+      final decodedBody = latin1.decode(response.bodyBytes);
+      return _parseCsv(decodedBody);
+    } else {
+      throw Exception('Error al obtener planes de descuento: ${response.statusCode}');
+    }
+  }
+
+  List<DiscountPlan> _parseCsv(String csvString) {
+    final lines = csvString.split('\n');
+    final plans = <DiscountPlan>[];
+    
+    // Skip header lines (usually 2 or 3 lines depending on the file format)
+    // The actual data seems to start after "Operador,Nombre plan..."
+    bool isDataLine = false;
+
+    for (var line in lines) {
+      line = line.trim();
+      if (line.isEmpty) continue;
+      
+      if (line.startsWith('Operador')) {
+        isDataLine = true;
+        continue;
+      }
+      
+      if (!isDataLine) continue;
+
+      // Simple CSV parsing handling quotes
+      final row = _splitCsvLine(line);
+      if (row.length >= 7) {
+        try {
+          plans.add(DiscountPlan.fromCsvRow(row));
+        } catch (e) {
+          // Skip malformed rows
+        }
+      }
+    }
+    
+    return plans;
+  }
+
+  List<String> _splitCsvLine(String line) {
+    final result = <String>[];
+    bool inQuotes = false;
+    StringBuffer currentWord = StringBuffer();
+
+    for (int i = 0; i < line.length; i++) {
+      final char = line[i];
+      if (char == '"') {
+        inQuotes = !inQuotes;
+      } else if (char == ',' && !inQuotes) {
+        result.add(currentWord.toString());
+        currentWord.clear();
+      } else {
+        currentWord.write(char);
+      }
+    }
+    result.add(currentWord.toString());
+    return result;
   }
 
   /// Parse the JSON response and return list of GasStation
