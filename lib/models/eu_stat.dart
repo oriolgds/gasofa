@@ -1,0 +1,81 @@
+class EuStat {
+  final String countryName;
+  final double gasoline95Price; // Price per liter in EUR
+  final double dieselPrice;     // Price per liter in EUR
+
+  const EuStat({
+    required this.countryName,
+    required this.gasoline95Price,
+    required this.dieselPrice,
+  });
+
+  // Helper mapping for flags
+  String get flagEmoji {
+    return _countryFlags[countryName] ?? '🇪🇺';
+  }
+
+  // Translates country name to Spanish
+  String get localizedName {
+    return _countryNamesSpanish[countryName] ?? countryName;
+  }
+
+  static const Map<String, String> _countryFlags = {
+    'Austria': '🇦🇹',
+    'Belgium': '🇧🇪',
+    'Bulgaria': '🇧🇬',
+    'Croatia': '🇭🇷',
+    'Cyprus': '🇨🇾',
+    'Czechia': '🇨🇿',
+    'Denmark': '🇩🇰',
+    'Estonia': '🇪🇪',
+    'Finland': '🇫🇮',
+    'France': '🇫🇷',
+    'Germany': '🇩🇪',
+    'Greece': '🇬🇷',
+    'Hungary': '🇭🇺',
+    'Ireland': '🇮🇪',
+    'Italy': '🇮🇹',
+    'Latvia': '🇱🇻',
+    'Lithuania': '🇱🇹',
+    'Luxembourg': '🇱🇺',
+    'Malta': '🇲🇹',
+    'Netherlands': '🇳🇱',
+    'Poland': '🇵🇱',
+    'Portugal': '🇵🇹',
+    'Romania': '🇷🇴',
+    'Slovakia': '🇸🇰',
+    'Slovenia': '🇸🇮',
+    'Spain': '🇪🇸',
+    'Sweden': '🇸🇪',
+  };
+
+  static const Map<String, String> _countryNamesSpanish = {
+    'Austria': 'Austria',
+    'Belgium': 'Bélgica',
+    'Bulgaria': 'Bulgaria',
+    'Croatia': 'Croacia',
+    'Cyprus': 'Chipre',
+    'Czechia': 'República Checa',
+    'Denmark': 'Dinamarca',
+    'Estonia': 'Estonia',
+    'Finland': 'Finlandia',
+    'France': 'Francia',
+    'Germany': 'Alemania',
+    'Greece': 'Grecia',
+    'Hungary': 'Hungría',
+    'Ireland': 'Irlanda',
+    'Italy': 'Italia',
+    'Latvia': 'Letonia',
+    'Lithuania': 'Lituania',
+    'Luxembourg': 'Luxemburgo',
+    'Malta': 'Malta',
+    'Netherlands': 'Países Bajos',
+    'Poland': 'Polonia',
+    'Portugal': 'Portugal',
+    'Romania': 'Rumanía',
+    'Slovakia': 'Eslovaquia',
+    'Slovenia': 'Eslovenia',
+    'Spain': 'España',
+    'Sweden': 'Suecia',
+  };
+}

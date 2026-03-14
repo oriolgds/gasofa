@@ -6,6 +6,7 @@ import 'about_screen.dart';
 import 'discounts_screen.dart';
 import 'package:provider/provider.dart';
 import '../services/update_service.dart';
+import 'eu_stats_screen.dart';
 
 class MoreMenuScreen extends StatelessWidget {
   const MoreMenuScreen({super.key});
@@ -55,10 +56,17 @@ class MoreMenuScreen extends StatelessWidget {
           _buildMenuCard(
             context,
             title: 'Estadísticas y Datos (UE)',
-            subtitle: 'Próximamente',
+            subtitle: 'Precios en Europa',
             icon: Icons.bar_chart_rounded,
             color: theme.colorScheme.secondary,
-            onTap: null, // Disabled for now
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const EuStatsScreen(),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 16),
           _buildMenuCard(
