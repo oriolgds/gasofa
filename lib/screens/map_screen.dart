@@ -192,6 +192,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     }).toList();
 
                     // Sort: high (red) first, then medium, then low (green) last (on top)
+                    // Within the same category, sort by price DESCENDING so cheaper ones are last (on top)
                     stationsWithCategory.sort((a, b) {
                       const order = {
                         PriceCategory.high: 0,
@@ -199,7 +200,16 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         PriceCategory.medium: 2,
                         PriceCategory.low: 3,
                       };
-                      return order[a.category]!.compareTo(order[b.category]!);
+                      final catComp =
+                          order[a.category]!.compareTo(order[b.category]!);
+                      if (catComp != 0) return catComp;
+
+                      // Secondary sort: Price descending
+                      final priceA =
+                          a.station.getPrice(provider.selectedFuelType) ?? 0.0;
+                      final priceB =
+                          b.station.getPrice(provider.selectedFuelType) ?? 0.0;
+                      return priceB.compareTo(priceA);
                     });
 
                     return stationsWithCategory.map((item) {
