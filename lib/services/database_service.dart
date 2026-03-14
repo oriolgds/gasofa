@@ -1,6 +1,7 @@
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/station_entity.dart';
+import '../models/discount_plan.dart';
 import 'package:flutter/foundation.dart';
 
 class DatabaseService {
@@ -17,7 +18,7 @@ class DatabaseService {
     final dir = await getApplicationDocumentsDirectory();
     if (Isar.instanceNames.isEmpty) {
       return await Isar.open(
-        [StationEntitySchema],
+        [StationEntitySchema, DiscountPlanSchema],
         directory: dir.path,
         inspector: kDebugMode,
       );
@@ -63,7 +64,23 @@ class DatabaseService {
     final isar = await db;
     await isar.writeTxn(() async {
       await isar.stationEntitys.clear();
+      await isar.discountPlans.clear();
     });
+  }
+
+  /// Save discount plans
+  Future<void> saveDiscountPlans(List<DiscountPlan> plans) async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      await isar.discountPlans.clear();
+      await isar.discountPlans.putAll(plans);
+    });
+  }
+
+  /// Get all discount plans
+  Future<List<DiscountPlan>> getDiscountPlans() async {
+    final isar = await db;
+    return await isar.discountPlans.where().findAll();
   }
 
   /// Get count of stations
