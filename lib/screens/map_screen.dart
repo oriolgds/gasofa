@@ -10,7 +10,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
-import '../services/update_service.dart';
 import 'station_detail_screen.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
@@ -59,8 +58,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final updateService = context.watch<UpdateService>();
-    final updateAvailable = updateService.updateAvailable;
 
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
@@ -251,37 +248,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 ),
               ],
             ),
-
-            // Update Button (Floating)
-            if (updateAvailable)
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 0,
-                right: 16,
-                child: GestureDetector(
-                  onTap: () => updateService.startFlexibleUpdate(),
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(
-                            theme.brightness == Brightness.dark ? 40 : 20,
-                          ),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.system_update_rounded,
-                      color: AppColors.priceGood,
-                      size: 22,
-                    ),
-                  ),
-                ),
-              ),
 
             // Loading Indicator (Moved below Info Button)
             if (provider.loadingState == LoadingState.loading ||

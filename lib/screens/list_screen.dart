@@ -8,7 +8,6 @@ import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/place_suggestions_service.dart';
-import '../services/update_service.dart';
 import 'station_detail_screen.dart';
 
 class ListScreenRedesigned extends StatefulWidget {
@@ -253,8 +252,6 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
 
   Widget _buildHeader(BuildContext context, GasStationsProvider provider) {
     final theme = Theme.of(context);
-    final updateService = context.watch<UpdateService>();
-    final updateAvailable = updateService.updateAvailable;
 
     final stations = provider.filteredStations;
     final cheapest = stations.isNotEmpty
@@ -278,37 +275,6 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (updateAvailable)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12.0),
-              child: GestureDetector(
-                onTap: () => updateService.startFlexibleUpdate(),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppColors.priceGood.withAlpha(40),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.priceGood.withAlpha(80)),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.system_update_rounded, size: 18, color: AppColors.priceGood),
-                      SizedBox(width: 8),
-                      Text(
-                        'Actualización disponible',
-                        style: TextStyle(
-                          color: AppColors.priceGood,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
           // Search bar
           const SizedBox(height: 16),
           CompositedTransformTarget(
