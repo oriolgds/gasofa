@@ -13,18 +13,24 @@ class EuStatsScreen extends StatefulWidget {
 class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateMixin {
   late TabController _taxTabController;
   late TabController _fuelTabController;
+  final ScrollController _scrollController = ScrollController();
+  bool _isAscending = false;
 
   @override
   void initState() {
     super.initState();
     _taxTabController = TabController(length: 2, vsync: this);
     _fuelTabController = TabController(length: 2, vsync: this);
+
+    _taxTabController.addListener(() => setState(() {}));
+    _fuelTabController.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
     _taxTabController.dispose();
     _fuelTabController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -45,6 +51,17 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
           fontSize: 20,
           fontWeight: FontWeight.w700,
         ),
+        actions: [
+          IconButton(
+            onPressed: () => setState(() => _isAscending = !_isAscending),
+            icon: Icon(
+              _isAscending ? Icons.south_rounded : Icons.north_rounded,
+              color: theme.colorScheme.primary,
+            ),
+            tooltip: _isAscending ? 'Orden ascendente' : 'Orden descendente',
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: provider.isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -55,18 +72,20 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
                     _buildTaxTabs(theme),
                     _buildFuelTabs(theme),
                     Expanded(
-                      child: TabBarView(
-                        controller: _taxTabController,
-                        physics: const NeverScrollableScrollPhysics(), // Handle navigation through tabs only
-                        children: [
-                          _buildFuelTabBarView(provider.statsWithTaxes, theme),
-                          _buildFuelTabBarView(provider.statsWithoutTaxes, theme),
-                        ],
-                      ),
+                      child: _buildCurrentStatsList(provider, theme),
                     ),
                   ],
                 ),
     );
+  }
+
+  Widget _buildCurrentStatsList(EuStatsProvider provider, ThemeData theme) {
+    final stats = _taxTabController.index == 0 
+        ? provider.statsWithTaxes 
+        : provider.statsWithoutTaxes;
+    final isGasoline = _fuelTabController.index == 0;
+    
+    return _buildStatsList(stats, isGasoline, theme);
   }
 
   Widget _buildErrorView(EuStatsProvider provider, ThemeData theme) {
@@ -102,33 +121,45 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
 
   Widget _buildTaxTabs(ThemeData theme) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(4),
+      margin: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      padding: const EdgeInsets.all(5),
+      height: 52,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
+        color: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: TabBar(
         controller: _taxTabController,
-        onTap: (_) => setState(() {}),
+        onTap: (index) {
+          setState(() {});
+        },
+        indicatorSize: TabBarIndicatorSize.tab,
         indicator: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(15),
           color: theme.colorScheme.surface,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withAlpha(20),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
+              color: Colors.black.withAlpha(15),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
         dividerColor: Colors.transparent,
-        labelColor: theme.colorScheme.onSurface,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w700),
-        unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+        labelColor: theme.colorScheme.primary,
+        labelStyle: const TextStyle(
+          fontWeight: FontWeight.w800,
+          fontSize: 13,
+          letterSpacing: 0.2,
+        ),
+        unselectedLabelColor: theme.colorScheme.onSurfaceVariant.withAlpha(180),
+        unselectedLabelStyle: const TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 13,
+        ),
         tabs: const [
-          Tab(text: 'Con Impuestos'),
-          Tab(text: 'Sin Impuestos'),
+          Tab(text: 'CON IMPUESTOS'),
+          Tab(text: 'SIN IMPUESTOS'),
         ],
       ),
     );
@@ -136,33 +167,84 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
 
   Widget _buildFuelTabs(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
       child: TabBar(
         controller: _fuelTabController,
         onTap: (_) => setState(() {}),
         isScrollable: false,
-        dividerColor: theme.colorScheme.outlineVariant,
+        dividerColor: Colors.transparent,
         indicatorColor: theme.colorScheme.primary,
-        indicatorWeight: 3,
+        indicatorWeight: 3.5,
+        indicatorSize: TabBarIndicatorSize.label,
+        labelPadding: const EdgeInsets.only(bottom: 8),
         labelColor: theme.colorScheme.primary,
-        labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+        labelStyle: const TextStyle(
+          fontWeight: FontWeight.w900,
+          fontSize: 16,
+          letterSpacing: 0.8,
+        ),
+        unselectedLabelColor: theme.colorScheme.onSurfaceVariant.withAlpha(140),
+        unselectedLabelStyle: const TextStyle(
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+        ),
         tabs: const [
-          Tab(text: 'Gasolina 95'),
-          Tab(text: 'Diésel'),
+          Tab(text: 'GASOLINA 95'),
+          Tab(text: 'DIÉSEL'),
         ],
       ),
     );
   }
 
-  Widget _buildFuelTabBarView(List<EuStat> stats, ThemeData theme) {
-    return TabBarView(
-      controller: _fuelTabController,
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        _buildStatsList(stats, true, theme),
-        _buildStatsList(stats, false, theme),
-      ],
+
+
+  Widget _buildInfoBanner(String date, ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest.withAlpha(100),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: theme.colorScheme.outlineVariant.withAlpha(100),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.info_outline_rounded,
+              size: 20,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Precios medios al consumidor en la Unión Europea. Valores expresados en € / litro.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Fecha del boletín oficial: $date',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -175,21 +257,35 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
     sortedStats.sort((a, b) {
       final valA = isGasoline ? a.gasoline95Price : a.dieselPrice;
       final valB = isGasoline ? b.gasoline95Price : b.dieselPrice;
-      return valB.compareTo(valA); // Highest price first
+      return _isAscending ? valA.compareTo(valB) : valB.compareTo(valA);
     });
 
-    final maxPrice = sortedStats.map((e) => isGasoline ? e.gasoline95Price : e.dieselPrice).reduce((a, b) => a > b ? a : b);
+    final prices = sortedStats.map((e) => isGasoline ? e.gasoline95Price : e.dieselPrice).toList();
+    final maxPrice = prices.isNotEmpty ? prices.reduce((a, b) => a > b ? a : b) : 1.0;
+    final displayMaxPrice = maxPrice > 0 ? maxPrice : 1.0;
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      itemCount: sortedStats.length,
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      itemCount: sortedStats.length + 1,
       itemBuilder: (context, index) {
-        final stat = sortedStats[index];
+        if (index == 0) {
+          final provider = context.read<EuStatsProvider>();
+          final date = provider.reportDate;
+          if (date == null) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: _buildInfoBanner(date, theme),
+          );
+        }
+        
+        final realIndex = index - 1;
+        final stat = sortedStats[realIndex];
         final price = isGasoline ? stat.gasoline95Price : stat.dieselPrice;
         final isSpain = stat.countryName == 'Spain';
         
         // Calculate the percentage relative to the max price
-        final normalizedPercentage = maxPrice > 0 ? (price / maxPrice) : 0.0;
+        final normalizedPercentage = (price / displayMaxPrice).clamp(0.0, 1.0);
         
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
@@ -229,7 +325,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
                   Row(
                     children: [
                       Text(
-                        '${index + 1}. ',
+                        '$index. ',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: isSpain ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant,

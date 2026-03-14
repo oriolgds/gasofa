@@ -11,11 +11,13 @@ class EuStatsProvider with ChangeNotifier {
   List<EuStat> _statsWithoutTaxes = [];
   bool _isLoading = false;
   String? _error;
+  String? _reportDate;
 
   List<EuStat> get statsWithTaxes => _statsWithTaxes;
   List<EuStat> get statsWithoutTaxes => _statsWithoutTaxes;
   bool get isLoading => _isLoading;
   String? get error => _error;
+  String? get reportDate => _reportDate;
 
   EuStatsProvider() {
     fetchData();
@@ -27,8 +29,12 @@ class EuStatsProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      _statsWithTaxes = await _fetchAndParse(_withTaxesUrl);
-      _statsWithoutTaxes = await _fetchAndParse(_withoutTaxesUrl);
+      final dataWithTaxes = await _fetchAndParse(_withTaxesUrl);
+      _statsWithTaxes = dataWithTaxes.$1;
+      _reportDate = dataWithTaxes.$2;
+
+      final dataWithoutTaxes = await _fetchAndParse(_withoutTaxesUrl);
+      _statsWithoutTaxes = dataWithoutTaxes.$1;
     } catch (e) {
       _error = 'Error al cargar las estadísticas de la UE: $e';
       print(_error);
@@ -38,7 +44,7 @@ class EuStatsProvider with ChangeNotifier {
     }
   }
 
-  Future<List<EuStat>> _fetchAndParse(String url) async {
+  Future<(List<EuStat>, String?)> _fetchAndParse(String url) async {
     final response = await http.get(Uri.parse(url));
     if (response.statusCode != 200) {
       throw Exception('Failed to load data from $url');
@@ -47,11 +53,24 @@ class EuStatsProvider with ChangeNotifier {
     final bytes = response.bodyBytes;
     final decoder = SpreadsheetDecoder.decodeBytes(bytes);
     final stats = <EuStat>[];
+    String? reportDate;
 
     // Read the first table
-    if (decoder.tables.keys.isEmpty) return stats;
+    if (decoder.tables.keys.isEmpty) return (stats, reportDate);
     final sheet = decoder.tables.keys.first;
     final table = decoder.tables[sheet]!;
+
+    // Extract the date from row 1 (the row that says 1000 l)
+    if (table.maxRows > 1) {
+      final dateCell = table.rows[1][0];
+      if (dateCell is num) {
+        // Excel stores dates as days since Dec 30, 1899
+        final date = DateTime(1899, 12, 30).add(Duration(days: dateCell.toInt()));
+        reportDate = '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+      } else if (dateCell is String && dateCell.isNotEmpty) {
+        reportDate = dateCell.toString().trim();
+      }
+    }
 
     // Find the starting row where countries begin
     int? startRow;
@@ -78,8 +97,11 @@ class EuStatsProvider with ChangeNotifier {
 
       final countryName = row[0].toString().trim();
       
-      // Stop condition: if it hits things like "CE/EC/EG Euro Area" or empty strings
-      if (countryName.isEmpty || countryName.startsWith('CE/EC/EG') || countryName.contains('Euro Area')) {
+      // Skip empty country names but don't break yet
+      if (countryName.isEmpty) continue;
+
+      // Stop condition: if it hits things like "CE/EC/EG Euro Area" or summary markers
+      if (countryName.startsWith('CE/EC/EG') || countryName.contains('Euro Area')) {
         break;
       }
 
@@ -89,6 +111,7 @@ class EuStatsProvider with ChangeNotifier {
       final double gasoline = _parseDouble(row[1]);
       final double diesel = _parseDouble(row[2]);
 
+      print('Parsed country: $countryName');
       stats.add(EuStat(
         countryName: countryName,
         gasoline95Price: gasoline,
@@ -96,34 +119,31 @@ class EuStatsProvider with ChangeNotifier {
       ));
     }
 
-    return stats;
+    return (stats, reportDate);
   }
 
   double _parseDouble(dynamic value) {
     if (value == null) return 0.0;
-    if (value is num) return value.toDouble();
-    if (value is String) {
-      // Sometimes prices come as strings like "1.708,00" -> this is 1,708.00 per 1000L.
-      // So we need to remove the dot (thousand separator) and change comma to dot, or handle it correctly.
-      // Also maybe spaces inside strings.
+    
+    double parsed = 0.0;
+    if (value is num) {
+      parsed = value.toDouble();
+    } else if (value is String) {
       String cleaned = value.replaceAll('"', '').replaceAll(' ', '').trim();
-      // If it has both dot and comma (e.g. 1.708,00), it implies dot is thousand separator, comma is decimal
       if (cleaned.contains('.') && cleaned.contains(',')) {
         cleaned = cleaned.replaceAll('.', '');
         cleaned = cleaned.replaceAll(',', '.');
       } else if (cleaned.contains(',')) {
         cleaned = cleaned.replaceAll(',', '.');
       }
-      final double? parsed = double.tryParse(cleaned);
-      if (parsed != null) {
-        // EU stats usually report prices per 1000 Liters, so e.g. 1708.00 means 1.708 EUR/L
-        // We need to check if the value is > 100, we divide by 1000
-        if (parsed > 100) {
-            return parsed / 1000.0;
-        }
-        return parsed;
-      }
+      parsed = double.tryParse(cleaned) ?? 0.0;
     }
-    return 0.0;
+
+    // EU stats usually report prices per 1000 Liters.
+    // We want the price per 1 Liter, so we divide by 1000.
+    if (parsed > 100) {
+      parsed = parsed / 1000.0;
+    }
+    return parsed;
   }
 }
