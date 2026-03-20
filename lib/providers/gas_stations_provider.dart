@@ -62,7 +62,7 @@ class GasStationsProvider extends ChangeNotifier {
   String? _cityFilterName;
   bool _isGeocodingLoading = false;
   String? _geocodingError;
-  static const double _cityFilterRadiusKm = 30.0;
+  double _searchRadiusKm = 30.0;
   Set<String> _favoriteStationIds = {}; // Track favorite stations
 
   // Brand filter state
@@ -102,6 +102,14 @@ class GasStationsProvider extends ChangeNotifier {
   String? get cityFilterName => _cityFilterName;
   bool get isGeocodingLoading => _isGeocodingLoading;
   String? get geocodingError => _geocodingError;
+  double get searchRadiusKm => _searchRadiusKm;
+
+  void setSearchRadius(double km) {
+    final clamped = km.clamp(5.0, 100.0);
+    if (_searchRadiusKm == clamped) return;
+    _searchRadiusKm = clamped;
+    notifyListeners();
+  }
 
   // Favorites
   Set<String> get favoriteStationIds => _favoriteStationIds;
@@ -211,7 +219,7 @@ class GasStationsProvider extends ChangeNotifier {
         return false;
       }
 
-      // Geo-radius filter (city search)
+      // Geo-radius filter: applied for both city filter and GPS location
       if (hasCityFilter) {
         final dist = _haversineKm(
           _cityFilterLat!,
@@ -219,7 +227,16 @@ class GasStationsProvider extends ChangeNotifier {
           s.latitude,
           s.longitude,
         );
-        if (dist > _cityFilterRadiusKm) return false;
+        if (dist > _searchRadiusKm) return false;
+      } else if (_userPosition != null) {
+        // When sorting by location (no city filter), also apply radius cutoff
+        final dist = _haversineKm(
+          _userPosition!.latitude,
+          _userPosition!.longitude,
+          s.latitude,
+          s.longitude,
+        );
+        if (dist > _searchRadiusKm) return false;
       }
 
       // Name filter
@@ -306,7 +323,7 @@ class GasStationsProvider extends ChangeNotifier {
     _cityFilterLat = result.lat;
     _cityFilterLng = result.lng;
     _cityFilterName = result.displayName;
-    _sortMode = SortMode.price;
+    // Keep current sort mode; don't force price (distance/combined now valid)
     _isGeocodingLoading = false;
     _geocodingError = null;
     notifyListeners();
@@ -332,7 +349,7 @@ class GasStationsProvider extends ChangeNotifier {
     _cityFilterLat = lat;
     _cityFilterLng = lng;
     _cityFilterName = displayName;
-    _sortMode = SortMode.price;
+    // Keep current sort mode; don't force price (distance/combined now valid)
     _isGeocodingLoading = false;
     _geocodingError = null;
     notifyListeners();
@@ -479,7 +496,8 @@ class GasStationsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Fetch stations - only load current province and nearby provinces for performance
+  /// Fetch stations - only load current province and nearby provinces for performance.
+  /// Location is optional: if unavailable, falls back to cached provinces.
   Future<void> fetchStations() async {
     if (_stations.isEmpty) {
       _loadingState = LoadingState.loading;
@@ -493,44 +511,45 @@ class GasStationsProvider extends ChangeNotifier {
       _syncStatus = 'Obteniendo datos iniciales...';
       notifyListeners();
 
-      // Start both tasks in parallel
+      // Try to get location in parallel with provinces fetch (not mandatory)
       final locationFuture = (_useLocation && _userPosition == null)
           ? fetchUserLocation()
           : Future.value(true);
 
       final provincesFuture = _apiService.fetchProvinces();
 
-      // Wait for location first to check validity
+      // Wait for both concurrently
       await locationFuture;
-
-      if (_userPosition == null) {
-        _errorMessage = 'Ubicación necesaria para cargar gasolineras cercanas';
-        _loadingState = LoadingState.error;
-        notifyListeners();
-        return;
-      }
 
       final allProvinces = await provincesFuture;
 
-      final currentProvinceCode = _provinceLookupService
-          .getProvinceCodeFromCoordinates(
-            _userPosition!.latitude,
-            _userPosition!.longitude,
-          );
+      String? currentProvinceCode;
+      List<String> provincesToLoad;
 
-      if (currentProvinceCode == null) {
-        _errorMessage = 'No se pudo determinar la provincia actual';
-        _loadingState = LoadingState.error;
+      if (_userPosition != null) {
+        currentProvinceCode = _provinceLookupService
+            .getProvinceCodeFromCoordinates(
+              _userPosition!.latitude,
+              _userPosition!.longitude,
+            );
+      }
+
+      if (currentProvinceCode != null) {
+        // Load current province + nearby ones
+        final nearbyProvinceCodes = _provinceLookupService.getNearbyProvinceCodes(
+          currentProvinceCode,
+        );
+        provincesToLoad = [currentProvinceCode, ...nearbyProvinceCodes];
+      } else if (_visibleProvinceCodes.isNotEmpty) {
+        // Fallback: use previously loaded province set
+        provincesToLoad = _visibleProvinceCodes.toList();
+      } else {
+        // No location and no cached provinces — nothing to load
         _syncStatus = null;
+        _loadingState = _stations.isNotEmpty ? LoadingState.loaded : LoadingState.idle;
         notifyListeners();
         return;
       }
-
-      List<String> provincesToLoad = [currentProvinceCode];
-      final nearbyProvinceCodes = _provinceLookupService.getNearbyProvinceCodes(
-        currentProvinceCode,
-      );
-      provincesToLoad.addAll(nearbyProvinceCodes);
 
       // Clear previous visible set and add new ones
       _visibleProvinceCodes = provincesToLoad.toSet();

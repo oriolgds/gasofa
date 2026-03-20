@@ -254,15 +254,6 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     final theme = Theme.of(context);
 
     final stations = provider.filteredStations;
-    final cheapest = stations.isNotEmpty
-        ? stations.reduce(
-            (a, b) =>
-                (a.getPrice(provider.selectedFuelType) ?? double.infinity) <
-                    (b.getPrice(provider.selectedFuelType) ?? double.infinity)
-                ? a
-                : b,
-          )
-        : null;
 
     return Container(
       padding: EdgeInsets.only(
@@ -350,7 +341,6 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             ),
           ),
 
-          // City filter chip — shown when a geo-filter is active
           if (provider.hasCityFilter) ...[
             const SizedBox(height: 10),
             Row(
@@ -388,7 +378,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '· 30 km',
+                          '· ${provider.searchRadiusKm.toStringAsFixed(0)} km',
                           style: TextStyle(
                             color: theme.colorScheme.onPrimaryContainer
                                 .withAlpha(180),
@@ -424,133 +414,12 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             ),
           ],
 
-          if (cheapest != null) ...[
-            const SizedBox(height: 20),
-            GestureDetector(
-              onTap: () => _navigateToDetail(context, cheapest),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.priceGood.withAlpha(40),
-                      AppColors.priceGood.withAlpha(10),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: AppColors.priceGood.withAlpha(80),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.priceGood.withAlpha(20),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Hero(
-                      tag: 'icon_${cheapest.id}',
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withAlpha(30),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.local_offer_rounded,
-                          color: AppColors.priceGood,
-                          size: 28,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.priceGood,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Text(
-                              'LA MÁS BARATA',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 10,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            cheapest.name,
-                            style: TextStyle(
-                              color: theme.colorScheme.onSurface,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Hero(
-                      tag: 'price_${cheapest.id}',
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              cheapest
-                                      .getPrice(provider.selectedFuelType)
-                                      ?.toStringAsFixed(3) ??
-                                  '-',
-                              style: TextStyle(
-                                color: AppColors.priceGood,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 24,
-                              ),
-                            ),
-                            Text(
-                              '€/L',
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 14,
-                      color: AppColors.priceGood.withAlpha(150),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          // Radius slider — shown when city filter OR user location is active
+          if (provider.hasCityFilter || provider.hasLocation) ...[
+            const SizedBox(height: 8),
+            _buildRadiusSlider(context, provider),
           ],
+
 
           // Sort options
           if (stations.isNotEmpty) ...[
@@ -581,7 +450,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                     SortMode.distance,
                     Icons.near_me,
                     'Distancia',
-                    enabled: provider.hasLocation,
+                    enabled: provider.hasLocation || provider.hasCityFilter,
                   ),
                   const SizedBox(width: 8),
                   _buildSortChip(
@@ -590,7 +459,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                     SortMode.combined,
                     Icons.balance,
                     'Combinado',
-                    enabled: provider.hasLocation,
+                    enabled: provider.hasLocation || provider.hasCityFilter,
                   ),
                 ],
               ),
@@ -644,6 +513,49 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
       builder: (ctx) => ChangeNotifierProvider.value(
         value: provider,
         child: const _FilterSheet(),
+      ),
+    );
+  }
+
+  Widget _buildRadiusSlider(BuildContext context, GasStationsProvider provider) {
+    final theme = Theme.of(context);
+    final radius = provider.searchRadiusKm;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.radar_rounded,
+                  size: 20,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Radio de búsqueda: ${radius.toStringAsFixed(0)} km',
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Slider(
+            value: radius,
+            min: 5,
+            max: 100,
+            divisions: 19,
+            // Sin divisions para un diseño limpio e ininterrumpido a lo M3
+            onChanged: (v) => provider.setSearchRadius(v),
+          ),
+        ],
       ),
     );
   }
@@ -756,7 +668,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             const SizedBox(height: 8),
             Text(
               isCityFilter
-                  ? 'No hay gasolineras en un radio de 30 km de ${provider.cityFilterName ?? "esta ciudad"}'
+                  ? 'No hay gasolineras en un radio de ${provider.searchRadiusKm.toStringAsFixed(0)} km de ${provider.cityFilterName ?? "esta ciudad"}'
                   : 'Cambia el tipo de combustible o espera mientras cargamos los datos',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -949,17 +861,32 @@ class _StationCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    station.address,
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontSize: 13,
+                  const SizedBox(height: 2),
+                  // City — most important for disambiguation
+                  if (station.locality.isNotEmpty)
+                    Text(
+                      station.locality,
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 6),
+                  if (station.address.isNotEmpty) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      station.address,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  const SizedBox(height: 5),
                   Row(
                     children: [
                       if (station.distanceKm != null) ...[

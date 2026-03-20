@@ -20,12 +20,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   List<GasStation>? _localList;
   SortMode? _lastSortMode;
   dynamic _lastFuelType;
+  Set<String>? _lastFavoriteIds;
 
   @override
   void didUpdateWidget(FavoritesScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.isActive && oldWidget.isActive) {
       _localList = null;
+      _lastFavoriteIds = null;
     }
   }
 
@@ -33,14 +35,17 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
+        final currentIds = provider.favoriteStationIds;
         bool needsRefresh = _localList == null ||
             _lastSortMode != provider.sortMode ||
-            _lastFuelType != provider.selectedFuelType;
+            _lastFuelType != provider.selectedFuelType ||
+            !_setsEqual(_lastFavoriteIds, currentIds);
 
         if (needsRefresh) {
           _localList = List.from(provider.favoriteStations);
           _lastSortMode = provider.sortMode;
           _lastFuelType = provider.selectedFuelType;
+          _lastFavoriteIds = Set.from(currentIds);
         }
 
         return CustomScrollView(
@@ -253,6 +258,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       ),
     );
   }
+
+  /// Checks if two nullable sets contain the same elements.
+  bool _setsEqual(Set<String>? a, Set<String> b) {
+    if (a == null) return false;
+    if (a.length != b.length) return false;
+    return a.containsAll(b);
+  }
 }
 
 class _FavoriteStationCard extends StatelessWidget {
@@ -352,17 +364,32 @@ class _FavoriteStationCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    station.address,
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontSize: 13,
+                  const SizedBox(height: 2),
+                  // City — most important for disambiguation
+                  if (station.locality.isNotEmpty)
+                    Text(
+                      station.locality,
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 6),
+                  if (station.address.isNotEmpty) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      station.address,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  const SizedBox(height: 5),
                   Row(
                     children: [
                       if (station.distanceKm != null) ...[
