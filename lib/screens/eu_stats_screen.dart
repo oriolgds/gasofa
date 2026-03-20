@@ -22,12 +22,28 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
   late TabController _fuelTabController;
   final ScrollController _scrollController = ScrollController();
   bool _isAscending = false;
+  int _previousFuelIndex = 0;
 
   @override
   void initState() {
     super.initState();
     _fuelTabController = TabController(length: 2, vsync: this);
-    _fuelTabController.addListener(() => setState(() {}));
+    _fuelTabController.addListener(() {
+      if (_fuelTabController.indexIsChanging) return;
+      if (_fuelTabController.index != _previousFuelIndex) {
+        setState(() {
+          _previousFuelIndex = _fuelTabController.index;
+        });
+        // Smoothly scroll back to top when switching fuel type
+        if (_scrollController.hasClients) {
+          _scrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      }
+    });
   }
 
   @override
@@ -88,7 +104,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                   children: [
                     _buildFuelTabs(theme),
                     Expanded(
-                      child: _buildCurrentStatsList(provider, theme),
+                      child: _buildAnimatedStatsList(provider, theme),
                     ),
                   ],
                 ),
@@ -100,6 +116,42 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
         _mergeStats(provider.statsWithTaxes, provider.statsWithoutTaxes);
     final isGasoline = _fuelTabController.index == 0;
     return _buildStatsList(pairs, isGasoline, provider.reportDate, theme);
+  }
+
+  Widget _buildAnimatedStatsList(EuStatsProvider provider, ThemeData theme) {
+    final isGasoline = _fuelTabController.index == 0;
+    // Direction: going right (0→1 = diesel) slides new content in from right.
+    // Going left (1→0 = gasoline) slides new content in from left.
+    final slideDirection = isGasoline ? -1.0 : 1.0;
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 380),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        // Determine if this child is the incoming or outgoing one
+        final isIncoming = child.key == ValueKey(isGasoline);
+        final offsetIn = Tween<Offset>(
+          begin: Offset(isIncoming ? slideDirection : -slideDirection, 0),
+          end: Offset.zero,
+        ).animate(animation);
+        final offsetOut = Tween<Offset>(
+          begin: Offset.zero,
+          end: Offset(-slideDirection, 0),
+        ).animate(animation);
+        return SlideTransition(
+          position: isIncoming ? offsetIn : offsetOut,
+          child: FadeTransition(
+            opacity: animation,
+            child: child,
+          ),
+        );
+      },
+      child: KeyedSubtree(
+        key: ValueKey(isGasoline),
+        child: _buildCurrentStatsList(provider, theme),
+      ),
+    );
   }
 
   Widget _buildErrorView(EuStatsProvider provider, ThemeData theme) {
