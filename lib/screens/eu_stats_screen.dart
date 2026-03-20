@@ -3,6 +3,14 @@ import 'package:provider/provider.dart';
 import '../providers/eu_stats_provider.dart';
 import '../models/eu_stat.dart';
 
+/// Helper to hold both with-taxes and without-taxes data for a country.
+class _CountryStatPair {
+  final EuStat withTaxes;
+  final EuStat withoutTaxes;
+
+  const _CountryStatPair({required this.withTaxes, required this.withoutTaxes});
+}
+
 class EuStatsScreen extends StatefulWidget {
   const EuStatsScreen({super.key});
 
@@ -10,8 +18,7 @@ class EuStatsScreen extends StatefulWidget {
   State<EuStatsScreen> createState() => _EuStatsScreenState();
 }
 
-class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateMixin {
-  late TabController _taxTabController;
+class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProviderStateMixin {
   late TabController _fuelTabController;
   final ScrollController _scrollController = ScrollController();
   bool _isAscending = false;
@@ -19,19 +26,29 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
   @override
   void initState() {
     super.initState();
-    _taxTabController = TabController(length: 2, vsync: this);
     _fuelTabController = TabController(length: 2, vsync: this);
-
-    _taxTabController.addListener(() => setState(() {}));
     _fuelTabController.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
-    _taxTabController.dispose();
     _fuelTabController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  // Merge both lists by country name into pairs
+  List<_CountryStatPair> _mergeStats(
+      List<EuStat> withTaxes, List<EuStat> withoutTaxes) {
+    final withTaxesMap = {for (final s in withTaxes) s.countryName: s};
+    final pairs = <_CountryStatPair>[];
+    for (final wo in withoutTaxes) {
+      final wt = withTaxesMap[wo.countryName];
+      if (wt != null) {
+        pairs.add(_CountryStatPair(withTaxes: wt, withoutTaxes: wo));
+      }
+    }
+    return pairs;
   }
 
   @override
@@ -69,7 +86,6 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
               ? _buildErrorView(provider, theme)
               : Column(
                   children: [
-                    _buildTaxTabs(theme),
                     _buildFuelTabs(theme),
                     Expanded(
                       child: _buildCurrentStatsList(provider, theme),
@@ -80,12 +96,10 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
   }
 
   Widget _buildCurrentStatsList(EuStatsProvider provider, ThemeData theme) {
-    final stats = _taxTabController.index == 0 
-        ? provider.statsWithTaxes 
-        : provider.statsWithoutTaxes;
+    final pairs =
+        _mergeStats(provider.statsWithTaxes, provider.statsWithoutTaxes);
     final isGasoline = _fuelTabController.index == 0;
-    
-    return _buildStatsList(stats, isGasoline, theme);
+    return _buildStatsList(pairs, isGasoline, provider.reportDate, theme);
   }
 
   Widget _buildErrorView(EuStatsProvider provider, ThemeData theme) {
@@ -95,17 +109,22 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline_rounded, size: 60, color: theme.colorScheme.error),
+            Icon(Icons.error_outline_rounded,
+                size: 60, color: theme.colorScheme.error),
             const SizedBox(height: 16),
             Text(
               'No se pudieron cargar los datos.',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface),
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.onSurface),
             ),
             const SizedBox(height: 8),
             Text(
               provider.error!,
               textAlign: TextAlign.center,
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+              style:
+                  TextStyle(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
@@ -119,55 +138,9 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
     );
   }
 
-  Widget _buildTaxTabs(ThemeData theme) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      padding: const EdgeInsets.all(5),
-      height: 52,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: TabBar(
-        controller: _taxTabController,
-        onTap: (index) {
-          setState(() {});
-        },
-        indicatorSize: TabBarIndicatorSize.tab,
-        indicator: BoxDecoration(
-          borderRadius: BorderRadius.circular(15),
-          color: theme.colorScheme.surface,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(15),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        dividerColor: Colors.transparent,
-        labelColor: theme.colorScheme.primary,
-        labelStyle: const TextStyle(
-          fontWeight: FontWeight.w800,
-          fontSize: 13,
-          letterSpacing: 0.2,
-        ),
-        unselectedLabelColor: theme.colorScheme.onSurfaceVariant.withAlpha(180),
-        unselectedLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
-        ),
-        tabs: const [
-          Tab(text: 'CON IMPUESTOS'),
-          Tab(text: 'SIN IMPUESTOS'),
-        ],
-      ),
-    );
-  }
-
   Widget _buildFuelTabs(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 4, bottom: 8),
       child: TabBar(
         controller: _fuelTabController,
         onTap: (_) => setState(() {}),
@@ -183,7 +156,8 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
           fontSize: 16,
           letterSpacing: 0.8,
         ),
-        unselectedLabelColor: theme.colorScheme.onSurfaceVariant.withAlpha(140),
+        unselectedLabelColor:
+            theme.colorScheme.onSurfaceVariant.withAlpha(140),
         unselectedLabelStyle: const TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: 15,
@@ -196,108 +170,158 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
     );
   }
 
-
-
-  Widget _buildInfoBanner(String date, ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withAlpha(100),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: theme.colorScheme.outlineVariant.withAlpha(100),
-          ),
+  Widget _buildTaxLegend(ThemeData theme) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withAlpha(100),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withAlpha(100),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.info_outline_rounded,
-              size: 20,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            size: 18,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
                 children: [
-                  Text(
-                    'Precios medios al consumidor en la Unión Europea. Valores expresados en € / litro.',
+                  TextSpan(
+                    text: 'Precio final ',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  const TextSpan(text: 'incluye impuestos (IVA, IVMH…). '),
+                  TextSpan(
+                    text: 'Precio neto ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Fecha del boletín oficial: $date',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  const TextSpan(
+                      text: 'es el coste antes de impuestos. Valores en € / litro.'),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildStatsList(List<EuStat> stats, bool isGasoline, ThemeData theme) {
-    if (stats.isEmpty) {
+  Widget _buildInfoBanner(String date, ThemeData theme) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer.withAlpha(60),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: theme.colorScheme.primary.withAlpha(60),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.calendar_today_outlined,
+            size: 15,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'Boletín oficial: $date',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatsList(List<_CountryStatPair> pairs, bool isGasoline,
+      String? reportDate, ThemeData theme) {
+    if (pairs.isEmpty) {
       return const Center(child: Text('No hay datos disponibles'));
     }
 
-    final sortedStats = List<EuStat>.from(stats);
-    sortedStats.sort((a, b) {
-      final valA = isGasoline ? a.gasoline95Price : a.dieselPrice;
-      final valB = isGasoline ? b.gasoline95Price : b.dieselPrice;
+    final sortedPairs = List<_CountryStatPair>.from(pairs);
+    sortedPairs.sort((a, b) {
+      final valA = isGasoline
+          ? a.withTaxes.gasoline95Price
+          : a.withTaxes.dieselPrice;
+      final valB = isGasoline
+          ? b.withTaxes.gasoline95Price
+          : b.withTaxes.dieselPrice;
       return _isAscending ? valA.compareTo(valB) : valB.compareTo(valA);
     });
 
-    final prices = sortedStats.map((e) => isGasoline ? e.gasoline95Price : e.dieselPrice).toList();
-    final maxPrice = prices.isNotEmpty ? prices.reduce((a, b) => a > b ? a : b) : 1.0;
+    final prices = sortedPairs
+        .map((e) =>
+            isGasoline ? e.withTaxes.gasoline95Price : e.withTaxes.dieselPrice)
+        .toList();
+    final maxPrice =
+        prices.isNotEmpty ? prices.reduce((a, b) => a > b ? a : b) : 1.0;
     final displayMaxPrice = maxPrice > 0 ? maxPrice : 1.0;
 
     return ListView.builder(
       controller: _scrollController,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      itemCount: sortedStats.length + 1,
+      padding: const EdgeInsets.only(bottom: 24),
+      itemCount: sortedPairs.length + 2, // +2 for legend + date banner
       itemBuilder: (context, index) {
         if (index == 0) {
-          final provider = context.read<EuStatsProvider>();
-          final date = provider.reportDate;
-          if (date == null) return const SizedBox.shrink();
+          return _buildTaxLegend(theme);
+        }
+        if (index == 1) {
+          if (reportDate == null) return const SizedBox.shrink();
           return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: _buildInfoBanner(date, theme),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _buildInfoBanner(reportDate, theme),
           );
         }
-        
-        final realIndex = index - 1;
-        final stat = sortedStats[realIndex];
-        final price = isGasoline ? stat.gasoline95Price : stat.dieselPrice;
-        final isSpain = stat.countryName == 'Spain';
-        
-        // Calculate the percentage relative to the max price
-        final normalizedPercentage = (price / displayMaxPrice).clamp(0.0, 1.0);
-        
+
+        final realIndex = index - 2;
+        final pair = sortedPairs[realIndex];
+        final priceWithTaxes = isGasoline
+            ? pair.withTaxes.gasoline95Price
+            : pair.withTaxes.dieselPrice;
+        final priceWithoutTaxes = isGasoline
+            ? pair.withoutTaxes.gasoline95Price
+            : pair.withoutTaxes.dieselPrice;
+        final isSpain = pair.withTaxes.countryName == 'Spain';
+        final rank = realIndex + 1;
+
+        final normalizedPercentage =
+            (priceWithTaxes / displayMaxPrice).clamp(0.0, 1.0);
+
         return Container(
-          margin: const EdgeInsets.only(bottom: 12),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: isSpain 
+            color: isSpain
                 ? theme.colorScheme.primaryContainer.withAlpha(200)
                 : theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isSpain 
-                  ? theme.colorScheme.primary 
+              color: isSpain
+                  ? theme.colorScheme.primary
                   : theme.colorScheme.outlineVariant.withAlpha(100),
               width: isSpain ? 2 : 1,
             ),
@@ -319,44 +343,127 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Country name row
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        '$index. ',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: isSpain ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      Text(
-                        stat.flagEmoji,
-                        style: const TextStyle(fontSize: 20),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        stat.localizedName,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: isSpain ? FontWeight.w800 : FontWeight.w600,
-                          color: isSpain ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    '$rank. ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: isSpain
+                          ? theme.colorScheme.onPrimaryContainer
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   Text(
-                    price > 0.0 ? '${price.toStringAsFixed(3)} €' : 'N/A',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: isSpain ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.primary,
+                    pair.withTaxes.flagEmoji,
+                    style: const TextStyle(fontSize: 20),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      pair.withTaxes.localizedName,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight:
+                            isSpain ? FontWeight.w800 : FontWeight.w600,
+                        color: isSpain
+                            ? theme.colorScheme.onPrimaryContainer
+                            : theme.colorScheme.onSurface,
+                      ),
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+
+              // Prices row
+              Row(
+                children: [
+                  // With taxes (final price)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Precio final',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isSpain
+                                ? theme.colorScheme.onPrimaryContainer
+                                    .withAlpha(180)
+                                : theme.colorScheme.onSurfaceVariant,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          priceWithTaxes > 0.0
+                              ? '${priceWithTaxes.toStringAsFixed(3)} €'
+                              : 'N/A',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: isSpain
+                                ? theme.colorScheme.onPrimaryContainer
+                                : theme.colorScheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Divider
+                  Container(
+                    height: 36,
+                    width: 1,
+                    color: isSpain
+                        ? theme.colorScheme.onPrimaryContainer.withAlpha(60)
+                        : theme.colorScheme.outlineVariant.withAlpha(120),
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+
+                  // Without taxes (net price)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Precio neto',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isSpain
+                                ? theme.colorScheme.onPrimaryContainer
+                                    .withAlpha(180)
+                                : theme.colorScheme.onSurfaceVariant,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          priceWithoutTaxes > 0.0
+                              ? '${priceWithoutTaxes.toStringAsFixed(3)} €'
+                              : 'N/A',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: isSpain
+                                ? theme.colorScheme.onPrimaryContainer
+                                    .withAlpha(200)
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
               const SizedBox(height: 12),
+
+              // Progress bar (based on with-taxes price)
               LayoutBuilder(
                 builder: (context, constraints) {
                   return Stack(
@@ -377,8 +484,14 @@ class _EuStatsScreenState extends State<EuStatsScreen> with TickerProviderStateM
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: isSpain
-                              ? [theme.colorScheme.primary, theme.colorScheme.secondary]
-                              : [theme.colorScheme.primary.withAlpha(150), theme.colorScheme.primary.withAlpha(200)],
+                                ? [
+                                    theme.colorScheme.primary,
+                                    theme.colorScheme.secondary
+                                  ]
+                                : [
+                                    theme.colorScheme.primary.withAlpha(150),
+                                    theme.colorScheme.primary.withAlpha(200)
+                                  ],
                           ),
                           borderRadius: BorderRadius.circular(3),
                         ),
