@@ -874,18 +874,6 @@ class _StationCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  if (station.address.isNotEmpty) ...[
-                    const SizedBox(height: 1),
-                    Text(
-                      station.address,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
                   const SizedBox(height: 5),
                   Row(
                     children: [
