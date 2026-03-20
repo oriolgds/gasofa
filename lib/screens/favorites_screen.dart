@@ -36,15 +36,23 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
         final currentIds = provider.favoriteStationIds;
+        // Detect if a new favorite was added (currentIds has IDs not in _lastFavoriteIds)
+        final addedFavorites = _lastFavoriteIds == null
+            ? true
+            : currentIds.any((id) => !_lastFavoriteIds!.contains(id));
+
         bool needsRefresh = _localList == null ||
             _lastSortMode != provider.sortMode ||
             _lastFuelType != provider.selectedFuelType ||
-            !_setsEqual(_lastFavoriteIds, currentIds);
+            addedFavorites;
 
         if (needsRefresh) {
           _localList = List.from(provider.favoriteStations);
           _lastSortMode = provider.sortMode;
           _lastFuelType = provider.selectedFuelType;
+          _lastFavoriteIds = Set.from(currentIds);
+        } else {
+          // Always sync the known IDs so we can detect future additions correctly
           _lastFavoriteIds = Set.from(currentIds);
         }
 
@@ -258,12 +266,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
-  /// Checks if two nullable sets contain the same elements.
-  bool _setsEqual(Set<String>? a, Set<String> b) {
-    if (a == null) return false;
-    if (a.length != b.length) return false;
-    return a.containsAll(b);
-  }
 }
 
 class _FavoriteStationCard extends StatelessWidget {
