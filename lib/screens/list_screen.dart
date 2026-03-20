@@ -619,8 +619,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
         final station = stations[index];
-        final price = station.getPrice(provider.selectedFuelType);
-        final priceCategory = provider.getCategoryForPrice(price);
+        final priceCategory = provider.getCategoryForStation(station);
 
         return _StationCard(
           station: station,
@@ -779,6 +778,8 @@ class _StationCard extends StatelessWidget {
 
   Color get priceColor {
     switch (priceCategory) {
+      case PriceCategory.excellent:
+        return AppColors.priceExcellent;
       case PriceCategory.low:
         return AppColors.priceGood;
       case PriceCategory.medium:

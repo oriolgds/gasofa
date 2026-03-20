@@ -19,6 +19,7 @@ class AppColors {
   static const textLight = Color(0xFFB2BEC3); // Light gray
 
   // Price colors - softer pastels
+  static const priceExcellent = Color(0xFF2E7D32); // Dark green
   static const priceGood = Color(0xFF81C784); // Soft green
   static const priceMedium = Color(0xFFFFD54F); // Soft yellow
   static const priceHigh = Color(0xFFE57373); // Soft red

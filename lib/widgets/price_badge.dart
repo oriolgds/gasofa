@@ -13,6 +13,8 @@ class PriceBadge extends StatelessWidget {
 
   Color get backgroundColor {
     switch (category) {
+      case PriceCategory.excellent:
+        return AppColors.priceExcellent.withOpacity(0.15);
       case PriceCategory.low:
         return AppColors.priceGood.withOpacity(0.15);
       case PriceCategory.medium:
@@ -26,6 +28,8 @@ class PriceBadge extends StatelessWidget {
 
   Color get textColor {
     switch (category) {
+      case PriceCategory.excellent:
+        return AppColors.priceExcellent;
       case PriceCategory.low:
         return AppColors.priceGood;
       case PriceCategory.medium:

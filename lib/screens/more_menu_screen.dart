@@ -7,6 +7,8 @@ import 'discounts_screen.dart';
 import 'package:provider/provider.dart';
 import '../services/update_service.dart';
 import 'eu_stats_screen.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class MoreMenuScreen extends StatelessWidget {
   const MoreMenuScreen({super.key});
@@ -14,7 +16,7 @@ class MoreMenuScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
@@ -38,52 +40,124 @@ class MoreMenuScreen extends StatelessWidget {
                 const SizedBox(height: 16),
               ],
               _buildMenuCard(
-            context,
-            title: 'Planes de Descuento',
-            subtitle: 'Ofertas y descuentos oficiales en carburantes',
-            icon: Icons.local_offer_rounded,
-            color: theme.colorScheme.primary,
-            onTap: () {
-              Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const DiscountsScreen(),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          _buildMenuCard(
-            context,
-            title: 'Estadísticas y Datos (UE)',
-            subtitle: 'Precios en Europa',
-            icon: Icons.bar_chart_rounded,
-            color: theme.colorScheme.secondary,
-            onTap: () {
-              Navigator.push(
+                title: 'Planes de Descuento',
+                subtitle: 'Ofertas y descuentos oficiales en carburantes',
+                icon: Icons.local_offer_rounded,
+                color: theme.colorScheme.primary,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const DiscountsScreen(),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildMenuCard(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const EuStatsScreen(),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          _buildMenuCard(
-            context,
-            title: 'Acerca de GASOFA',
-            subtitle: 'Información de la aplicación y aviso legal',
-            icon: Icons.info_outline_rounded,
-            color: theme.colorScheme.onSurfaceVariant,
-            onTap: () {
-              Navigator.push(
+                title: 'Estadísticas y Datos (UE)',
+                subtitle: 'Precios en Europa',
+                icon: Icons.bar_chart_rounded,
+                color: theme.colorScheme.secondary,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const EuStatsScreen(),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildMenuCard(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const AboutScreen(),
+                title: 'Acerca de GASOFA',
+                subtitle: 'Información de la aplicación y aviso legal',
+                icon: Icons.info_outline_rounded,
+                color: theme.colorScheme.onSurfaceVariant,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const AboutScreen(),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'COMUNIDAD Y APOYO',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
+                  letterSpacing: 1.2,
                 ),
-              );
-            },
-          ),
+              ),
+              const SizedBox(height: 12),
+              _buildMenuCard(
+                context,
+                title: 'Sugerencias y Feedback',
+                subtitle: 'Ayúdanos a mejorar GASOFA',
+                icon: Icons.feedback_outlined,
+                color: Colors.amber,
+                onTap: () async {
+                  final Uri url = Uri.parse(
+                    'https://forms.gle/sRTuce1tD5XhEZFd8',
+                  );
+                  if (!await launchUrl(url)) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('No se pudo abrir el enlace'),
+                        ),
+                      );
+                    }
+                  }
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildMenuCard(
+                context,
+                title: 'Valorar Aplicación',
+                subtitle: 'Danos 5 estrellas en Google Play',
+                icon: Icons.star_outline_rounded,
+                color: Colors.orange,
+                onTap: () async {
+                  final Uri url = Uri.parse(
+                    'https://play.google.com/store/apps/details?id=com.oriolgds.gasofa',
+                  );
+                  if (!await launchUrl(
+                    url,
+                    mode: LaunchMode.externalApplication,
+                  )) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('No se pudo abrir la tienda'),
+                        ),
+                      );
+                    }
+                  }
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildMenuCard(
+                context,
+                title: 'Compartir con amigos',
+                subtitle: 'Recomienda GASOFA a tus conocidos',
+                icon: Icons.share_rounded,
+                color: Colors.blueAccent,
+                onTap: () {
+                  Share.share(
+                    '¡Mira esta app para ahorrar en gasolina! ⛽️\n\nhttps://play.google.com/store/apps/details?id=com.oriolgds.gasofa',
+                    subject: 'Descarga GASOFA',
+                  );
+                },
+              ),
+              const SizedBox(height: 100),
             ],
           );
         },
@@ -120,7 +194,11 @@ class MoreMenuScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.system_update_rounded, color: Colors.white, size: 28),
+              const Icon(
+                Icons.system_update_rounded,
+                color: Colors.white,
+                size: 28,
+              ),
               const SizedBox(width: 12),
               const Expanded(
                 child: Column(
@@ -136,10 +214,7 @@ class MoreMenuScreen extends StatelessWidget {
                     ),
                     Text(
                       'Hay una nueva versión de GASOFA lista para ti.',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
                 ),
@@ -205,12 +280,16 @@ class MoreMenuScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isEnabled ? color.withAlpha(26) : theme.colorScheme.surfaceContainerHighest,
+                color: isEnabled
+                    ? color.withAlpha(26)
+                    : theme.colorScheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
-                color: isEnabled ? color : theme.colorScheme.onSurfaceVariant.withAlpha(150),
+                color: isEnabled
+                    ? color
+                    : theme.colorScheme.onSurfaceVariant.withAlpha(150),
                 size: 28,
               ),
             ),
@@ -224,7 +303,9 @@ class MoreMenuScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: isEnabled ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant.withAlpha(150),
+                      color: isEnabled
+                          ? theme.colorScheme.onSurface
+                          : theme.colorScheme.onSurfaceVariant.withAlpha(150),
                     ),
                   ),
                   const SizedBox(height: 4),

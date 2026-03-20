@@ -182,9 +182,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
 
                     // Add price category to each station for sorting
                     final stationsWithCategory = stations.map((station) {
-                      final priceCategory = provider.getCategoryForPrice(
-                        station.getPrice(provider.selectedFuelType),
-                      );
+                      final priceCategory = provider.getCategoryForStation(station);
                       return (station: station, category: priceCategory);
                     }).toList();
 
@@ -196,6 +194,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         PriceCategory.unknown: 1,
                         PriceCategory.medium: 2,
                         PriceCategory.low: 3,
+                        PriceCategory.excellent: 4,
                       };
                       final catComp =
                           order[a.category]!.compareTo(order[b.category]!);
@@ -547,6 +546,8 @@ class _PriceMarker extends StatelessWidget {
 
   Color get color {
     switch (category) {
+      case PriceCategory.excellent:
+        return AppColors.priceExcellent;
       case PriceCategory.low:
         return AppColors.priceGood;
       case PriceCategory.medium:
@@ -604,9 +605,10 @@ class _StationSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final price = station.getPrice(provider.selectedFuelType);
-    final priceCategory = provider.getCategoryForPrice(price);
+    final priceCategory = provider.getCategoryForStation(station);
 
     final Color priceColor = switch (priceCategory) {
+      PriceCategory.excellent => AppColors.priceExcellent,
       PriceCategory.low => AppColors.priceGood,
       PriceCategory.medium => AppColors.priceMedium,
       PriceCategory.high => AppColors.priceHigh,

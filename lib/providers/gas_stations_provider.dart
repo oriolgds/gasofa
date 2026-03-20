@@ -80,6 +80,7 @@ class GasStationsProvider extends ChangeNotifier {
 
   // Pre-calculated thresholds for the current LIST list (not global)
   // ensuring O(1) checks in list rendering instead of O(N)
+  final Set<String> _excellentStationIds = {};
   double? _lowPriceThreshold;
   double? _highPriceThreshold;
 
@@ -1019,6 +1020,34 @@ class GasStationsProvider extends ChangeNotifier {
   /// Calculate price thresholds for the current station list and fuel type
   /// This is O(N) but only runs once when data/filter changes, not per item
   void _calculatePriceThresholds() {
+    _excellentStationIds.clear();
+
+    // Group stations by province to find the top 5 cheapest globally across loaded stations
+    final Map<String, List<GasStation>> provinceGroups = {};
+    for (final s in _stations) {
+      if (s.hasPrice(_selectedFuelType)) {
+        provinceGroups.putIfAbsent(s.province, () => []).add(s);
+      }
+    }
+
+    for (final list in provinceGroups.values) {
+      list.sort((a, b) => a.getPrice(_selectedFuelType)!.compareTo(b.getPrice(_selectedFuelType)!));
+      
+      if (list.isEmpty) continue;
+      
+      // Top 5 cheapest (or fewer if less than 5 stations)
+      int targetIndex = list.length < 5 ? list.length - 1 : 4;
+      double thresholdPrice = list[targetIndex].getPrice(_selectedFuelType)!;
+      
+      for (final s in list) {
+        if (s.getPrice(_selectedFuelType)! <= thresholdPrice) {
+          _excellentStationIds.add(s.id);
+        } else {
+          break; // Optimization: since list is sorted by price, we can break safely
+        }
+      }
+    }
+
     if (_listStations.isEmpty) {
       // Calculate thresholds based on LIST, not global
       _lowPriceThreshold = null;
@@ -1054,6 +1083,17 @@ class GasStationsProvider extends ChangeNotifier {
     if (price >= _highPriceThreshold!) return PriceCategory.high;
     return PriceCategory.medium;
   }
+
+  /// Get price category for a specific station (supports province-based excellent rank)
+  PriceCategory getCategoryForStation(GasStation station) {
+    if (!station.hasPrice(_selectedFuelType)) return PriceCategory.unknown;
+
+    if (_excellentStationIds.contains(station.id)) {
+      return PriceCategory.excellent;
+    }
+
+    return getCategoryForPrice(station.getPrice(_selectedFuelType));
+  }
 }
 
-enum PriceCategory { low, medium, high, unknown }
+enum PriceCategory { excellent, low, medium, high, unknown }
