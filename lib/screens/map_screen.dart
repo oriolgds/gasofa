@@ -2,6 +2,8 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' as ui;
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -10,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
+import '../services/brand_service.dart';
 import 'station_detail_screen.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
@@ -214,8 +217,8 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                           item.station.latitude,
                           item.station.longitude,
                         ),
-                        width: 60,
-                        height: 36,
+                        width: 80,
+                        height: 46,
                         child: GestureDetector(
                           onTap: () {
                             if (_selectedStation?.id != item.station.id) {
@@ -239,6 +242,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                             ),
                             category: item.category,
                             isSelected: _selectedStation?.id == item.station.id,
+                            stationName: item.station.name,
                           ),
                         ),
                       );
@@ -537,11 +541,13 @@ class _PriceMarker extends StatelessWidget {
   final double? price;
   final PriceCategory category;
   final bool isSelected;
+  final String stationName;
 
   const _PriceMarker({
     required this.price,
     required this.category,
     required this.isSelected,
+    required this.stationName,
   });
 
   Color get color {
@@ -561,34 +567,106 @@ class _PriceMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final logoUrl = BrandService().getLogoUrl(stationName);
+    final borderWidth = isSelected ? 2.5 : 1.8;
+    final bubbleHeight = 32.0;
+    final pointerSize = 6.0;
+
     return AnimatedScale(
-      scale: isSelected ? 1.15 : 1.0,
+      scale: isSelected ? 1.12 : 1.0,
       duration: const Duration(milliseconds: 150),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.white, width: isSelected ? 3 : 2),
-          boxShadow: [
-            BoxShadow(
-              color: color.withAlpha(isSelected ? 128 : 77),
-              blurRadius: isSelected ? 12 : 6,
-              offset: const Offset(0, 2),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Bubble
+          Container(
+            height: bubbleHeight,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: color, width: borderWidth),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withAlpha(isSelected ? 100 : 55),
+                  blurRadius: isSelected ? 10 : 5,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Text(
-          price != null ? '${price!.toStringAsFixed(2)}€' : '-',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 12,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(7),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Logo section
+                  if (logoUrl != null)
+                    Container(
+                      width: 28,
+                      height: bubbleHeight,
+                      color: Colors.white,
+                      padding: const EdgeInsets.all(3),
+                      child: CachedNetworkImage(
+                        imageUrl: logoUrl,
+                        fit: BoxFit.contain,
+                        errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  // Divider only when logo shown
+                  if (logoUrl != null)
+                    Container(
+                      width: 1,
+                      height: bubbleHeight,
+                      color: color.withAlpha(80),
+                    ),
+
+                  // Price
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    child: Text(
+                      price != null ? price!.toStringAsFixed(3) : '-',
+                      style: TextStyle(
+                        color: color == AppColors.textLight
+                            ? Colors.black54
+                            : color,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
+          // Pointer triangle
+          CustomPaint(
+            size: Size(pointerSize * 2, pointerSize),
+            painter: _TrianglePainter(color: color),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// Paints a downward-pointing triangle for the map marker pointer
+class _TrianglePainter extends CustomPainter {
+  final Color color;
+  const _TrianglePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final path = ui.Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_TrianglePainter old) => old.color != color;
 }
 
 class _StationSheet extends StatelessWidget {

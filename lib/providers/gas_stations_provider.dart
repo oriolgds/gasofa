@@ -19,6 +19,7 @@ import '../services/distance_service.dart';
 import '../services/database_service.dart';
 import '../services/province_lookup_service.dart';
 import '../services/geocoding_service.dart';
+import '../services/brand_service.dart';
 
 enum SortMode { price, distance, combined }
 
@@ -172,6 +173,8 @@ class GasStationsProvider extends ChangeNotifier {
   double? get highPriceThreshold => _highPriceThreshold;
 
   GasStationsProvider() {
+    // Load brand logos in background (non-blocking)
+    BrandService().loadBrands();
     // Initial fetch from DB
     _loadFromDatabase();
   }
