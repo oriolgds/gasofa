@@ -1,7 +1,7 @@
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/station_entity.dart';
-import '../models/brand_cache_entity.dart';
+import '../models/brand_entity.dart';
 import '../models/discount_plan.dart';
 import '../models/eu_stat.dart';
 import 'package:flutter/foundation.dart';
@@ -20,7 +20,7 @@ class DatabaseService {
     final dir = await getApplicationDocumentsDirectory();
     if (Isar.instanceNames.isEmpty) {
       return await Isar.open(
-        [StationEntitySchema, DiscountPlanSchema, EuStatSchema, BrandCacheEntitySchema],
+        [StationEntitySchema, DiscountPlanSchema, EuStatSchema, BrandEntitySchema],
         directory: dir.path,
         inspector: kDebugMode,
       );
@@ -30,21 +30,19 @@ class DatabaseService {
 
   // ── Brand cache ────────────────────────────────────────────────────────────
 
-  /// Return the cached raw JSON for the brand manifest, or null if not yet stored.
-  Future<String?> getBrandCacheJson() async {
+  /// Get all cached brands from the database
+  Future<List<BrandEntity>> getAllBrands() async {
     final isar = await db;
-    final entry = await isar.brandCacheEntitys.get(1);
-    return entry?.rawJson;
+    return await isar.brandEntitys.where().findAll();
   }
 
-  /// Persist the raw JSON returned by the brand manifest API.
-  Future<void> saveBrandCacheJson(String rawJson) async {
+  /// Replace all brands in the database with the fetched ones
+  Future<void> saveBrands(List<BrandEntity> brands) async {
     final isar = await db;
-    final entry = BrandCacheEntity()
-      ..id = 1
-      ..rawJson = rawJson
-      ..cachedAtMs = DateTime.now().millisecondsSinceEpoch;
-    await isar.writeTxn(() => isar.brandCacheEntitys.put(entry));
+    await isar.writeTxn(() async {
+      await isar.brandEntitys.clear();
+      await isar.brandEntitys.putAll(brands);
+    });
   }
 
   /// Save a list of stations to the database
