@@ -479,8 +479,7 @@ class GasStationsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Fetch stations - optimizado para cargar las provincias según caché 
-  /// mientra resuelve concurrentemente la ubicación fresca.
+  /// Fetch stations - only load current province and nearby provinces for performance
   Future<void> fetchStations() async {
     if (_stations.isEmpty) {
       _loadingState = LoadingState.loading;
@@ -494,72 +493,44 @@ class GasStationsProvider extends ChangeNotifier {
       _syncStatus = 'Obteniendo datos iniciales...';
       notifyListeners();
 
-      // Start fetching provinces logic
+      // Start both tasks in parallel
+      final locationFuture = (_useLocation && _userPosition == null)
+          ? fetchUserLocation()
+          : Future.value(true);
+
       final provincesFuture = _apiService.fetchProvinces();
 
-      // Start fetching fresh user location concurrently if enabled OR if we don't have one (fresh start)
-      Future<bool>? locationFuture;
-      if (_useLocation || _userPosition == null) {
-        locationFuture = fetchUserLocation();
+      // Wait for location first to check validity
+      await locationFuture;
+
+      if (_userPosition == null) {
+        _errorMessage = 'Ubicación necesaria para cargar gasolineras cercanas';
+        _loadingState = LoadingState.error;
+        notifyListeners();
+        return;
       }
 
       final allProvinces = await provincesFuture;
 
-      List<String> provincesToLoad = [];
-      String? cachedProvinceCode;
-
-      // Determine initial provinces from cached location if available
-      if (_userPosition != null) {
-        cachedProvinceCode = _provinceLookupService
-            .getProvinceCodeFromCoordinates(
-          _userPosition!.latitude,
-          _userPosition!.longitude,
-        );
-      }
-
-      if (cachedProvinceCode != null) {
-        provincesToLoad.add(cachedProvinceCode);
-        provincesToLoad.addAll(
-            _provinceLookupService.getNearbyProvinceCodes(cachedProvinceCode));
-      } else if (_visibleProvinceNames.isNotEmpty) {
-        // Fallback to previously visible provinces
-        for (final name in _visibleProvinceNames) {
-          final p = allProvinces.firstWhere(
-            (p) => p.name == name,
-            orElse: () => Province(id: '', name: ''),
-          );
-          if (p.id.isNotEmpty) {
-            provincesToLoad.add(p.id);
-          }
-        }
-      }
-
-      // If we STILL have no provinces to load, we have to wait for the fresh location
-      if (provincesToLoad.isEmpty && locationFuture != null) {
-        _syncStatus = 'Obteniendo ubicación...';
-        notifyListeners();
-        await locationFuture;
-        if (_userPosition != null) {
-          cachedProvinceCode = _provinceLookupService
-              .getProvinceCodeFromCoordinates(
+      final currentProvinceCode = _provinceLookupService
+          .getProvinceCodeFromCoordinates(
             _userPosition!.latitude,
             _userPosition!.longitude,
           );
-          if (cachedProvinceCode != null) {
-            provincesToLoad.add(cachedProvinceCode);
-            provincesToLoad.addAll(_provinceLookupService
-                .getNearbyProvinceCodes(cachedProvinceCode));
-          }
-        }
-      }
 
-      if (provincesToLoad.isEmpty) {
-        _errorMessage = 'Ubicación necesaria para cargar gasolineras cercanas';
+      if (currentProvinceCode == null) {
+        _errorMessage = 'No se pudo determinar la provincia actual';
         _loadingState = LoadingState.error;
         _syncStatus = null;
         notifyListeners();
         return;
       }
+
+      List<String> provincesToLoad = [currentProvinceCode];
+      final nearbyProvinceCodes = _provinceLookupService.getNearbyProvinceCodes(
+        currentProvinceCode,
+      );
+      provincesToLoad.addAll(nearbyProvinceCodes);
 
       // Clear previous visible set and add new ones
       _visibleProvinceCodes = provincesToLoad.toSet();
@@ -583,57 +554,60 @@ class GasStationsProvider extends ChangeNotifier {
         _visibleProvinceNames.toList(),
       );
 
-      // Load data for the initial setup
-      await _fetchAndSaveProvinces(provincesToLoad, allProvinces);
+      int total = provincesToLoad.length;
+      int current = 0;
 
-      // If we had a concurrent location request running, wait for it now
-      if (locationFuture != null && cachedProvinceCode != null) {
-        bool hasNewLocation = await locationFuture;
-        if (hasNewLocation && _userPosition != null) {
-          final newProvinceCode = _provinceLookupService
-              .getProvinceCodeFromCoordinates(
-            _userPosition!.latitude,
-            _userPosition!.longitude,
+      for (final provinceCode in provincesToLoad) {
+        current++;
+
+        final provinceName = allProvinces
+            .firstWhere(
+              (p) => p.id == provinceCode,
+              orElse: () => Province(id: provinceCode, name: provinceCode),
+            )
+            .name;
+
+        if (current == 1) {
+          _syncStatus = 'Cargando provincia actual: $provinceName...';
+        } else {
+          _syncStatus =
+              'Cargando provincias cercanas: $provinceName ($current/$total)...';
+        }
+        notifyListeners();
+
+        try {
+          final stations = await _apiService.fetchStationsByProvince(
+            provinceCode,
           );
+          final entities = stations
+              .map((s) => StationEntity.fromGasStation(s))
+              .toList();
+          await _databaseService.saveStations(entities);
 
-          if (newProvinceCode != null &&
-              !provincesToLoad.contains(newProvinceCode)) {
-            // User moved to a new province! Load it and its neighbours.
-            List<String> newProvincesToLoad = [newProvinceCode];
-            newProvincesToLoad.addAll(_provinceLookupService
-                .getNearbyProvinceCodes(newProvinceCode));
+          _loadedProvinceCodes.add(provinceCode);
 
-            // Exclude already loaded provinces
-            newProvincesToLoad
-                .removeWhere((code) => provincesToLoad.contains(code));
+          final allEntities = await _databaseService.getAllStations();
+          _stations = allEntities.map((e) => e.toGasStation()).toList();
 
-            if (newProvincesToLoad.isNotEmpty) {
-              _visibleProvinceCodes.addAll(newProvincesToLoad);
-              for (final code in newProvincesToLoad) {
-                final p = allProvinces.firstWhere(
-                  (p) => p.id == code,
-                  orElse: () => Province(id: code, name: ''),
-                );
-                if (p.name.isNotEmpty) {
-                  _visibleProvinceNames.add(p.name);
-                }
-              }
-              await prefs.setStringList(
-                _prefsKeyVisibleProvinces,
-                _visibleProvinceNames.toList(),
-              );
-
-              // Fetch the new area
-              await _fetchAndSaveProvinces(newProvincesToLoad, allProvinces);
-            }
+          if (_userPosition != null) {
+            _distanceService.calculateDistances(
+              _stations,
+              _userPosition!.latitude,
+              _userPosition!.longitude,
+            );
           }
 
-          // Always recalculate precise distances for everyone based on the updated point
-          _distanceService.calculateDistances(
-            _stations,
-            _userPosition!.latitude,
-            _userPosition!.longitude,
-          );
+          // Re-sort and re-calculate occasionally or at end?
+          // Doing it here gives immediate feedback but might be jerky if not backgrounded.
+          // Since we use background isolate now, it should be fine.
+
+          // REMOVED intermediate sorting to prevent jitter/performance hit
+          // await _sortStationsAsync();
+          // _calculatePriceThresholds();
+
+          notifyListeners(); // Notify for Map dots only
+        } catch (e) {
+          print('Error loading province $provinceName: $e');
         }
       }
 
@@ -654,60 +628,6 @@ class GasStationsProvider extends ChangeNotifier {
     }
 
     notifyListeners();
-  }
-
-  Future<void> _fetchAndSaveProvinces(
-    List<String> provincesToLoad,
-    List<Province> allProvinces,
-  ) async {
-    int total = provincesToLoad.length;
-    int current = 0;
-
-    for (final provinceCode in provincesToLoad) {
-      current++;
-
-      final provinceName = allProvinces
-          .firstWhere(
-            (p) => p.id == provinceCode,
-            orElse: () => Province(id: provinceCode, name: provinceCode),
-          )
-          .name;
-
-      if (current == 1) {
-        _syncStatus = 'Cargando provincia actual: $provinceName...';
-      } else {
-        _syncStatus =
-            'Cargando provincias cercanas: $provinceName ($current/$total)...';
-      }
-      notifyListeners();
-
-      try {
-        final stations = await _apiService.fetchStationsByProvince(
-          provinceCode,
-        );
-        final entities = stations
-            .map((s) => StationEntity.fromGasStation(s))
-            .toList();
-        await _databaseService.saveStations(entities);
-
-        _loadedProvinceCodes.add(provinceCode);
-
-        final allEntities = await _databaseService.getAllStations();
-        _stations = allEntities.map((e) => e.toGasStation()).toList();
-
-        if (_userPosition != null) {
-          _distanceService.calculateDistances(
-            _stations,
-            _userPosition!.latitude,
-            _userPosition!.longitude,
-          );
-        }
-
-        notifyListeners(); // Notify for Map dots only
-      } catch (e) {
-        print('Error loading province $provinceName: $e');
-      }
-    }
   }
 
   /// Update _listStations by filtering _stations using _listVisibleProvinceNames
@@ -1017,7 +937,7 @@ class GasStationsProvider extends ChangeNotifier {
   }
 
   Future<void> _checkAndLoadProvinces(LatLngBounds bounds) async {
-    if (_isBackgroundLoading || _loadingState == LoadingState.loading || _loadingState == LoadingState.syncing) return;
+    if (_isBackgroundLoading) return;
 
     final visibleProvinces = _provinceLookupService.getProvincesInBounds(
       bounds.south,
