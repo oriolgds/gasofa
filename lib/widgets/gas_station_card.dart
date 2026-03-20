@@ -151,24 +151,29 @@ class _BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final logoUrl = BrandService().getLogoUrl(stationName);
 
-    return Container(
+    return SizedBox(
       width: 48,
       height: 48,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: logoUrl != null
+            ? CachedNetworkImage(
+                imageUrl: logoUrl,
+                fit: BoxFit.contain,
+                errorWidget: (_, __, ___) => Icon(
+                  Icons.local_gas_station_rounded,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                  size: 32,
+                ),
+              )
+            : Icon(
+                Icons.local_gas_station_rounded,
+                color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                size: 32,
+              ),
       ),
-      padding: const EdgeInsets.all(6),
-      child: logoUrl != null
-          ? CachedNetworkImage(
-              imageUrl: logoUrl,
-              fit: BoxFit.contain,
-              errorWidget: (_, __, ___) => const SizedBox.shrink(),
-            )
-          : const SizedBox.shrink(),
     );
   }
 }

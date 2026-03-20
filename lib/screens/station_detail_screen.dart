@@ -1,6 +1,7 @@
 /// Station detail screen showing all fuel prices and mini map
 library;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -9,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
+import '../services/brand_service.dart';
 import '../config/constants.dart';
 
 class StationDetailScreen extends StatelessWidget {
@@ -189,18 +191,31 @@ class StationDetailScreen extends StatelessWidget {
       children: [
         Hero(
           tag: 'icon_${station.id}',
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.priceGood.withAlpha(26),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.local_offer_rounded,
-              color: AppColors.priceGood,
-              size: 28,
-            ),
-          ),
+          child: Builder(builder: (context) {
+            final logoUrl = BrandService().getLogoUrl(station.name);
+            return SizedBox(
+              width: 56,
+              height: 56,
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: logoUrl != null
+                    ? CachedNetworkImage(
+                        imageUrl: logoUrl,
+                        fit: BoxFit.contain,
+                        errorWidget: (_, __, ___) => Icon(
+                          Icons.local_gas_station_rounded,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                          size: 36,
+                        ),
+                      )
+                    : Icon(
+                        Icons.local_gas_station_rounded,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                        size: 36,
+                      ),
+              ),
+            );
+          }),
         ),
         const SizedBox(width: 16),
         Expanded(
