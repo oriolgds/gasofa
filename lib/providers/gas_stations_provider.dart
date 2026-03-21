@@ -407,6 +407,18 @@ class GasStationsProvider extends ChangeNotifier {
     if (_userPosition != null) {
       _useLocation = true;
       _saveUserLocation(); // Cache location
+      
+      if (_stations.isNotEmpty) {
+        _distanceService.calculateDistances(
+          _stations,
+          _userPosition!.latitude,
+          _userPosition!.longitude,
+        );
+        if (_sortMode == SortMode.distance || _sortMode == SortMode.combined) {
+          await _sortListStationsAsync();
+        }
+      }
+
       notifyListeners();
       return true;
     }
@@ -998,6 +1010,14 @@ class GasStationsProvider extends ChangeNotifier {
           // Update in-memory list
           final allEntities = await _databaseService.getAllStations();
           _stations = allEntities.map((e) => e.toGasStation()).toList();
+
+          if (_userPosition != null) {
+            _distanceService.calculateDistances(
+              _stations,
+              _userPosition!.latitude,
+              _userPosition!.longitude,
+            );
+          }
 
           // Re-sort/calc in background
           // _calculatePriceThresholds(); // Don't recalc List thresholds on Map update!

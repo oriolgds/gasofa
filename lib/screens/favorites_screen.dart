@@ -4,6 +4,7 @@ library;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:geolocator/geolocator.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
@@ -23,6 +24,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   SortMode? _lastSortMode;
   dynamic _lastFuelType;
   Set<String>? _lastFavoriteIds;
+  Position? _lastPosition;
 
   @override
   void didUpdateWidget(FavoritesScreen oldWidget) {
@@ -46,6 +48,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         bool needsRefresh = _localList == null ||
             _lastSortMode != provider.sortMode ||
             _lastFuelType != provider.selectedFuelType ||
+            _lastPosition != provider.userPosition ||
             addedFavorites;
 
         if (needsRefresh) {
@@ -53,6 +56,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           _lastSortMode = provider.sortMode;
           _lastFuelType = provider.selectedFuelType;
           _lastFavoriteIds = Set.from(currentIds);
+          _lastPosition = provider.userPosition;
         } else {
           // Always sync the known IDs so we can detect future additions correctly
           _lastFavoriteIds = Set.from(currentIds);
