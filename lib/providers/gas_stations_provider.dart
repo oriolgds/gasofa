@@ -951,7 +951,7 @@ class GasStationsProvider extends ChangeNotifier {
   bool _isBackgroundLoading = false;
 
   void _scheduleProvinceCheck(LatLngBounds bounds) {
-    if (_bgLoadTimer?.isActive ?? false) return;
+    _bgLoadTimer?.cancel();
 
     // Debounce to avoid checking on every frame/pan
     _bgLoadTimer = Timer(const Duration(seconds: 1), () {
