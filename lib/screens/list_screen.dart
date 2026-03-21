@@ -378,16 +378,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '· ${provider.searchRadiusKm.toStringAsFixed(0)} km',
-                          style: TextStyle(
-                            color: theme.colorScheme.onPrimaryContainer
-                                .withAlpha(180),
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         GestureDetector(
                           onTap: () {
                             provider.clearCityFilter();
@@ -402,14 +393,6 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                         ),
                       ],
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${provider.filteredStations.length} gasolineras',
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 12,
                   ),
                 ),
               ],
