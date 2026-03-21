@@ -357,6 +357,9 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
         final priceWithoutTaxes = isGasoline
             ? pair.withoutTaxes.gasoline95Price
             : pair.withoutTaxes.dieselPrice;
+        final taxPercentage = pair.withTaxes.getTaxPercentage(
+            pair.withoutTaxes,
+            isGasoline: isGasoline);
         final isSpain = pair.withTaxes.countryName == 'Spain';
         final rank = realIndex + 1;
 
@@ -434,6 +437,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                 children: [
                   // With taxes (final price)
                   Expanded(
+                    flex: 11,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -455,7 +459,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                               ? '${priceWithTaxes.toStringAsFixed(3)} €'
                               : 'N/A',
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: 17,
                             fontWeight: FontWeight.w800,
                             color: isSpain
                                 ? theme.colorScheme.onPrimaryContainer
@@ -473,11 +477,12 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                     color: isSpain
                         ? theme.colorScheme.onPrimaryContainer.withAlpha(60)
                         : theme.colorScheme.outlineVariant.withAlpha(120),
-                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
                   ),
 
                   // Without taxes (net price)
                   Expanded(
+                    flex: 9,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -499,7 +504,53 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                               ? '${priceWithoutTaxes.toStringAsFixed(3)} €'
                               : 'N/A',
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: isSpain
+                                ? theme.colorScheme.onPrimaryContainer
+                                    .withAlpha(200)
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Divider
+                  Container(
+                    height: 36,
+                    width: 1,
+                    color: isSpain
+                        ? theme.colorScheme.onPrimaryContainer.withAlpha(60)
+                        : theme.colorScheme.outlineVariant.withAlpha(120),
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+
+                  // Tax Percentage
+                  Expanded(
+                    flex: 8,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Impuestos',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isSpain
+                                ? theme.colorScheme.onPrimaryContainer
+                                    .withAlpha(180)
+                                : theme.colorScheme.onSurfaceVariant,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          taxPercentage > 0.0
+                              ? '${taxPercentage.toStringAsFixed(1)}%'
+                              : 'N/A',
+                          style: TextStyle(
+                            fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: isSpain
                                 ? theme.colorScheme.onPrimaryContainer
