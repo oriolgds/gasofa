@@ -1,11 +1,13 @@
 /// Gas station card widget for list view
 library;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
 import 'package:provider/provider.dart';
 import '../providers/gas_stations_provider.dart';
+import '../services/brand_service.dart';
 import 'price_badge.dart';
 
 class GasStationCard extends StatelessWidget {
@@ -38,18 +40,8 @@ class GasStationCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              // Station icon
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Center(
-                  child: Text('⛽', style: const TextStyle(fontSize: 24)),
-                ),
-              ),
+              // Brand logo
+              _BrandLogo(stationName: station.name),
               const SizedBox(width: 12),
 
               // Station info
@@ -147,6 +139,40 @@ class GasStationCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Displays the brand logo for a gas station, or an empty placeholder.
+class _BrandLogo extends StatelessWidget {
+  final String stationName;
+  const _BrandLogo({required this.stationName});
+
+  @override
+  Widget build(BuildContext context) {
+    final logoUrl = BrandService().getLogoUrl(stationName);
+
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: logoUrl != null
+            ? CachedNetworkImage(
+                imageUrl: logoUrl,
+                fit: BoxFit.contain,
+                errorWidget: (_, __, ___) => Icon(
+                  Icons.local_gas_station_rounded,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                  size: 32,
+                ),
+              )
+            : Icon(
+                Icons.local_gas_station_rounded,
+                color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                size: 32,
+              ),
       ),
     );
   }

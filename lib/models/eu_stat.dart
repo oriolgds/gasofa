@@ -32,6 +32,20 @@ class EuStat {
     return _countryNamesSpanish[countryName] ?? countryName;
   }
 
+  // Calculates the percentage of taxes in the given fuel price
+  // The current object must be the one with taxes, and taxFreeStat the one without
+  double getTaxPercentage(EuStat taxFreeStat, {required bool isGasoline}) {
+    if (!hasTaxes || taxFreeStat.hasTaxes) return 0.0;
+    
+    final finalPrice = isGasoline ? gasoline95Price : dieselPrice;
+    final netPrice = isGasoline ? taxFreeStat.gasoline95Price : taxFreeStat.dieselPrice;
+    
+    if (finalPrice <= 0 || netPrice <= 0 || finalPrice < netPrice) return 0.0;
+    
+    final taxAmount = finalPrice - netPrice;
+    return (taxAmount / finalPrice) * 100;
+  }
+
   static const Map<String, String> _countryFlags = {
     'Austria': '🇦🇹',
     'Belgium': '🇧🇪',

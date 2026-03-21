@@ -1,11 +1,13 @@
 /// Favorites screen showing the saved gas stations
 library;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
+import '../services/brand_service.dart';
 import 'station_detail_screen.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -351,6 +353,36 @@ class _FavoriteStationCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 14),
+
+            // Brand logo
+            Builder(builder: (context) {
+              final logoUrl = BrandService().getLogoUrl(station.name);
+              return Padding(
+                padding: const EdgeInsets.only(right: 14),
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: logoUrl != null
+                        ? CachedNetworkImage(
+                            imageUrl: logoUrl,
+                            fit: BoxFit.contain,
+                            errorWidget: (_, __, ___) => Icon(
+                              Icons.local_gas_station_rounded,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                              size: 28,
+                            ),
+                          )
+                        : Icon(
+                            Icons.local_gas_station_rounded,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                            size: 28,
+                          ),
+                  ),
+                ),
+              );
+            }),
 
             // Info
             Expanded(

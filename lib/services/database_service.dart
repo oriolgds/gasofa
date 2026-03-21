@@ -1,6 +1,7 @@
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/station_entity.dart';
+import '../models/brand_entity.dart';
 import '../models/discount_plan.dart';
 import '../models/eu_stat.dart';
 import 'package:flutter/foundation.dart';
@@ -19,12 +20,29 @@ class DatabaseService {
     final dir = await getApplicationDocumentsDirectory();
     if (Isar.instanceNames.isEmpty) {
       return await Isar.open(
-        [StationEntitySchema, DiscountPlanSchema, EuStatSchema],
+        [StationEntitySchema, DiscountPlanSchema, EuStatSchema, BrandEntitySchema],
         directory: dir.path,
         inspector: kDebugMode,
       );
     }
     return Future.value(Isar.getInstance());
+  }
+
+  // ── Brand cache ────────────────────────────────────────────────────────────
+
+  /// Get all cached brands from the database
+  Future<List<BrandEntity>> getAllBrands() async {
+    final isar = await db;
+    return await isar.brandEntitys.where().findAll();
+  }
+
+  /// Replace all brands in the database with the fetched ones
+  Future<void> saveBrands(List<BrandEntity> brands) async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      await isar.brandEntitys.clear();
+      await isar.brandEntitys.putAll(brands);
+    });
   }
 
   /// Save a list of stations to the database

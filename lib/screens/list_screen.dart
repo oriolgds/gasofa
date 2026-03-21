@@ -2,11 +2,13 @@
 library;
 
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
+import '../services/brand_service.dart';
 import '../services/place_suggestions_service.dart';
 import 'station_detail_screen.dart';
 
@@ -376,16 +378,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '· ${provider.searchRadiusKm.toStringAsFixed(0)} km',
-                          style: TextStyle(
-                            color: theme.colorScheme.onPrimaryContainer
-                                .withAlpha(180),
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         GestureDetector(
                           onTap: () {
                             provider.clearCityFilter();
@@ -400,14 +393,6 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                         ),
                       ],
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${provider.filteredStations.length} gasolineras',
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 12,
                   ),
                 ),
               ],
@@ -795,6 +780,7 @@ class _StationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final price = station.getPrice(fuelType);
+    final logoUrl = BrandService().getLogoUrl(station.name);
 
     return GestureDetector(
       onTap: onTap,
@@ -816,38 +802,32 @@ class _StationCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // Price badge
-            Container(
-              width: 65,
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: priceColor.withAlpha(26),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    price?.toStringAsFixed(3) ?? '-',
-                    style: TextStyle(
-                      color: priceColor,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                  Text(
-                    '€/L',
-                    style: TextStyle(
-                      color: priceColor.withAlpha(179),
-                      fontSize: 10,
-                    ),
-                  ),
-                ],
+            // Brand logo (left)
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: logoUrl != null
+                    ? CachedNetworkImage(
+                        imageUrl: logoUrl,
+                        fit: BoxFit.contain,
+                        errorWidget: (_, __, ___) => Icon(
+                          Icons.local_gas_station_rounded,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                          size: 32,
+                        ),
+                      )
+                    : Icon(
+                        Icons.local_gas_station_rounded,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                        size: 32,
+                      ),
               ),
             ),
             const SizedBox(width: 14),
 
-            // Info
+            // Info (middle)
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -863,7 +843,6 @@ class _StationCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
-                  // City — most important for disambiguation
                   if (station.locality.isNotEmpty)
                     Text(
                       station.locality,
@@ -917,34 +896,74 @@ class _StationCard extends StatelessWidget {
               ),
             ),
 
-            // Favorite & Arrow
-            Consumer<GasStationsProvider>(
-              builder: (context, provider, _) {
-                final isFav = provider.isFavorite(station.id);
-                return GestureDetector(
-                  onTap: () {
-                    provider.toggleFavorite(station.id);
-                  },
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8.0,
-                      vertical: 8.0,
-                    ),
-                    child: Icon(
-                      isFav
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_outline_rounded,
-                      color: isFav
-                          ? Colors.red
-                          : theme.colorScheme.onSurfaceVariant,
-                      size: 24,
-                    ),
+            // Price + heart + chevron (right)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Price badge
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: priceColor.withAlpha(26),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                );
-              },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        price?.toStringAsFixed(3) ?? '-',
+                        style: TextStyle(
+                          color: priceColor,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
+                      Text(
+                        '€/L',
+                        style: TextStyle(
+                          color: priceColor.withAlpha(179),
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                // Heart + chevron row
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Consumer<GasStationsProvider>(
+                      builder: (context, provider, _) {
+                        final isFav = provider.isFavorite(station.id);
+                        return GestureDetector(
+                          onTap: () => provider.toggleFavorite(station.id),
+                          behavior: HitTestBehavior.opaque,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              isFav
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_outline_rounded,
+                              color: isFav
+                                  ? Colors.red
+                                  : theme.colorScheme.onSurfaceVariant,
+                              size: 20,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: theme.colorScheme.outline,
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ],
             ),
-            Icon(Icons.chevron_right_rounded, color: theme.colorScheme.outline),
           ],
         ),
       ),
