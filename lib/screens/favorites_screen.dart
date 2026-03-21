@@ -4,6 +4,7 @@ library;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:geolocator/geolocator.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
@@ -23,6 +24,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   SortMode? _lastSortMode;
   dynamic _lastFuelType;
   Set<String>? _lastFavoriteIds;
+  Position? _lastPosition;
 
   @override
   void didUpdateWidget(FavoritesScreen oldWidget) {
@@ -43,9 +45,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ? true
             : currentIds.any((id) => !_lastFavoriteIds!.contains(id));
 
-        bool needsRefresh = _localList == null ||
+        bool needsRefresh =
+            _localList == null ||
             _lastSortMode != provider.sortMode ||
             _lastFuelType != provider.selectedFuelType ||
+            _lastPosition != provider.userPosition ||
             addedFavorites;
 
         if (needsRefresh) {
@@ -53,6 +57,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           _lastSortMode = provider.sortMode;
           _lastFuelType = provider.selectedFuelType;
           _lastFavoriteIds = Set.from(currentIds);
+          _lastPosition = provider.userPosition;
         } else {
           // Always sync the known IDs so we can detect future additions correctly
           _lastFavoriteIds = Set.from(currentIds);
@@ -61,11 +66,15 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         return CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-                child: _buildHeader(context, provider, _localList!)),
+              child: _buildHeader(context, provider, _localList!),
+            ),
             if (_localList!.isEmpty)
               SliverFillRemaining(child: _buildEmptyState(context))
             else
               _buildStationsList(context, provider, _localList!),
+
+            // Padding for the bottom app bar
+            const SliverToBoxAdapter(child: SizedBox(height: 120)),
           ],
         );
       },
@@ -81,7 +90,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
     return Container(
       padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 80, // Account for fixed top bar
+        top:
+            MediaQuery.of(context).padding.top +
+            80, // Account for fixed top bar
         left: 20,
         right: 20,
         bottom: 20,
@@ -111,7 +122,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                   _buildSortChip(
+                  _buildSortChip(
                     context,
                     provider,
                     SortMode.price,
@@ -199,7 +210,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     GasStationsProvider provider,
     List<GasStation> stations,
   ) {
-
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
         final station = stations[index];
@@ -267,7 +277,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       ),
     );
   }
-
 }
 
 class _FavoriteStationCard extends StatelessWidget {
@@ -355,34 +364,40 @@ class _FavoriteStationCard extends StatelessWidget {
             const SizedBox(width: 14),
 
             // Brand logo
-            Builder(builder: (context) {
-              final logoUrl = BrandService().getLogoUrl(station.name);
-              return Padding(
-                padding: const EdgeInsets.only(right: 14),
-                child: SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: Padding(
-                    padding: const EdgeInsets.all(2),
-                    child: logoUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: logoUrl,
-                            fit: BoxFit.contain,
-                            errorWidget: (_, __, ___) => Icon(
+            Builder(
+              builder: (context) {
+                final logoUrl = BrandService().getLogoUrl(station.name);
+                return Padding(
+                  padding: const EdgeInsets.only(right: 14),
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: logoUrl != null
+                          ? CachedNetworkImage(
+                              imageUrl: logoUrl,
+                              fit: BoxFit.contain,
+                              errorWidget: (_, __, ___) => Icon(
+                                Icons.local_gas_station_rounded,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant.withAlpha(100),
+                                size: 28,
+                              ),
+                            )
+                          : Icon(
                               Icons.local_gas_station_rounded,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant.withAlpha(100),
                               size: 28,
                             ),
-                          )
-                        : Icon(
-                            Icons.local_gas_station_rounded,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
-                            size: 28,
-                          ),
+                    ),
                   ),
-                ),
-              );
-            }),
+                );
+              },
+            ),
 
             // Info
             Expanded(
