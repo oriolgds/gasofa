@@ -608,7 +608,7 @@ class _PriceMarker extends StatelessWidget {
                       child: CachedNetworkImage(
                         imageUrl: logoUrl,
                         fit: BoxFit.contain,
-                        errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                        errorWidget: (_, _, _) => const SizedBox.shrink(),
                       ),
                     ),
                   // Divider only when logo shown

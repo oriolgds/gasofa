@@ -91,7 +91,7 @@ class GasStationsProvider extends ChangeNotifier {
   Set<String> _favoriteStationIds = {}; // Track favorite stations
 
   // Brand filter state
-  Set<String> _selectedBrands = {};
+  final Set<String> _selectedBrands = {};
 
   // Stable List Data (Buffered) - Used by List View
   List<GasStation> _listStations = [];
