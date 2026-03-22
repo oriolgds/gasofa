@@ -246,6 +246,8 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
               SliverFillRemaining(child: _buildEmptyState(context))
             else
               _buildStationsList(context, provider),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 120)),
           ],
         );
       },

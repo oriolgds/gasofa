@@ -23,6 +23,30 @@ import '../services/brand_service.dart';
 
 enum SortMode { price, distance, combined }
 
+/// Converts a network/IO exception into a short, user-friendly Spanish message.
+String _friendlyError(Object e) {
+  final msg = e.toString().toLowerCase();
+  if (msg.contains('socketexception') ||
+      msg.contains('failed host lookup') ||
+      msg.contains('no address associated') ||
+      msg.contains('network is unreachable') ||
+      msg.contains('connection refused')) {
+    return 'Sin conexión a internet. Comprueba tu red e inténtalo de nuevo.';
+  }
+  if (msg.contains('timeoutexception') ||
+      msg.contains('connection timed out') ||
+      msg.contains('timed out')) {
+    return 'La conexión tardó demasiado. Inténtalo de nuevo.';
+  }
+  if (msg.contains('handshakeexception') ||
+      msg.contains('certificate') ||
+      msg.contains('tlsexception')) {
+    return 'Error de seguridad en la conexión. Inténtalo más tarde.';
+  }
+  // Generic fallback — no raw URL or stack trace
+  return 'No se han podido cargar los datos. Inténtalo de nuevo.';
+}
+
 enum LoadingState { idle, loading, syncing, loaded, error }
 
 class GasStationsProvider extends ChangeNotifier {
@@ -506,7 +530,7 @@ class GasStationsProvider extends ChangeNotifier {
         _loadingState = LoadingState.idle;
       }
     } catch (e) {
-      _errorMessage = 'Error loading local data: $e';
+      _errorMessage = _friendlyError(e);
       _loadingState = LoadingState.error;
     }
     notifyListeners();
@@ -657,7 +681,7 @@ class GasStationsProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       print('Fetch error: $e');
-      _errorMessage = e.toString();
+      _errorMessage = _friendlyError(e);
       _loadingState = LoadingState.error;
       _syncStatus = null;
     }
