@@ -50,3 +50,4 @@ planesDescuento.csv
 *.csv
 *.xlsx
 *.xlsx#
+aws/
