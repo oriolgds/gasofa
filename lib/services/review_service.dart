@@ -61,7 +61,11 @@ class ReviewService {
           }
 
           if (await _inAppReview.isAvailable()) {
-            _inAppReview.requestReview();
+            await _inAppReview.requestReview();
+          } else {
+            await _inAppReview.openStoreListing(
+              appStoreId: 'com.oriolgds.gasofa',
+            );
           }
         },
         onNegativeResponse: () {
