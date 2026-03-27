@@ -117,6 +117,7 @@ class StationDetailScreen extends StatelessWidget {
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.gasofa.app',
+              evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
             ),
             MarkerLayer(
               markers: [
@@ -546,6 +547,7 @@ class _FullScreenMapScreen extends StatelessWidget {
           TileLayer(
             urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
             userAgentPackageName: 'com.gasofa.app',
+            evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
           ),
           MarkerLayer(
             markers: [

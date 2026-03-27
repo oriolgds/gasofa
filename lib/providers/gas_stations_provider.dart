@@ -538,6 +538,13 @@ class GasStationsProvider extends ChangeNotifier {
 
   /// Fetch stations - only load current province and nearby provinces for performance.
   /// Location is optional: if unavailable, falls back to cached provinces.
+  ///
+  /// Optimized async strategy:
+  ///   - Province list + station data fetching starts immediately using the
+  ///     already-cached location (_userPosition from _restoreUserLocation).
+  ///   - GPS fetch runs fully in parallel and attaches a .then() callback:
+  ///     when the real position arrives it silently recalculates distances and
+  ///     re-sorts the list without forcing the main load to wait.
   Future<void> fetchStations() async {
     if (_stations.isEmpty) {
       _loadingState = LoadingState.loading;
@@ -551,18 +558,19 @@ class GasStationsProvider extends ChangeNotifier {
       _syncStatus = 'Obteniendo datos iniciales...';
       notifyListeners();
 
-      // Try to get location in parallel with provinces fetch (not mandatory)
+      // ── GPS: fire and don't await. We attach a callback below so that when
+      //    the real position arrives the list is silently re-sorted.
+      //    If _userPosition is already set (restored from prefs), this is a
+      //    no-op Future.value(true) and the callback fires almost immediately.
       final locationFuture = (_useLocation && _userPosition == null)
           ? fetchUserLocation()
           : Future.value(true);
 
-      final provincesFuture = _apiService.fetchProvinces();
+      // ── Provinces list: start this immediately, no need to wait for GPS.
+      final allProvinces = await _apiService.fetchProvinces();
 
-      // Wait for both concurrently
-      await locationFuture;
-
-      final allProvinces = await provincesFuture;
-
+      // ── Determine provinces using the CACHED position (available right now).
+      //    This is the key change: we do NOT await locationFuture here.
       String? currentProvinceCode;
       List<String> provincesToLoad;
 
@@ -584,12 +592,36 @@ class GasStationsProvider extends ChangeNotifier {
         // Fallback: use previously loaded province set
         provincesToLoad = _visibleProvinceCodes.toList();
       } else {
-        // No location and no cached provinces — nothing to load
+        // No location and no cached provinces — attach GPS callback and wait.
+        // If GPS eventually resolves we'll get a position and can retry.
+        locationFuture.then((_) async {
+          if (_userPosition != null) {
+            await fetchStations();
+          }
+        });
         _syncStatus = null;
         _loadingState = _stations.isNotEmpty ? LoadingState.loaded : LoadingState.idle;
         notifyListeners();
         return;
       }
+
+      // ── Attach GPS callback: when the real position arrives (may be before
+      //    or after the province loop finishes), recalculate distances and
+      //    re-sort the list silently. The final sort below also uses whatever
+      //    position is available at that point, so this is safe to run anytime.
+      locationFuture.then((_) async {
+        if (_userPosition != null && _stations.isNotEmpty) {
+          _distanceService.calculateDistances(
+            _stations,
+            _userPosition!.latitude,
+            _userPosition!.longitude,
+          );
+          if (_sortMode == SortMode.distance || _sortMode == SortMode.combined) {
+            await _sortListStationsAsync();
+          }
+          notifyListeners();
+        }
+      });
 
       // Clear previous visible set and add new ones
       _visibleProvinceCodes = provincesToLoad.toSet();
@@ -648,6 +680,7 @@ class GasStationsProvider extends ChangeNotifier {
           final allEntities = await _databaseService.getAllStations();
           _stations = allEntities.map((e) => e.toGasStation()).toList();
 
+          // Use best available position (cached or live GPS if already resolved)
           if (_userPosition != null) {
             _distanceService.calculateDistances(
               _stations,
@@ -655,14 +688,6 @@ class GasStationsProvider extends ChangeNotifier {
               _userPosition!.longitude,
             );
           }
-
-          // Re-sort and re-calculate occasionally or at end?
-          // Doing it here gives immediate feedback but might be jerky if not backgrounded.
-          // Since we use background isolate now, it should be fine.
-
-          // REMOVED intermediate sorting to prevent jitter/performance hit
-          // await _sortStationsAsync();
-          // _calculatePriceThresholds();
 
           notifyListeners(); // Notify for Map dots only
         } catch (e) {
@@ -673,7 +698,9 @@ class GasStationsProvider extends ChangeNotifier {
       // Update visible provinces for list
       _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
 
-      // Final update of List Stations (Filter + Sort)
+      // Final update of List Stations (Filter + Sort).
+      // By this point GPS may already have resolved (position updated), so this
+      // sort will naturally use the most accurate location available.
       await _updateListStationsAndSort();
 
       _syncStatus = null;

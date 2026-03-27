@@ -21,9 +21,25 @@ void main() async {
     await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
   } else {
     await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
-    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+
+    bool isNetworkError(dynamic error) {
+      final errorStr = error.toString();
+      return errorStr.contains('SocketException') || 
+             errorStr.contains('ClientException') || 
+             errorStr.contains('HandshakeException') ||
+             errorStr.contains('TlsException');
+    }
+
+    FlutterError.onError = (details) {
+      if (!isNetworkError(details.exception)) {
+        FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+      }
+    };
+    
     PlatformDispatcher.instance.onError = (error, stack) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      if (!isNetworkError(error)) {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      }
       return true;
     };
   }

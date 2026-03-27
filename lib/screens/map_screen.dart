@@ -132,6 +132,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 TileLayer(
                   urlTemplate: _mapLayers[_selectedLayerIndex]['url']!,
                   userAgentPackageName: 'com.gasofa.app',
+                  evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
                 ),
 
                 // User location
