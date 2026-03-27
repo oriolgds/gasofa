@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../providers/gas_stations_provider.dart';
 import '../widgets/fuel_type_selector.dart';
 import '../widgets/province_dropdown.dart';
@@ -91,8 +92,8 @@ class _HomeScreenState extends State<HomeScreen>
                         : const Icon(Icons.search),
                     label: Text(
                       provider.loadingState == LoadingState.loading
-                          ? 'Buscando...'
-                          : 'Buscar gasolineras',
+                          ? 'searching'.tr()
+                          : 'search_gas_stations'.tr(),
                     ),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -126,14 +127,14 @@ class _HomeScreenState extends State<HomeScreen>
                 dividerColor: Colors.transparent,
                 labelColor: theme.colorScheme.onPrimary,
                 unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
-                tabs: const [
+                tabs: [
                   Tab(
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.list, size: 20),
-                        SizedBox(width: 8),
-                        Text('Lista'),
+                        const Icon(Icons.list, size: 20),
+                        const SizedBox(width: 8),
+                        Text('list'.tr()),
                       ],
                     ),
                   ),
@@ -141,9 +142,9 @@ class _HomeScreenState extends State<HomeScreen>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.map, size: 20),
-                        SizedBox(width: 8),
-                        Text('Mapa'),
+                        const Icon(Icons.map, size: 20),
+                        const SizedBox(width: 8),
+                        Text('map'.tr()),
                       ],
                     ),
                   ),
@@ -212,7 +213,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           const SizedBox(height: 4),
           Text(
-            'Encuentra la gasolina más barata cerca de ti',
+            'find_cheapest_gas_near_you'.tr(),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: Colors.white.withOpacity(0.9),
             ),

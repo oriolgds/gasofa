@@ -10,6 +10,7 @@ import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
 import '../services/place_suggestions_service.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 
 class ListScreenRedesigned extends StatefulWidget {
@@ -112,7 +113,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                 _buildSuggestionItem(
                   theme,
                   icon: Icons.search_rounded,
-                  label: 'Buscar: "${_searchController.text.trim()}"',
+                  label: 'search_prefix'.tr(args: [_searchController.text.trim()]),
                   onTap: () => _triggerCitySearch(context.read<GasStationsProvider>()),
                   showBorder: _suggestions.isNotEmpty,
                 ),
@@ -297,7 +298,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                 onSubmitted: (_) => _triggerCitySearch(provider),
                 style: TextStyle(color: theme.colorScheme.onSurface),
                 decoration: InputDecoration(
-                  hintText: 'Nombre o ciudad...',
+                  hintText: 'search_hint'.tr(),
                   hintStyle: TextStyle(
                     color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
                     fontSize: 14,
@@ -428,7 +429,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                     provider,
                     SortMode.price,
                     Icons.euro,
-                    'Precio',
+                    'price'.tr(),
                   ),
                   const SizedBox(width: 8),
                   _buildSortChip(
@@ -436,7 +437,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                     provider,
                     SortMode.distance,
                     Icons.near_me,
-                    'Distancia',
+                    'distance'.tr(),
                     enabled: provider.hasLocation || provider.hasCityFilter,
                   ),
                   const SizedBox(width: 8),
@@ -445,7 +446,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                     provider,
                     SortMode.combined,
                     Icons.balance,
-                    'Combinado',
+                    'combined'.tr(),
                     enabled: provider.hasLocation || provider.hasCityFilter,
                   ),
                 ],
@@ -479,7 +480,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             Icon(Icons.tune_rounded, size: 14, color: color),
             const SizedBox(width: 6),
             Text(
-              'Filtros${hasFilters ? ' (${provider.selectedBrands.length})' : ''}',
+              'filters_button'.tr(args: [hasFilters ? ' (${provider.selectedBrands.length})' : '']),
               style: TextStyle(
                 color: color,
                 fontWeight: hasFilters ? FontWeight.w600 : FontWeight.normal,
@@ -524,7 +525,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Radio de búsqueda: ${radius.toStringAsFixed(0)} km',
+                  'search_radius_label'.tr(args: [radius.toStringAsFixed(0)]),
                   style: TextStyle(
                     color: theme.colorScheme.onSurface,
                     fontSize: 14,
@@ -644,7 +645,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             ),
             const SizedBox(height: 20),
             Text(
-              'No hay gasolineras',
+              'no_stations_found'.tr(),
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -654,8 +655,8 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             const SizedBox(height: 8),
             Text(
               isCityFilter
-                  ? 'No hay gasolineras en un radio de ${provider.searchRadiusKm.toStringAsFixed(0)} km de ${provider.cityFilterName ?? "esta ciudad"}'
-                  : 'Cambia el tipo de combustible o espera mientras cargamos los datos',
+                  ? 'no_stations_city_filter'.tr(args: [provider.searchRadiusKm.toStringAsFixed(0), provider.cityFilterName ?? ""])
+                  : 'no_stations_empty'.tr(),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -669,7 +670,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                   provider.clearCityFilter();
                 },
                 icon: const Icon(Icons.close_rounded, size: 18),
-                label: const Text('Quitar filtro de ciudad'),
+                label: Text('clear_city_filter'.tr()),
                 style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -705,7 +706,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             ),
             const SizedBox(height: 20),
             Text(
-              'Error al cargar',
+              'load_error'.tr(),
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -714,7 +715,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             ),
             const SizedBox(height: 8),
             Text(
-              provider.errorMessage ?? 'Ocurrió un error inesperado',
+              provider.errorMessage ?? 'unexpected_error'.tr(),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -725,7 +726,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             FilledButton.icon(
               onPressed: () => provider.fetchStations(),
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Reintentar'),
+              label: Text('retry'.tr()),
               style: FilledButton.styleFrom(
                 backgroundColor: theme.colorScheme.primary,
                 foregroundColor: theme.colorScheme.onPrimary,
@@ -1025,7 +1026,7 @@ class _FilterSheet extends StatelessWidget {
             builder: (context, prov, _) {
               final available = prov.availableBrands;
               if (available.isEmpty) {
-                return const Text('No hay marcas disponibles en esta zona');
+                return Text('no_brands_available'.tr());
               }
               return Wrap(
                 spacing: 8,

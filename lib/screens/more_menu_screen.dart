@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'about_screen.dart';
 import 'discounts_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../services/update_service.dart';
 import 'eu_stats_screen.dart';
 import 'package:share_plus/share_plus.dart';
@@ -20,7 +21,7 @@ class MoreMenuScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Más Opciones'),
+        title: Text('more_options'.tr()),
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         centerTitle: true,
@@ -41,8 +42,19 @@ class MoreMenuScreen extends StatelessWidget {
               ],
               _buildMenuCard(
                 context,
-                title: 'Planes de Descuento',
-                subtitle: 'Ofertas y descuentos oficiales en carburantes',
+                title: 'language'.tr(),
+                subtitle: _getLanguageName(context.locale.languageCode),
+                icon: Icons.language_rounded,
+                color: Colors.teal,
+                onTap: () {
+                  _showLanguageDialog(context);
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildMenuCard(
+                context,
+                title: 'discount_plans'.tr(),
+                subtitle: 'discount_plans_subtitle'.tr(),
                 icon: Icons.local_offer_rounded,
                 color: theme.colorScheme.primary,
                 onTap: () {
@@ -57,8 +69,8 @@ class MoreMenuScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _buildMenuCard(
                 context,
-                title: 'Estadísticas y Datos (UE)',
-                subtitle: 'Precios en Europa',
+                title: 'eu_stats'.tr(),
+                subtitle: 'eu_stats_subtitle'.tr(),
                 icon: Icons.bar_chart_rounded,
                 color: theme.colorScheme.secondary,
                 onTap: () {
@@ -73,8 +85,8 @@ class MoreMenuScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _buildMenuCard(
                 context,
-                title: 'Acerca de GASOFA',
-                subtitle: 'Información de la aplicación y aviso legal',
+                title: 'about_gasofa'.tr(),
+                subtitle: 'about_gasofa_subtitle'.tr(),
                 icon: Icons.info_outline_rounded,
                 color: theme.colorScheme.onSurfaceVariant,
                 onTap: () {
@@ -88,7 +100,7 @@ class MoreMenuScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               Text(
-                'COMUNIDAD Y APOYO',
+                'community_and_support'.tr(),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -99,8 +111,8 @@ class MoreMenuScreen extends StatelessWidget {
               const SizedBox(height: 12),
               _buildMenuCard(
                 context,
-                title: 'Sugerencias y Feedback',
-                subtitle: 'Ayúdanos a mejorar GASOFA',
+                title: 'suggestions_feedback'.tr(),
+                subtitle: 'suggestions_feedback_subtitle'.tr(),
                 icon: Icons.feedback_outlined,
                 color: Colors.amber,
                 onTap: () async {
@@ -110,8 +122,8 @@ class MoreMenuScreen extends StatelessWidget {
                   if (!await launchUrl(url)) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('No se pudo abrir el enlace'),
+                        SnackBar(
+                          content: Text('could_not_open_link'.tr()),
                         ),
                       );
                     }
@@ -121,8 +133,8 @@ class MoreMenuScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _buildMenuCard(
                 context,
-                title: 'Valorar Aplicación',
-                subtitle: 'Danos 5 estrellas en Google Play',
+                title: 'rate_app'.tr(),
+                subtitle: 'rate_app_subtitle'.tr(),
                 icon: Icons.star_outline_rounded,
                 color: Colors.orange,
                 onTap: () async {
@@ -135,8 +147,8 @@ class MoreMenuScreen extends StatelessWidget {
                   )) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('No se pudo abrir la tienda'),
+                        SnackBar(
+                          content: Text('could_not_open_store'.tr()),
                         ),
                       );
                     }
@@ -146,14 +158,14 @@ class MoreMenuScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _buildMenuCard(
                 context,
-                title: 'Compartir con amigos',
-                subtitle: 'Recomienda GASOFA a tus conocidos',
+                title: 'share_with_friends'.tr(),
+                subtitle: 'share_with_friends_subtitle'.tr(),
                 icon: Icons.share_rounded,
                 color: Colors.blueAccent,
                 onTap: () {
                   Share.share(
-                    '¡Mira esta app para ahorrar en gasolina! ⛽️\n\nhttps://play.google.com/store/apps/details?id=com.oriolgds.gasofa',
-                    subject: 'Descarga GASOFA',
+                    'share_text'.tr(),
+                    subject: 'share_subject'.tr(),
                   );
                 },
               ),
@@ -200,21 +212,21 @@ class MoreMenuScreen extends StatelessWidget {
                 size: 28,
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Actualización disponible',
-                      style: TextStyle(
+                      'update_available'.tr(),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
-                      'Hay una nueva versión de GASOFA lista para ti.',
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                      'update_ready_text'.tr(),
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
                 ),
@@ -234,9 +246,9 @@ class MoreMenuScreen extends StatelessWidget {
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
-              child: const Text(
-                'ACTUALIZAR AHORA',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+              child: Text(
+                'update_now'.tr(),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
               ),
             ),
           ),
@@ -327,6 +339,55 @@ class MoreMenuScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  String _getLanguageName(String code) {
+    switch (code) {
+      case 'es':
+        return 'Español';
+      case 'fr':
+        return 'Français';
+      case 'ca':
+        return 'Català';
+      case 'eu':
+        return 'Euskara';
+      default:
+        return 'Español';
+    }
+  }
+
+  void _showLanguageDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: Text('language'.tr()),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildLanguageOption(context, dialogContext, 'es', 'Español'),
+              _buildLanguageOption(context, dialogContext, 'fr', 'Français'),
+              _buildLanguageOption(context, dialogContext, 'ca', 'Català'),
+              _buildLanguageOption(context, dialogContext, 'eu', 'Euskara'),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLanguageOption(BuildContext context, BuildContext dialogContext,
+      String code, String name) {
+    final isSelected = context.locale.languageCode == code;
+    return ListTile(
+      title: Text(name),
+      trailing: isSelected ? const Icon(Icons.check, color: Colors.teal) : null,
+      onTap: () {
+        context.setLocale(Locale(code));
+        Navigator.pop(dialogContext);
+      },
     );
   }
 }

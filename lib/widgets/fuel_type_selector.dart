@@ -39,7 +39,7 @@ class FuelTypeSelector extends StatelessWidget {
                       : Theme.of(context).colorScheme.onSurface,
                 ),
                 const SizedBox(width: 6),
-                Text(fuelType.displayName),
+                Text(fuelType.localizedName),
               ],
             ),
             selected: isSelected,

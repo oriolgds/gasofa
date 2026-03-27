@@ -9,6 +9,7 @@ import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -105,7 +106,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Tus Favoritos',
+                'your_favorites'.tr(),
                 style: TextStyle(
                   color: theme.colorScheme.onSurface,
                   fontSize: 24,
@@ -127,7 +128,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     provider,
                     SortMode.price,
                     Icons.euro,
-                    'Precio',
+                    'price'.tr(),
                   ),
                   const SizedBox(width: 8),
                   _buildSortChip(
@@ -135,7 +136,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     provider,
                     SortMode.distance,
                     Icons.near_me,
-                    'Distancia',
+                    'distance'.tr(),
                     enabled: provider.hasLocation,
                   ),
                   const SizedBox(width: 8),
@@ -144,7 +145,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     provider,
                     SortMode.combined,
                     Icons.balance,
-                    'Combinado',
+                    'combined'.tr(),
                     enabled: provider.hasLocation,
                   ),
                 ],
@@ -247,7 +248,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ),
             const SizedBox(height: 20),
             Text(
-              'No tienes favoritos aún',
+              'no_favorites_yet'.tr(),
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -256,7 +257,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Toca el corazón en cualquier gasolinera para guardarla y verla aquí',
+              'favorites_hint'.tr(),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: theme.colorScheme.onSurfaceVariant,

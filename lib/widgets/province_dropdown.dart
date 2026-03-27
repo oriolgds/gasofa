@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import '../config/constants.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class ProvinceDropdown extends StatelessWidget {
   final String? selectedProvinceCode;
@@ -90,7 +91,7 @@ class ProvinceDropdown extends StatelessWidget {
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               isExpanded: true,
-              hint: const Text('Selecciona una provincia'),
+              hint: Text('select_province'.tr()),
               value: selectedProvinceCode,
               onChanged: onChanged,
               items: sortedProvinces.map((entry) {

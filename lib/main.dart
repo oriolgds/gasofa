@@ -3,6 +3,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'app.dart';
 import 'providers/gas_stations_provider.dart';
 import 'providers/discounts_provider.dart';
@@ -13,6 +14,7 @@ import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await EasyLocalization.ensureInitialized();
   // 1. Inicializar Firebase
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
@@ -47,14 +49,24 @@ void main() async {
   final prefs = await PreferencesService.getInstance();
 
   runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => GasStationsProvider()),
-        ChangeNotifierProvider(create: (_) => DiscountsProvider()),
-        ChangeNotifierProvider(create: (_) => UpdateService()),
-        ChangeNotifierProvider(create: (_) => EuStatsProvider()),
+    EasyLocalization(
+      supportedLocales: const [
+        Locale('es'),
+        Locale('fr'),
+        Locale('ca'),
+        Locale('eu'),
       ],
-      child: GasofaApp(isFirstLaunch: prefs.isFirstLaunch),
+      path: 'assets/translations',
+      fallbackLocale: const Locale('es'),
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => GasStationsProvider()),
+          ChangeNotifierProvider(create: (_) => DiscountsProvider()),
+          ChangeNotifierProvider(create: (_) => UpdateService()),
+          ChangeNotifierProvider(create: (_) => EuStatsProvider()),
+        ],
+        child: GasofaApp(isFirstLaunch: prefs.isFirstLaunch),
+      ),
     ),
   );
 }

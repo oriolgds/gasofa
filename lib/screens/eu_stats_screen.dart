@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/eu_stats_provider.dart';
 import '../models/eu_stat.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 /// Helper to hold both with-taxes and without-taxes data for a country.
 class _CountryStatPair {
@@ -75,7 +76,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Estadísticas UE'),
+        title: Text('eu_stats_title'.tr()),
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         centerTitle: true,
@@ -91,7 +92,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
               _isAscending ? Icons.south_rounded : Icons.north_rounded,
               color: theme.colorScheme.primary,
             ),
-            tooltip: _isAscending ? 'Orden ascendente' : 'Orden descendente',
+            tooltip: _isAscending ? 'sort_ascending'.tr() : 'sort_descending'.tr(),
           ),
           const SizedBox(width: 8),
         ],
@@ -165,7 +166,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                 size: 60, color: theme.colorScheme.error),
             const SizedBox(height: 16),
             Text(
-              'No se pudieron cargar los datos.',
+              'could_not_load_data'.tr(),
               style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -182,7 +183,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
             ElevatedButton.icon(
               onPressed: () => provider.fetchData(),
               icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
+              label: Text('retry'.tr()),
             ),
           ],
         ),
@@ -214,9 +215,9 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
           fontWeight: FontWeight.w700,
           fontSize: 15,
         ),
-        tabs: const [
-          Tab(text: 'GASOLINA 95'),
-          Tab(text: 'DIÉSEL'),
+        tabs: [
+          Tab(text: 'gasoline_95'.tr()),
+          Tab(text: 'diesel'.tr()),
         ],
       ),
     );
@@ -251,22 +252,22 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                 ),
                 children: [
                   TextSpan(
-                    text: 'Precio final ',
+                    text: 'final_price'.tr(),
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: theme.colorScheme.primary,
                     ),
                   ),
-                  const TextSpan(text: 'incluye impuestos (IVA, IVMH…). '),
+                  TextSpan(text: 'includes_taxes'.tr()),
                   TextSpan(
-                    text: 'Precio neto ',
+                    text: 'net_price'.tr(),
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const TextSpan(
-                      text: 'es el coste antes de impuestos. Valores en € / litro.'),
+                  TextSpan(
+                      text: 'cost_before_taxes'.tr()),
                 ],
               ),
             ),
@@ -296,7 +297,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
           ),
           const SizedBox(width: 8),
           Text(
-            'Boletín oficial: $date',
+            'official_bulletin'.tr(args: [date]),
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
@@ -311,7 +312,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
   Widget _buildStatsList(List<_CountryStatPair> pairs, bool isGasoline,
       String? reportDate, ThemeData theme) {
     if (pairs.isEmpty) {
-      return const Center(child: Text('No hay datos disponibles'));
+      return Center(child: Text('no_data_available'.tr()));
     }
 
     final sortedPairs = List<_CountryStatPair>.from(pairs);
@@ -442,7 +443,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Precio final',
+                          'final_price_label'.tr(),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -487,7 +488,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Precio neto',
+                          'net_price_label'.tr(),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -533,7 +534,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Impuestos',
+                          'taxes'.tr(),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
