@@ -53,6 +53,21 @@ class DatabaseService {
     });
   }
 
+  /// Save a list of stations to the database for a specific province,
+  /// replacing the old stations for that province to remove deleted stations.
+  Future<void> saveStationsForProvince(List<StationEntity> stations, String provinceName) async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      // Delete old stations for this province
+      await isar.stationEntitys
+          .filter()
+          .provinceEqualTo(provinceName, caseSensitive: false)
+          .deleteAll();
+      // Insert new stations
+      await isar.stationEntitys.putAll(stations);
+    });
+  }
+
   /// Get all stations
   Future<List<StationEntity>> getAllStations() async {
     final isar = await db;
