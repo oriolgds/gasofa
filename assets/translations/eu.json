@@ -115,11 +115,15 @@
   "fuel_desc_gnc": "Gas natural konprimitua, oso kostu txikikoa",
   "fuel_modal_title": "Erregaia",
   "fuel_modal_subtitle": "Hautatu alderatu nahi duzun mota",
-  "fuel_name_gasolina_95": "95 Gasolina",
-  "fuel_name_gasolina_98": "98 Gasolina",
-  "fuel_name_diesel_a": "A Diesela",
-  "fuel_name_diesel_b": "B Diesela",
-  "fuel_name_diesel_premium": "Premium Diesela",
-  "fuel_name_glp": "GLP/Autogas",
-  "fuel_name_gnc": "GNC"
+  "fuel_name_gasolina_95": "Gasolina 95",
+  "fuel_name_gasolina_98": "Gasolina 98",
+  "fuel_name_diesel_a": "Diesela A",
+  "fuel_name_diesel_b": "Diesela B",
+  "fuel_name_diesel_premium": "Diesela Premium",
+  "fuel_name_glp": "GLP",
+  "fuel_name_gnc": "GNK",
+  "fuel_category_gasolina": "Gasolina",
+  "fuel_category_alternativo": "Alternatiboak",
+  "fuel_picker_title": "Erregaia",
+  "fuel_picker_subtitle": "Hautatu alderatu nahi duzun mota"
 }

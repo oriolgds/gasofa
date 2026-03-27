@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 // --- Fuel category metadata ---
 
@@ -13,11 +14,11 @@ extension _FuelCategoryExt on _FuelCategory {
   String get label {
     switch (this) {
       case _FuelCategory.gasolina:
-        return 'Gasolina';
+        return 'fuel_category_gasolina'.tr();
       case _FuelCategory.diesel:
-        return 'Diésel';
+        return 'fuel_category_diesel'.tr();
       case _FuelCategory.alternativo:
-        return 'Alternativos';
+        return 'fuel_category_alternativo'.tr();
     }
   }
 
@@ -51,19 +52,19 @@ _FuelCategory _categoryOf(FuelType fuel) {
 String _descriptionOf(FuelType fuel) {
   switch (fuel) {
     case FuelType.gasolina95:
-      return 'La más habitual, para la mayoría de turismos';
+      return 'fuel_desc_gasolina_95'.tr();
     case FuelType.gasolina98:
-      return 'Mayor octanaje, mejor rendimiento';
+      return 'fuel_desc_gasolina_98'.tr();
     case FuelType.dieselA:
-      return 'Gasóleo de uso rodado estándar';
+      return 'fuel_desc_diesel_a'.tr();
     case FuelType.dieselB:
-      return 'Uso agrícola e industrial';
+      return 'fuel_desc_diesel_b'.tr();
     case FuelType.dieselPremium:
-      return 'Aditivos para mayor limpieza del motor';
+      return 'fuel_desc_diesel_premium'.tr();
     case FuelType.glp:
-      return 'Gas licuado, más económico y menos emisiones';
+      return 'fuel_desc_glp'.tr();
     case FuelType.gnc:
-      return 'Gas natural comprimido, muy bajo coste';
+      return 'fuel_desc_gnc'.tr();
   }
 }
 
@@ -123,7 +124,7 @@ class _FuelPickerSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
             child: Text(
-              'Combustible',
+              'fuel_picker_title'.tr(),
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -134,7 +135,7 @@ class _FuelPickerSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Text(
-              'Selecciona el tipo que quieres comparar',
+              'fuel_picker_subtitle'.tr(),
               style: TextStyle(
                 fontSize: 13,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -236,7 +237,7 @@ class _FuelPickerSheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    fuel.displayName,
+                    fuel.localizedName,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: isSelected

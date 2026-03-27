@@ -120,6 +120,10 @@
   "fuel_name_diesel_a": "Diesel A",
   "fuel_name_diesel_b": "Diesel B",
   "fuel_name_diesel_premium": "Diesel Premium",
-  "fuel_name_glp": "GPL/Autogas",
-  "fuel_name_gnc": "GNC"
+  "fuel_name_glp": "GPL",
+  "fuel_name_gnc": "GNC",
+  "fuel_category_gasolina": "Essence",
+  "fuel_category_alternativo": "Alternatifs",
+  "fuel_picker_title": "Carburant",
+  "fuel_picker_subtitle": "Sélectionnez le type que vous souhaitez comparer"
 }
