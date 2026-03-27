@@ -248,7 +248,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             else
               _buildStationsList(context, provider),
 
-            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            SliverToBoxAdapter(child: SizedBox(height: MediaQuery.textScalerOf(context).scale(120))),
           ],
         );
       },
