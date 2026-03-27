@@ -2,21 +2,24 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 enum FuelType {
-  gasolina95('Gasolina 95', Icons.local_gas_station, 'Precio Gasolina 95 E5'),
-  gasolina98('Gasolina 98', Icons.local_gas_station, 'Precio Gasolina 98 E5'),
-  dieselA('Diésel A', Icons.oil_barrel, 'Precio Gasoleo A'),
-  dieselB('Diésel B', Icons.oil_barrel, 'Precio Gasoleo B'),
-  dieselPremium('Diésel Premium', Icons.oil_barrel, 'Precio Gasoleo Premium'),
-  glp('GLP/Autogas', Icons.propane_tank, 'Precio Gases licuados del petróleo'),
-  gnc('GNC', Icons.air, 'Precio Gas Natural Comprimido');
+  gasolina95('fuel_name_gasolina_95', Icons.local_gas_station, 'Precio Gasolina 95 E5'),
+  gasolina98('fuel_name_gasolina_98', Icons.local_gas_station, 'Precio Gasolina 98 E5'),
+  dieselA('fuel_name_diesel_a', Icons.oil_barrel, 'Precio Gasoleo A'),
+  dieselB('fuel_name_diesel_b', Icons.oil_barrel, 'Precio Gasoleo B'),
+  dieselPremium('fuel_name_diesel_premium', Icons.oil_barrel, 'Precio Gasoleo Premium'),
+  glp('fuel_name_glp', Icons.propane_tank, 'Precio Gases licuados del petróleo'),
+  gnc('fuel_name_gnc', Icons.air, 'Precio Gas Natural Comprimido');
 
-  final String displayName;
+  final String displayNameKey;
   final IconData icon;
   final String apiField;
 
-  const FuelType(this.displayName, this.icon, this.apiField);
+  const FuelType(this.displayNameKey, this.icon, this.apiField);
+
+  String get localizedName => displayNameKey.tr();
 
   Color get color {
     switch (this) {

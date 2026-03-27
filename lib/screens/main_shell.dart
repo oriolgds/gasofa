@@ -4,6 +4,7 @@ library;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../providers/gas_stations_provider.dart';
 import '../widgets/fuel_picker_sheet.dart';
 import 'list_screen.dart';
@@ -185,7 +186,7 @@ class _MainShellState extends State<MainShell> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Cargando...',
+                  'loading'.tr(),
                   style: TextStyle(
                     fontSize: 11,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -198,7 +199,7 @@ class _MainShellState extends State<MainShell> {
         }
 
         return Text(
-          '${stations.length} gasolineras',
+          'gas_stations_count'.tr(args: [stations.length.toString()]),
           style: TextStyle(
             color: theme.colorScheme.onSurfaceVariant,
             fontSize: 13,
@@ -239,7 +240,7 @@ class _MainShellState extends State<MainShell> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  provider.selectedFuelType.displayName,
+                  provider.selectedFuelType.localizedName,
                   style: TextStyle(
                     color: selectorColor,
                     fontWeight: FontWeight.w700,
@@ -296,13 +297,13 @@ class _MainShellState extends State<MainShell> {
                     children: [
                       _NavItem(
                         icon: Icons.format_list_bulleted_rounded,
-                        label: 'Lista',
+                        label: 'list'.tr(),
                         selected: _navIndex == 0,
                         onTap: () => _onNavTap(0),
                       ),
                       _NavItem(
                         icon: Icons.favorite_rounded,
-                        label: 'Favoritos',
+                        label: 'favorites'.tr(),
                         selected: _navIndex == 1,
                         onTap: () => _onNavTap(1),
                       ),
@@ -310,7 +311,7 @@ class _MainShellState extends State<MainShell> {
                       const Expanded(child: SizedBox()),
                       _NavItem(
                         icon: Icons.map_outlined,
-                        label: 'Mapa',
+                        label: 'map'.tr(),
                         selected: _navIndex == 3,
                         onTap: () => _onNavTap(3),
                       ),
@@ -318,7 +319,7 @@ class _MainShellState extends State<MainShell> {
                         builder: (context, updateService, _) {
                           return _NavItem(
                             icon: Icons.menu_rounded,
-                            label: 'Más',
+                            label: 'more'.tr(),
                             selected: _navIndex == 4,
                             hasBadge: updateService.updateAvailable,
                             onTap: () => _onNavTap(4),

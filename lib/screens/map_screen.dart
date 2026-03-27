@@ -13,6 +13,7 @@ import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
@@ -35,19 +36,19 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   int _selectedLayerIndex = 0;
   final List<Map<String, String>> _mapLayers = [
     {
-      'name': 'Estándar (OSM)',
+      'nameKey': 'standard_osm',
       'url': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     },
     {
-      'name': 'Carto Claro',
+      'nameKey': 'carto_light',
       'url': 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
     },
     {
-      'name': 'Carto Oscuro',
+      'nameKey': 'carto_dark',
       'url': 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
     },
     {
-      'name': 'Topográfico',
+      'nameKey': 'topographic',
       'url': 'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
     },
   ];
@@ -295,7 +296,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         child: Text(
                           provider.processingStatus ??
                               provider.syncStatus ??
-                              'Cargando...',
+                              'loading'.tr(),
                           style: TextStyle(
                             fontSize: 12,
                             color: theme.colorScheme.onSurfaceVariant,
@@ -350,7 +351,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                                 ),
                                 const SizedBox(width: 12),
                                 Text(
-                                  _mapLayers[index]['name']!,
+                                  _mapLayers[index]['nameKey']!.tr(),
                                   style: TextStyle(
                                     fontWeight: index == _selectedLayerIndex
                                         ? FontWeight.w600
@@ -868,7 +869,7 @@ class _StationSheet extends StatelessWidget {
                       );
                     },
                     icon: const Icon(Icons.info_outline_rounded, size: 20),
-                    label: const Text('Detalles'),
+                    label: Text('details'.tr()),
                     style: FilledButton.styleFrom(
                       backgroundColor: theme.colorScheme.primaryContainer,
                       foregroundColor: theme.colorScheme.onPrimaryContainer,
@@ -894,7 +895,7 @@ class _StationSheet extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.directions_rounded, size: 20),
-                    label: const Text('Ruta'),
+                    label: Text('route'.tr()),
                     style: FilledButton.styleFrom(
                       backgroundColor: theme.colorScheme.primary,
                       foregroundColor: theme.colorScheme.onPrimary,

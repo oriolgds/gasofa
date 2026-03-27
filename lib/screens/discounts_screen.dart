@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/discounts_provider.dart';
 import '../providers/gas_stations_provider.dart'; // For LoadingState enum
+import 'package:easy_localization/easy_localization.dart';
 
 class DiscountsScreen extends StatefulWidget {
   const DiscountsScreen({super.key});
@@ -27,7 +28,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Planes de Descuento'),
+        title: Text('discount_plans'.tr()),
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         centerTitle: true,
@@ -58,7 +59,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      provider.errorMessage ?? 'Error desconocido',
+                      provider.errorMessage ?? 'unknown_error'.tr(),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: theme.colorScheme.onSurface,
@@ -68,7 +69,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                     const SizedBox(height: 24),
                     FilledButton(
                       onPressed: () => provider.fetchDiscounts(),
-                      child: const Text('Reintentar'),
+                      child: Text('retry'.tr()),
                     ),
                   ],
                 ),
@@ -77,8 +78,8 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
           }
 
           if (provider.plans.isEmpty) {
-            return const Center(
-              child: Text('No se encontraron planes de descuento.'),
+            return Center(
+              child: Text('no_discount_plans_found'.tr()),
             );
           }
 
@@ -100,7 +101,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
     final theme = Theme.of(context);
     final String amountText = discountPlan.discountAmount > 0 
         ? '${discountPlan.discountAmount}${discountPlan.discountType.contains('Porcentaje') ? '%' : '€'}'
-        : 'Consultar';
+        : 'consult'.tr();
 
     return Container(
       decoration: BoxDecoration(

@@ -11,6 +11,7 @@ import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../config/constants.dart';
 
 class StationDetailScreen extends StatelessWidget {
@@ -303,7 +304,7 @@ class StationDetailScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Precios de combustible',
+          'fuel_prices'.tr(),
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w600,
@@ -341,7 +342,7 @@ class StationDetailScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    fuelType.displayName,
+                    fuelType.localizedName,
                     style: TextStyle(
                       color: isSelected
                           ? theme.colorScheme.primary
@@ -408,13 +409,13 @@ class StationDetailScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Calculadora de ahorro',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                Text(
+                  'savings_calculator_title'.tr(),
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Ahorras unos ${savedOn50L.toStringAsFixed(2)}€ llenando un depósito de 50L en comparación con la media.',
+                  'savings_calculator_desc'.tr(args: [savedOn50L.toStringAsFixed(2)]),
                   style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
                 ),
               ],
@@ -433,7 +434,7 @@ class StationDetailScreen extends StatelessWidget {
           child: FilledButton.icon(
             onPressed: () => _showNavigationOptions(context, theme),
             icon: const Icon(Icons.directions_rounded),
-            label: const Text('Cómo llegar'),
+            label: Text('how_to_get_there'.tr()),
             style: FilledButton.styleFrom(
               backgroundColor: theme.colorScheme.primary,
               foregroundColor: theme.colorScheme.onPrimary,
@@ -463,7 +464,7 @@ class StationDetailScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Abrir con...',
+              'open_with'.tr(),
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,

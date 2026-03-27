@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/update_service.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -23,7 +24,7 @@ class AboutScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Acerca de'),
+        title: Text('about'.tr()),
         backgroundColor: theme.brightness == Brightness.dark
             ? null
             : theme.colorScheme.primary,
@@ -74,7 +75,7 @@ class AboutScreen extends StatelessWidget {
                     builder: (context, snapshot) {
                       if (snapshot.hasData) {
                         return Text(
-                          'Versión ${snapshot.data!.version} (Build ${snapshot.data!.buildNumber})',
+                          'version_build'.tr(args: [snapshot.data!.version, snapshot.data!.buildNumber]),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -90,32 +91,32 @@ class AboutScreen extends StatelessWidget {
               ),
             ),
 
-            _buildSectionTitle(theme, 'Aviso Legal y Fuente de Datos'),
+            _buildSectionTitle(theme, 'legal_notice_data_source'.tr()),
             const SizedBox(height: 16),
 
             _buildInfoCard(
               theme,
               children: [
                 Text(
-                  'Renuncia de responsabilidad:',
+                  'disclaimer'.tr(),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Gasofa es una aplicación independiente desarrollada por terceros y NO está afiliada, asociada, autorizada, respaldada ni conectada oficialmente de ninguna manera con el Ministerio para la Transición Ecológica y el Reto Demográfico de España, ni con ninguna otra entidad gubernamental.',
+                Text(
+                  'disclaimer_text'.tr(),
                 ),
                 const Divider(height: 24),
                 Text(
-                  'Fuente de la información:',
+                  'info_source'.tr(),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Los datos de precios y ubicaciones de las estaciones de servicio mostrados en esta aplicación son de carácter público y se obtienen directamente del Geoportal de Hidrocarburos del Ministerio para la Transición Ecológica y el Reto Demográfico.',
+                Text(
+                  'info_source_text'.tr(),
                 ),
                 const SizedBox(height: 12),
                 InkWell(
@@ -129,15 +130,15 @@ class AboutScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Esta aplicación se limita a recopilar y visualizar dicha información pública para facilitar su consulta por parte de los usuarios, sin modificar los datos originales.',
-                  style: TextStyle(fontStyle: FontStyle.italic),
+                Text(
+                  'app_limitation_text'.tr(),
+                  style: const TextStyle(fontStyle: FontStyle.italic),
                 ),
               ],
             ),
 
             const SizedBox(height: 32),
-            _buildSectionTitle(theme, 'Desarrollador'),
+            _buildSectionTitle(theme, 'developer'.tr()),
             const SizedBox(height: 16),
 
             _buildInfoCard(
@@ -155,7 +156,7 @@ class AboutScreen extends StatelessWidget {
                     ),
                   ),
                   title: const Text('Oriol Giner'),
-                  subtitle: const Text('Desarrollador Full Stack'),
+                  subtitle: Text('full_stack_developer'.tr()),
                 ),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8.0),
@@ -350,29 +351,28 @@ class _UpdateCardState extends State<_UpdateCard>
         turns: _rotationController,
         child: Icon(Icons.sync_rounded, color: iconColor, size: 28),
       );
-      title = 'Buscando actualizaciones...';
-      subtitle = 'Comprobando la última versión disponible';
+      title = 'checking_updates'.tr();
+      subtitle = 'checking_latest_version'.tr();
     } else if (_isUpToDate == true) {
       cardColor = Colors.green.withAlpha(20);
       iconColor = Colors.green;
       textColor = theme.colorScheme.onSurface;
       icon = Icon(Icons.check_circle_rounded, color: iconColor, size: 28);
-      title = '¡Estás al día!';
-      subtitle = 'Tienes la versión más reciente instalada';
+      title = 'up_to_date'.tr();
+      subtitle = 'latest_version_installed'.tr();
     } else if (updateService.updateAvailable) {
       cardColor = theme.colorScheme.primaryContainer.withAlpha(50);
       iconColor = theme.colorScheme.primary;
       textColor = theme.colorScheme.onSurface;
       icon = Icon(Icons.system_update_rounded, color: iconColor, size: 28);
-      title = 'Actualización disponible';
-      subtitle =
-          'Descarga la última versión para disfrutar de nuevas funciones';
+      title = 'update_available'.tr();
+      subtitle = 'download_latest_version'.tr();
       actionButton = FilledButton.icon(
         onPressed: () {
           updateService.startFlexibleUpdate();
         },
         icon: const Icon(Icons.download_rounded),
-        label: const Text('Actualizar ahora'),
+        label: Text('update_now_action'.tr()),
         style: FilledButton.styleFrom(
           backgroundColor: theme.colorScheme.primary,
           foregroundColor: theme.colorScheme.onPrimary,
@@ -383,12 +383,12 @@ class _UpdateCardState extends State<_UpdateCard>
       iconColor = theme.colorScheme.primary;
       textColor = theme.colorScheme.onSurface;
       icon = Icon(Icons.update_rounded, color: iconColor, size: 28);
-      title = 'Buscar actualizaciones';
-      subtitle = 'Mantén la app actualizada para el mejor rendimiento';
+      title = 'check_updates'.tr();
+      subtitle = 'keep_app_updated'.tr();
       actionButton = OutlinedButton.icon(
         onPressed: () => _checkUpdate(updateService),
         icon: const Icon(Icons.search_rounded),
-        label: const Text('Comprobar ahora'),
+        label: Text('check_now'.tr()),
         style: OutlinedButton.styleFrom(
           foregroundColor: theme.colorScheme.primary,
           side: BorderSide(color: theme.colorScheme.primary.withAlpha(100)),

@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import '../config/constants.dart';
 import '../services/location_service.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../services/preferences_service.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -95,7 +96,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: 40),
           Text(
-            'Bienvenido a\nGASOFA',
+            'welcome_to'.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 32,
@@ -106,7 +107,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Encuentra las gasolineras más baratas cerca de ti',
+            'find_cheapest_gas_subtitle'.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 16,
@@ -142,7 +143,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: 40),
           Text(
-            'Tu ubicación',
+            'your_location'.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 28,
@@ -152,7 +153,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Necesitamos tu ubicación para mostrarte las gasolineras más cercanas y calcular las distancias',
+            'location_permission_desc'.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 16,
@@ -209,9 +210,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                child: const Text(
-                  'Continuar',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                child: Text(
+                  'continue_btn'.tr(),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
             )
@@ -239,9 +240,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text(
-                            'Permitir ubicación',
-                            style: TextStyle(
+                        : Text(
+                            'allow_location'.tr(),
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
@@ -252,7 +253,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 TextButton(
                   onPressed: _skipAndContinue,
                   child: Text(
-                    'Ahora no',
+                    'not_now'.tr(),
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 14,
