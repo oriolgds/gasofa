@@ -75,7 +75,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               _buildStationsList(context, provider, _localList!),
 
             // Padding for the bottom app bar
-            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            SliverToBoxAdapter(child: SizedBox(height: MediaQuery.textScalerOf(context).scale(120))),
           ],
         );
       },
