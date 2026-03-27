@@ -169,7 +169,7 @@ class MoreMenuScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 100),
+              SizedBox(height: MediaQuery.textScalerOf(context).scale(100)),
             ],
           );
         },
