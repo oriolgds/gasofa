@@ -12,6 +12,8 @@ import 'map_screen.dart';
 import 'favorites_screen.dart';
 import 'more_menu_screen.dart';
 import '../services/update_service.dart';
+import '../services/preferences_service.dart';
+import '../services/review_service.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -48,6 +50,16 @@ class _MainShellState extends State<MainShell> {
     // Check for updates at startup
     if (mounted) {
       context.read<UpdateService>().checkForUpdate();
+    }
+
+    // Check if we should show the review dialog
+    if (mounted) {
+      final prefs = await PreferencesService.getInstance();
+      final reviewService = ReviewService(prefs);
+      // Ensure we have a context to show the dialog
+      if (mounted) {
+        await reviewService.handleAppStartup(context);
+      }
     }
   }
 

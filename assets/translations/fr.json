@@ -125,5 +125,11 @@
   "fuel_category_gasolina": "Essence",
   "fuel_category_alternativo": "Alternatifs",
   "fuel_picker_title": "Carburant",
-  "fuel_picker_subtitle": "Sélectionnez le type que vous souhaitez comparer"
+  "fuel_picker_subtitle": "Sélectionnez le type que vous souhaitez comparer",
+  "do_you_like_gasofa": "Aimez-vous Gasofa ?",
+  "review_dialog_description": "Votre avis nous aide énormément à continuer de nous améliorer et d'ajouter de nouvelles fonctionnalités !",
+  "yes_i_like_it": "Oui, j'adore !",
+  "could_be_better": "Pourrait être mieux...",
+  "never": "Jamais",
+  "later": "Plus tard"
 }

@@ -125,5 +125,11 @@
   "fuel_category_gasolina": "Gasolina",
   "fuel_category_alternativo": "Alternatiboak",
   "fuel_picker_title": "Erregaia",
-  "fuel_picker_subtitle": "Hautatu alderatu nahi duzun mota"
+  "fuel_picker_subtitle": "Hautatu alderatu nahi duzun mota",
+  "do_you_like_gasofa": "Gustatzen ari zaizu Gasofa?",
+  "review_dialog_description": "Zure iritziak asko laguntzen digu hobetzen eta funtzio berriak gehitzen!",
+  "yes_i_like_it": "Bai, asko!",
+  "could_be_better": "Hobea izan liteke...",
+  "never": "Inoiz ez",
+  "later": "Geroago"
 }
