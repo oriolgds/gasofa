@@ -673,7 +673,8 @@ class GasStationsProvider extends ChangeNotifier {
           final entities = stations
               .map((s) => StationEntity.fromGasStation(s))
               .toList();
-          await _databaseService.saveStations(entities);
+
+          await _databaseService.saveStationsForProvince(entities, provinceName);
 
           _loadedProvinceCodes.add(provinceCode);
 
@@ -1055,7 +1056,20 @@ class GasStationsProvider extends ChangeNotifier {
               .map((s) => StationEntity.fromGasStation(s))
               .toList();
 
-          await _databaseService.saveStations(entities);
+          // Need to find provinceName to correctly clear old stations
+          final allProvinces = await _apiService.fetchProvinces();
+          final provinceName = allProvinces
+            .firstWhere(
+              (p) => p.id == provinceCode,
+              orElse: () => Province(id: provinceCode, name: ''),
+            )
+            .name;
+
+          if (provinceName.isNotEmpty) {
+            await _databaseService.saveStationsForProvince(entities, provinceName);
+          } else {
+            await _databaseService.saveStations(entities);
+          }
           _loadedProvinceCodes.add(provinceCode);
 
           // Update in-memory list
