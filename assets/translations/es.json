@@ -125,5 +125,11 @@
   "fuel_category_gasolina": "Gasolina",
   "fuel_category_alternativo": "Alternativos",
   "fuel_picker_title": "Combustible",
-  "fuel_picker_subtitle": "Selecciona el tipo que quieres comparar"
+  "fuel_picker_subtitle": "Selecciona el tipo que quieres comparar",
+  "do_you_like_gasofa": "¿Te está gustando Gasofa?",
+  "review_dialog_description": "¡Tu opinión nos ayuda muchísimo a seguir mejorando y añadiendo nuevas funciones!",
+  "yes_i_like_it": "¡Sí, me encanta!",
+  "could_be_better": "Podría mejorar...",
+  "never": "Nunca",
+  "later": "Más tarde"
 }
