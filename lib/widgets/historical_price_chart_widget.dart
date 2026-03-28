@@ -128,10 +128,7 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
                       if (selected) {
                         _selectedFuels.add(fuel);
                       } else {
-                        // Prevent deselecting all
-                        if (_selectedFuels.length > 1) {
-                          _selectedFuels.remove(fuel);
-                        }
+                        _selectedFuels.remove(fuel);
                       }
                     });
                   },
@@ -200,6 +197,10 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
 }
 
 Widget _buildChart(List<HistoricalPriceEntity> data, Set<FuelType> selectedFuels, ThemeData theme) {
+  if (selectedFuels.isEmpty) {
+     return Center(child: Text('select_fuel_to_view_chart'.tr()));
+  }
+
   final masterData = data.where((e) => selectedFuels.any((f) => _getPrice(e, f) != null)).toList();
 
   if (masterData.isEmpty) {
@@ -503,9 +504,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
                                   if (selected) {
                                     _selectedFuels.add(fuel);
                                   } else {
-                                    if (_selectedFuels.length > 1) {
-                                      _selectedFuels.remove(fuel);
-                                    }
+                                    _selectedFuels.remove(fuel);
                                   }
                                 });
                               },

@@ -141,5 +141,6 @@
   "interval_year2": "2A",
   "interval_year5": "5A",
   "no_historical_data": "Sense dades històriques.",
-  "error_loading_data": "Error en carregar les dades."
+  "error_loading_data": "Error en carregar les dades.",
+  "select_fuel_to_view_chart": "Selecciona un combustible per veure'n l'historial"
 }

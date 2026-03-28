@@ -141,5 +141,6 @@
   "interval_year2": "2A",
   "interval_year5": "5A",
   "no_historical_data": "Pas de données historiques.",
-  "error_loading_data": "Erreur lors du chargement des données."
+  "error_loading_data": "Erreur lors du chargement des données.",
+  "select_fuel_to_view_chart": "Sélectionnez un carburant pour voir l'historique"
 }

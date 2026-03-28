@@ -141,5 +141,6 @@
   "interval_year2": "2U",
   "interval_year5": "5U",
   "no_historical_data": "Datu historikorik ez.",
-  "error_loading_data": "Errorea datuak kargatzean."
+  "error_loading_data": "Errorea datuak kargatzean.",
+  "select_fuel_to_view_chart": "Hautatu erregai bat historia ikusteko"
 }
