@@ -131,5 +131,15 @@
   "yes_i_like_it": "Oui, j'adore !",
   "could_be_better": "Pourrait être mieux...",
   "never": "Jamais",
-  "later": "Plus tard"
+  "later": "Plus tard",
+  "price_history": "Historique des prix",
+  "interval_week1": "1S",
+  "interval_month1": "1M",
+  "interval_month3": "3M",
+  "interval_month9": "9M",
+  "interval_year1": "1A",
+  "interval_year2": "2A",
+  "interval_year5": "5A",
+  "no_historical_data": "Pas de données historiques.",
+  "error_loading_data": "Erreur lors du chargement des données."
 }

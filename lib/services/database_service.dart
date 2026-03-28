@@ -4,6 +4,7 @@ import '../models/station_entity.dart';
 import '../models/brand_entity.dart';
 import '../models/discount_plan.dart';
 import '../models/eu_stat.dart';
+import '../models/historical_price_entity.dart';
 import 'package:flutter/foundation.dart';
 
 class DatabaseService {
@@ -20,7 +21,7 @@ class DatabaseService {
     final dir = await getApplicationDocumentsDirectory();
     if (Isar.instanceNames.isEmpty) {
       return await Isar.open(
-        [StationEntitySchema, DiscountPlanSchema, EuStatSchema, BrandEntitySchema],
+        [StationEntitySchema, DiscountPlanSchema, EuStatSchema, BrandEntitySchema, HistoricalPriceEntitySchema],
         directory: dir.path,
         inspector: kDebugMode,
       );
@@ -136,5 +137,28 @@ class DatabaseService {
   Future<List<EuStat>> getEuStats(bool hasTaxes) async {
     final isar = await db;
     return await isar.euStats.where().filter().hasTaxesEqualTo(hasTaxes).findAll();
+  }
+
+  // ── Historical Prices ──────────────────────────────────────────────────────
+
+  /// Save historical prices
+  Future<void> saveHistoricalPrices(List<HistoricalPriceEntity> prices) async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      await isar.historicalPriceEntitys.putAll(prices);
+    });
+  }
+
+  /// Get historical prices for a station between two dates
+  Future<List<HistoricalPriceEntity>> getHistoricalPrices(
+      String stationId, DateTime startDate, DateTime endDate) async {
+    final isar = await db;
+    return await isar.historicalPriceEntitys
+        .filter()
+        .stationIdEqualTo(stationId)
+        .and()
+        .dateBetween(startDate, endDate)
+        .sortByDate()
+        .findAll();
   }
 }
