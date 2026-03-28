@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/historical_price_entity.dart';
 import 'database_service.dart';
 
@@ -37,14 +36,6 @@ class PriceHistoryService {
       endDate,
     );
 
-    // Read origin date
-    final prefs = await SharedPreferences.getInstance();
-    final originDateStr = prefs.getString('origin_date_$stationId');
-    DateTime? originDate;
-    if (originDateStr != null) {
-      originDate = DateTime.tryParse(originDateStr);
-    }
-
     // Check which dates we have
     final existingDates = existingData.map((e) => e.date).toSet();
 
@@ -58,11 +49,6 @@ class PriceHistoryService {
       if (!existingDates.contains(d)) {
         missingDates.add(d);
       }
-    }
-
-    // Check if we hit the boundary of the station's existence
-    if (originDate != null) {
-      missingDates.removeWhere((d) => d.isBefore(originDate!));
     }
 
     // 4. Group into start/end chunks and fetch
@@ -95,23 +81,6 @@ class PriceHistoryService {
 
         if (fetched == null) {
           continue; // Error fetching, skip this chunk
-        }
-
-        if (fetched.isNotEmpty) {
-          fetched.sort((a, b) => a.date.compareTo(b.date));
-          final minDate = fetched.first.date;
-          if (minDate.isAfter(chunkStart)) {
-            if (originDate == null || minDate.isAfter(originDate)) {
-              originDate = minDate;
-              await prefs.setString('origin_date_$stationId', originDate.toIso8601String());
-            }
-          }
-        } else {
-          final newOrigin = chunkEnd.add(const Duration(days: 1));
-          if (originDate == null || newOrigin.isAfter(originDate)) {
-            originDate = newOrigin;
-            await prefs.setString('origin_date_$stationId', originDate.toIso8601String());
-          }
         }
 
         // 5. Build entities. We MUST fill "holes" with null prices
