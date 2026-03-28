@@ -29,33 +29,10 @@ class PriceHistoryService {
     
     // Check which dates we have
     final existingDates = existingData.map((e) => e.date).toSet();
-
-    // Find the earliest cached date globally for this station
-    final earliestPrice = await _dbService.getEarliestHistoricalPrice(stationId);
-    DateTime? stopFetchingBefore;
-
-    // If we have an earliest price and it has no data (all prices null),
-    // it means we've already tried fetching past this point and got nothing.
-    // So we shouldn't try fetching dates before it.
-    if (earliestPrice != null &&
-        earliestPrice.priceGasolina95 == null &&
-        earliestPrice.priceGasolina98 == null &&
-        earliestPrice.priceDieselA == null &&
-        earliestPrice.priceDieselB == null &&
-        earliestPrice.priceDieselPremium == null &&
-        earliestPrice.priceGlp == null &&
-        earliestPrice.priceGnc == null) {
-      stopFetchingBefore = earliestPrice.date;
-    }
     
     // 3. Find missing continuous gaps
     List<DateTime> missingDates = [];
     for (DateTime d = startDate; d.isBefore(endDate) || d.isAtSameMomentAs(endDate); d = d.add(const Duration(days: 1))) {
-      // Skip dates before the known "no data" threshold
-      if (stopFetchingBefore != null && d.isBefore(stopFetchingBefore)) {
-        continue;
-      }
-
       if (!existingDates.contains(d)) {
         missingDates.add(d);
       }

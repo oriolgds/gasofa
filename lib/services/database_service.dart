@@ -162,14 +162,4 @@ class DatabaseService {
         .sortByDate()
         .findAll();
   }
-
-  /// Get the earliest cached historical price for a station
-  Future<HistoricalPriceEntity?> getEarliestHistoricalPrice(String stationId) async {
-    final isar = await db;
-    return await isar.historicalPriceEntitys
-        .filter()
-        .stationIdEqualTo(stationId)
-        .sortByDate()
-        .findFirst();
-  }
 }
