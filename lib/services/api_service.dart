@@ -27,21 +27,38 @@ class ApiService {
     }
   }
 
-  /// Fetch gas stations by province code
+  /// Fetch gas stations by province code (with retry logic)
   Future<List<GasStation>> fetchStationsByProvince(String provinceCode) async {
-    final response = await http.get(
-      Uri.parse(
-        '${ApiConstants.baseUrl}${ApiConstants.stationsByProvince}$provinceCode',
-      ),
-    );
+    int retries = 0;
+    const maxRetries = 3;
+    final baseDelay = const Duration(milliseconds: 500);
 
-    if (response.statusCode == 200) {
-      return _parseStationsResponse(response.body);
-    } else {
-      throw Exception(
-        'Error al obtener estaciones de la provincia: ${response.statusCode}',
-      );
+    while (retries < maxRetries) {
+      try {
+        final response = await http.get(
+          Uri.parse(
+            '${ApiConstants.baseUrl}${ApiConstants.stationsByProvince}$provinceCode',
+          ),
+        );
+
+        if (response.statusCode == 200) {
+          return _parseStationsResponse(response.body);
+        } else {
+          throw Exception(
+            'Error al obtener estaciones de la provincia: ${response.statusCode}',
+          );
+        }
+      } catch (e) {
+        retries++;
+        if (retries >= maxRetries) {
+          rethrow;
+        }
+        // Exponential backoff or progressive delay
+        await Future.delayed(baseDelay * retries);
+      }
     }
+
+    throw Exception('Failed to fetch stations after $maxRetries retries');
   }
 
   /// Fetch list of provinces

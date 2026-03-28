@@ -237,11 +237,9 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             SliverToBoxAdapter(child: _buildHeader(context, provider)),
 
             // Content
-            if (provider.loadingState == LoadingState.loading)
-              const SliverFillRemaining(
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (provider.loadingState == LoadingState.error)
+            if ((provider.loadingState == LoadingState.loading || provider.loadingState == LoadingState.syncing) && provider.filteredStations.isEmpty)
+              SliverFillRemaining(child: _buildSkeletonList(context))
+            else if (provider.loadingState == LoadingState.error && provider.filteredStations.isEmpty)
               SliverFillRemaining(child: _buildErrorState(context, provider))
             else if (provider.filteredStations.isEmpty)
               SliverFillRemaining(child: _buildEmptyState(context))
@@ -595,6 +593,26 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSkeletonList(BuildContext context) {
+    return ListView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      itemCount: 6,
+      itemBuilder: (context, index) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16.0),
+          child: Container(
+            height: 120,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(100),
+              borderRadius: BorderRadius.circular(20),
+            ),
+          ),
+        );
+      },
     );
   }
 

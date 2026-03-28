@@ -64,12 +64,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           _lastFavoriteIds = Set.from(currentIds);
         }
 
+        final isLoading = (provider.loadingState == LoadingState.loading ||
+                           provider.loadingState == LoadingState.syncing) &&
+                          provider.favoriteStationIds.isNotEmpty &&
+                          _localList!.isEmpty;
+
         return CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
               child: _buildHeader(context, provider, _localList!),
             ),
-            if (_localList!.isEmpty)
+            if (isLoading)
+              SliverFillRemaining(child: _buildSkeletonList(context))
+            else if (_localList!.isEmpty)
               SliverFillRemaining(child: _buildEmptyState(context))
             else
               _buildStationsList(context, provider, _localList!),
@@ -203,6 +210,26 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSkeletonList(BuildContext context) {
+    return ListView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      itemCount: 4,
+      itemBuilder: (context, index) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16.0),
+          child: Container(
+            height: 100,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(100),
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+        );
+      },
     );
   }
 
