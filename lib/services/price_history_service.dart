@@ -62,12 +62,31 @@ class PriceHistoryService {
     // Check which dates we have
     final existingDates = existingData.map((e) => e.date).toSet();
 
+    final today = DateTime.now();
+    final fiveDaysAgo = DateTime(today.year, today.month, today.day - 5);
+
+    // Heal potentially corrupted DB entries (all nulls) within the last 5 days 
+    // where the server should have had data.
+    for (var e in existingData.toList()) {
+      bool isEmpty = e.priceGasolina95 == null &&
+                     e.priceDieselA == null &&
+                     e.priceGasolina98 == null &&
+                     e.priceDieselB == null &&
+                     e.priceDieselPremium == null &&
+                     e.priceGlp == null &&
+                     e.priceGnc == null;
+      if (isEmpty && !e.date.isBefore(fiveDaysAgo)) {
+        existingDates.remove(e.date);
+        existingData.remove(e);
+      }
+    }
+
     // 3. Find missing continuous gaps
     List<DateTime> missingDates = [];
     for (
       DateTime d = startDate;
       d.isBefore(endDate) || d.isAtSameMomentAs(endDate);
-      d = d.add(const Duration(days: 1))
+      d = DateTime(d.year, d.month, d.day + 1)
     ) {
       if (!existingDates.contains(d)) {
         missingDates.add(d);
@@ -82,7 +101,9 @@ class PriceHistoryService {
       for (int i = 1; i < missingDates.length; i++) {
         final prev = missingDates[i - 1];
         final curr = missingDates[i];
-        if (curr.difference(prev).inDays == 1) {
+        
+        final expectedNext = DateTime(prev.year, prev.month, prev.day + 1);
+        if (curr == expectedNext) {
           currentChunk.add(curr);
         } else {
           chunks.add(currentChunk);
