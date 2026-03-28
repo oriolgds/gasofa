@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -14,9 +15,31 @@ class PriceHistoryService {
 
   PriceHistoryService._internal();
 
+  final Map<String, Future<void>> _locks = {};
+
   /// Gets the historical prices for a given time range.
   /// Only fetches missing dates from the network to save bandwidth.
   Future<List<HistoricalPriceEntity>> getPrices(
+    String stationId,
+    DateTime startDate,
+    DateTime endDate,
+  ) async {
+    while (_locks.containsKey(stationId)) {
+      await _locks[stationId];
+    }
+    
+    final completer = Completer<void>();
+    _locks[stationId] = completer.future;
+
+    try {
+      return await _getPricesInternal(stationId, startDate, endDate);
+    } finally {
+      completer.complete();
+      _locks.remove(stationId);
+    }
+  }
+
+  Future<List<HistoricalPriceEntity>> _getPricesInternal(
     String stationId,
     DateTime startDate,
     DateTime endDate,
