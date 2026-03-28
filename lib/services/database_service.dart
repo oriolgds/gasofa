@@ -22,7 +22,13 @@ class DatabaseService {
 
     if (Isar.instanceNames.isEmpty) {
       return await Isar.open(
-        [StationEntitySchema, DiscountPlanSchema, EuStatSchema, BrandEntitySchema],
+        [
+          StationEntitySchema,
+          DiscountPlanSchema,
+          EuStatSchema,
+          BrandEntitySchema,
+          HistoricalPriceEntitySchema,
+        ],
         directory: supportDir.path,
         inspector: kDebugMode,
       );
