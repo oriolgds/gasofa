@@ -13,11 +13,40 @@ import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../config/constants.dart';
+import '../widgets/historical_price_chart_widget.dart';
 
-class StationDetailScreen extends StatelessWidget {
+class StationDetailScreen extends StatefulWidget {
   final GasStation station;
 
   const StationDetailScreen({super.key, required this.station});
+
+  @override
+  State<StationDetailScreen> createState() => _StationDetailScreenState();
+}
+
+class _StationDetailScreenState extends State<StationDetailScreen> {
+  final ScrollController _scrollController = ScrollController();
+  bool _loadChart = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_loadChart && _scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+      setState(() {
+        _loadChart = true;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +56,7 @@ class StationDetailScreen extends StatelessWidget {
         return Scaffold(
           backgroundColor: theme.scaffoldBackgroundColor,
           body: CustomScrollView(
+            controller: _scrollController,
             slivers: [
               // App bar
               SliverAppBar(
@@ -48,9 +78,9 @@ class StationDetailScreen extends StatelessWidget {
                 actions: [
                   Consumer<GasStationsProvider>(
                     builder: (context, provider, _) {
-                      final isFav = provider.isFavorite(station.id);
+                      final isFav = provider.isFavorite(widget.station.id);
                       return IconButton(
-                        onPressed: () => provider.toggleFavorite(station.id),
+                        onPressed: () => provider.toggleFavorite(widget.station.id),
                         icon: Icon(
                           isFav
                               ? Icons.favorite_rounded
@@ -90,6 +120,13 @@ class StationDetailScreen extends StatelessWidget {
 
                       // Actions
                       _buildActionsSection(context, theme),
+                      const SizedBox(height: 32),
+
+                      // Historical Chart
+                      if (_loadChart)
+                        HistoricalPriceChartWidget(station: widget.station)
+                      else
+                        const SizedBox(height: 300), // Placeholder height
                       const SizedBox(height: 20),
                     ],
                   ),
@@ -108,7 +145,7 @@ class StationDetailScreen extends StatelessWidget {
       children: [
         FlutterMap(
           options: MapOptions(
-            initialCenter: LatLng(station.latitude, station.longitude),
+            initialCenter: LatLng(widget.station.latitude, widget.station.longitude),
             initialZoom: 15,
             interactionOptions: const InteractionOptions(
               flags: InteractiveFlag.none,
@@ -123,7 +160,7 @@ class StationDetailScreen extends StatelessWidget {
             MarkerLayer(
               markers: [
                 Marker(
-                  point: LatLng(station.latitude, station.longitude),
+                  point: LatLng(widget.station.latitude, widget.station.longitude),
                   width: 40,
                   height: 40,
                   child: Container(
@@ -158,7 +195,7 @@ class StationDetailScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => _FullScreenMapScreen(station: station),
+                  builder: (context) => _FullScreenMapScreen(station: widget.station),
                 ),
               );
             },
@@ -192,9 +229,9 @@ class StationDetailScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Hero(
-          tag: 'icon_${station.id}',
+          tag: 'icon_${widget.station.id}',
           child: Builder(builder: (context) {
-            final logoUrl = BrandService().getLogoUrl(station.name);
+            final logoUrl = BrandService().getLogoUrl(widget.station.name);
             return SizedBox(
               width: 56,
               height: 56,
@@ -225,7 +262,7 @@ class StationDetailScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                station.name,
+                widget.station.name,
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
@@ -243,7 +280,7 @@ class StationDetailScreen extends StatelessWidget {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      station.address,
+                      widget.station.address,
                       style: TextStyle(
                         color: theme.colorScheme.onSurfaceVariant,
                         fontSize: 14,
@@ -263,7 +300,7 @@ class StationDetailScreen extends StatelessWidget {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      station.schedule,
+                      widget.station.schedule,
                       style: TextStyle(
                         color: theme.colorScheme.onSurfaceVariant,
                         fontSize: 14,
@@ -272,7 +309,7 @@ class StationDetailScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              if (station.distanceKm != null) ...[
+              if (widget.station.distanceKm != null) ...[
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -283,7 +320,7 @@ class StationDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      station.distanceFormatted,
+                      widget.station.distanceFormatted,
                       style: TextStyle(
                         color: theme.colorScheme.onSurfaceVariant,
                         fontSize: 14,
@@ -313,7 +350,7 @@ class StationDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         ...FuelType.values.map((fuelType) {
-          final price = station.getPrice(fuelType);
+          final price = widget.station.getPrice(fuelType);
           final isSelected = fuelType == selectedFuelType;
 
           return Container(
@@ -354,7 +391,7 @@ class StationDetailScreen extends StatelessWidget {
                   ),
                 ),
                 Hero(
-                  tag: isSelected ? 'price_${station.id}' : 'no_hero_${fuelType.name}_${station.id}',
+                  tag: isSelected ? 'price_${widget.station.id}' : 'no_hero_${fuelType.name}_${widget.station.id}',
                   child: Material(
                     type: MaterialType.transparency,
                     child: Text(
@@ -380,7 +417,7 @@ class StationDetailScreen extends StatelessWidget {
   }
 
   Widget _buildSavingsCalculator(BuildContext context, ThemeData theme, GasStationsProvider provider) {
-    final price = station.getPrice(provider.selectedFuelType);
+    final price = widget.station.getPrice(provider.selectedFuelType);
     final highPrice = provider.highPriceThreshold;
     if (price == null || highPrice == null || price >= highPrice) return const SizedBox.shrink();
 
@@ -477,7 +514,7 @@ class StationDetailScreen extends StatelessWidget {
               title: const Text('Google Maps'),
               onTap: () {
                 Navigator.pop(context);
-                _launchUrl('https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}');
+                _launchUrl('https://www.google.com/maps/dir/?api=1&destination=${widget.station.latitude},${widget.station.longitude}');
               },
             ),
             ListTile(
@@ -485,7 +522,7 @@ class StationDetailScreen extends StatelessWidget {
               title: const Text('Waze'),
               onTap: () {
                 Navigator.pop(context);
-                _launchUrl('https://waze.com/ul?ll=${station.latitude},${station.longitude}&navigate=yes');
+                _launchUrl('https://waze.com/ul?ll=${widget.station.latitude},${widget.station.longitude}&navigate=yes');
               },
             ),
             ListTile(
@@ -493,7 +530,7 @@ class StationDetailScreen extends StatelessWidget {
               title: const Text('Apple Maps'),
               onTap: () {
                 Navigator.pop(context);
-                _launchUrl('http://maps.apple.com/?daddr=${station.latitude},${station.longitude}');
+                _launchUrl('http://maps.apple.com/?daddr=${widget.station.latitude},${widget.station.longitude}');
               },
             ),
             const SizedBox(height: 16),
