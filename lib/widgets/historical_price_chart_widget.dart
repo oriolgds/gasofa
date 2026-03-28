@@ -24,12 +24,14 @@ class HistoricalPriceChartWidget extends StatefulWidget {
 
 class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget> {
   ChartInterval _selectedInterval = ChartInterval.month1;
+  late Set<FuelType> _selectedFuels;
   late Future<List<HistoricalPriceEntity>> _pricesFuture;
   final PriceHistoryService _service = PriceHistoryService();
 
   @override
   void initState() {
     super.initState();
+    _selectedFuels = {Provider.of<GasStationsProvider>(context, listen: false).selectedFuelType};
     _fetchData();
   }
 
@@ -65,7 +67,6 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final selectedFuel = context.watch<GasStationsProvider>().selectedFuelType;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,21 +79,68 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
               style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             IconButton(
-              onPressed: () {
-                Navigator.of(context).push(
+              onPressed: () async {
+                final result = await Navigator.of(context).push<Map<String, dynamic>>(
                   MaterialPageRoute(
                     builder: (context) => _FullScreenChartScreen(
                       station: widget.station,
                       initialInterval: _selectedInterval,
+                      initialFuels: _selectedFuels,
                     ),
                   ),
                 );
+                if (result != null && mounted) {
+                  setState(() {
+                    bool needsFetch = _selectedInterval != result['interval'];
+                    _selectedInterval = result['interval'];
+                    _selectedFuels = result['fuels'];
+                    if (needsFetch) {
+                      _fetchData();
+                    }
+                  });
+                }
               },
               icon: const Icon(Icons.fullscreen),
             ),
           ],
         ),
         const SizedBox(height: 16),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: FuelType.values.map((fuel) {
+              final isSelected = _selectedFuels.contains(fuel);
+              return Padding(
+                padding: const EdgeInsets.only(right: 8.0),
+                child: FilterChip(
+                  label: Text(
+                    fuel.localizedName.split('Precio ').last, // Shorter label
+                    style: TextStyle(
+                      color: isSelected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurfaceVariant,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
+                  selected: isSelected,
+                  selectedColor: fuel.color,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  onSelected: (bool selected) {
+                    setState(() {
+                      if (selected) {
+                        _selectedFuels.add(fuel);
+                      } else {
+                        // Prevent deselecting all
+                        if (_selectedFuels.length > 1) {
+                          _selectedFuels.remove(fuel);
+                        }
+                      }
+                    });
+                  },
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 8),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -142,7 +190,7 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
                 return Center(child: Text('no_historical_data'.tr()));
               }
 
-              return _buildChart(snapshot.data!, selectedFuel, theme);
+              return _buildChart(snapshot.data!, _selectedFuels, theme);
             },
           ),
         ),
@@ -151,21 +199,56 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
   }
 }
 
-Widget _buildChart(List<HistoricalPriceEntity> data, FuelType fuelType, ThemeData theme) {
-  final validData = data.where((e) => _getPrice(e, fuelType) != null).toList();
+Widget _buildChart(List<HistoricalPriceEntity> data, Set<FuelType> selectedFuels, ThemeData theme) {
+  final masterData = data.where((e) => selectedFuels.any((f) => _getPrice(e, f) != null)).toList();
 
-  if (validData.isEmpty) {
+  if (masterData.isEmpty) {
      return Center(child: Text('no_historical_data'.tr()));
   }
 
-  final spots = validData.asMap().entries.map((entry) {
-    final index = entry.key;
-    final price = _getPrice(entry.value, fuelType)!;
-    return FlSpot(index.toDouble(), price);
-  }).toList();
+  double minPrice = double.infinity;
+  double maxPrice = double.negativeInfinity;
+  List<LineChartBarData> lines = [];
 
-  double minPrice = spots.map((s) => s.y).reduce((a, b) => a < b ? a : b);
-  double maxPrice = spots.map((s) => s.y).reduce((a, b) => a > b ? a : b);
+  for (final fuel in selectedFuels) {
+    List<FlSpot> spots = [];
+    for (int i = 0; i < masterData.length; i++) {
+      final price = _getPrice(masterData[i], fuel);
+      if (price != null) {
+        spots.add(FlSpot(i.toDouble(), price));
+        if (price < minPrice) minPrice = price;
+        if (price > maxPrice) maxPrice = price;
+      }
+    }
+
+    if (spots.isNotEmpty) {
+      lines.add(
+        LineChartBarData(
+          spots: spots,
+          isCurved: true,
+          color: fuel.color,
+          barWidth: 3,
+          isStrokeCapRound: true,
+          dotData: const FlDotData(show: false),
+          belowBarData: BarAreaData(
+            show: selectedFuels.length == 1,
+            gradient: LinearGradient(
+              colors: [
+                fuel.color.withAlpha(100),
+                fuel.color.withAlpha(10),
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  if (lines.isEmpty) {
+    return Center(child: Text('no_historical_data'.tr()));
+  }
 
   final yRange = maxPrice - minPrice;
   final yPadding = yRange == 0 ? 0.05 : yRange * 0.2;
@@ -177,7 +260,7 @@ Widget _buildChart(List<HistoricalPriceEntity> data, FuelType fuelType, ThemeDat
       minY: minPrice,
       maxY: maxPrice,
       minX: 0,
-      maxX: spots.length > 1 ? spots.length.toDouble() - 1 : 1,
+      maxX: masterData.length > 1 ? masterData.length.toDouble() - 1 : 1,
       gridData: FlGridData(
         show: true,
         drawVerticalLine: true,
@@ -199,10 +282,10 @@ Widget _buildChart(List<HistoricalPriceEntity> data, FuelType fuelType, ThemeDat
           sideTitles: SideTitles(
             showTitles: true,
             reservedSize: 30,
-            interval: (spots.length / 5).ceilToDouble().clamp(1, double.infinity),
+            interval: (masterData.length / 5).ceilToDouble().clamp(1, double.infinity),
             getTitlesWidget: (value, meta) {
-              if (value.toInt() >= 0 && value.toInt() < validData.length) {
-                final date = validData[value.toInt()].date;
+              if (value.toInt() >= 0 && value.toInt() < masterData.length) {
+                final date = masterData[value.toInt()].date;
                 return Padding(
                   padding: const EdgeInsets.only(top: 8.0),
                   child: Text(
@@ -233,36 +316,16 @@ Widget _buildChart(List<HistoricalPriceEntity> data, FuelType fuelType, ThemeDat
         ),
       ),
       borderData: FlBorderData(show: false),
-      lineBarsData: [
-        LineChartBarData(
-          spots: spots,
-          isCurved: true,
-          color: theme.colorScheme.primary,
-          barWidth: 3,
-          isStrokeCapRound: true,
-          dotData: const FlDotData(show: false),
-          belowBarData: BarAreaData(
-            show: true,
-            gradient: LinearGradient(
-              colors: [
-                theme.colorScheme.primary.withAlpha(100),
-                theme.colorScheme.primary.withAlpha(10),
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-          ),
-        ),
-      ],
+      lineBarsData: lines,
       lineTouchData: LineTouchData(
         touchTooltipData: LineTouchTooltipData(
           getTooltipColor: (touchedSpot) => theme.colorScheme.inverseSurface,
           getTooltipItems: (touchedSpots) {
             return touchedSpots.map((LineBarSpot touchedSpot) {
-              final date = validData[touchedSpot.x.toInt()].date;
+              final date = masterData[touchedSpot.x.toInt()].date;
               return LineTooltipItem(
                 '${date.day}/${date.month}/${date.year}\n${touchedSpot.y.toStringAsFixed(3)} €/L',
-                TextStyle(color: theme.colorScheme.onInverseSurface, fontWeight: FontWeight.bold),
+                TextStyle(color: touchedSpot.bar.color ?? theme.colorScheme.onInverseSurface, fontWeight: FontWeight.bold),
               );
             }).toList();
           },
@@ -289,10 +352,12 @@ double? _getPrice(HistoricalPriceEntity entity, FuelType type) {
 class _FullScreenChartScreen extends StatefulWidget {
   final GasStation station;
   final ChartInterval initialInterval;
+  final Set<FuelType> initialFuels;
 
   const _FullScreenChartScreen({
     required this.station,
     required this.initialInterval,
+    required this.initialFuels,
   });
 
   @override
@@ -301,6 +366,7 @@ class _FullScreenChartScreen extends StatefulWidget {
 
 class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
   late ChartInterval _selectedInterval;
+  late Set<FuelType> _selectedFuels;
   late Future<List<HistoricalPriceEntity>> _pricesFuture;
   final PriceHistoryService _service = PriceHistoryService();
 
@@ -316,6 +382,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
     _selectedInterval = widget.initialInterval;
+    _selectedFuels = Set.from(widget.initialFuels);
     _fetchData();
   }
 
@@ -364,10 +431,18 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final selectedFuel = context.watch<GasStationsProvider>().selectedFuelType;
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
+    // Use WillPopScope to effectively return the result on hardware back button
+    return WillPopScope(
+      onWillPop: () async {
+        Navigator.of(context).pop({
+          'interval': _selectedInterval,
+          'fuels': _selectedFuels,
+        });
+        return false;
+      },
+      child: Scaffold(
+        backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -377,16 +452,12 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => Navigator.of(context).pop({
+                      'interval': _selectedInterval,
+                      'fuels': _selectedFuels,
+                    }),
                   ),
                   const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      widget.station.name,
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
                   DropdownButton<ChartInterval>(
                     value: _selectedInterval,
                     items: ChartInterval.values.map((interval) {
@@ -405,6 +476,45 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
                     },
                     underline: const SizedBox(),
                   ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: FuelType.values.map((fuel) {
+                          final isSelected = _selectedFuels.contains(fuel);
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8.0),
+                            child: FilterChip(
+                              label: Text(
+                                fuel.localizedName.split('Precio ').last,
+                                style: TextStyle(
+                                  color: isSelected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurfaceVariant,
+                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              selected: isSelected,
+                              selectedColor: fuel.color,
+                              backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                              visualDensity: VisualDensity.compact,
+                              onSelected: (bool selected) {
+                                setState(() {
+                                  if (selected) {
+                                    _selectedFuels.add(fuel);
+                                  } else {
+                                    if (_selectedFuels.length > 1) {
+                                      _selectedFuels.remove(fuel);
+                                    }
+                                  }
+                                });
+                              },
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -422,7 +532,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
 
                     return Padding(
                       padding: const EdgeInsets.only(right: 24.0, left: 8.0, bottom: 8.0),
-                      child: _buildChart(snapshot.data!, selectedFuel, theme),
+                      child: _buildChart(snapshot.data!, _selectedFuels, theme),
                     );
                   },
                 ),
@@ -430,6 +540,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
