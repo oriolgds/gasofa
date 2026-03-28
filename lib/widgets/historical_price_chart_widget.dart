@@ -108,7 +108,7 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
-            children: FuelType.values.map((fuel) {
+            children: FuelType.values.where((f) => widget.station.hasPrice(f)).map((fuel) {
               final isSelected = _selectedFuels.contains(fuel);
               return Padding(
                 padding: const EdgeInsets.only(right: 8.0),
@@ -481,7 +481,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
-                        children: FuelType.values.map((fuel) {
+                        children: FuelType.values.where((f) => widget.station.hasPrice(f)).map((fuel) {
                           final isSelected = _selectedFuels.contains(fuel);
                           return Padding(
                             padding: const EdgeInsets.only(right: 8.0),
