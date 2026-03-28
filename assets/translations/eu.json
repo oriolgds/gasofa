@@ -131,5 +131,15 @@
   "yes_i_like_it": "Bai, asko!",
   "could_be_better": "Hobea izan liteke...",
   "never": "Inoiz ez",
-  "later": "Geroago"
+  "later": "Geroago",
+  "price_history": "Prezioen historia",
+  "interval_week1": "1A",
+  "interval_month1": "1H",
+  "interval_month3": "3H",
+  "interval_month9": "9H",
+  "interval_year1": "1U",
+  "interval_year2": "2U",
+  "interval_year5": "5U",
+  "no_historical_data": "Datu historikorik ez.",
+  "error_loading_data": "Errorea datuak kargatzean."
 }

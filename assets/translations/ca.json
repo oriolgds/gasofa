@@ -131,5 +131,15 @@
   "yes_i_like_it": "Sí, m'encanta!",
   "could_be_better": "Podria millorar...",
   "never": "Mai",
-  "later": "Més tard"
+  "later": "Més tard",
+  "price_history": "Historial de preus",
+  "interval_week1": "1S",
+  "interval_month1": "1M",
+  "interval_month3": "3M",
+  "interval_month9": "9M",
+  "interval_year1": "1A",
+  "interval_year2": "2A",
+  "interval_year5": "5A",
+  "no_historical_data": "Sense dades històriques.",
+  "error_loading_data": "Error en carregar les dades."
 }
