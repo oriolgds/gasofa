@@ -21,6 +21,7 @@
   "update_available": "Mise à jour disponible",
   "update_ready_text": "Une nouvelle version de GASOFA est prête pour vous.",
   "update_now": "METTRE À JOUR MAINTENANT",
+  "update_now_action": "Mettre à jour maintenant",
   "loading": "Chargement...",
   "gas_stations_count": "{} stations",
   "list": "Liste",

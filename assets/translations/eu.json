@@ -21,6 +21,7 @@
   "update_available": "Eguneratzea eskuragarri",
   "update_ready_text": "GASOFAren bertsio berri bat prest dago zuretzat.",
   "update_now": "EGUNERATU ORAIN",
+  "update_now_action": "Eguneratu orain",
   "loading": "Kargatzen...",
   "gas_stations_count": "{} gasolindegi",
   "list": "Zerrenda",

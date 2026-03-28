@@ -21,6 +21,7 @@
   "update_available": "Actualització disponible",
   "update_ready_text": "Hi ha una nova versió de GASOFA llesta per a tu.",
   "update_now": "ACTUALITZAR ARA",
+  "update_now_action": "Actualitzar ara",
   "loading": "Carregant...",
   "gas_stations_count": "{} gasolineres",
   "list": "Llista",
