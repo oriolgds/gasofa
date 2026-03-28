@@ -254,10 +254,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
               ],
             ),
 
-            // Loading Indicator (Moved below Info Button)
-            if (provider.loadingState == LoadingState.loading ||
-                provider.loadingState == LoadingState.syncing ||
-                provider.processingStatus != null)
+            // Loading Indicator - completely hide syncStatus explicitly
+            if (provider.processingStatus != null ||
+                ((provider.loadingState == LoadingState.loading || provider.loadingState == LoadingState.syncing) && provider.allFilteredStations.isEmpty))
               Positioned(
                 top:
                     MediaQuery.of(context).padding.top +
@@ -294,9 +293,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          provider.processingStatus ??
-                              provider.syncStatus ??
-                              'loading'.tr(),
+                          provider.processingStatus ?? 'loading'.tr(),
                           style: TextStyle(
                             fontSize: 12,
                             color: theme.colorScheme.onSurfaceVariant,

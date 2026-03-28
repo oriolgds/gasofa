@@ -69,7 +69,6 @@ class GasStationsProvider extends ChangeNotifier {
   List<GasStation> _stations = [];
   LoadingState _loadingState = LoadingState.idle;
   String? _errorMessage;
-  String? _syncStatus;
   FuelType _selectedFuelType = FuelType.gasolina95;
   String? _selectedProvinceCode;
   SortMode _sortMode = SortMode.combined;
@@ -113,7 +112,6 @@ class GasStationsProvider extends ChangeNotifier {
   List<GasStation> get stations => _stations;
   LoadingState get loadingState => _loadingState;
   String? get errorMessage => _errorMessage;
-  String? get syncStatus => _syncStatus;
   FuelType get selectedFuelType => _selectedFuelType;
   String? get selectedProvinceCode => _selectedProvinceCode;
   SortMode get sortMode => _sortMode;
@@ -536,15 +534,12 @@ class GasStationsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Fetch stations - only load current province and nearby provinces for performance.
-  /// Location is optional: if unavailable, falls back to cached provinces.
-  ///
-  /// Optimized async strategy:
-  ///   - Province list + station data fetching starts immediately using the
-  ///     already-cached location (_userPosition from _restoreUserLocation).
-  ///   - GPS fetch runs fully in parallel and attaches a .then() callback:
-  ///     when the real position arrives it silently recalculates distances and
-  ///     re-sorts the list without forcing the main load to wait.
+  /// Fetch stations - optimized async strategy:
+  ///   1. Start with cached location (or no location) and determine nearby provinces.
+  ///   2. Fetch nearby provinces immediately, gracefully falling back on errors.
+  ///   3. Wait for real GPS: if the new GPS position indicates a different province,
+  ///      abort the current run and restart with the new correct nearby provinces.
+  ///   4. Finally, trigger a background task to load all remaining provinces for the map.
   Future<void> fetchStations() async {
     if (_stations.isEmpty) {
       _loadingState = LoadingState.loading;
@@ -555,166 +550,170 @@ class GasStationsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _syncStatus = 'Obteniendo datos iniciales...';
-      notifyListeners();
+      final allProvinces = await _apiService.fetchProvinces();
 
-      // ── GPS: fire and don't await. We attach a callback below so that when
-      //    the real position arrives the list is silently re-sorted.
-      //    If _userPosition is already set (restored from prefs), this is a
-      //    no-op Future.value(true) and the callback fires almost immediately.
+      // --- 1. Identify Target Provinces based on CACHED / CURRENT position ---
+      String? cachedProvinceCode;
+      if (_userPosition != null) {
+        cachedProvinceCode = _provinceLookupService.getProvinceCodeFromCoordinates(
+          _userPosition!.latitude,
+          _userPosition!.longitude,
+        );
+      }
+
+      List<String> nearbyProvinceCodes = [];
+      if (cachedProvinceCode != null) {
+        nearbyProvinceCodes = [
+          cachedProvinceCode,
+          ..._provinceLookupService.getNearbyProvinceCodes(cachedProvinceCode)
+        ];
+      } else if (_visibleProvinceCodes.isNotEmpty) {
+        nearbyProvinceCodes = _visibleProvinceCodes.toList();
+      }
+
+      // --- 2. Fire GPS location fetch in parallel ---
       final locationFuture = (_useLocation && _userPosition == null)
           ? fetchUserLocation()
           : Future.value(true);
 
-      // ── Provinces list: start this immediately, no need to wait for GPS.
-      final allProvinces = await _apiService.fetchProvinces();
+      // --- 3. Process nearby/cached provinces immediately ---
+      if (nearbyProvinceCodes.isNotEmpty) {
+        await _fetchAndSaveProvincesBatch(nearbyProvinceCodes, allProvinces);
+      }
 
-      // ── Determine provinces using the CACHED position (available right now).
-      //    This is the key change: we do NOT await locationFuture here.
-      String? currentProvinceCode;
-      List<String> provincesToLoad;
+      // --- 4. Await Real GPS and Check if course correction is needed ---
+      await locationFuture;
 
+      String? realProvinceCode;
       if (_userPosition != null) {
-        currentProvinceCode = _provinceLookupService
-            .getProvinceCodeFromCoordinates(
-              _userPosition!.latitude,
-              _userPosition!.longitude,
-            );
-      }
-
-      if (currentProvinceCode != null) {
-        // Load current province + nearby ones
-        final nearbyProvinceCodes = _provinceLookupService.getNearbyProvinceCodes(
-          currentProvinceCode,
+        realProvinceCode = _provinceLookupService.getProvinceCodeFromCoordinates(
+          _userPosition!.latitude,
+          _userPosition!.longitude,
         );
-        provincesToLoad = [currentProvinceCode, ...nearbyProvinceCodes];
-      } else if (_visibleProvinceCodes.isNotEmpty) {
-        // Fallback: use previously loaded province set
-        provincesToLoad = _visibleProvinceCodes.toList();
-      } else {
-        // No location and no cached provinces — attach GPS callback and wait.
-        // If GPS eventually resolves we'll get a position and can retry.
-        locationFuture.then((_) async {
-          if (_userPosition != null) {
-            await fetchStations();
-          }
-        });
-        _syncStatus = null;
-        _loadingState = _stations.isNotEmpty ? LoadingState.loaded : LoadingState.idle;
-        notifyListeners();
-        return;
       }
 
-      // ── Attach GPS callback: when the real position arrives (may be before
-      //    or after the province loop finishes), recalculate distances and
-      //    re-sort the list silently. The final sort below also uses whatever
-      //    position is available at that point, so this is safe to run anytime.
-      locationFuture.then((_) async {
-        if (_userPosition != null && _stations.isNotEmpty) {
-          _distanceService.calculateDistances(
-            _stations,
-            _userPosition!.latitude,
-            _userPosition!.longitude,
-          );
-          if (_sortMode == SortMode.distance || _sortMode == SortMode.combined) {
-            await _sortListStationsAsync();
-          }
-          notifyListeners();
-        }
-      });
+      // If the real GPS gives a different main province than the cached one, change course!
+      if (realProvinceCode != null && realProvinceCode != cachedProvinceCode) {
+        final correctNearbyCodes = [
+          realProvinceCode,
+          ..._provinceLookupService.getNearbyProvinceCodes(realProvinceCode)
+        ];
 
-      // Clear previous visible set and add new ones
-      _visibleProvinceCodes = provincesToLoad.toSet();
+        // Fetch the new correct nearby provinces
+        await _fetchAndSaveProvincesBatch(correctNearbyCodes, allProvinces);
+        nearbyProvinceCodes = correctNearbyCodes;
+      } else if (nearbyProvinceCodes.isEmpty && realProvinceCode != null) {
+         // Edge case: had nothing initially, but now we have GPS
+         nearbyProvinceCodes = [
+          realProvinceCode,
+          ..._provinceLookupService.getNearbyProvinceCodes(realProvinceCode)
+        ];
+        await _fetchAndSaveProvincesBatch(nearbyProvinceCodes, allProvinces);
+      }
+
+      // Update visible province names for list filtering based on the final nearby codes
+      _visibleProvinceCodes = nearbyProvinceCodes.toSet();
       _visibleProvinceNames.clear();
-
-      // Populate visible province names for filtering
-      for (final code in provincesToLoad) {
-        final p = allProvinces.firstWhere(
-          (p) => p.id == code,
-          orElse: () => Province(id: code, name: ''),
-        );
+      for (final code in nearbyProvinceCodes) {
+        final p = allProvinces.firstWhere((p) => p.id == code, orElse: () => Province(id: code, name: ''));
         if (p.name.isNotEmpty) {
           _visibleProvinceNames.add(p.name);
         }
       }
 
-      // Persist visible province names
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(
-        _prefsKeyVisibleProvinces,
-        _visibleProvinceNames.toList(),
-      );
-
-      int total = provincesToLoad.length;
-      int current = 0;
-
-      for (final provinceCode in provincesToLoad) {
-        current++;
-
-        final provinceName = allProvinces
-            .firstWhere(
-              (p) => p.id == provinceCode,
-              orElse: () => Province(id: provinceCode, name: provinceCode),
-            )
-            .name;
-
-        if (current == 1) {
-          _syncStatus = 'Cargando provincia actual: $provinceName...';
-        } else {
-          _syncStatus =
-              'Cargando provincias cercanas: $provinceName ($current/$total)...';
-        }
-        notifyListeners();
-
-        try {
-          final stations = await _apiService.fetchStationsByProvince(
-            provinceCode,
-          );
-          final entities = stations
-              .map((s) => StationEntity.fromGasStation(s))
-              .toList();
-
-          await _databaseService.saveStationsForProvince(entities, provinceName);
-
-          _loadedProvinceCodes.add(provinceCode);
-
-          final allEntities = await _databaseService.getAllStations();
-          _stations = allEntities.map((e) => e.toGasStation()).toList();
-
-          // Use best available position (cached or live GPS if already resolved)
-          if (_userPosition != null) {
-            _distanceService.calculateDistances(
-              _stations,
-              _userPosition!.latitude,
-              _userPosition!.longitude,
-            );
-          }
-
-          notifyListeners(); // Notify for Map dots only
-        } catch (e) {
-          print('Error loading province $provinceName: $e');
-        }
-      }
-
-      // Update visible provinces for list
+      await prefs.setStringList(_prefsKeyVisibleProvinces, _visibleProvinceNames.toList());
       _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
 
-      // Final update of List Stations (Filter + Sort).
-      // By this point GPS may already have resolved (position updated), so this
-      // sort will naturally use the most accurate location available.
+      // Final sort of immediate nearby stations
+      if (_userPosition != null) {
+        _distanceService.calculateDistances(_stations, _userPosition!.latitude, _userPosition!.longitude);
+      }
       await _updateListStationsAndSort();
 
-      _syncStatus = null;
       _loadingState = LoadingState.loaded;
       notifyListeners();
+
+      // --- 5. Background Fetch: Favorites, then everything else for the map ---
+      _scheduleFullBackgroundFetch(allProvinces, nearbyProvinceCodes);
+
     } catch (e) {
       print('Fetch error: $e');
       _errorMessage = _friendlyError(e);
       _loadingState = LoadingState.error;
-      _syncStatus = null;
+      notifyListeners();
+    }
+  }
+
+  /// Helper to fetch and save a batch of provinces.
+  Future<void> _fetchAndSaveProvincesBatch(List<String> codes, List<Province> allProvinces) async {
+    for (final provinceCode in codes) {
+      // Don't refetch if already successfully loaded this session
+      if (_loadedProvinceCodes.contains(provinceCode)) continue;
+
+      final provinceName = allProvinces
+          .firstWhere((p) => p.id == provinceCode, orElse: () => Province(id: provinceCode, name: provinceCode))
+          .name;
+
+      try {
+        final stations = await _apiService.fetchStationsByProvince(provinceCode);
+        final entities = stations.map((s) => StationEntity.fromGasStation(s)).toList();
+
+        await _databaseService.saveStationsForProvince(entities, provinceName);
+        _loadedProvinceCodes.add(provinceCode);
+
+        // Update in-memory list
+        final allEntities = await _databaseService.getAllStations();
+        _stations = allEntities.map((e) => e.toGasStation()).toList();
+
+        if (_userPosition != null) {
+          _distanceService.calculateDistances(_stations, _userPosition!.latitude, _userPosition!.longitude);
+        }
+
+        notifyListeners(); // Keep UI updated incrementally
+      } catch (e) {
+        print('Error loading province $provinceName: $e');
+        // We gracefully swallow errors here so one bad province doesn't halt the whole process.
+        // It will just fall back to whatever is cached in the Isar DB for this province.
+      }
+    }
+  }
+
+  /// Schedules fetching of favorite stations' provinces, followed by all other provinces.
+  void _scheduleFullBackgroundFetch(List<Province> allProvinces, List<String> alreadyFetchedCodes) async {
+    // 1. Prioritize provinces containing favorite stations
+    final Set<String> favoriteProvinceNames = _favoriteStationIds
+      .map((id) {
+        try {
+          return _stations.firstWhere((s) => s.id == id).province;
+        } catch (_) {
+          return '';
+        }
+      })
+      .where((name) => name.isNotEmpty)
+      .toSet();
+
+    final List<String> favoriteProvinceCodes = allProvinces
+        .where((p) => favoriteProvinceNames.contains(p.name) && !alreadyFetchedCodes.contains(p.id))
+        .map((p) => p.id)
+        .toList();
+
+    // Fetch favorites first
+    if (favoriteProvinceCodes.isNotEmpty) {
+      await _fetchAndSaveProvincesBatch(favoriteProvinceCodes, allProvinces);
     }
 
-    notifyListeners();
+    // 2. Fetch the rest of Spain for the Map
+    final allCodes = allProvinces.map((p) => p.id).toList();
+    final remainingCodes = allCodes
+        .where((code) => !alreadyFetchedCodes.contains(code) && !favoriteProvinceCodes.contains(code) && !_loadedProvinceCodes.contains(code))
+        .toList();
+
+    // Fetch in background slowly to avoid locking UI
+    for (final code in remainingCodes) {
+       await _fetchAndSaveProvincesBatch([code], allProvinces);
+       await Future.delayed(const Duration(milliseconds: 500)); // Rate limit breathing room
+    }
   }
 
   /// Update _listStations by filtering _stations using _listVisibleProvinceNames

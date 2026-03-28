@@ -174,38 +174,18 @@ class _MainShellState extends State<MainShell> {
             ? provider.filteredStations 
             : provider.favoriteStations;
         
-        final isLoading = provider.loadingState == LoadingState.loading || 
-                          provider.loadingState == LoadingState.syncing ||
-                          provider.processingStatus != null;
+        final isLoading = (provider.loadingState == LoadingState.loading ||
+                           provider.loadingState == LoadingState.syncing ||
+                           provider.processingStatus != null) && stations.isEmpty;
 
         if (isLoading) {
+          // Subtle skeleton when completely uninitialized
           return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            width: 80,
+            height: 16,
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest.withAlpha(150),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'loading'.tr(),
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(8),
             ),
           );
         }
