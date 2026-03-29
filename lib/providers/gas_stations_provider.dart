@@ -1105,30 +1105,27 @@ class GasStationsProvider extends ChangeNotifier {
           }
           _loadedProvinceCodes.add(provinceCode);
 
-          // Update in-memory list
-          final allEntities = await _databaseService.getAllStations();
-          _stations = allEntities.map((e) => e.toGasStation()).toList();
-
-          if (_userPosition != null) {
-            _distanceService.calculateDistances(
-              _stations,
-              _userPosition!.latitude,
-              _userPosition!.longitude,
-            );
-          }
-
-          // Re-sort/calc in background
-          // _calculatePriceThresholds(); // Don't recalc List thresholds on Map update!
-
-          // Notify listeners to update map with new data
-          notifyListeners();
-
           // Small delay to yield to UI
           await Future.delayed(const Duration(milliseconds: 100));
         } catch (e, stack) {
           _logError('Error bg loading province $provinceCode', e, stack);
         }
       }
+
+      // Update in-memory list
+      final allEntities = await _databaseService.getAllStations();
+      _stations = allEntities.map((e) => e.toGasStation()).toList();
+
+      if (_userPosition != null) {
+        _distanceService.calculateDistances(
+          _stations,
+          _userPosition!.latitude,
+          _userPosition!.longitude,
+        );
+      }
+
+      // Notify listeners to update map with new data
+      notifyListeners();
 
       // Final sort after batch
       // await _sortStationsAsync(); // Map stations don't strongly need global sort.
