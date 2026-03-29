@@ -150,6 +150,8 @@ class EuStatsProvider with ChangeNotifier {
     return (stats, reportDate);
   }
 
+  static final RegExp _cleanupRegex = RegExp(r'["\s]');
+
   double _parseDouble(dynamic value) {
     if (value == null) return 0.0;
     
@@ -157,10 +159,9 @@ class EuStatsProvider with ChangeNotifier {
     if (value is num) {
       parsed = value.toDouble();
     } else if (value is String) {
-      String cleaned = value.replaceAll('"', '').replaceAll(' ', '').trim();
+      String cleaned = value.replaceAll(_cleanupRegex, '');
       if (cleaned.contains('.') && cleaned.contains(',')) {
-        cleaned = cleaned.replaceAll('.', '');
-        cleaned = cleaned.replaceAll(',', '.');
+        cleaned = cleaned.replaceAll('.', '').replaceAll(',', '.');
       } else if (cleaned.contains(',')) {
         cleaned = cleaned.replaceAll(',', '.');
       }
