@@ -16,6 +16,10 @@ class PriceHistoryService {
   PriceHistoryService._internal();
 
   final Map<String, Future<void>> _locks = {};
+  final Map<String, DateTime> _lastFetchTime = {};
+
+  String _dateKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   /// Gets the historical prices for a given time range.
   /// Only fetches missing dates from the network to save bandwidth.
@@ -60,7 +64,7 @@ class PriceHistoryService {
     );
 
     // Check which dates we have
-    final existingDates = existingData.map((e) => e.date).toSet();
+    final existingDates = existingData.map((e) => _dateKey(e.date)).toSet();
 
     // Determine if we should halt fetching before the earliest cached record
     final earliestRecord = await _dbService.getEarliestHistoricalPrice(stationId);
@@ -78,7 +82,7 @@ class PriceHistoryService {
         // Pad the cache with empty records locally to prevent redundant network calls.
         List<HistoricalPriceEntity> artificialEmpty = [];
         for (DateTime d = startDate; d.isBefore(earliestRecord.date); d = DateTime(d.year, d.month, d.day + 1)) {
-          if (!existingDates.contains(d)) {
+          if (!existingDates.contains(_dateKey(d))) {
             final emptyEntity = HistoricalPriceEntity()..setStationDate(stationId, d);
             artificialEmpty.add(emptyEntity);
           }
@@ -88,7 +92,7 @@ class PriceHistoryService {
           await _dbService.saveHistoricalPrices(artificialEmpty);
           existingData.addAll(artificialEmpty);
           for (var e in artificialEmpty) {
-            existingDates.add(e.date);
+            existingDates.add(_dateKey(e.date));
           }
         }
       }
@@ -96,20 +100,24 @@ class PriceHistoryService {
 
     final today = DateTime.now();
     final fiveDaysAgo = DateTime(today.year, today.month, today.day - 5);
+    final lastFetch = _lastFetchTime[stationId];
+    final shouldHeal = lastFetch == null || DateTime.now().difference(lastFetch).inMinutes > 15;
 
     // Heal potentially corrupted DB entries (all nulls) within the last 5 days 
     // where the server should have had data.
-    for (var e in existingData.toList()) {
-      bool isEmpty = e.priceGasolina95 == null &&
-                     e.priceDieselA == null &&
-                     e.priceGasolina98 == null &&
-                     e.priceDieselB == null &&
-                     e.priceDieselPremium == null &&
-                     e.priceGlp == null &&
-                     e.priceGnc == null;
-      if (isEmpty && !e.date.isBefore(fiveDaysAgo)) {
-        existingDates.remove(e.date);
-        existingData.remove(e);
+    if (shouldHeal) {
+      for (var e in existingData.toList()) {
+        bool isEmpty = e.priceGasolina95 == null &&
+                       e.priceDieselA == null &&
+                       e.priceGasolina98 == null &&
+                       e.priceDieselB == null &&
+                       e.priceDieselPremium == null &&
+                       e.priceGlp == null &&
+                       e.priceGnc == null;
+        if (isEmpty && !e.date.isBefore(fiveDaysAgo)) {
+          existingDates.remove(_dateKey(e.date));
+          existingData.remove(e);
+        }
       }
     }
 
@@ -120,7 +128,7 @@ class PriceHistoryService {
       d.isBefore(endDate) || d.isAtSameMomentAs(endDate);
       d = DateTime(d.year, d.month, d.day + 1)
     ) {
-      if (!existingDates.contains(d)) {
+      if (!existingDates.contains(_dateKey(d))) {
         missingDates.add(d);
       }
     }
@@ -178,6 +186,9 @@ class PriceHistoryService {
 
       // Merge with existing data
       existingData.addAll(newEntities);
+
+      // Update last fetch time to throttle healing logic and subsequent empty recent queries
+      _lastFetchTime[stationId] = DateTime.now();
     }
 
     // sort existingData by date
