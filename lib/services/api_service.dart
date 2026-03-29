@@ -78,11 +78,14 @@ class ApiService {
   /// Fetch and parse discount plans from CSV
   Future<List<DiscountPlan>> fetchDiscountPlans() async {
     final httpClient = HttpClient()
-      ..badCertificateCallback = ((X509Certificate cert, String host, int port) => true);
+      ..badCertificateCallback =
+          ((X509Certificate cert, String host, int port) => true);
     final client = IOClient(httpClient);
 
     final response = await client.get(
-      Uri.parse('https://geoportalgasolineras.es/downloadReportPlanes?extension=CSV'),
+      Uri.parse(
+        'https://geoportalgasolineras.es/downloadReportPlanes?extension=CSV',
+      ),
     );
 
     if (response.statusCode == 200) {
@@ -90,14 +93,16 @@ class ApiService {
       final decodedBody = latin1.decode(response.bodyBytes);
       return _parseCsv(decodedBody);
     } else {
-      throw Exception('Error al obtener planes de descuento: ${response.statusCode}');
+      throw Exception(
+        'Error al obtener planes de descuento: ${response.statusCode}',
+      );
     }
   }
 
   List<DiscountPlan> _parseCsv(String csvString) {
     final lines = csvString.split('\n');
     final plans = <DiscountPlan>[];
-    
+
     // Skip header lines (usually 2 or 3 lines depending on the file format)
     // The actual data seems to start after "Operador,Nombre plan..."
     bool isDataLine = false;
@@ -105,12 +110,12 @@ class ApiService {
     for (var line in lines) {
       line = line.trim();
       if (line.isEmpty) continue;
-      
+
       if (line.startsWith('Operador')) {
         isDataLine = true;
         continue;
       }
-      
+
       if (!isDataLine) continue;
 
       // Simple CSV parsing handling quotes
@@ -123,7 +128,7 @@ class ApiService {
         }
       }
     }
-    
+
     return plans;
   }
 

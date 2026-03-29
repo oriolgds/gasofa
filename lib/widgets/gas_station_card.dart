@@ -164,13 +164,17 @@ class _BrandLogo extends StatelessWidget {
                 fit: BoxFit.contain,
                 errorWidget: (_, __, ___) => Icon(
                   Icons.local_gas_station_rounded,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurfaceVariant.withAlpha(100),
                   size: 32,
                 ),
               )
             : Icon(
                 Icons.local_gas_station_rounded,
-                color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurfaceVariant.withAlpha(100),
                 size: 32,
               ),
       ),

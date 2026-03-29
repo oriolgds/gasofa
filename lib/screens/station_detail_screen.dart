@@ -35,7 +35,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   }
 
   void _onScroll() {
-    if (!_loadChart && _scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (!_loadChart &&
+        _scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 200) {
       setState(() {
         _loadChart = true;
       });
@@ -80,7 +82,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                     builder: (context, provider, _) {
                       final isFav = provider.isFavorite(widget.station.id);
                       return IconButton(
-                        onPressed: () => provider.toggleFavorite(widget.station.id),
+                        onPressed: () =>
+                            provider.toggleFavorite(widget.station.id),
                         icon: Icon(
                           isFav
                               ? Icons.favorite_rounded
@@ -145,7 +148,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
       children: [
         FlutterMap(
           options: MapOptions(
-            initialCenter: LatLng(widget.station.latitude, widget.station.longitude),
+            initialCenter: LatLng(
+              widget.station.latitude,
+              widget.station.longitude,
+            ),
             initialZoom: 15,
             interactionOptions: const InteractionOptions(
               flags: InteractiveFlag.none,
@@ -160,7 +166,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             MarkerLayer(
               markers: [
                 Marker(
-                  point: LatLng(widget.station.latitude, widget.station.longitude),
+                  point: LatLng(
+                    widget.station.latitude,
+                    widget.station.longitude,
+                  ),
                   width: 40,
                   height: 40,
                   child: Container(
@@ -195,7 +204,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => _FullScreenMapScreen(station: widget.station),
+                  builder: (context) =>
+                      _FullScreenMapScreen(station: widget.station),
                 ),
               );
             },
@@ -230,31 +240,37 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
       children: [
         Hero(
           tag: 'icon_${widget.station.id}',
-          child: Builder(builder: (context) {
-            final logoUrl = BrandService().getLogoUrl(widget.station.name);
-            return SizedBox(
-              width: 56,
-              height: 56,
-              child: Padding(
-                padding: const EdgeInsets.all(2),
-                child: logoUrl != null
-                    ? CachedNetworkImage(
-                        imageUrl: logoUrl,
-                        fit: BoxFit.contain,
-                        errorWidget: (_, _, _) => Icon(
+          child: Builder(
+            builder: (context) {
+              final logoUrl = BrandService().getLogoUrl(widget.station.name);
+              return SizedBox(
+                width: 56,
+                height: 56,
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: logoUrl != null
+                      ? CachedNetworkImage(
+                          imageUrl: logoUrl,
+                          fit: BoxFit.contain,
+                          errorWidget: (_, _, _) => Icon(
+                            Icons.local_gas_station_rounded,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant.withAlpha(100),
+                            size: 36,
+                          ),
+                        )
+                      : Icon(
                           Icons.local_gas_station_rounded,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurfaceVariant.withAlpha(100),
                           size: 36,
                         ),
-                      )
-                    : Icon(
-                        Icons.local_gas_station_rounded,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
-                        size: 36,
-                      ),
-              ),
-            );
-          }),
+                ),
+              );
+            },
+          ),
         ),
         const SizedBox(width: 16),
         Expanded(
@@ -391,7 +407,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                   ),
                 ),
                 Hero(
-                  tag: isSelected ? 'price_${widget.station.id}' : 'no_hero_${fuelType.name}_${widget.station.id}',
+                  tag: isSelected
+                      ? 'price_${widget.station.id}'
+                      : 'no_hero_${fuelType.name}_${widget.station.id}',
                   child: Material(
                     type: MaterialType.transparency,
                     child: Text(
@@ -416,10 +434,15 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
     );
   }
 
-  Widget _buildSavingsCalculator(BuildContext context, ThemeData theme, GasStationsProvider provider) {
+  Widget _buildSavingsCalculator(
+    BuildContext context,
+    ThemeData theme,
+    GasStationsProvider provider,
+  ) {
     final price = widget.station.getPrice(provider.selectedFuelType);
     final highPrice = provider.highPriceThreshold;
-    if (price == null || highPrice == null || price >= highPrice) return const SizedBox.shrink();
+    if (price == null || highPrice == null || price >= highPrice)
+      return const SizedBox.shrink();
 
     final diff = highPrice - price;
     final savedOn50L = diff * 50;
@@ -439,7 +462,11 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               color: AppColors.priceGood.withAlpha(40),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.savings_rounded, color: AppColors.priceGood, size: 28),
+            child: const Icon(
+              Icons.savings_rounded,
+              color: AppColors.priceGood,
+              size: 28,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -448,12 +475,20 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               children: [
                 Text(
                   'savings_calculator_title'.tr(),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'savings_calculator_desc'.tr(args: [savedOn50L.toStringAsFixed(2)]),
-                  style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
+                  'savings_calculator_desc'.tr(
+                    args: [savedOn50L.toStringAsFixed(2)],
+                  ),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -510,27 +545,42 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             ),
             const SizedBox(height: 16),
             ListTile(
-              leading: Icon(Icons.map_rounded, color: theme.colorScheme.primary),
+              leading: Icon(
+                Icons.map_rounded,
+                color: theme.colorScheme.primary,
+              ),
               title: const Text('Google Maps'),
               onTap: () {
                 Navigator.pop(context);
-                _launchUrl('https://www.google.com/maps/dir/?api=1&destination=${widget.station.latitude},${widget.station.longitude}');
+                _launchUrl(
+                  'https://www.google.com/maps/dir/?api=1&destination=${widget.station.latitude},${widget.station.longitude}',
+                );
               },
             ),
             ListTile(
-              leading: Icon(Icons.navigation_rounded, color: theme.colorScheme.primary),
+              leading: Icon(
+                Icons.navigation_rounded,
+                color: theme.colorScheme.primary,
+              ),
               title: const Text('Waze'),
               onTap: () {
                 Navigator.pop(context);
-                _launchUrl('https://waze.com/ul?ll=${widget.station.latitude},${widget.station.longitude}&navigate=yes');
+                _launchUrl(
+                  'https://waze.com/ul?ll=${widget.station.latitude},${widget.station.longitude}&navigate=yes',
+                );
               },
             ),
             ListTile(
-              leading: Icon(Icons.explore_rounded, color: theme.colorScheme.primary),
+              leading: Icon(
+                Icons.explore_rounded,
+                color: theme.colorScheme.primary,
+              ),
               title: const Text('Apple Maps'),
               onTap: () {
                 Navigator.pop(context);
-                _launchUrl('https://maps.apple.com/?daddr=${widget.station.latitude},${widget.station.longitude}');
+                _launchUrl(
+                  'https://maps.apple.com/?daddr=${widget.station.latitude},${widget.station.longitude}',
+                );
               },
             ),
             const SizedBox(height: 16),

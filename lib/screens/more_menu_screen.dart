@@ -122,9 +122,7 @@ class MoreMenuScreen extends StatelessWidget {
                   if (!await launchUrl(url)) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('could_not_open_link'.tr()),
-                        ),
+                        SnackBar(content: Text('could_not_open_link'.tr())),
                       );
                     }
                   }
@@ -147,9 +145,7 @@ class MoreMenuScreen extends StatelessWidget {
                   )) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('could_not_open_store'.tr()),
-                        ),
+                        SnackBar(content: Text('could_not_open_store'.tr())),
                       );
                     }
                   }
@@ -163,10 +159,7 @@ class MoreMenuScreen extends StatelessWidget {
                 icon: Icons.share_rounded,
                 color: Colors.blueAccent,
                 onTap: () {
-                  Share.share(
-                    'share_text'.tr(),
-                    subject: 'share_subject'.tr(),
-                  );
+                  Share.share('share_text'.tr(), subject: 'share_subject'.tr());
                 },
               ),
               SizedBox(height: MediaQuery.textScalerOf(context).scale(100)),
@@ -226,7 +219,10 @@ class MoreMenuScreen extends StatelessWidget {
                     ),
                     Text(
                       'update_ready_text'.tr(),
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -248,7 +244,10 @@ class MoreMenuScreen extends StatelessWidget {
               ),
               child: Text(
                 'update_now'.tr(),
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
               ),
             ),
           ),
@@ -363,7 +362,9 @@ class MoreMenuScreen extends StatelessWidget {
       builder: (BuildContext dialogContext) {
         return AlertDialog(
           title: Text('language'.tr()),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -378,8 +379,12 @@ class MoreMenuScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildLanguageOption(BuildContext context, BuildContext dialogContext,
-      String code, String name) {
+  Widget _buildLanguageOption(
+    BuildContext context,
+    BuildContext dialogContext,
+    String code,
+    String name,
+  ) {
     final isSelected = context.locale.languageCode == code;
     return ListTile(
       title: Text(name),

@@ -85,5 +85,7 @@ void main() {
 
   print('Old: ${swOld.elapsedMilliseconds}ms');
   print('Regex Clean: ${swRegex.elapsedMilliseconds}ms');
-  print('Improvement: ${((swOld.elapsedMilliseconds - swRegex.elapsedMilliseconds) / swOld.elapsedMilliseconds * 100).toStringAsFixed(2)}%');
+  print(
+    'Improvement: ${((swOld.elapsedMilliseconds - swRegex.elapsedMilliseconds) / swOld.elapsedMilliseconds * 100).toStringAsFixed(2)}%',
+  );
 }

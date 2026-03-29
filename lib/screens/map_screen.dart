@@ -187,7 +187,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
 
                     // Add price category to each station for sorting
                     final stationsWithCategory = stations.map((station) {
-                      final priceCategory = provider.getCategoryForStation(station);
+                      final priceCategory = provider.getCategoryForStation(
+                        station,
+                      );
                       return (station: station, category: priceCategory);
                     }).toList();
 
@@ -201,8 +203,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         PriceCategory.low: 3,
                         PriceCategory.excellent: 4,
                       };
-                      final catComp =
-                          order[a.category]!.compareTo(order[b.category]!);
+                      final catComp = order[a.category]!.compareTo(
+                        order[b.category]!,
+                      );
                       if (catComp != 0) return catComp;
 
                       // Secondary sort: Price descending
@@ -256,7 +259,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
 
             // Loading Indicator - completely hide syncStatus explicitly
             if (provider.processingStatus != null ||
-                ((provider.loadingState == LoadingState.loading || provider.loadingState == LoadingState.syncing) && provider.allFilteredStations.isEmpty))
+                ((provider.loadingState == LoadingState.loading ||
+                        provider.loadingState == LoadingState.syncing) &&
+                    provider.allFilteredStations.isEmpty))
               Positioned(
                 top:
                     MediaQuery.of(context).padding.top +
@@ -313,8 +318,8 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
               duration: const Duration(milliseconds: 320),
               curve: Curves.easeOutCubic,
               right: 16,
-              bottom: _selectedStation != null 
-                  ? MediaQuery.textScalerOf(context).scale(292) 
+              bottom: _selectedStation != null
+                  ? MediaQuery.textScalerOf(context).scale(292)
                   : MediaQuery.textScalerOf(context).scale(140),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -518,18 +523,18 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
               right: 0,
               bottom: _selectedStation != null ? 0 : -350,
               child: _selectedStation != null || _lastSelectedStation != null
-                ? _StationSheet(
-                    station: _selectedStation ?? _lastSelectedStation!,
-                    provider: provider,
-                    onClose: () {
-                      setState(() {
-                        _lastSelectedStation = _selectedStation;
-                        _selectedStation = null;
-                      });
-                      widget.onStationSelected?.call(false);
-                    },
-                  )
-                : const SizedBox.shrink(),
+                  ? _StationSheet(
+                      station: _selectedStation ?? _lastSelectedStation!,
+                      provider: provider,
+                      onClose: () {
+                        setState(() {
+                          _lastSelectedStation = _selectedStation;
+                          _selectedStation = null;
+                        });
+                        widget.onStationSelected?.call(false);
+                      },
+                    )
+                  : const SizedBox.shrink(),
             ),
           ],
         );
@@ -703,214 +708,223 @@ class _StationSheet extends StatelessWidget {
       },
       child: Container(
         padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(
-              theme.brightness == Brightness.dark ? 40 : 26,
-            ),
-            blurRadius: 20,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Handle
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.outlineVariant,
-                borderRadius: BorderRadius.circular(2),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(
+                theme.brightness == Brightness.dark ? 40 : 26,
               ),
-            ),
-            const SizedBox(height: 16),
-
-            // Content
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: priceColor.withAlpha(26),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        price?.toStringAsFixed(3) ?? '-',
-                        style: TextStyle(
-                          color: priceColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 22,
-                        ),
-                      ),
-                      Text(
-                        '€/L',
-                        style: TextStyle(
-                          color: priceColor.withAlpha(179),
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              station.name,
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurface,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          // Close & Favorite Buttons
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Consumer<GasStationsProvider>(
-                                builder: (context, provider, _) {
-                                  final isFav = provider.isFavorite(station.id);
-                                  return GestureDetector(
-                                    onTap: () => provider.toggleFavorite(station.id),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: isFav
-                                            ? Colors.red.withAlpha(26)
-                                            : theme.colorScheme.surfaceContainerHighest,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Icon(
-                                        isFav
-                                            ? Icons.favorite_rounded
-                                            : Icons.favorite_outline_rounded,
-                                        color: isFav
-                                            ? Colors.red
-                                            : theme.colorScheme.onSurfaceVariant,
-                                        size: 20,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              GestureDetector(
-                                onTap: onClose,
-                                child: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.surfaceContainerHighest,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.close_rounded,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    size: 20,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        station.address,
-                        style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontSize: 13,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 20),
-
-            // Actions (Compact Row)
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              StationDetailScreen(station: station),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.info_outline_rounded, size: 20),
-                    label: Text('details'.tr()),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: theme.colorScheme.primaryContainer,
-                      foregroundColor: theme.colorScheme.onPrimaryContainer,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () async {
-                      final url = Uri.parse(
-                        'https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}',
-                      );
-                      if (await canLaunchUrl(url)) {
-                        await launchUrl(
-                          url,
-                          mode: LaunchMode.externalApplication,
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.directions_rounded, size: 20),
-                    label: Text('route'.tr()),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: theme.colorScheme.primary,
-                      foregroundColor: theme.colorScheme.onPrimary,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              blurRadius: 20,
+              offset: const Offset(0, -5),
             ),
           ],
         ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Content
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: priceColor.withAlpha(26),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          price?.toStringAsFixed(3) ?? '-',
+                          style: TextStyle(
+                            color: priceColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 22,
+                          ),
+                        ),
+                        Text(
+                          '€/L',
+                          style: TextStyle(
+                            color: priceColor.withAlpha(179),
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                station.name,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurface,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 18,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            // Close & Favorite Buttons
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Consumer<GasStationsProvider>(
+                                  builder: (context, provider, _) {
+                                    final isFav = provider.isFavorite(
+                                      station.id,
+                                    );
+                                    return GestureDetector(
+                                      onTap: () =>
+                                          provider.toggleFavorite(station.id),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: isFav
+                                              ? Colors.red.withAlpha(26)
+                                              : theme
+                                                    .colorScheme
+                                                    .surfaceContainerHighest,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          isFav
+                                              ? Icons.favorite_rounded
+                                              : Icons.favorite_outline_rounded,
+                                          color: isFav
+                                              ? Colors.red
+                                              : theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                          size: 20,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                GestureDetector(
+                                  onTap: onClose,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: theme
+                                          .colorScheme
+                                          .surfaceContainerHighest,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          station.address,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontSize: 13,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 20),
+
+              // Actions (Compact Row)
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                StationDetailScreen(station: station),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.info_outline_rounded, size: 20),
+                      label: Text('details'.tr()),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primaryContainer,
+                        foregroundColor: theme.colorScheme.onPrimaryContainer,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        final url = Uri.parse(
+                          'https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}',
+                        );
+                        if (await canLaunchUrl(url)) {
+                          await launchUrl(
+                            url,
+                            mode: LaunchMode.externalApplication,
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.directions_rounded, size: 20),
+                      label: Text('route'.tr()),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

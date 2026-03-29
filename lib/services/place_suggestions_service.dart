@@ -25,8 +25,7 @@ class PlaceSuggestionsService {
   factory PlaceSuggestionsService() => _instance;
   PlaceSuggestionsService._internal();
 
-  static const String _baseUrl =
-      'https://nominatim.openstreetmap.org/search';
+  static const String _baseUrl = 'https://nominatim.openstreetmap.org/search';
 
   /// Return up to [limit] place suggestions for [query] in Spain.
   Future<List<PlaceSuggestion>> getSuggestions(
@@ -62,38 +61,42 @@ class PlaceSuggestionsService {
 
       final List<dynamic> data = json.decode(response.body);
 
-      return data.map((item) {
-        final address = item['address'] as Map<String, dynamic>? ?? {};
+      return data
+          .map((item) {
+            final address = item['address'] as Map<String, dynamic>? ?? {};
 
-        // Build a short, human-readable display name
-        final city =
-            address['city'] as String? ??
-            address['town'] as String? ??
-            address['village'] as String? ??
-            address['municipality'] as String? ??
-            address['county'] as String? ??
-            item['name'] as String? ??
-            '';
+            // Build a short, human-readable display name
+            final city =
+                address['city'] as String? ??
+                address['town'] as String? ??
+                address['village'] as String? ??
+                address['municipality'] as String? ??
+                address['county'] as String? ??
+                item['name'] as String? ??
+                '';
 
-        final province =
-            address['state'] as String? ??
-            address['province'] as String? ??
-            '';
+            final province =
+                address['state'] as String? ??
+                address['province'] as String? ??
+                '';
 
-        final displayName = [city, province]
-            .where((s) => s.isNotEmpty)
-            .join(', ');
+            final displayName = [
+              city,
+              province,
+            ].where((s) => s.isNotEmpty).join(', ');
 
-        // Full name as secondary text  
-        final fullName = (item['display_name'] as String?) ?? displayName;
+            // Full name as secondary text
+            final fullName = (item['display_name'] as String?) ?? displayName;
 
-        return PlaceSuggestion(
-          displayName: displayName.isNotEmpty ? displayName : fullName,
-          fullName: fullName,
-          lat: double.tryParse(item['lat'] as String? ?? '') ?? 0.0,
-          lng: double.tryParse(item['lon'] as String? ?? '') ?? 0.0,
-        );
-      }).where((s) => s.lat != 0.0 && s.lng != 0.0).toList();
+            return PlaceSuggestion(
+              displayName: displayName.isNotEmpty ? displayName : fullName,
+              fullName: fullName,
+              lat: double.tryParse(item['lat'] as String? ?? '') ?? 0.0,
+              lng: double.tryParse(item['lon'] as String? ?? '') ?? 0.0,
+            );
+          })
+          .where((s) => s.lat != 0.0 && s.lng != 0.0)
+          .toList();
     } catch (_) {
       return [];
     }

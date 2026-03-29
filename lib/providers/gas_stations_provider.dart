@@ -62,7 +62,8 @@ class GasStationsProvider extends ChangeNotifier {
     // Only report significant/unexpected errors to Crashlytics in production.
     // Avoid reporting common network connectivity issues.
     final errorStr = error.toString().toLowerCase();
-    final isNetworkError = errorStr.contains('socketexception') ||
+    final isNetworkError =
+        errorStr.contains('socketexception') ||
         errorStr.contains('failed host lookup') ||
         errorStr.contains('no address associated') ||
         errorStr.contains('network is unreachable') ||
@@ -199,8 +200,9 @@ class GasStationsProvider extends ChangeNotifier {
   }
 
   List<GasStation> get favoriteStations {
-    final favList =
-        _stations.where((s) => _favoriteStationIds.contains(s.id)).toList();
+    final favList = _stations
+        .where((s) => _favoriteStationIds.contains(s.id))
+        .toList();
     if (favList.isEmpty) return favList;
 
     return _sortStationsWorker({
@@ -337,10 +339,7 @@ class GasStationsProvider extends ChangeNotifier {
     final dLng = _toRad(lng2 - lng1);
     final a =
         sin(dLat / 2) * sin(dLat / 2) +
-        cos(_toRad(lat1)) *
-            cos(_toRad(lat2)) *
-            sin(dLng / 2) *
-            sin(dLng / 2);
+        cos(_toRad(lat1)) * cos(_toRad(lat2)) * sin(dLng / 2) * sin(dLng / 2);
     final c = 2 * atan2(sqrt(a), sqrt(1 - a));
     return r * c;
   }
@@ -462,7 +461,7 @@ class GasStationsProvider extends ChangeNotifier {
     if (_userPosition != null) {
       _useLocation = true;
       _saveUserLocation(); // Cache location
-      
+
       if (_stations.isNotEmpty) {
         _distanceService.calculateDistances(
           _stations,
@@ -589,17 +588,18 @@ class GasStationsProvider extends ChangeNotifier {
       // --- 1. Identify Target Provinces based on CACHED / CURRENT position ---
       String? cachedProvinceCode;
       if (_userPosition != null) {
-        cachedProvinceCode = _provinceLookupService.getProvinceCodeFromCoordinates(
-          _userPosition!.latitude,
-          _userPosition!.longitude,
-        );
+        cachedProvinceCode = _provinceLookupService
+            .getProvinceCodeFromCoordinates(
+              _userPosition!.latitude,
+              _userPosition!.longitude,
+            );
       }
 
       List<String> nearbyProvinceCodes = [];
       if (cachedProvinceCode != null) {
         nearbyProvinceCodes = [
           cachedProvinceCode,
-          ..._provinceLookupService.getNearbyProvinceCodes(cachedProvinceCode)
+          ..._provinceLookupService.getNearbyProvinceCodes(cachedProvinceCode),
         ];
       } else if (_visibleProvinceCodes.isNotEmpty) {
         nearbyProvinceCodes = _visibleProvinceCodes.toList();
@@ -620,27 +620,28 @@ class GasStationsProvider extends ChangeNotifier {
 
       String? realProvinceCode;
       if (_userPosition != null) {
-        realProvinceCode = _provinceLookupService.getProvinceCodeFromCoordinates(
-          _userPosition!.latitude,
-          _userPosition!.longitude,
-        );
+        realProvinceCode = _provinceLookupService
+            .getProvinceCodeFromCoordinates(
+              _userPosition!.latitude,
+              _userPosition!.longitude,
+            );
       }
 
       // If the real GPS gives a different main province than the cached one, change course!
       if (realProvinceCode != null && realProvinceCode != cachedProvinceCode) {
         final correctNearbyCodes = [
           realProvinceCode,
-          ..._provinceLookupService.getNearbyProvinceCodes(realProvinceCode)
+          ..._provinceLookupService.getNearbyProvinceCodes(realProvinceCode),
         ];
 
         // Fetch the new correct nearby provinces
         await _fetchAndSaveProvincesBatch(correctNearbyCodes, allProvinces);
         nearbyProvinceCodes = correctNearbyCodes;
       } else if (nearbyProvinceCodes.isEmpty && realProvinceCode != null) {
-         // Edge case: had nothing initially, but now we have GPS
-         nearbyProvinceCodes = [
+        // Edge case: had nothing initially, but now we have GPS
+        nearbyProvinceCodes = [
           realProvinceCode,
-          ..._provinceLookupService.getNearbyProvinceCodes(realProvinceCode)
+          ..._provinceLookupService.getNearbyProvinceCodes(realProvinceCode),
         ];
         await _fetchAndSaveProvincesBatch(nearbyProvinceCodes, allProvinces);
       }
@@ -649,19 +650,29 @@ class GasStationsProvider extends ChangeNotifier {
       _visibleProvinceCodes = nearbyProvinceCodes.toSet();
       _visibleProvinceNames.clear();
       for (final code in nearbyProvinceCodes) {
-        final p = allProvinces.firstWhere((p) => p.id == code, orElse: () => Province(id: code, name: ''));
+        final p = allProvinces.firstWhere(
+          (p) => p.id == code,
+          orElse: () => Province(id: code, name: ''),
+        );
         if (p.name.isNotEmpty) {
           _visibleProvinceNames.add(p.name);
         }
       }
 
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_prefsKeyVisibleProvinces, _visibleProvinceNames.toList());
+      await prefs.setStringList(
+        _prefsKeyVisibleProvinces,
+        _visibleProvinceNames.toList(),
+      );
       _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
 
       // Final sort of immediate nearby stations
       if (_userPosition != null) {
-        _distanceService.calculateDistances(_stations, _userPosition!.latitude, _userPosition!.longitude);
+        _distanceService.calculateDistances(
+          _stations,
+          _userPosition!.latitude,
+          _userPosition!.longitude,
+        );
       }
       await _updateListStationsAndSort();
 
@@ -670,7 +681,6 @@ class GasStationsProvider extends ChangeNotifier {
 
       // --- 5. Background Fetch: Favorites, then everything else for the map ---
       _scheduleFullBackgroundFetch(allProvinces, nearbyProvinceCodes);
-
     } catch (e, stack) {
       _logError('Fetch error', e, stack);
       _errorMessage = _friendlyError(e);
@@ -680,41 +690,88 @@ class GasStationsProvider extends ChangeNotifier {
   }
 
   /// Helper to fetch and save a batch of provinces.
-  Future<void> _fetchAndSaveProvincesBatch(List<String> codes, List<Province> allProvinces) async {
-    for (final provinceCode in codes) {
-      // Don't refetch if already successfully loaded this session
-      if (_loadedProvinceCodes.contains(provinceCode)) continue;
+  Future<void> _fetchAndSaveProvincesBatch(
+    List<String> codes,
+    List<Province> allProvinces,
+  ) async {
+    // 1. Filter out already loaded provinces
+    final codesToFetch = codes
+        .where((code) => !_loadedProvinceCodes.contains(code))
+        .toList();
+    if (codesToFetch.isEmpty) return;
 
+    // 2. Fetch all required provinces concurrently
+    final fetchFutures = codesToFetch.map((provinceCode) async {
       final provinceName = allProvinces
-          .firstWhere((p) => p.id == provinceCode, orElse: () => Province(id: provinceCode, name: provinceCode))
+          .firstWhere(
+            (p) => p.id == provinceCode,
+            orElse: () => Province(id: provinceCode, name: provinceCode),
+          )
           .name;
 
       try {
-        final stations = await _apiService.fetchStationsByProvince(provinceCode);
-        final entities = stations.map((s) => StationEntity.fromGasStation(s)).toList();
-
-        await _databaseService.saveStationsForProvince(entities, provinceName);
-        _loadedProvinceCodes.add(provinceCode);
-
-        // Update in-memory list
-        final allEntities = await _databaseService.getAllStations();
-        _stations = allEntities.map((e) => e.toGasStation()).toList();
-
-        if (_userPosition != null) {
-          _distanceService.calculateDistances(_stations, _userPosition!.latitude, _userPosition!.longitude);
-        }
-
-        notifyListeners(); // Keep UI updated incrementally
+        final stations = await _apiService.fetchStationsByProvince(
+          provinceCode,
+        );
+        final entities = stations
+            .map((s) => StationEntity.fromGasStation(s))
+            .toList();
+        return {
+          'code': provinceCode,
+          'name': provinceName,
+          'entities': entities,
+          'error': null,
+        };
       } catch (e, stack) {
         _logError('Error loading province $provinceName', e, stack);
-        // We gracefully swallow errors here so one bad province doesn't halt the whole process.
-        // It will just fall back to whatever is cached in the Isar DB for this province.
+        return {
+          'code': provinceCode,
+          'name': provinceName,
+          'entities': <StationEntity>[],
+          'error': e,
+        };
       }
+    });
+
+    final results = await Future.wait(fetchFutures);
+
+    // 3. Save successful fetches to the database sequentially
+    bool hasUpdates = false;
+    for (final result in results) {
+      if (result['error'] != null)
+        continue; // Swallow errors gracefully as before
+
+      final entities = result['entities'] as List<StationEntity>;
+      final provinceName = result['name'] as String;
+      final provinceCode = result['code'] as String;
+
+      await _databaseService.saveStationsForProvince(entities, provinceName);
+      _loadedProvinceCodes.add(provinceCode);
+      hasUpdates = true;
+    }
+
+    // 4. Update in-memory list and recalculate distances exactly once (if any updates occurred)
+    if (hasUpdates) {
+      final allEntities = await _databaseService.getAllStations();
+      _stations = allEntities.map((e) => e.toGasStation()).toList();
+
+      if (_userPosition != null) {
+        _distanceService.calculateDistances(
+          _stations,
+          _userPosition!.latitude,
+          _userPosition!.longitude,
+        );
+      }
+
+      notifyListeners(); // Keep UI updated incrementally
     }
   }
 
   /// Schedules fetching of favorite stations' provinces, followed by all other provinces.
-  void _scheduleFullBackgroundFetch(List<Province> allProvinces, List<String> alreadyFetchedCodes) async {
+  void _scheduleFullBackgroundFetch(
+    List<Province> allProvinces,
+    List<String> alreadyFetchedCodes,
+  ) async {
     // 1. Prioritize provinces containing favorite stations
     // Optimization: Single-pass filter over _stations is O(N) compared to O(M*N)
     final Set<String> favoriteProvinceNames = _stations
@@ -724,7 +781,11 @@ class GasStationsProvider extends ChangeNotifier {
         .toSet();
 
     final List<String> favoriteProvinceCodes = allProvinces
-        .where((p) => favoriteProvinceNames.contains(p.name) && !alreadyFetchedCodes.contains(p.id))
+        .where(
+          (p) =>
+              favoriteProvinceNames.contains(p.name) &&
+              !alreadyFetchedCodes.contains(p.id),
+        )
         .map((p) => p.id)
         .toList();
 
@@ -736,13 +797,20 @@ class GasStationsProvider extends ChangeNotifier {
     // 2. Fetch the rest of Spain for the Map
     final allCodes = allProvinces.map((p) => p.id).toList();
     final remainingCodes = allCodes
-        .where((code) => !alreadyFetchedCodes.contains(code) && !favoriteProvinceCodes.contains(code) && !_loadedProvinceCodes.contains(code))
+        .where(
+          (code) =>
+              !alreadyFetchedCodes.contains(code) &&
+              !favoriteProvinceCodes.contains(code) &&
+              !_loadedProvinceCodes.contains(code),
+        )
         .toList();
 
     // Fetch in background slowly to avoid locking UI
     for (final code in remainingCodes) {
-       await _fetchAndSaveProvincesBatch([code], allProvinces);
-       await Future.delayed(const Duration(milliseconds: 500)); // Rate limit breathing room
+      await _fetchAndSaveProvincesBatch([code], allProvinces);
+      await Future.delayed(
+        const Duration(milliseconds: 500),
+      ); // Rate limit breathing room
     }
   }
 
@@ -1088,14 +1156,17 @@ class GasStationsProvider extends ChangeNotifier {
           // Need to find provinceName to correctly clear old stations
           final allProvinces = await _apiService.fetchProvinces();
           final provinceName = allProvinces
-            .firstWhere(
-              (p) => p.id == provinceCode,
-              orElse: () => Province(id: provinceCode, name: ''),
-            )
-            .name;
+              .firstWhere(
+                (p) => p.id == provinceCode,
+                orElse: () => Province(id: provinceCode, name: ''),
+              )
+              .name;
 
           if (provinceName.isNotEmpty) {
-            await _databaseService.saveStationsForProvince(entities, provinceName);
+            await _databaseService.saveStationsForProvince(
+              entities,
+              provinceName,
+            );
           } else {
             await _databaseService.saveStations(entities);
           }
@@ -1145,14 +1216,18 @@ class GasStationsProvider extends ChangeNotifier {
     }
 
     for (final list in provinceGroups.values) {
-      list.sort((a, b) => a.getPrice(_selectedFuelType)!.compareTo(b.getPrice(_selectedFuelType)!));
-      
+      list.sort(
+        (a, b) => a
+            .getPrice(_selectedFuelType)!
+            .compareTo(b.getPrice(_selectedFuelType)!),
+      );
+
       if (list.isEmpty) continue;
-      
+
       // Top 5 cheapest (or fewer if less than 5 stations)
       int targetIndex = list.length < 5 ? list.length - 1 : 4;
       double thresholdPrice = list[targetIndex].getPrice(_selectedFuelType)!;
-      
+
       for (final s in list) {
         if (s.getPrice(_selectedFuelType)! <= thresholdPrice) {
           _excellentStationIds.add(s.id);

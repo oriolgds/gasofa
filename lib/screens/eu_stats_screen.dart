@@ -19,7 +19,8 @@ class EuStatsScreen extends StatefulWidget {
   State<EuStatsScreen> createState() => _EuStatsScreenState();
 }
 
-class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProviderStateMixin {
+class _EuStatsScreenState extends State<EuStatsScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _fuelTabController;
   final ScrollController _scrollController = ScrollController();
   bool _isAscending = false;
@@ -56,7 +57,9 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
 
   // Merge both lists by country name into pairs
   List<_CountryStatPair> _mergeStats(
-      List<EuStat> withTaxes, List<EuStat> withoutTaxes) {
+    List<EuStat> withTaxes,
+    List<EuStat> withoutTaxes,
+  ) {
     final withTaxesMap = {for (final s in withTaxes) s.countryName: s};
     final pairs = <_CountryStatPair>[];
     for (final wo in withoutTaxes) {
@@ -92,7 +95,9 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
               _isAscending ? Icons.south_rounded : Icons.north_rounded,
               color: theme.colorScheme.primary,
             ),
-            tooltip: _isAscending ? 'sort_ascending'.tr() : 'sort_descending'.tr(),
+            tooltip: _isAscending
+                ? 'sort_ascending'.tr()
+                : 'sort_descending'.tr(),
           ),
           const SizedBox(width: 8),
         ],
@@ -100,21 +105,21 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
       body: provider.isLoading
           ? const Center(child: CircularProgressIndicator())
           : provider.error != null
-              ? _buildErrorView(provider, theme)
-              : Column(
-                  children: [
-                    _buildFuelTabs(theme),
-                    Expanded(
-                      child: _buildAnimatedStatsList(provider, theme),
-                    ),
-                  ],
-                ),
+          ? _buildErrorView(provider, theme)
+          : Column(
+              children: [
+                _buildFuelTabs(theme),
+                Expanded(child: _buildAnimatedStatsList(provider, theme)),
+              ],
+            ),
     );
   }
 
   Widget _buildCurrentStatsList(EuStatsProvider provider, ThemeData theme) {
-    final pairs =
-        _mergeStats(provider.statsWithTaxes, provider.statsWithoutTaxes);
+    final pairs = _mergeStats(
+      provider.statsWithTaxes,
+      provider.statsWithoutTaxes,
+    );
     final isGasoline = _fuelTabController.index == 0;
     return _buildStatsList(pairs, isGasoline, provider.reportDate, theme);
   }
@@ -142,10 +147,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
         ).animate(animation);
         return SlideTransition(
           position: isIncoming ? offsetIn : offsetOut,
-          child: FadeTransition(
-            opacity: animation,
-            child: child,
-          ),
+          child: FadeTransition(opacity: animation, child: child),
         );
       },
       child: KeyedSubtree(
@@ -162,22 +164,25 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline_rounded,
-                size: 60, color: theme.colorScheme.error),
+            Icon(
+              Icons.error_outline_rounded,
+              size: 60,
+              color: theme.colorScheme.error,
+            ),
             const SizedBox(height: 16),
             Text(
               'could_not_load_data'.tr(),
               style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurface),
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               provider.error!,
               textAlign: TextAlign.center,
-              style:
-                  TextStyle(color: theme.colorScheme.onSurfaceVariant),
+              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
@@ -209,8 +214,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
           fontSize: 16,
           letterSpacing: 0.8,
         ),
-        unselectedLabelColor:
-            theme.colorScheme.onSurfaceVariant.withAlpha(140),
+        unselectedLabelColor: theme.colorScheme.onSurfaceVariant.withAlpha(140),
         unselectedLabelStyle: const TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: 15,
@@ -266,8 +270,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  TextSpan(
-                      text: 'cost_before_taxes'.tr()),
+                  TextSpan(text: 'cost_before_taxes'.tr()),
                 ],
               ),
             ),
@@ -284,9 +287,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
       decoration: BoxDecoration(
         color: theme.colorScheme.primaryContainer.withAlpha(60),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: theme.colorScheme.primary.withAlpha(60),
-        ),
+        border: Border.all(color: theme.colorScheme.primary.withAlpha(60)),
       ),
       child: Row(
         children: [
@@ -309,8 +310,12 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
     );
   }
 
-  Widget _buildStatsList(List<_CountryStatPair> pairs, bool isGasoline,
-      String? reportDate, ThemeData theme) {
+  Widget _buildStatsList(
+    List<_CountryStatPair> pairs,
+    bool isGasoline,
+    String? reportDate,
+    ThemeData theme,
+  ) {
     if (pairs.isEmpty) {
       return Center(child: Text('no_data_available'.tr()));
     }
@@ -327,11 +332,15 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
     });
 
     final prices = sortedPairs
-        .map((e) =>
-            isGasoline ? e.withTaxes.gasoline95Price : e.withTaxes.dieselPrice)
+        .map(
+          (e) => isGasoline
+              ? e.withTaxes.gasoline95Price
+              : e.withTaxes.dieselPrice,
+        )
         .toList();
-    final maxPrice =
-        prices.isNotEmpty ? prices.reduce((a, b) => a > b ? a : b) : 1.0;
+    final maxPrice = prices.isNotEmpty
+        ? prices.reduce((a, b) => a > b ? a : b)
+        : 1.0;
     final displayMaxPrice = maxPrice > 0 ? maxPrice : 1.0;
 
     return ListView.builder(
@@ -359,13 +368,16 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
             ? pair.withoutTaxes.gasoline95Price
             : pair.withoutTaxes.dieselPrice;
         final taxPercentage = pair.withTaxes.getTaxPercentage(
-            pair.withoutTaxes,
-            isGasoline: isGasoline);
+          pair.withoutTaxes,
+          isGasoline: isGasoline,
+        );
         final isSpain = pair.withTaxes.countryName == 'Spain';
         final rank = realIndex + 1;
 
-        final normalizedPercentage =
-            (priceWithTaxes / displayMaxPrice).clamp(0.0, 1.0);
+        final normalizedPercentage = (priceWithTaxes / displayMaxPrice).clamp(
+          0.0,
+          1.0,
+        );
 
         return Container(
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -421,8 +433,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                       pair.withTaxes.localizedName,
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight:
-                            isSpain ? FontWeight.w800 : FontWeight.w600,
+                        fontWeight: isSpain ? FontWeight.w800 : FontWeight.w600,
                         color: isSpain
                             ? theme.colorScheme.onPrimaryContainer
                             : theme.colorScheme.onSurface,
@@ -449,7 +460,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                             fontWeight: FontWeight.w600,
                             color: isSpain
                                 ? theme.colorScheme.onPrimaryContainer
-                                    .withAlpha(180)
+                                      .withAlpha(180)
                                 : theme.colorScheme.onSurfaceVariant,
                             letterSpacing: 0.2,
                           ),
@@ -494,7 +505,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                             fontWeight: FontWeight.w600,
                             color: isSpain
                                 ? theme.colorScheme.onPrimaryContainer
-                                    .withAlpha(180)
+                                      .withAlpha(180)
                                 : theme.colorScheme.onSurfaceVariant,
                             letterSpacing: 0.2,
                           ),
@@ -509,7 +520,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                             fontWeight: FontWeight.w700,
                             color: isSpain
                                 ? theme.colorScheme.onPrimaryContainer
-                                    .withAlpha(200)
+                                      .withAlpha(200)
                                 : theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
@@ -540,7 +551,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                             fontWeight: FontWeight.w600,
                             color: isSpain
                                 ? theme.colorScheme.onPrimaryContainer
-                                    .withAlpha(180)
+                                      .withAlpha(180)
                                 : theme.colorScheme.onSurfaceVariant,
                             letterSpacing: 0.2,
                           ),
@@ -555,7 +566,7 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                             fontWeight: FontWeight.w700,
                             color: isSpain
                                 ? theme.colorScheme.onPrimaryContainer
-                                    .withAlpha(200)
+                                      .withAlpha(200)
                                 : theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
@@ -590,11 +601,11 @@ class _EuStatsScreenState extends State<EuStatsScreen> with SingleTickerProvider
                             colors: isSpain
                                 ? [
                                     theme.colorScheme.primary,
-                                    theme.colorScheme.secondary
+                                    theme.colorScheme.secondary,
                                   ]
                                 : [
                                     theme.colorScheme.primary.withAlpha(150),
-                                    theme.colorScheme.primary.withAlpha(200)
+                                    theme.colorScheme.primary.withAlpha(200),
                                   ],
                           ),
                           borderRadius: BorderRadius.circular(3),

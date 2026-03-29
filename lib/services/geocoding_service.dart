@@ -44,14 +44,13 @@ class GeocodingService {
         if (placemarks.isNotEmpty) {
           final p = placemarks.first;
           // Use locality > subAdministrativeArea > administrativeArea
-          displayName =
-              p.locality?.isNotEmpty == true
-                  ? p.locality!
-                  : p.subAdministrativeArea?.isNotEmpty == true
-                  ? p.subAdministrativeArea!
-                  : p.administrativeArea?.isNotEmpty == true
-                  ? p.administrativeArea!
-                  : query.trim();
+          displayName = p.locality?.isNotEmpty == true
+              ? p.locality!
+              : p.subAdministrativeArea?.isNotEmpty == true
+              ? p.subAdministrativeArea!
+              : p.administrativeArea?.isNotEmpty == true
+              ? p.administrativeArea!
+              : query.trim();
         }
       } catch (_) {
         // If reverse geocode fails, just use query as display name

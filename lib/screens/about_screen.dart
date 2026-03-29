@@ -75,7 +75,12 @@ class AboutScreen extends StatelessWidget {
                     builder: (context, snapshot) {
                       if (snapshot.hasData) {
                         return Text(
-                          'version_build'.tr(args: [snapshot.data!.version, snapshot.data!.buildNumber]),
+                          'version_build'.tr(
+                            args: [
+                              snapshot.data!.version,
+                              snapshot.data!.buildNumber,
+                            ],
+                          ),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -104,9 +109,7 @@ class AboutScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  'disclaimer_text'.tr(),
-                ),
+                Text('disclaimer_text'.tr()),
                 const Divider(height: 24),
                 Text(
                   'info_source'.tr(),
@@ -115,9 +118,7 @@ class AboutScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  'info_source_text'.tr(),
-                ),
+                Text('info_source_text'.tr()),
                 const SizedBox(height: 12),
                 InkWell(
                   onTap: () => _launchUrl('https://geoportalgasolineras.es/'),
