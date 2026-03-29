@@ -60,8 +60,8 @@ class PriceHistoryService {
       endDate = yesterday;
     }
 
-    // The historical data collection only started on 2024-03-23.
-    final globalStart = DateTime(2024, 3, 23);
+    // The historical data collection only started on 2026-03-23.
+    final globalStart = DateTime(2026, 3, 23);
     if (startDate.isBefore(globalStart)) {
       startDate = globalStart;
     }
