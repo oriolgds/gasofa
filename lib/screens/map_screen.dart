@@ -324,15 +324,11 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 ),
               ),
 
-            // Map Controls (Layers, Zoom, Recenter)
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 320),
-              curve: Curves.easeOutCubic,
-              right: 16,
-              bottom: _selectedStation != null 
-                  ? MediaQuery.textScalerOf(context).scale(292) 
-                  : MediaQuery.textScalerOf(context).scale(140),
-              child: Column(
+            // Search and Hide Tags Buttons (Top Left)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 80,
+              left: 16,
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // Search button
@@ -362,7 +358,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(width: 12),
 
                   // Hide tags button
                   GestureDetector(
@@ -393,8 +389,21 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
 
+            // Map Controls (Layers, Zoom, Recenter)
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              right: 16,
+              bottom: _selectedStation != null
+                  ? MediaQuery.textScalerOf(context).scale(292)
+                  : MediaQuery.textScalerOf(context).scale(140),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   // Layers button
                   PopupMenuButton<int>(
                     initialValue: _selectedLayerIndex,
