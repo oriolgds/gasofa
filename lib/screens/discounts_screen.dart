@@ -24,7 +24,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
@@ -78,9 +78,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
           }
 
           if (provider.plans.isEmpty) {
-            return Center(
-              child: Text('no_discount_plans_found'.tr()),
-            );
+            return Center(child: Text('no_discount_plans_found'.tr()));
           }
 
           return ListView.separated(
@@ -99,7 +97,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
 
   Widget _buildDiscountCard(BuildContext context, discountPlan) {
     final theme = Theme.of(context);
-    final String amountText = discountPlan.discountAmount > 0 
+    final String amountText = discountPlan.discountAmount > 0
         ? '${discountPlan.discountAmount}${discountPlan.discountType.contains('Porcentaje') ? '%' : '€'}'
         : 'consult'.tr();
 
@@ -107,9 +105,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.primary.withAlpha(30),
-        ),
+        border: Border.all(color: theme.colorScheme.primary.withAlpha(30)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withAlpha(5),
@@ -139,8 +135,11 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                 Expanded(
                   child: Row(
                     children: [
-                      Icon(Icons.local_gas_station_rounded, 
-                        color: theme.colorScheme.primary, size: 20),
+                      Icon(
+                        Icons.local_gas_station_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -159,7 +158,10 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primary,
                     borderRadius: BorderRadius.circular(20),
@@ -176,7 +178,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               ],
             ),
           ),
-          
+
           // Body with Plan Details
           Padding(
             padding: const EdgeInsets.all(16),
@@ -201,7 +203,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                
+
                 // Footer info: Date and Audience
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -9,9 +9,7 @@ import '../models/historical_price_entity.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/price_history_service.dart';
 
-enum ChartInterval {
-  week1, month1, month3, month9, year1, year2, year5
-}
+enum ChartInterval { week1, month1, month3, month9, year1, year2, year5 }
 
 class HistoricalPriceChartWidget extends StatefulWidget {
   final GasStation station;
@@ -19,10 +17,12 @@ class HistoricalPriceChartWidget extends StatefulWidget {
   const HistoricalPriceChartWidget({super.key, required this.station});
 
   @override
-  State<HistoricalPriceChartWidget> createState() => _HistoricalPriceChartWidgetState();
+  State<HistoricalPriceChartWidget> createState() =>
+      _HistoricalPriceChartWidgetState();
 }
 
-class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget> {
+class _HistoricalPriceChartWidgetState
+    extends State<HistoricalPriceChartWidget> {
   ChartInterval _selectedInterval = ChartInterval.month1;
   late Set<FuelType> _selectedFuels;
   late Future<List<HistoricalPriceEntity>> _pricesFuture;
@@ -31,7 +31,9 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
   @override
   void initState() {
     super.initState();
-    _selectedFuels = {Provider.of<GasStationsProvider>(context, listen: false).selectedFuelType};
+    _selectedFuels = {
+      Provider.of<GasStationsProvider>(context, listen: false).selectedFuelType,
+    };
     _fetchData();
   }
 
@@ -39,13 +41,27 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
     final today = DateTime.now();
     DateTime start;
     switch (_selectedInterval) {
-      case ChartInterval.week1: start = today.subtract(const Duration(days: 7)); break;
-      case ChartInterval.month1: start = today.subtract(const Duration(days: 30)); break;
-      case ChartInterval.month3: start = today.subtract(const Duration(days: 90)); break;
-      case ChartInterval.month9: start = today.subtract(const Duration(days: 270)); break;
-      case ChartInterval.year1: start = today.subtract(const Duration(days: 365)); break;
-      case ChartInterval.year2: start = today.subtract(const Duration(days: 730)); break;
-      case ChartInterval.year5: start = today.subtract(const Duration(days: 1825)); break;
+      case ChartInterval.week1:
+        start = today.subtract(const Duration(days: 7));
+        break;
+      case ChartInterval.month1:
+        start = today.subtract(const Duration(days: 30));
+        break;
+      case ChartInterval.month3:
+        start = today.subtract(const Duration(days: 90));
+        break;
+      case ChartInterval.month9:
+        start = today.subtract(const Duration(days: 270));
+        break;
+      case ChartInterval.year1:
+        start = today.subtract(const Duration(days: 365));
+        break;
+      case ChartInterval.year2:
+        start = today.subtract(const Duration(days: 730));
+        break;
+      case ChartInterval.year5:
+        start = today.subtract(const Duration(days: 1825));
+        break;
     }
     setState(() {
       _pricesFuture = _service.getPrices(widget.station.id, start, today);
@@ -54,13 +70,20 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
 
   String _getIntervalLabel(ChartInterval interval) {
     switch (interval) {
-      case ChartInterval.week1: return 'interval_week1'.tr();
-      case ChartInterval.month1: return 'interval_month1'.tr();
-      case ChartInterval.month3: return 'interval_month3'.tr();
-      case ChartInterval.month9: return 'interval_month9'.tr();
-      case ChartInterval.year1: return 'interval_year1'.tr();
-      case ChartInterval.year2: return 'interval_year2'.tr();
-      case ChartInterval.year5: return 'interval_year5'.tr();
+      case ChartInterval.week1:
+        return 'interval_week1'.tr();
+      case ChartInterval.month1:
+        return 'interval_month1'.tr();
+      case ChartInterval.month3:
+        return 'interval_month3'.tr();
+      case ChartInterval.month9:
+        return 'interval_month9'.tr();
+      case ChartInterval.year1:
+        return 'interval_year1'.tr();
+      case ChartInterval.year2:
+        return 'interval_year2'.tr();
+      case ChartInterval.year5:
+        return 'interval_year5'.tr();
     }
   }
 
@@ -76,19 +99,22 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
           children: [
             Text(
               'price_history'.tr(),
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             IconButton(
               onPressed: () async {
-                final result = await Navigator.of(context).push<Map<String, dynamic>>(
-                  MaterialPageRoute(
-                    builder: (context) => _FullScreenChartScreen(
-                      station: widget.station,
-                      initialInterval: _selectedInterval,
-                      initialFuels: _selectedFuels,
-                    ),
-                  ),
-                );
+                final result = await Navigator.of(context)
+                    .push<Map<String, dynamic>>(
+                      MaterialPageRoute(
+                        builder: (context) => _FullScreenChartScreen(
+                          station: widget.station,
+                          initialInterval: _selectedInterval,
+                          initialFuels: _selectedFuels,
+                        ),
+                      ),
+                    );
                 if (result != null && mounted) {
                   setState(() {
                     bool needsFetch = _selectedInterval != result['interval'];
@@ -108,33 +134,43 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
-            children: FuelType.values.where((f) => widget.station.hasPrice(f)).map((fuel) {
-              final isSelected = _selectedFuels.contains(fuel);
-              return Padding(
-                padding: const EdgeInsets.only(right: 8.0),
-                child: FilterChip(
-                  label: Text(
-                    fuel.localizedName.split('Precio ').last, // Shorter label
-                    style: TextStyle(
-                      color: isSelected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurfaceVariant,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            children: FuelType.values
+                .where((f) => widget.station.hasPrice(f))
+                .map((fuel) {
+                  final isSelected = _selectedFuels.contains(fuel);
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8.0),
+                    child: FilterChip(
+                      label: Text(
+                        fuel.localizedName
+                            .split('Precio ')
+                            .last, // Shorter label
+                        style: TextStyle(
+                          color: isSelected
+                              ? theme.colorScheme.onPrimary
+                              : theme.colorScheme.onSurfaceVariant,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        ),
+                      ),
+                      selected: isSelected,
+                      selectedColor: fuel.color,
+                      backgroundColor:
+                          theme.colorScheme.surfaceContainerHighest,
+                      onSelected: (bool selected) {
+                        setState(() {
+                          if (selected) {
+                            _selectedFuels.add(fuel);
+                          } else {
+                            _selectedFuels.remove(fuel);
+                          }
+                        });
+                      },
                     ),
-                  ),
-                  selected: isSelected,
-                  selectedColor: fuel.color,
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  onSelected: (bool selected) {
-                    setState(() {
-                      if (selected) {
-                        _selectedFuels.add(fuel);
-                      } else {
-                        _selectedFuels.remove(fuel);
-                      }
-                    });
-                  },
-                ),
-              );
-            }).toList(),
+                  );
+                })
+                .toList(),
           ),
         ),
         const SizedBox(height: 8),
@@ -149,8 +185,12 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
                   label: Text(
                     _getIntervalLabel(interval),
                     style: TextStyle(
-                      color: isSelected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurfaceVariant,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      color: isSelected
+                          ? theme.colorScheme.onPrimary
+                          : theme.colorScheme.onSurfaceVariant,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                     ),
                   ),
                   selected: isSelected,
@@ -196,15 +236,21 @@ class _HistoricalPriceChartWidgetState extends State<HistoricalPriceChartWidget>
   }
 }
 
-Widget _buildChart(List<HistoricalPriceEntity> data, Set<FuelType> selectedFuels, ThemeData theme) {
+Widget _buildChart(
+  List<HistoricalPriceEntity> data,
+  Set<FuelType> selectedFuels,
+  ThemeData theme,
+) {
   if (selectedFuels.isEmpty) {
-     return Center(child: Text('select_fuel_to_view_chart'.tr()));
+    return Center(child: Text('select_fuel_to_view_chart'.tr()));
   }
 
-  final masterData = data.where((e) => selectedFuels.any((f) => _getPrice(e, f) != null)).toList();
+  final masterData = data
+      .where((e) => selectedFuels.any((f) => _getPrice(e, f) != null))
+      .toList();
 
   if (masterData.isEmpty) {
-     return Center(child: Text('no_historical_data'.tr()));
+    return Center(child: Text('no_historical_data'.tr()));
   }
 
   double minPrice = double.infinity;
@@ -234,10 +280,7 @@ Widget _buildChart(List<HistoricalPriceEntity> data, Set<FuelType> selectedFuels
           belowBarData: BarAreaData(
             show: selectedFuels.length == 1,
             gradient: LinearGradient(
-              colors: [
-                fuel.color.withAlpha(100),
-                fuel.color.withAlpha(10),
-              ],
+              colors: [fuel.color.withAlpha(100), fuel.color.withAlpha(10)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
@@ -277,13 +320,18 @@ Widget _buildChart(List<HistoricalPriceEntity> data, Set<FuelType> selectedFuels
       ),
       titlesData: FlTitlesData(
         show: true,
-        rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+        rightTitles: const AxisTitles(
+          sideTitles: SideTitles(showTitles: false),
+        ),
         topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
             reservedSize: 30,
-            interval: (masterData.length / 5).ceilToDouble().clamp(1, double.infinity),
+            interval: (masterData.length / 5).ceilToDouble().clamp(
+              1,
+              double.infinity,
+            ),
             getTitlesWidget: (value, meta) {
               if (value.toInt() >= 0 && value.toInt() < masterData.length) {
                 final date = masterData[value.toInt()].date;
@@ -291,7 +339,9 @@ Widget _buildChart(List<HistoricalPriceEntity> data, Set<FuelType> selectedFuels
                   padding: const EdgeInsets.only(top: 8.0),
                   child: Text(
                     '${date.day}/${date.month}',
-                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 );
               }
@@ -310,7 +360,9 @@ Widget _buildChart(List<HistoricalPriceEntity> data, Set<FuelType> selectedFuels
               }
               return Text(
                 value.toStringAsFixed(3),
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               );
             },
           ),
@@ -326,7 +378,12 @@ Widget _buildChart(List<HistoricalPriceEntity> data, Set<FuelType> selectedFuels
               final date = masterData[touchedSpot.x.toInt()].date;
               return LineTooltipItem(
                 '${date.day}/${date.month}/${date.year}\n${touchedSpot.y.toStringAsFixed(3)} €/L',
-                TextStyle(color: touchedSpot.bar.color ?? theme.colorScheme.onInverseSurface, fontWeight: FontWeight.bold),
+                TextStyle(
+                  color:
+                      touchedSpot.bar.color ??
+                      theme.colorScheme.onInverseSurface,
+                  fontWeight: FontWeight.bold,
+                ),
               );
             }).toList();
           },
@@ -340,13 +397,20 @@ Widget _buildChart(List<HistoricalPriceEntity> data, Set<FuelType> selectedFuels
 
 double? _getPrice(HistoricalPriceEntity entity, FuelType type) {
   switch (type) {
-    case FuelType.gasolina95: return entity.priceGasolina95;
-    case FuelType.gasolina98: return entity.priceGasolina98;
-    case FuelType.dieselA: return entity.priceDieselA;
-    case FuelType.dieselB: return entity.priceDieselB;
-    case FuelType.dieselPremium: return entity.priceDieselPremium;
-    case FuelType.glp: return entity.priceGlp;
-    case FuelType.gnc: return entity.priceGnc;
+    case FuelType.gasolina95:
+      return entity.priceGasolina95;
+    case FuelType.gasolina98:
+      return entity.priceGasolina98;
+    case FuelType.dieselA:
+      return entity.priceDieselA;
+    case FuelType.dieselB:
+      return entity.priceDieselB;
+    case FuelType.dieselPremium:
+      return entity.priceDieselPremium;
+    case FuelType.glp:
+      return entity.priceGlp;
+    case FuelType.gnc:
+      return entity.priceGnc;
   }
 }
 
@@ -404,13 +468,27 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
     final today = DateTime.now();
     DateTime start;
     switch (_selectedInterval) {
-      case ChartInterval.week1: start = today.subtract(const Duration(days: 7)); break;
-      case ChartInterval.month1: start = today.subtract(const Duration(days: 30)); break;
-      case ChartInterval.month3: start = today.subtract(const Duration(days: 90)); break;
-      case ChartInterval.month9: start = today.subtract(const Duration(days: 270)); break;
-      case ChartInterval.year1: start = today.subtract(const Duration(days: 365)); break;
-      case ChartInterval.year2: start = today.subtract(const Duration(days: 730)); break;
-      case ChartInterval.year5: start = today.subtract(const Duration(days: 1825)); break;
+      case ChartInterval.week1:
+        start = today.subtract(const Duration(days: 7));
+        break;
+      case ChartInterval.month1:
+        start = today.subtract(const Duration(days: 30));
+        break;
+      case ChartInterval.month3:
+        start = today.subtract(const Duration(days: 90));
+        break;
+      case ChartInterval.month9:
+        start = today.subtract(const Duration(days: 270));
+        break;
+      case ChartInterval.year1:
+        start = today.subtract(const Duration(days: 365));
+        break;
+      case ChartInterval.year2:
+        start = today.subtract(const Duration(days: 730));
+        break;
+      case ChartInterval.year5:
+        start = today.subtract(const Duration(days: 1825));
+        break;
     }
     setState(() {
       _pricesFuture = _service.getPrices(widget.station.id, start, today);
@@ -419,13 +497,20 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
 
   String _getIntervalLabel(ChartInterval interval) {
     switch (interval) {
-      case ChartInterval.week1: return 'interval_week1'.tr();
-      case ChartInterval.month1: return 'interval_month1'.tr();
-      case ChartInterval.month3: return 'interval_month3'.tr();
-      case ChartInterval.month9: return 'interval_month9'.tr();
-      case ChartInterval.year1: return 'interval_year1'.tr();
-      case ChartInterval.year2: return 'interval_year2'.tr();
-      case ChartInterval.year5: return 'interval_year5'.tr();
+      case ChartInterval.week1:
+        return 'interval_week1'.tr();
+      case ChartInterval.month1:
+        return 'interval_month1'.tr();
+      case ChartInterval.month3:
+        return 'interval_month3'.tr();
+      case ChartInterval.month9:
+        return 'interval_month9'.tr();
+      case ChartInterval.year1:
+        return 'interval_year1'.tr();
+      case ChartInterval.year2:
+        return 'interval_year2'.tr();
+      case ChartInterval.year5:
+        return 'interval_year5'.tr();
     }
   }
 
@@ -436,110 +521,130 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
     // Use WillPopScope to effectively return the result on hardware back button
     return WillPopScope(
       onWillPop: () async {
-        Navigator.of(context).pop({
-          'interval': _selectedInterval,
-          'fuels': _selectedFuels,
-        });
+        Navigator.of(
+          context,
+        ).pop({'interval': _selectedInterval, 'fuels': _selectedFuels});
         return false;
       },
       child: Scaffold(
         backgroundColor: theme.colorScheme.surface,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop({
-                      'interval': _selectedInterval,
-                      'fuels': _selectedFuels,
-                    }),
-                  ),
-                  const SizedBox(width: 8),
-                  DropdownButton<ChartInterval>(
-                    value: _selectedInterval,
-                    items: ChartInterval.values.map((interval) {
-                      return DropdownMenuItem(
-                        value: interval,
-                        child: Text(_getIntervalLabel(interval)),
-                      );
-                    }).toList(),
-                    onChanged: (ChartInterval? value) {
-                      if (value != null && value != _selectedInterval) {
-                        setState(() {
-                          _selectedInterval = value;
-                          _fetchData();
-                        });
-                      }
-                    },
-                    underline: const SizedBox(),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: FuelType.values.where((f) => widget.station.hasPrice(f)).map((fuel) {
-                          final isSelected = _selectedFuels.contains(fuel);
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8.0),
-                            child: FilterChip(
-                              label: Text(
-                                fuel.localizedName.split('Precio ').last,
-                                style: TextStyle(
-                                  color: isSelected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurfaceVariant,
-                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              selected: isSelected,
-                              selectedColor: fuel.color,
-                              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                              visualDensity: VisualDensity.compact,
-                              onSelected: (bool selected) {
-                                setState(() {
-                                  if (selected) {
-                                    _selectedFuels.add(fuel);
-                                  } else {
-                                    _selectedFuels.remove(fuel);
-                                  }
-                                });
-                              },
-                            ),
-                          );
-                        }).toList(),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(context).pop({
+                        'interval': _selectedInterval,
+                        'fuels': _selectedFuels,
+                      }),
+                    ),
+                    const SizedBox(width: 8),
+                    DropdownButton<ChartInterval>(
+                      value: _selectedInterval,
+                      items: ChartInterval.values.map((interval) {
+                        return DropdownMenuItem(
+                          value: interval,
+                          child: Text(_getIntervalLabel(interval)),
+                        );
+                      }).toList(),
+                      onChanged: (ChartInterval? value) {
+                        if (value != null && value != _selectedInterval) {
+                          setState(() {
+                            _selectedInterval = value;
+                            _fetchData();
+                          });
+                        }
+                      },
+                      underline: const SizedBox(),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: FuelType.values
+                              .where((f) => widget.station.hasPrice(f))
+                              .map((fuel) {
+                                final isSelected = _selectedFuels.contains(
+                                  fuel,
+                                );
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 8.0),
+                                  child: FilterChip(
+                                    label: Text(
+                                      fuel.localizedName.split('Precio ').last,
+                                      style: TextStyle(
+                                        color: isSelected
+                                            ? theme.colorScheme.onPrimary
+                                            : theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                        fontWeight: isSelected
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    selected: isSelected,
+                                    selectedColor: fuel.color,
+                                    backgroundColor: theme
+                                        .colorScheme
+                                        .surfaceContainerHighest,
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (bool selected) {
+                                      setState(() {
+                                        if (selected) {
+                                          _selectedFuels.add(fuel);
+                                        } else {
+                                          _selectedFuels.remove(fuel);
+                                        }
+                                      });
+                                    },
+                                  ),
+                                );
+                              })
+                              .toList(),
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: FutureBuilder<List<HistoricalPriceEntity>>(
-                  future: _pricesFuture,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    } else if (snapshot.hasError) {
-                      return Center(child: Text('error_loading_data'.tr()));
-                    } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                      return Center(child: Text('no_historical_data'.tr()));
-                    }
-
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 24.0, left: 8.0, bottom: 8.0),
-                      child: _buildChart(snapshot.data!, _selectedFuels, theme),
-                    );
-                  },
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                Expanded(
+                  child: FutureBuilder<List<HistoricalPriceEntity>>(
+                    future: _pricesFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      } else if (snapshot.hasError) {
+                        return Center(child: Text('error_loading_data'.tr()));
+                      } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                        return Center(child: Text('no_historical_data'.tr()));
+                      }
+
+                      return Padding(
+                        padding: const EdgeInsets.only(
+                          right: 24.0,
+                          left: 8.0,
+                          bottom: 8.0,
+                        ),
+                        child: _buildChart(
+                          snapshot.data!,
+                          _selectedFuels,
+                          theme,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }

@@ -63,7 +63,10 @@ class DatabaseService {
 
   /// Save a list of stations to the database for a specific province,
   /// replacing the old stations for that province to remove deleted stations.
-  Future<void> saveStationsForProvince(List<StationEntity> stations, String provinceName) async {
+  Future<void> saveStationsForProvince(
+    List<StationEntity> stations,
+    String provinceName,
+  ) async {
     final isar = await db;
     await isar.writeTxn(() async {
       // Delete old stations for this province
@@ -143,7 +146,11 @@ class DatabaseService {
   /// Get EU Stats based on taxes flag
   Future<List<EuStat>> getEuStats(bool hasTaxes) async {
     final isar = await db;
-    return await isar.euStats.where().filter().hasTaxesEqualTo(hasTaxes).findAll();
+    return await isar.euStats
+        .where()
+        .filter()
+        .hasTaxesEqualTo(hasTaxes)
+        .findAll();
   }
 
   // ── Historical Prices ──────────────────────────────────────────────────────
@@ -158,7 +165,10 @@ class DatabaseService {
 
   /// Get historical prices for a station between two dates
   Future<List<HistoricalPriceEntity>> getHistoricalPrices(
-      String stationId, DateTime startDate, DateTime endDate) async {
+    String stationId,
+    DateTime startDate,
+    DateTime endDate,
+  ) async {
     final isar = await db;
     return await isar.historicalPriceEntitys
         .filter()
@@ -170,7 +180,9 @@ class DatabaseService {
   }
 
   /// Get the earliest cached historical price for a station
-  Future<HistoricalPriceEntity?> getEarliestHistoricalPrice(String stationId) async {
+  Future<HistoricalPriceEntity?> getEarliestHistoricalPrice(
+    String stationId,
+  ) async {
     final isar = await db;
     return await isar.historicalPriceEntitys
         .filter()

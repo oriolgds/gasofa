@@ -8,9 +8,9 @@ class EuStat {
 
   @Index(composite: [CompositeIndex('hasTaxes')])
   final String countryName;
-  
+
   final double gasoline95Price; // Price per liter in EUR
-  final double dieselPrice;     // Price per liter in EUR
+  final double dieselPrice; // Price per liter in EUR
   final bool hasTaxes;
   final String reportDate;
 
@@ -36,12 +36,14 @@ class EuStat {
   // The current object must be the one with taxes, and taxFreeStat the one without
   double getTaxPercentage(EuStat taxFreeStat, {required bool isGasoline}) {
     if (!hasTaxes || taxFreeStat.hasTaxes) return 0.0;
-    
+
     final finalPrice = isGasoline ? gasoline95Price : dieselPrice;
-    final netPrice = isGasoline ? taxFreeStat.gasoline95Price : taxFreeStat.dieselPrice;
-    
+    final netPrice = isGasoline
+        ? taxFreeStat.gasoline95Price
+        : taxFreeStat.dieselPrice;
+
     if (finalPrice <= 0 || netPrice <= 0 || finalPrice < netPrice) return 0.0;
-    
+
     final taxAmount = finalPrice - netPrice;
     return (taxAmount / finalPrice) * 100;
   }

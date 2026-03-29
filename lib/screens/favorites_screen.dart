@@ -64,10 +64,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           _lastFavoriteIds = Set.from(currentIds);
         }
 
-        final isLoading = (provider.loadingState == LoadingState.loading ||
-                           provider.loadingState == LoadingState.syncing) &&
-                          provider.favoriteStationIds.isNotEmpty &&
-                          _localList!.isEmpty;
+        final isLoading =
+            (provider.loadingState == LoadingState.loading ||
+                provider.loadingState == LoadingState.syncing) &&
+            provider.favoriteStationIds.isNotEmpty &&
+            _localList!.isEmpty;
 
         return CustomScrollView(
           slivers: [
@@ -82,7 +83,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               _buildStationsList(context, provider, _localList!),
 
             // Padding for the bottom app bar
-            SliverToBoxAdapter(child: SizedBox(height: MediaQuery.textScalerOf(context).scale(120))),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: MediaQuery.textScalerOf(context).scale(120),
+              ),
+            ),
           ],
         );
       },
@@ -224,7 +229,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           child: Container(
             height: 100,
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(100),
+              color: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withAlpha(100),
               borderRadius: BorderRadius.circular(16),
             ),
           ),

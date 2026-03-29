@@ -5,12 +5,28 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 enum FuelType {
-  gasolina95('fuel_name_gasolina_95', Icons.local_gas_station, 'Precio Gasolina 95 E5'),
-  gasolina98('fuel_name_gasolina_98', Icons.local_gas_station, 'Precio Gasolina 98 E5'),
+  gasolina95(
+    'fuel_name_gasolina_95',
+    Icons.local_gas_station,
+    'Precio Gasolina 95 E5',
+  ),
+  gasolina98(
+    'fuel_name_gasolina_98',
+    Icons.local_gas_station,
+    'Precio Gasolina 98 E5',
+  ),
   dieselA('fuel_name_diesel_a', Icons.oil_barrel, 'Precio Gasoleo A'),
   dieselB('fuel_name_diesel_b', Icons.oil_barrel, 'Precio Gasoleo B'),
-  dieselPremium('fuel_name_diesel_premium', Icons.oil_barrel, 'Precio Gasoleo Premium'),
-  glp('fuel_name_glp', Icons.propane_tank, 'Precio Gases licuados del petróleo'),
+  dieselPremium(
+    'fuel_name_diesel_premium',
+    Icons.oil_barrel,
+    'Precio Gasoleo Premium',
+  ),
+  glp(
+    'fuel_name_glp',
+    Icons.propane_tank,
+    'Precio Gases licuados del petróleo',
+  ),
   gnc('fuel_name_gnc', Icons.air, 'Precio Gas Natural Comprimido');
 
   final String displayNameKey;

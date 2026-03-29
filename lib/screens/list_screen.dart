@@ -94,7 +94,9 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
   Widget _buildOverlay(BuildContext ctx) {
     final theme = Theme.of(context);
     return Positioned(
-      width: MediaQuery.of(context).size.width - 40, // matches 20px padding each side
+      width:
+          MediaQuery.of(context).size.width -
+          40, // matches 20px padding each side
       child: CompositedTransformFollower(
         link: _layerLink,
         showWhenUnlinked: false,
@@ -113,8 +115,11 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                 _buildSuggestionItem(
                   theme,
                   icon: Icons.search_rounded,
-                  label: 'search_prefix'.tr(args: [_searchController.text.trim()]),
-                  onTap: () => _triggerCitySearch(context.read<GasStationsProvider>()),
+                  label: 'search_prefix'.tr(
+                    args: [_searchController.text.trim()],
+                  ),
+                  onTap: () =>
+                      _triggerCitySearch(context.read<GasStationsProvider>()),
                   showBorder: _suggestions.isNotEmpty,
                 ),
                 // Nominatim suggestions
@@ -147,10 +152,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 12,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           border: showBorder
               ? Border(
@@ -162,11 +164,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
         ),
         child: Row(
           children: [
-            Icon(
-              icon,
-              size: 18,
-              color: theme.colorScheme.primary,
-            ),
+            Icon(icon, size: 18, color: theme.colorScheme.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -217,7 +215,9 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
           content: Text(error),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 80),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           backgroundColor: AppColors.priceHigh,
         ),
       );
@@ -237,16 +237,23 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             SliverToBoxAdapter(child: _buildHeader(context, provider)),
 
             // Content
-            if ((provider.loadingState == LoadingState.loading || provider.loadingState == LoadingState.syncing) && provider.filteredStations.isEmpty)
+            if ((provider.loadingState == LoadingState.loading ||
+                    provider.loadingState == LoadingState.syncing) &&
+                provider.filteredStations.isEmpty)
               SliverFillRemaining(child: _buildSkeletonList(context))
-            else if (provider.loadingState == LoadingState.error && provider.filteredStations.isEmpty)
+            else if (provider.loadingState == LoadingState.error &&
+                provider.filteredStations.isEmpty)
               SliverFillRemaining(child: _buildErrorState(context, provider))
             else if (provider.filteredStations.isEmpty)
               SliverFillRemaining(child: _buildEmptyState(context))
             else
               _buildStationsList(context, provider),
 
-            SliverToBoxAdapter(child: SizedBox(height: MediaQuery.textScalerOf(context).scale(120))),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: MediaQuery.textScalerOf(context).scale(120),
+              ),
+            ),
           ],
         );
       },
@@ -260,7 +267,9 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
 
     return Container(
       padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 80, // Increased to account for fixed top bar
+        top:
+            MediaQuery.of(context).padding.top +
+            80, // Increased to account for fixed top bar
         left: 20,
         right: 20,
         bottom: 20,
@@ -326,19 +335,19 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                           ),
                         )
                       : _searchController.text.isNotEmpty
-                          ? GestureDetector(
-                              onTap: () {
-                                _searchController.clear();
-                                _removeOverlay();
-                                provider.setSearchQuery('');
-                              },
-                              child: Icon(
-                                Icons.close_rounded,
-                                color: theme.colorScheme.onSurfaceVariant,
-                                size: 18,
-                              ),
-                            )
-                          : null,
+                      ? GestureDetector(
+                          onTap: () {
+                            _searchController.clear();
+                            _removeOverlay();
+                            provider.setSearchQuery('');
+                          },
+                          child: Icon(
+                            Icons.close_rounded,
+                            color: theme.colorScheme.onSurfaceVariant,
+                            size: 18,
+                          ),
+                        )
+                      : null,
                 ),
               ),
             ),
@@ -406,7 +415,6 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             _buildRadiusSlider(context, provider),
           ],
 
-
           // Sort options
           if (stations.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -456,11 +464,18 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     );
   }
 
-  Widget _buildFilterButton(BuildContext context, GasStationsProvider provider) {
+  Widget _buildFilterButton(
+    BuildContext context,
+    GasStationsProvider provider,
+  ) {
     final theme = Theme.of(context);
     final hasFilters = provider.selectedBrands.isNotEmpty;
-    final color = hasFilters ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface;
-    final bgColor = hasFilters ? theme.colorScheme.primary : theme.colorScheme.surface;
+    final color = hasFilters
+        ? theme.colorScheme.onPrimary
+        : theme.colorScheme.onSurface;
+    final bgColor = hasFilters
+        ? theme.colorScheme.primary
+        : theme.colorScheme.surface;
 
     return GestureDetector(
       onTap: () => _showFilterSheet(context, provider),
@@ -470,7 +485,9 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(20),
-          border: hasFilters ? null : Border.all(color: theme.colorScheme.outlineVariant),
+          border: hasFilters
+              ? null
+              : Border.all(color: theme.colorScheme.outlineVariant),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -478,7 +495,11 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             Icon(Icons.tune_rounded, size: 14, color: color),
             const SizedBox(width: 6),
             Text(
-              'filters_button'.tr(args: [hasFilters ? ' (${provider.selectedBrands.length})' : '']),
+              'filters_button'.tr(
+                args: [
+                  hasFilters ? ' (${provider.selectedBrands.length})' : '',
+                ],
+              ),
               style: TextStyle(
                 color: color,
                 fontWeight: hasFilters ? FontWeight.w600 : FontWeight.normal,
@@ -503,7 +524,10 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     );
   }
 
-  Widget _buildRadiusSlider(BuildContext context, GasStationsProvider provider) {
+  Widget _buildRadiusSlider(
+    BuildContext context,
+    GasStationsProvider provider,
+  ) {
     final theme = Theme.of(context);
     final radius = provider.searchRadiusKm;
 
@@ -607,7 +631,9 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
           child: Container(
             height: 120,
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(100),
+              color: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withAlpha(100),
               borderRadius: BorderRadius.circular(20),
             ),
           ),
@@ -673,7 +699,12 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             const SizedBox(height: 8),
             Text(
               isCityFilter
-                  ? 'no_stations_city_filter'.tr(args: [provider.searchRadiusKm.toStringAsFixed(0), provider.cityFilterName ?? ""])
+                  ? 'no_stations_city_filter'.tr(
+                      args: [
+                        provider.searchRadiusKm.toStringAsFixed(0),
+                        provider.cityFilterName ?? "",
+                      ],
+                    )
                   : 'no_stations_empty'.tr(),
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -681,7 +712,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                 fontSize: 14,
               ),
             ),
-            if (isCityFilter) ...[ 
+            if (isCityFilter) ...[
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: () {
@@ -835,13 +866,17 @@ class _StationCard extends StatelessWidget {
                         fit: BoxFit.contain,
                         errorWidget: (_, _, _) => Icon(
                           Icons.local_gas_station_rounded,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurfaceVariant.withAlpha(100),
                           size: 32,
                         ),
                       )
                     : Icon(
                         Icons.local_gas_station_rounded,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(100),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurfaceVariant.withAlpha(100),
                         size: 32,
                       ),
               ),
@@ -924,7 +959,10 @@ class _StationCard extends StatelessWidget {
               children: [
                 // Price badge
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: priceColor.withAlpha(26),
                     borderRadius: BorderRadius.circular(10),
@@ -1055,17 +1093,24 @@ class _FilterSheet extends StatelessWidget {
                     label: Text(brand),
                     selected: isSelected,
                     onSelected: (_) => prov.toggleBrandFilter(brand),
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest.withAlpha(100),
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest
+                        .withAlpha(100),
                     selectedColor: theme.colorScheme.primaryContainer,
                     checkmarkColor: theme.colorScheme.primary,
                     labelStyle: TextStyle(
-                      color: isSelected ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurface,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                      color: isSelected
+                          ? theme.colorScheme.onPrimaryContainer
+                          : theme.colorScheme.onSurface,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                       side: BorderSide(
-                        color: isSelected ? Colors.transparent : theme.colorScheme.outlineVariant,
+                        color: isSelected
+                            ? Colors.transparent
+                            : theme.colorScheme.outlineVariant,
                       ),
                     ),
                   );
@@ -1086,7 +1131,10 @@ class _FilterSheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: const Text('Aplicar filtros', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              child: const Text(
+                'Aplicar filtros',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
             ),
           ),
         ],

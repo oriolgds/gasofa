@@ -46,7 +46,7 @@ class _MainShellState extends State<MainShell> {
     final provider = context.read<GasStationsProvider>();
     await provider.fetchUserLocation();
     await provider.fetchStations();
-    
+
     // Check for updates at startup
     if (mounted) {
       context.read<UpdateService>().checkForUpdate();
@@ -94,8 +94,7 @@ class _MainShellState extends State<MainShell> {
             ],
           ),
           // Persistent Top Bar / Header
-          if (_navIndex != 4)
-            _buildPersistentTopBar(context),
+          if (_navIndex != 4) _buildPersistentTopBar(context),
           AnimatedPositioned(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,
@@ -170,13 +169,15 @@ class _MainShellState extends State<MainShell> {
     final theme = Theme.of(context);
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
-        final stations = _navIndex == 0 
-            ? provider.filteredStations 
+        final stations = _navIndex == 0
+            ? provider.filteredStations
             : provider.favoriteStations;
-        
-        final isLoading = (provider.loadingState == LoadingState.loading ||
-                           provider.loadingState == LoadingState.syncing ||
-                           provider.processingStatus != null) && stations.isEmpty;
+
+        final isLoading =
+            (provider.loadingState == LoadingState.loading ||
+                provider.loadingState == LoadingState.syncing ||
+                provider.processingStatus != null) &&
+            stations.isEmpty;
 
         if (isLoading) {
           // Subtle skeleton when completely uninitialized

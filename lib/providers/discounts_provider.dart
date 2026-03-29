@@ -6,7 +6,7 @@ import '../providers/gas_stations_provider.dart'; // For LoadingState enum
 
 class DiscountsProvider with ChangeNotifier {
   final ApiService _apiService = ApiService();
-  
+
   List<DiscountPlan> _plans = [];
   LoadingState _loadingState = LoadingState.idle;
   String? _errorMessage;
@@ -24,7 +24,7 @@ class DiscountsProvider with ChangeNotifier {
 
     try {
       final dbService = DatabaseService();
-      
+
       // Try to load from cache first if not explicitly refreshing
       if (!forceRefresh) {
         final cachedPlans = await dbService.getDiscountPlans();
@@ -48,7 +48,8 @@ class DiscountsProvider with ChangeNotifier {
         // Optionally notify about using old data, but usually just show the data
       } else {
         _loadingState = LoadingState.error;
-        _errorMessage = 'Error al cargar los planes de descuento. Por favor, inténtalo de nuevo.';
+        _errorMessage =
+            'Error al cargar los planes de descuento. Por favor, inténtalo de nuevo.';
       }
       debugPrint('Error fetching discounts: $e');
     } finally {

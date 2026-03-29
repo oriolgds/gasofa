@@ -31,7 +31,7 @@ class PriceHistoryService {
     while (_locks.containsKey(stationId)) {
       await _locks[stationId];
     }
-    
+
     final completer = Completer<void>();
     _locks[stationId] = completer.future;
 
@@ -81,23 +81,31 @@ class PriceHistoryService {
     final existingDates = existingData.map((e) => _dateKey(e.date)).toSet();
 
     // Determine if we should halt fetching before the earliest cached record
-    final earliestRecord = await _dbService.getEarliestHistoricalPrice(stationId);
+    final earliestRecord = await _dbService.getEarliestHistoricalPrice(
+      stationId,
+    );
     if (earliestRecord != null) {
-      bool isEarliestEmpty = earliestRecord.priceGasolina95 == null &&
-                             earliestRecord.priceDieselA == null &&
-                             earliestRecord.priceGasolina98 == null &&
-                             earliestRecord.priceDieselB == null &&
-                             earliestRecord.priceDieselPremium == null &&
-                             earliestRecord.priceGlp == null &&
-                             earliestRecord.priceGnc == null;
+      bool isEarliestEmpty =
+          earliestRecord.priceGasolina95 == null &&
+          earliestRecord.priceDieselA == null &&
+          earliestRecord.priceGasolina98 == null &&
+          earliestRecord.priceDieselB == null &&
+          earliestRecord.priceDieselPremium == null &&
+          earliestRecord.priceGlp == null &&
+          earliestRecord.priceGnc == null;
 
       if (isEarliestEmpty && startDate.isBefore(earliestRecord.date)) {
         // We already know there is no data before earliestRecord.date.
         // Pad the cache with empty records locally to prevent redundant network calls.
         List<HistoricalPriceEntity> artificialEmpty = [];
-        for (DateTime d = startDate; d.isBefore(earliestRecord.date); d = DateTime(d.year, d.month, d.day + 1)) {
+        for (
+          DateTime d = startDate;
+          d.isBefore(earliestRecord.date);
+          d = DateTime(d.year, d.month, d.day + 1)
+        ) {
           if (!existingDates.contains(_dateKey(d))) {
-            final emptyEntity = HistoricalPriceEntity()..setStationDate(stationId, d);
+            final emptyEntity = HistoricalPriceEntity()
+              ..setStationDate(stationId, d);
             artificialEmpty.add(emptyEntity);
           }
         }
@@ -115,19 +123,22 @@ class PriceHistoryService {
     final now = DateTime.now();
     final fiveDaysAgo = DateTime(now.year, now.month, now.day - 5);
     final lastFetch = _lastFetchTime[stationId];
-    final shouldHeal = lastFetch == null || DateTime.now().difference(lastFetch).inMinutes > 15;
+    final shouldHeal =
+        lastFetch == null ||
+        DateTime.now().difference(lastFetch).inMinutes > 15;
 
-    // Heal potentially corrupted DB entries (all nulls) within the last 5 days 
+    // Heal potentially corrupted DB entries (all nulls) within the last 5 days
     // where the server should have had data.
     if (shouldHeal) {
       for (var e in existingData.toList()) {
-        bool isEmpty = e.priceGasolina95 == null &&
-                       e.priceDieselA == null &&
-                       e.priceGasolina98 == null &&
-                       e.priceDieselB == null &&
-                       e.priceDieselPremium == null &&
-                       e.priceGlp == null &&
-                       e.priceGnc == null;
+        bool isEmpty =
+            e.priceGasolina95 == null &&
+            e.priceDieselA == null &&
+            e.priceGasolina98 == null &&
+            e.priceDieselB == null &&
+            e.priceDieselPremium == null &&
+            e.priceGlp == null &&
+            e.priceGnc == null;
         if (isEmpty && !e.date.isBefore(fiveDaysAgo)) {
           existingDates.remove(_dateKey(e.date));
           existingData.remove(e);
@@ -155,7 +166,7 @@ class PriceHistoryService {
       for (int i = 1; i < missingDates.length; i++) {
         final prev = missingDates[i - 1];
         final curr = missingDates[i];
-        
+
         final expectedNext = DateTime(prev.year, prev.month, prev.day + 1);
         if (curr.isAtSameMomentAs(expectedNext)) {
           currentChunk.add(curr);

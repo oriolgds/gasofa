@@ -28,7 +28,10 @@ class _ReviewDialogState extends State<ReviewDialog> {
       _askedInitialQuestion = true;
     });
     // Add small delay before requesting native review so the dialog closes properly
-    Future.delayed(const Duration(milliseconds: 300), widget.onPositiveResponse);
+    Future.delayed(
+      const Duration(milliseconds: 300),
+      widget.onPositiveResponse,
+    );
   }
 
   Future<void> _handleNegativeResponse() async {
@@ -53,10 +56,7 @@ class _ReviewDialogState extends State<ReviewDialog> {
           Expanded(
             child: Text(
               'do_you_like_gasofa'.tr(),
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 20,
-              ),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
             ),
           ),
         ],
@@ -86,7 +86,10 @@ class _ReviewDialogState extends State<ReviewDialog> {
               ),
               child: Text(
                 'yes_i_like_it'.tr(),
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -110,9 +113,7 @@ class _ReviewDialogState extends State<ReviewDialog> {
             ),
           ] else ...[
             // This case won't be seen much as we pop immediately, but just in case
-            const Center(
-              child: CircularProgressIndicator(),
-            ),
+            const Center(child: CircularProgressIndicator()),
           ],
           const SizedBox(height: 24),
           Row(

@@ -18,11 +18,7 @@ const HistoricalPriceEntitySchema = CollectionSchema(
   name: r'HistoricalPriceEntity',
   id: -2712895087531559908,
   properties: {
-    r'date': PropertySchema(
-      id: 0,
-      name: r'date',
-      type: IsarType.dateTime,
-    ),
+    r'date': PropertySchema(id: 0, name: r'date', type: IsarType.dateTime),
     r'priceDieselA': PropertySchema(
       id: 1,
       name: r'priceDieselA',
@@ -62,7 +58,7 @@ const HistoricalPriceEntitySchema = CollectionSchema(
       id: 8,
       name: r'stationIdWithDate',
       type: IsarType.string,
-    )
+    ),
   },
   estimateSize: _historicalPriceEntityEstimateSize,
   serialize: _historicalPriceEntitySerialize,
@@ -80,7 +76,7 @@ const HistoricalPriceEntitySchema = CollectionSchema(
           name: r'stationId',
           type: IndexType.hash,
           caseSensitive: true,
-        )
+        ),
       ],
     ),
     r'stationIdWithDate_date': IndexSchema(
@@ -98,9 +94,9 @@ const HistoricalPriceEntitySchema = CollectionSchema(
           name: r'date',
           type: IndexType.value,
           caseSensitive: false,
-        )
+        ),
       ],
-    )
+    ),
   },
   links: {},
   embeddedSchemas: {},
@@ -193,43 +189,61 @@ Id _historicalPriceEntityGetId(HistoricalPriceEntity object) {
 }
 
 List<IsarLinkBase<dynamic>> _historicalPriceEntityGetLinks(
-    HistoricalPriceEntity object) {
+  HistoricalPriceEntity object,
+) {
   return [];
 }
 
 void _historicalPriceEntityAttach(
-    IsarCollection<dynamic> col, Id id, HistoricalPriceEntity object) {
+  IsarCollection<dynamic> col,
+  Id id,
+  HistoricalPriceEntity object,
+) {
   object.id = id;
 }
 
 extension HistoricalPriceEntityByIndex
     on IsarCollection<HistoricalPriceEntity> {
   Future<HistoricalPriceEntity?> getByStationIdWithDateDate(
-      String stationIdWithDate, DateTime date) {
+    String stationIdWithDate,
+    DateTime date,
+  ) {
     return getByIndex(r'stationIdWithDate_date', [stationIdWithDate, date]);
   }
 
   HistoricalPriceEntity? getByStationIdWithDateDateSync(
-      String stationIdWithDate, DateTime date) {
+    String stationIdWithDate,
+    DateTime date,
+  ) {
     return getByIndexSync(r'stationIdWithDate_date', [stationIdWithDate, date]);
   }
 
   Future<bool> deleteByStationIdWithDateDate(
-      String stationIdWithDate, DateTime date) {
+    String stationIdWithDate,
+    DateTime date,
+  ) {
     return deleteByIndex(r'stationIdWithDate_date', [stationIdWithDate, date]);
   }
 
   bool deleteByStationIdWithDateDateSync(
-      String stationIdWithDate, DateTime date) {
-    return deleteByIndexSync(
-        r'stationIdWithDate_date', [stationIdWithDate, date]);
+    String stationIdWithDate,
+    DateTime date,
+  ) {
+    return deleteByIndexSync(r'stationIdWithDate_date', [
+      stationIdWithDate,
+      date,
+    ]);
   }
 
   Future<List<HistoricalPriceEntity?>> getAllByStationIdWithDateDate(
-      List<String> stationIdWithDateValues, List<DateTime> dateValues) {
+    List<String> stationIdWithDateValues,
+    List<DateTime> dateValues,
+  ) {
     final len = stationIdWithDateValues.length;
     assert(
-        dateValues.length == len, 'All index values must have the same length');
+      dateValues.length == len,
+      'All index values must have the same length',
+    );
     final values = <List<dynamic>>[];
     for (var i = 0; i < len; i++) {
       values.add([stationIdWithDateValues[i], dateValues[i]]);
@@ -239,10 +253,14 @@ extension HistoricalPriceEntityByIndex
   }
 
   List<HistoricalPriceEntity?> getAllByStationIdWithDateDateSync(
-      List<String> stationIdWithDateValues, List<DateTime> dateValues) {
+    List<String> stationIdWithDateValues,
+    List<DateTime> dateValues,
+  ) {
     final len = stationIdWithDateValues.length;
     assert(
-        dateValues.length == len, 'All index values must have the same length');
+      dateValues.length == len,
+      'All index values must have the same length',
+    );
     final values = <List<dynamic>>[];
     for (var i = 0; i < len; i++) {
       values.add([stationIdWithDateValues[i], dateValues[i]]);
@@ -252,10 +270,14 @@ extension HistoricalPriceEntityByIndex
   }
 
   Future<int> deleteAllByStationIdWithDateDate(
-      List<String> stationIdWithDateValues, List<DateTime> dateValues) {
+    List<String> stationIdWithDateValues,
+    List<DateTime> dateValues,
+  ) {
     final len = stationIdWithDateValues.length;
     assert(
-        dateValues.length == len, 'All index values must have the same length');
+      dateValues.length == len,
+      'All index values must have the same length',
+    );
     final values = <List<dynamic>>[];
     for (var i = 0; i < len; i++) {
       values.add([stationIdWithDateValues[i], dateValues[i]]);
@@ -265,10 +287,14 @@ extension HistoricalPriceEntityByIndex
   }
 
   int deleteAllByStationIdWithDateDateSync(
-      List<String> stationIdWithDateValues, List<DateTime> dateValues) {
+    List<String> stationIdWithDateValues,
+    List<DateTime> dateValues,
+  ) {
     final len = stationIdWithDateValues.length;
     assert(
-        dateValues.length == len, 'All index values must have the same length');
+      dateValues.length == len,
+      'All index values must have the same length',
+    );
     final values = <List<dynamic>>[];
     for (var i = 0; i < len; i++) {
       values.add([stationIdWithDateValues[i], dateValues[i]]);
@@ -281,49 +307,61 @@ extension HistoricalPriceEntityByIndex
     return putByIndex(r'stationIdWithDate_date', object);
   }
 
-  Id putByStationIdWithDateDateSync(HistoricalPriceEntity object,
-      {bool saveLinks = true}) {
-    return putByIndexSync(r'stationIdWithDate_date', object,
-        saveLinks: saveLinks);
+  Id putByStationIdWithDateDateSync(
+    HistoricalPriceEntity object, {
+    bool saveLinks = true,
+  }) {
+    return putByIndexSync(
+      r'stationIdWithDate_date',
+      object,
+      saveLinks: saveLinks,
+    );
   }
 
   Future<List<Id>> putAllByStationIdWithDateDate(
-      List<HistoricalPriceEntity> objects) {
+    List<HistoricalPriceEntity> objects,
+  ) {
     return putAllByIndex(r'stationIdWithDate_date', objects);
   }
 
   List<Id> putAllByStationIdWithDateDateSync(
-      List<HistoricalPriceEntity> objects,
-      {bool saveLinks = true}) {
-    return putAllByIndexSync(r'stationIdWithDate_date', objects,
-        saveLinks: saveLinks);
+    List<HistoricalPriceEntity> objects, {
+    bool saveLinks = true,
+  }) {
+    return putAllByIndexSync(
+      r'stationIdWithDate_date',
+      objects,
+      saveLinks: saveLinks,
+    );
   }
 }
 
 extension HistoricalPriceEntityQueryWhereSort
     on QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QWhere> {
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhere>
-      anyId() {
+  anyId() {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(const IdWhereClause.any());
     });
   }
 }
 
-extension HistoricalPriceEntityQueryWhere on QueryBuilder<HistoricalPriceEntity,
-    HistoricalPriceEntity, QWhereClause> {
+extension HistoricalPriceEntityQueryWhere
+    on
+        QueryBuilder<
+          HistoricalPriceEntity,
+          HistoricalPriceEntity,
+          QWhereClause
+        > {
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      idEqualTo(Id id) {
+  idEqualTo(Id id) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IdWhereClause.between(
-        lower: id,
-        upper: id,
-      ));
+      return query.addWhereClause(IdWhereClause.between(lower: id, upper: id));
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      idNotEqualTo(Id id) {
+  idNotEqualTo(Id id) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -346,7 +384,7 @@ extension HistoricalPriceEntityQueryWhere on QueryBuilder<HistoricalPriceEntity,
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      idGreaterThan(Id id, {bool include = false}) {
+  idGreaterThan(Id id, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IdWhereClause.greaterThan(lower: id, includeLower: include),
@@ -355,7 +393,7 @@ extension HistoricalPriceEntityQueryWhere on QueryBuilder<HistoricalPriceEntity,
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      idLessThan(Id id, {bool include = false}) {
+  idLessThan(Id id, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IdWhereClause.lessThan(upper: id, includeUpper: include),
@@ -364,192 +402,227 @@ extension HistoricalPriceEntityQueryWhere on QueryBuilder<HistoricalPriceEntity,
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      idBetween(
+  idBetween(
     Id lowerId,
     Id upperId, {
     bool includeLower = true,
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IdWhereClause.between(
-        lower: lowerId,
-        includeLower: includeLower,
-        upper: upperId,
-        includeUpper: includeUpper,
-      ));
+      return query.addWhereClause(
+        IdWhereClause.between(
+          lower: lowerId,
+          includeLower: includeLower,
+          upper: upperId,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      stationIdEqualTo(String stationId) {
+  stationIdEqualTo(String stationId) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.equalTo(
-        indexName: r'stationId',
-        value: [stationId],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'stationId', value: [stationId]),
+      );
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      stationIdNotEqualTo(String stationId) {
+  stationIdNotEqualTo(String stationId) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationId',
-              lower: [],
-              upper: [stationId],
-              includeUpper: false,
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationId',
-              lower: [stationId],
-              includeLower: false,
-              upper: [],
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationId',
+                lower: [],
+                upper: [stationId],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationId',
+                lower: [stationId],
+                includeLower: false,
+                upper: [],
+              ),
+            );
       } else {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationId',
-              lower: [stationId],
-              includeLower: false,
-              upper: [],
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationId',
-              lower: [],
-              upper: [stationId],
-              includeUpper: false,
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationId',
+                lower: [stationId],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationId',
+                lower: [],
+                upper: [stationId],
+                includeUpper: false,
+              ),
+            );
       }
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      stationIdWithDateEqualToAnyDate(String stationIdWithDate) {
+  stationIdWithDateEqualToAnyDate(String stationIdWithDate) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.equalTo(
-        indexName: r'stationIdWithDate_date',
-        value: [stationIdWithDate],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(
+          indexName: r'stationIdWithDate_date',
+          value: [stationIdWithDate],
+        ),
+      );
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      stationIdWithDateNotEqualToAnyDate(String stationIdWithDate) {
+  stationIdWithDateNotEqualToAnyDate(String stationIdWithDate) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationIdWithDate_date',
-              lower: [],
-              upper: [stationIdWithDate],
-              includeUpper: false,
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationIdWithDate_date',
-              lower: [stationIdWithDate],
-              includeLower: false,
-              upper: [],
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationIdWithDate_date',
+                lower: [],
+                upper: [stationIdWithDate],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationIdWithDate_date',
+                lower: [stationIdWithDate],
+                includeLower: false,
+                upper: [],
+              ),
+            );
       } else {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationIdWithDate_date',
-              lower: [stationIdWithDate],
-              includeLower: false,
-              upper: [],
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationIdWithDate_date',
-              lower: [],
-              upper: [stationIdWithDate],
-              includeUpper: false,
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationIdWithDate_date',
+                lower: [stationIdWithDate],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationIdWithDate_date',
+                lower: [],
+                upper: [stationIdWithDate],
+                includeUpper: false,
+              ),
+            );
       }
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      stationIdWithDateDateEqualTo(String stationIdWithDate, DateTime date) {
+  stationIdWithDateDateEqualTo(String stationIdWithDate, DateTime date) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.equalTo(
-        indexName: r'stationIdWithDate_date',
-        value: [stationIdWithDate, date],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(
+          indexName: r'stationIdWithDate_date',
+          value: [stationIdWithDate, date],
+        ),
+      );
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      stationIdWithDateEqualToDateNotEqualTo(
-          String stationIdWithDate, DateTime date) {
+  stationIdWithDateEqualToDateNotEqualTo(
+    String stationIdWithDate,
+    DateTime date,
+  ) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationIdWithDate_date',
-              lower: [stationIdWithDate],
-              upper: [stationIdWithDate, date],
-              includeUpper: false,
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationIdWithDate_date',
-              lower: [stationIdWithDate, date],
-              includeLower: false,
-              upper: [stationIdWithDate],
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationIdWithDate_date',
+                lower: [stationIdWithDate],
+                upper: [stationIdWithDate, date],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationIdWithDate_date',
+                lower: [stationIdWithDate, date],
+                includeLower: false,
+                upper: [stationIdWithDate],
+              ),
+            );
       } else {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationIdWithDate_date',
-              lower: [stationIdWithDate, date],
-              includeLower: false,
-              upper: [stationIdWithDate],
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'stationIdWithDate_date',
-              lower: [stationIdWithDate],
-              upper: [stationIdWithDate, date],
-              includeUpper: false,
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationIdWithDate_date',
+                lower: [stationIdWithDate, date],
+                includeLower: false,
+                upper: [stationIdWithDate],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'stationIdWithDate_date',
+                lower: [stationIdWithDate],
+                upper: [stationIdWithDate, date],
+                includeUpper: false,
+              ),
+            );
       }
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      stationIdWithDateEqualToDateGreaterThan(
+  stationIdWithDateEqualToDateGreaterThan(
     String stationIdWithDate,
     DateTime date, {
     bool include = false,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'stationIdWithDate_date',
-        lower: [stationIdWithDate, date],
-        includeLower: include,
-        upper: [stationIdWithDate],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'stationIdWithDate_date',
+          lower: [stationIdWithDate, date],
+          includeLower: include,
+          upper: [stationIdWithDate],
+        ),
+      );
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      stationIdWithDateEqualToDateLessThan(
+  stationIdWithDateEqualToDateLessThan(
     String stationIdWithDate,
     DateTime date, {
     bool include = false,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'stationIdWithDate_date',
-        lower: [stationIdWithDate],
-        upper: [stationIdWithDate, date],
-        includeUpper: include,
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'stationIdWithDate_date',
+          lower: [stationIdWithDate],
+          upper: [stationIdWithDate, date],
+          includeUpper: include,
+        ),
+      );
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterWhereClause>
-      stationIdWithDateEqualToDateBetween(
+  stationIdWithDateEqualToDateBetween(
     String stationIdWithDate,
     DateTime lowerDate,
     DateTime upperDate, {
@@ -557,197 +630,261 @@ extension HistoricalPriceEntityQueryWhere on QueryBuilder<HistoricalPriceEntity,
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'stationIdWithDate_date',
-        lower: [stationIdWithDate, lowerDate],
-        includeLower: includeLower,
-        upper: [stationIdWithDate, upperDate],
-        includeUpper: includeUpper,
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'stationIdWithDate_date',
+          lower: [stationIdWithDate, lowerDate],
+          includeLower: includeLower,
+          upper: [stationIdWithDate, upperDate],
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 }
 
-extension HistoricalPriceEntityQueryFilter on QueryBuilder<
-    HistoricalPriceEntity, HistoricalPriceEntity, QFilterCondition> {
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> dateEqualTo(DateTime value) {
+extension HistoricalPriceEntityQueryFilter
+    on
+        QueryBuilder<
+          HistoricalPriceEntity,
+          HistoricalPriceEntity,
+          QFilterCondition
+        > {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  dateEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'date',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'date', value: value),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> dateGreaterThan(
-    DateTime value, {
-    bool include = false,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  dateGreaterThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'date',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'date',
+          value: value,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> dateLessThan(
-    DateTime value, {
-    bool include = false,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  dateLessThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'date',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'date',
+          value: value,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> dateBetween(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  dateBetween(
     DateTime lower,
     DateTime upper, {
     bool includeLower = true,
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'date',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'date',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> idEqualTo(Id value) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  idEqualTo(Id value) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'id',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'id', value: value),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> idGreaterThan(
-    Id value, {
-    bool include = false,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  idGreaterThan(Id value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'id',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> idLessThan(
-    Id value, {
-    bool include = false,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  idLessThan(Id value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'id',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> idBetween(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  idBetween(
     Id lower,
     Id upper, {
     bool includeLower = true,
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'id',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'id',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselAIsNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselAIsNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNull(
-        property: r'priceDieselA',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'priceDieselA'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselAIsNotNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselAIsNotNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNotNull(
-        property: r'priceDieselA',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'priceDieselA'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselAEqualTo(
-    double? value, {
-    double epsilon = Query.epsilon,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselAEqualTo(double? value, {double epsilon = Query.epsilon}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'priceDieselA',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'priceDieselA',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselAGreaterThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselAGreaterThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'priceDieselA',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'priceDieselA',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselALessThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselALessThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'priceDieselA',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'priceDieselA',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselABetween(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselABetween(
     double? lower,
     double? upper, {
     bool includeLower = true,
@@ -755,83 +892,112 @@ extension HistoricalPriceEntityQueryFilter on QueryBuilder<
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'priceDieselA',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'priceDieselA',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselBIsNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselBIsNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNull(
-        property: r'priceDieselB',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'priceDieselB'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselBIsNotNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselBIsNotNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNotNull(
-        property: r'priceDieselB',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'priceDieselB'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselBEqualTo(
-    double? value, {
-    double epsilon = Query.epsilon,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselBEqualTo(double? value, {double epsilon = Query.epsilon}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'priceDieselB',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'priceDieselB',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselBGreaterThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselBGreaterThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'priceDieselB',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'priceDieselB',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselBLessThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselBLessThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'priceDieselB',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'priceDieselB',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselBBetween(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselBBetween(
     double? lower,
     double? upper, {
     bool includeLower = true,
@@ -839,83 +1005,112 @@ extension HistoricalPriceEntityQueryFilter on QueryBuilder<
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'priceDieselB',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'priceDieselB',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselPremiumIsNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselPremiumIsNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNull(
-        property: r'priceDieselPremium',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'priceDieselPremium'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselPremiumIsNotNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselPremiumIsNotNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNotNull(
-        property: r'priceDieselPremium',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'priceDieselPremium'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselPremiumEqualTo(
-    double? value, {
-    double epsilon = Query.epsilon,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselPremiumEqualTo(double? value, {double epsilon = Query.epsilon}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'priceDieselPremium',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'priceDieselPremium',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselPremiumGreaterThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselPremiumGreaterThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'priceDieselPremium',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'priceDieselPremium',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselPremiumLessThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselPremiumLessThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'priceDieselPremium',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'priceDieselPremium',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceDieselPremiumBetween(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceDieselPremiumBetween(
     double? lower,
     double? upper, {
     bool includeLower = true,
@@ -923,83 +1118,112 @@ extension HistoricalPriceEntityQueryFilter on QueryBuilder<
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'priceDieselPremium',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'priceDieselPremium',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina95IsNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina95IsNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNull(
-        property: r'priceGasolina95',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'priceGasolina95'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina95IsNotNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina95IsNotNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNotNull(
-        property: r'priceGasolina95',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'priceGasolina95'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina95EqualTo(
-    double? value, {
-    double epsilon = Query.epsilon,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina95EqualTo(double? value, {double epsilon = Query.epsilon}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'priceGasolina95',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'priceGasolina95',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina95GreaterThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina95GreaterThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'priceGasolina95',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'priceGasolina95',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina95LessThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina95LessThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'priceGasolina95',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'priceGasolina95',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina95Between(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina95Between(
     double? lower,
     double? upper, {
     bool includeLower = true,
@@ -1007,83 +1231,112 @@ extension HistoricalPriceEntityQueryFilter on QueryBuilder<
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'priceGasolina95',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'priceGasolina95',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina98IsNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina98IsNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNull(
-        property: r'priceGasolina98',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'priceGasolina98'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina98IsNotNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina98IsNotNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNotNull(
-        property: r'priceGasolina98',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'priceGasolina98'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina98EqualTo(
-    double? value, {
-    double epsilon = Query.epsilon,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina98EqualTo(double? value, {double epsilon = Query.epsilon}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'priceGasolina98',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'priceGasolina98',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina98GreaterThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina98GreaterThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'priceGasolina98',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'priceGasolina98',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina98LessThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina98LessThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'priceGasolina98',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'priceGasolina98',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGasolina98Between(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGasolina98Between(
     double? lower,
     double? upper, {
     bool includeLower = true,
@@ -1091,83 +1344,112 @@ extension HistoricalPriceEntityQueryFilter on QueryBuilder<
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'priceGasolina98',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'priceGasolina98',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGlpIsNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGlpIsNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNull(
-        property: r'priceGlp',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'priceGlp'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGlpIsNotNull() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGlpIsNotNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const FilterCondition.isNotNull(
-        property: r'priceGlp',
-      ));
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'priceGlp'),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGlpEqualTo(
-    double? value, {
-    double epsilon = Query.epsilon,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGlpEqualTo(double? value, {double epsilon = Query.epsilon}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'priceGlp',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'priceGlp',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGlpGreaterThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGlpGreaterThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'priceGlp',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'priceGlp',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGlpLessThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGlpLessThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'priceGlp',
-        value: value,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'priceGlp',
+          value: value,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> priceGlpBetween(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGlpBetween(
     double? lower,
     double? upper, {
     bool includeLower = true,
@@ -1175,65 +1457,86 @@ extension HistoricalPriceEntityQueryFilter on QueryBuilder<
     double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'priceGlp',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-        epsilon: epsilon,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'priceGlp',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          epsilon: epsilon,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdEqualTo(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'stationId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdGreaterThan(
     String value, {
+    bool include = false,
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'stationId',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'stationId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdGreaterThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdLessThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'stationId',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'stationId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'stationId',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
-    });
-  }
-
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdBetween(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdBetween(
     String lower,
     String upper, {
     bool includeLower = true,
@@ -1241,137 +1544,180 @@ extension HistoricalPriceEntityQueryFilter on QueryBuilder<
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'stationId',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'stationId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdStartsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.startsWith(
-        property: r'stationId',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'stationId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdEndsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.endsWith(
-        property: r'stationId',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'stationId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-          QAfterFilterCondition>
-      stationIdContains(String value, {bool caseSensitive = true}) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.contains(
-        property: r'stationId',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'stationId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-          QAfterFilterCondition>
-      stationIdMatches(String pattern, {bool caseSensitive = true}) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.matches(
-        property: r'stationId',
-        wildcard: pattern,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'stationId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdIsEmpty() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdIsEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'stationId',
-        value: '',
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'stationId', value: ''),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdIsNotEmpty() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        property: r'stationId',
-        value: '',
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'stationId', value: ''),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdWithDateEqualTo(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdWithDateEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'stationIdWithDate',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'stationIdWithDate',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdWithDateGreaterThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdWithDateGreaterThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'stationIdWithDate',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'stationIdWithDate',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdWithDateLessThan(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdWithDateLessThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'stationIdWithDate',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'stationIdWithDate',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdWithDateBetween(
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdWithDateBetween(
     String lower,
     String upper, {
     bool includeLower = true,
@@ -1379,219 +1725,253 @@ extension HistoricalPriceEntityQueryFilter on QueryBuilder<
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'stationIdWithDate',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'stationIdWithDate',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdWithDateStartsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdWithDateStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.startsWith(
-        property: r'stationIdWithDate',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'stationIdWithDate',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdWithDateEndsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdWithDateEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.endsWith(
-        property: r'stationIdWithDate',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'stationIdWithDate',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-          QAfterFilterCondition>
-      stationIdWithDateContains(String value, {bool caseSensitive = true}) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdWithDateContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.contains(
-        property: r'stationIdWithDate',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'stationIdWithDate',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-          QAfterFilterCondition>
-      stationIdWithDateMatches(String pattern, {bool caseSensitive = true}) {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdWithDateMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.matches(
-        property: r'stationIdWithDate',
-        wildcard: pattern,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'stationIdWithDate',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdWithDateIsEmpty() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdWithDateIsEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'stationIdWithDate',
-        value: '',
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'stationIdWithDate', value: ''),
+      );
     });
   }
 
-  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity,
-      QAfterFilterCondition> stationIdWithDateIsNotEmpty() {
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  stationIdWithDateIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        property: r'stationIdWithDate',
-        value: '',
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'stationIdWithDate', value: ''),
+      );
     });
   }
 }
 
-extension HistoricalPriceEntityQueryObject on QueryBuilder<
-    HistoricalPriceEntity, HistoricalPriceEntity, QFilterCondition> {}
+extension HistoricalPriceEntityQueryObject
+    on
+        QueryBuilder<
+          HistoricalPriceEntity,
+          HistoricalPriceEntity,
+          QFilterCondition
+        > {}
 
-extension HistoricalPriceEntityQueryLinks on QueryBuilder<HistoricalPriceEntity,
-    HistoricalPriceEntity, QFilterCondition> {}
+extension HistoricalPriceEntityQueryLinks
+    on
+        QueryBuilder<
+          HistoricalPriceEntity,
+          HistoricalPriceEntity,
+          QFilterCondition
+        > {}
 
 extension HistoricalPriceEntityQuerySortBy
     on QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QSortBy> {
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByDate() {
+  sortByDate() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'date', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByDateDesc() {
+  sortByDateDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'date', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceDieselA() {
+  sortByPriceDieselA() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselA', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceDieselADesc() {
+  sortByPriceDieselADesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselA', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceDieselB() {
+  sortByPriceDieselB() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselB', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceDieselBDesc() {
+  sortByPriceDieselBDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselB', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceDieselPremium() {
+  sortByPriceDieselPremium() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselPremium', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceDieselPremiumDesc() {
+  sortByPriceDieselPremiumDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselPremium', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceGasolina95() {
+  sortByPriceGasolina95() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGasolina95', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceGasolina95Desc() {
+  sortByPriceGasolina95Desc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGasolina95', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceGasolina98() {
+  sortByPriceGasolina98() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGasolina98', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceGasolina98Desc() {
+  sortByPriceGasolina98Desc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGasolina98', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceGlp() {
+  sortByPriceGlp() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGlp', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByPriceGlpDesc() {
+  sortByPriceGlpDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGlp', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByStationId() {
+  sortByStationId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationId', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByStationIdDesc() {
+  sortByStationIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationId', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByStationIdWithDate() {
+  sortByStationIdWithDate() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationIdWithDate', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      sortByStationIdWithDateDesc() {
+  sortByStationIdWithDateDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationIdWithDate', Sort.desc);
     });
@@ -1601,140 +1981,140 @@ extension HistoricalPriceEntityQuerySortBy
 extension HistoricalPriceEntityQuerySortThenBy
     on QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QSortThenBy> {
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByDate() {
+  thenByDate() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'date', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByDateDesc() {
+  thenByDateDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'date', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenById() {
+  thenById() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByIdDesc() {
+  thenByIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceDieselA() {
+  thenByPriceDieselA() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselA', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceDieselADesc() {
+  thenByPriceDieselADesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselA', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceDieselB() {
+  thenByPriceDieselB() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselB', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceDieselBDesc() {
+  thenByPriceDieselBDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselB', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceDieselPremium() {
+  thenByPriceDieselPremium() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselPremium', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceDieselPremiumDesc() {
+  thenByPriceDieselPremiumDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceDieselPremium', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceGasolina95() {
+  thenByPriceGasolina95() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGasolina95', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceGasolina95Desc() {
+  thenByPriceGasolina95Desc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGasolina95', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceGasolina98() {
+  thenByPriceGasolina98() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGasolina98', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceGasolina98Desc() {
+  thenByPriceGasolina98Desc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGasolina98', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceGlp() {
+  thenByPriceGlp() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGlp', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByPriceGlpDesc() {
+  thenByPriceGlpDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priceGlp', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByStationId() {
+  thenByStationId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationId', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByStationIdDesc() {
+  thenByStationIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationId', Sort.desc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByStationIdWithDate() {
+  thenByStationIdWithDate() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationIdWithDate', Sort.asc);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
-      thenByStationIdWithDateDesc() {
+  thenByStationIdWithDateDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationIdWithDate', Sort.desc);
     });
@@ -1744,72 +2124,79 @@ extension HistoricalPriceEntityQuerySortThenBy
 extension HistoricalPriceEntityQueryWhereDistinct
     on QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct> {
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct>
-      distinctByDate() {
+  distinctByDate() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'date');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct>
-      distinctByPriceDieselA() {
+  distinctByPriceDieselA() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'priceDieselA');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct>
-      distinctByPriceDieselB() {
+  distinctByPriceDieselB() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'priceDieselB');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct>
-      distinctByPriceDieselPremium() {
+  distinctByPriceDieselPremium() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'priceDieselPremium');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct>
-      distinctByPriceGasolina95() {
+  distinctByPriceGasolina95() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'priceGasolina95');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct>
-      distinctByPriceGasolina98() {
+  distinctByPriceGasolina98() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'priceGasolina98');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct>
-      distinctByPriceGlp() {
+  distinctByPriceGlp() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'priceGlp');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct>
-      distinctByStationId({bool caseSensitive = true}) {
+  distinctByStationId({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'stationId', caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct>
-      distinctByStationIdWithDate({bool caseSensitive = true}) {
+  distinctByStationIdWithDate({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'stationIdWithDate',
-          caseSensitive: caseSensitive);
+      return query.addDistinctBy(
+        r'stationIdWithDate',
+        caseSensitive: caseSensitive,
+      );
     });
   }
 }
 
-extension HistoricalPriceEntityQueryProperty on QueryBuilder<
-    HistoricalPriceEntity, HistoricalPriceEntity, QQueryProperty> {
+extension HistoricalPriceEntityQueryProperty
+    on
+        QueryBuilder<
+          HistoricalPriceEntity,
+          HistoricalPriceEntity,
+          QQueryProperty
+        > {
   QueryBuilder<HistoricalPriceEntity, int, QQueryOperations> idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
@@ -1817,63 +2204,63 @@ extension HistoricalPriceEntityQueryProperty on QueryBuilder<
   }
 
   QueryBuilder<HistoricalPriceEntity, DateTime, QQueryOperations>
-      dateProperty() {
+  dateProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'date');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, double?, QQueryOperations>
-      priceDieselAProperty() {
+  priceDieselAProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'priceDieselA');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, double?, QQueryOperations>
-      priceDieselBProperty() {
+  priceDieselBProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'priceDieselB');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, double?, QQueryOperations>
-      priceDieselPremiumProperty() {
+  priceDieselPremiumProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'priceDieselPremium');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, double?, QQueryOperations>
-      priceGasolina95Property() {
+  priceGasolina95Property() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'priceGasolina95');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, double?, QQueryOperations>
-      priceGasolina98Property() {
+  priceGasolina98Property() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'priceGasolina98');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, double?, QQueryOperations>
-      priceGlpProperty() {
+  priceGlpProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'priceGlp');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, String, QQueryOperations>
-      stationIdProperty() {
+  stationIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'stationId');
     });
   }
 
   QueryBuilder<HistoricalPriceEntity, String, QQueryOperations>
-      stationIdWithDateProperty() {
+  stationIdWithDateProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'stationIdWithDate');
     });

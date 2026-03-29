@@ -26,10 +26,10 @@ void main() async {
 
     bool isNetworkError(dynamic error) {
       final errorStr = error.toString();
-      return errorStr.contains('SocketException') || 
-             errorStr.contains('ClientException') || 
-             errorStr.contains('HandshakeException') ||
-             errorStr.contains('TlsException');
+      return errorStr.contains('SocketException') ||
+          errorStr.contains('ClientException') ||
+          errorStr.contains('HandshakeException') ||
+          errorStr.contains('TlsException');
     }
 
     FlutterError.onError = (details) {
@@ -37,7 +37,7 @@ void main() async {
         FirebaseCrashlytics.instance.recordFlutterFatalError(details);
       }
     };
-    
+
     PlatformDispatcher.instance.onError = (error, stack) {
       if (!isNetworkError(error)) {
         FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);

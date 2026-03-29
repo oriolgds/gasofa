@@ -25,7 +25,7 @@ class HistoricalPriceEntity {
   // into a single hashed Id, or use Isar's unique index on multiple properties?
   // Isar composite unique index:
   @Index(unique: true, replace: true, composite: [CompositeIndex('date')])
-  late String stationIdWithDate; 
+  late String stationIdWithDate;
 
   HistoricalPriceEntity();
 
@@ -33,6 +33,7 @@ class HistoricalPriceEntity {
   void setStationDate(String stationId, DateTime date) {
     this.stationId = stationId;
     this.date = DateTime(date.year, date.month, date.day); // normalize to day
-    this.stationIdWithDate = '${stationId}_${this.date.toIso8601String().split('T')[0]}';
+    this.stationIdWithDate =
+        '${stationId}_${this.date.toIso8601String().split('T')[0]}';
   }
 }
