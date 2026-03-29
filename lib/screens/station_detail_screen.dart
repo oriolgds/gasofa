@@ -530,7 +530,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               title: const Text('Apple Maps'),
               onTap: () {
                 Navigator.pop(context);
-                _launchUrl('http://maps.apple.com/?daddr=${widget.station.latitude},${widget.station.longitude}');
+                _launchUrl('https://maps.apple.com/?daddr=${widget.station.latitude},${widget.station.longitude}');
               },
             ),
             const SizedBox(height: 16),
