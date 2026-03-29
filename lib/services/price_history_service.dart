@@ -52,6 +52,20 @@ class PriceHistoryService {
     startDate = DateTime(startDate.year, startDate.month, startDate.day);
     endDate = DateTime(endDate.year, endDate.month, endDate.day);
 
+    final today = DateTime.now();
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+
+    // The backend does not provide historical data for the current day.
+    if (endDate.isAfter(yesterday)) {
+      endDate = yesterday;
+    }
+
+    // The historical data collection only started on 2024-03-23.
+    final globalStart = DateTime(2024, 3, 23);
+    if (startDate.isBefore(globalStart)) {
+      startDate = globalStart;
+    }
+
     if (startDate.isAfter(endDate)) {
       return [];
     }
@@ -98,8 +112,8 @@ class PriceHistoryService {
       }
     }
 
-    final today = DateTime.now();
-    final fiveDaysAgo = DateTime(today.year, today.month, today.day - 5);
+    final now = DateTime.now();
+    final fiveDaysAgo = DateTime(now.year, now.month, now.day - 5);
     final lastFetch = _lastFetchTime[stationId];
     final shouldHeal = lastFetch == null || DateTime.now().difference(lastFetch).inMinutes > 15;
 
