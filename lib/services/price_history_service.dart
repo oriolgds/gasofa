@@ -62,6 +62,38 @@ class PriceHistoryService {
     // Check which dates we have
     final existingDates = existingData.map((e) => e.date).toSet();
 
+    // Determine if we should halt fetching before the earliest cached record
+    final earliestRecord = await _dbService.getEarliestHistoricalPrice(stationId);
+    if (earliestRecord != null) {
+      bool isEarliestEmpty = earliestRecord.priceGasolina95 == null &&
+                             earliestRecord.priceDieselA == null &&
+                             earliestRecord.priceGasolina98 == null &&
+                             earliestRecord.priceDieselB == null &&
+                             earliestRecord.priceDieselPremium == null &&
+                             earliestRecord.priceGlp == null &&
+                             earliestRecord.priceGnc == null;
+
+      if (isEarliestEmpty && startDate.isBefore(earliestRecord.date)) {
+        // We already know there is no data before earliestRecord.date.
+        // Pad the cache with empty records locally to prevent redundant network calls.
+        List<HistoricalPriceEntity> artificialEmpty = [];
+        for (DateTime d = startDate; d.isBefore(earliestRecord.date); d = DateTime(d.year, d.month, d.day + 1)) {
+          if (!existingDates.contains(d)) {
+            final emptyEntity = HistoricalPriceEntity()..setStationDate(stationId, d);
+            artificialEmpty.add(emptyEntity);
+          }
+        }
+
+        if (artificialEmpty.isNotEmpty) {
+          await _dbService.saveHistoricalPrices(artificialEmpty);
+          existingData.addAll(artificialEmpty);
+          for (var e in artificialEmpty) {
+            existingDates.add(e.date);
+          }
+        }
+      }
+    }
+
     final today = DateTime.now();
     final fiveDaysAgo = DateTime(today.year, today.month, today.day - 5);
 
@@ -103,7 +135,7 @@ class PriceHistoryService {
         final curr = missingDates[i];
         
         final expectedNext = DateTime(prev.year, prev.month, prev.day + 1);
-        if (curr == expectedNext) {
+        if (curr.isAtSameMomentAs(expectedNext)) {
           currentChunk.add(curr);
         } else {
           chunks.add(currentChunk);
