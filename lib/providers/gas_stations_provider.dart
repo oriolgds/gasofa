@@ -6,6 +6,7 @@ library;
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,6 +51,38 @@ String _friendlyError(Object e) {
 enum LoadingState { idle, loading, syncing, loaded, error }
 
 class GasStationsProvider extends ChangeNotifier {
+  /// Centralized logging/error reporting following project conventions:
+  /// - Wrap console logs in [kDebugMode] to prevent leaking internal details in release.
+  /// - Report non-network errors to Firebase Crashlytics for production tracking.
+  void _logError(String message, Object error, [StackTrace? stackTrace]) {
+    if (kDebugMode) {
+      debugPrint('$message: $error');
+    }
+
+    // Only report significant/unexpected errors to Crashlytics in production.
+    // Avoid reporting common network connectivity issues.
+    final errorStr = error.toString().toLowerCase();
+    final isNetworkError = errorStr.contains('socketexception') ||
+        errorStr.contains('failed host lookup') ||
+        errorStr.contains('no address associated') ||
+        errorStr.contains('network is unreachable') ||
+        errorStr.contains('connection refused') ||
+        errorStr.contains('timeoutexception') ||
+        errorStr.contains('connection timed out') ||
+        errorStr.contains('timed out') ||
+        errorStr.contains('handshakeexception') ||
+        errorStr.contains('certificate') ||
+        errorStr.contains('tlsexception');
+
+    if (!isNetworkError && !kDebugMode) {
+      FirebaseCrashlytics.instance.recordError(
+        error,
+        stackTrace,
+        reason: message,
+      );
+    }
+  }
+
   final ApiService _apiService = ApiService();
   final LocationService _locationService = LocationService();
   final DistanceService _distanceService = DistanceService();
@@ -527,7 +560,8 @@ class GasStationsProvider extends ChangeNotifier {
       } else {
         _loadingState = LoadingState.idle;
       }
-    } catch (e) {
+    } catch (e, stack) {
+      _logError('Error loading from database', e, stack);
       _errorMessage = _friendlyError(e);
       _loadingState = LoadingState.error;
     }
@@ -637,8 +671,8 @@ class GasStationsProvider extends ChangeNotifier {
       // --- 5. Background Fetch: Favorites, then everything else for the map ---
       _scheduleFullBackgroundFetch(allProvinces, nearbyProvinceCodes);
 
-    } catch (e) {
-      print('Fetch error: $e');
+    } catch (e, stack) {
+      _logError('Fetch error', e, stack);
       _errorMessage = _friendlyError(e);
       _loadingState = LoadingState.error;
       notifyListeners();
@@ -671,8 +705,8 @@ class GasStationsProvider extends ChangeNotifier {
         }
 
         notifyListeners(); // Keep UI updated incrementally
-      } catch (e) {
-        print('Error loading province $provinceName: $e');
+      } catch (e, stack) {
+        _logError('Error loading province $provinceName', e, stack);
         // We gracefully swallow errors here so one bad province doesn't halt the whole process.
         // It will just fall back to whatever is cached in the Isar DB for this province.
       }
@@ -757,8 +791,8 @@ class GasStationsProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final ids = _listStations.map((s) => s.id).toList();
       await prefs.setStringList(_prefsKeyListStationIds, ids);
-    } catch (e) {
-      print('Error saving list state: $e');
+    } catch (e, stack) {
+      _logError('Error saving list state', e, stack);
     }
   }
 
@@ -769,8 +803,8 @@ class GasStationsProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setDouble(_prefsKeyLastLat, _userPosition!.latitude);
       await prefs.setDouble(_prefsKeyLastLng, _userPosition!.longitude);
-    } catch (e) {
-      print('Error saving location: $e');
+    } catch (e, stack) {
+      _logError('Error saving location', e, stack);
     }
   }
 
@@ -796,8 +830,8 @@ class GasStationsProvider extends ChangeNotifier {
         );
         _useLocation = true;
       }
-    } catch (e) {
-      print('Error restoring location: $e');
+    } catch (e, stack) {
+      _logError('Error restoring location', e, stack);
     }
   }
 
@@ -828,8 +862,8 @@ class GasStationsProvider extends ChangeNotifier {
 
       // Save state after sort (order changes) or anytime list changes
       _saveListState();
-    } catch (e) {
-      print('Sort error: $e');
+    } catch (e, stack) {
+      _logError('Sort error', e, stack);
     }
 
     _processingStatus = null;
@@ -1091,8 +1125,8 @@ class GasStationsProvider extends ChangeNotifier {
 
           // Small delay to yield to UI
           await Future.delayed(const Duration(milliseconds: 100));
-        } catch (e) {
-          print('Error bg loading province $provinceCode: $e');
+        } catch (e, stack) {
+          _logError('Error bg loading province $provinceCode', e, stack);
         }
       }
 
