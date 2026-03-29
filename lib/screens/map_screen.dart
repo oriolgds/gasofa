@@ -13,6 +13,7 @@ import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
+import '../services/place_suggestions_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 
@@ -33,6 +34,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   LatLngBounds? _currentBounds;
   double _currentZoom = 6.0;
 
+  bool _showTags = true;
   int _selectedLayerIndex = 0;
   final List<Map<String, String>> _mapLayers = [
     {
@@ -57,6 +59,19 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   void dispose() {
     _debounce?.cancel();
     super.dispose();
+  }
+
+  void _showSearchDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return const _CitySearchDialog();
+      },
+    ).then((result) {
+      if (result != null && result is LatLng) {
+        _mapController.move(result, 13.0);
+      }
+    });
   }
 
   @override
@@ -167,6 +182,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 // Stations (sorted so green/cheap appear on top)
                 MarkerLayer(
                   markers: () {
+                    if (!_showTags) return <Marker>[];
                     // Use optimized grid-based filtering
                     List<GasStation> stations;
 
@@ -312,6 +328,75 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                   ),
                 ),
               ),
+
+            // Search and Hide Tags Buttons (Top Right)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 8,
+              right: 20,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Search button
+                  GestureDetector(
+                    onTap: () {
+                      _showSearchDialog(context);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(
+                              theme.brightness == Brightness.dark ? 25 : 20,
+                            ),
+                            blurRadius: 10,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.search_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+
+                  // Hide tags button
+                  GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _showTags = !_showTags;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(
+                              theme.brightness == Brightness.dark ? 25 : 20,
+                            ),
+                            blurRadius: 10,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        _showTags ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
             // Map Controls (Layers, Zoom, Recenter)
             AnimatedPositioned(
@@ -923,6 +1008,129 @@ class _StationSheet extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CitySearchDialog extends StatefulWidget {
+  const _CitySearchDialog();
+
+  @override
+  State<_CitySearchDialog> createState() => _CitySearchDialogState();
+}
+
+class _CitySearchDialogState extends State<_CitySearchDialog> {
+  final TextEditingController _searchController = TextEditingController();
+  final PlaceSuggestionsService _suggestionsService = PlaceSuggestionsService();
+  List<PlaceSuggestion> _suggestions = [];
+  Timer? _debounce;
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  @override
+  void dispose() {
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearchChanged() {
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+
+    final query = _searchController.text.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _suggestions = [];
+        _isLoading = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    _debounce = Timer(const Duration(milliseconds: 500), () async {
+      final results = await _suggestionsService.getSuggestions(query);
+      if (mounted) {
+        setState(() {
+          _suggestions = results;
+          _isLoading = false;
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Container(
+        constraints: const BoxConstraints(maxHeight: 400),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: 'search_hint'.tr(),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _isLoading
+                      ? const Padding(
+                          padding: EdgeInsets.all(12.0),
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchController.clear();
+                          },
+                        ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                ),
+              ),
+            ),
+            if (_suggestions.isEmpty && !_isLoading && _searchController.text.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Text('No results found.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+              ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: _suggestions.length,
+                itemBuilder: (context, index) {
+                  final suggestion = _suggestions[index];
+                  return ListTile(
+                    leading: Icon(Icons.location_on_outlined, color: theme.colorScheme.primary),
+                    title: Text(suggestion.displayName),
+                    subtitle: Text(suggestion.fullName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    onTap: () {
+                      Navigator.pop(context, LatLng(suggestion.lat, suggestion.lng));
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

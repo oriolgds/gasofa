@@ -904,9 +904,6 @@ class GasStationsProvider extends ChangeNotifier {
   Future<void> _sortListStationsAsync({
     List<GasStation>? stationsToProcess,
   }) async {
-    _processingStatus = 'Ordenando...';
-    notifyListeners();
-
     // Use provided list or current list
     final listToSort = stationsToProcess ?? _listStations;
 
@@ -930,7 +927,6 @@ class GasStationsProvider extends ChangeNotifier {
       _logError('Sort error', e, stack);
     }
 
-    _processingStatus = null;
     notifyListeners();
   }
 
