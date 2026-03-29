@@ -133,23 +133,41 @@ class ApiService {
   }
 
   List<String> _splitCsvLine(String line) {
+    // Fast path for lines without quotes
+    if (!line.contains('"')) {
+      return line.split(',');
+    }
+
     final result = <String>[];
     bool inQuotes = false;
-    StringBuffer currentWord = StringBuffer();
+    int start = 0;
 
-    for (int i = 0; i < line.length; i++) {
-      final char = line[i];
-      if (char == '"') {
+    // We can use codeUnits for faster iteration instead of char iteration
+    final units = line.codeUnits;
+    for (int i = 0; i < units.length; i++) {
+      final c = units[i];
+      if (c == 34) { // '"'
         inQuotes = !inQuotes;
-      } else if (char == ',' && !inQuotes) {
-        result.add(currentWord.toString());
-        currentWord.clear();
-      } else {
-        currentWord.write(char);
+      } else if (c == 44 && !inQuotes) { // ','
+        result.add(_cleanCsvField(line.substring(start, i)));
+        start = i + 1;
       }
     }
-    result.add(currentWord.toString());
+    result.add(_cleanCsvField(line.substring(start)));
     return result;
+  }
+
+  String _cleanCsvField(String s) {
+    if (s.isEmpty) return s;
+    bool startsQuote = s.codeUnitAt(0) == 34;
+    bool endsQuote = s.codeUnitAt(s.length - 1) == 34;
+    if (startsQuote && endsQuote && s.length >= 2) {
+      s = s.substring(1, s.length - 1);
+    }
+    if (s.contains('"')) {
+       return s.replaceAll('"', '');
+    }
+    return s;
   }
 
   /// Parse the JSON response and return list of GasStation
