@@ -324,10 +324,10 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 ),
               ),
 
-            // Search and Hide Tags Buttons (Top Left)
+            // Search and Hide Tags Buttons (Top Right)
             Positioned(
-              top: MediaQuery.of(context).padding.top + 80,
-              left: 16,
+              top: MediaQuery.of(context).padding.top + 8,
+              right: 20,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
