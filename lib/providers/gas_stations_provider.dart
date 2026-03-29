@@ -682,16 +682,12 @@ class GasStationsProvider extends ChangeNotifier {
   /// Schedules fetching of favorite stations' provinces, followed by all other provinces.
   void _scheduleFullBackgroundFetch(List<Province> allProvinces, List<String> alreadyFetchedCodes) async {
     // 1. Prioritize provinces containing favorite stations
-    final Set<String> favoriteProvinceNames = _favoriteStationIds
-      .map((id) {
-        try {
-          return _stations.firstWhere((s) => s.id == id).province;
-        } catch (_) {
-          return '';
-        }
-      })
-      .where((name) => name.isNotEmpty)
-      .toSet();
+    // Optimization: Single-pass filter over _stations is O(N) compared to O(M*N)
+    final Set<String> favoriteProvinceNames = _stations
+        .where((s) => _favoriteStationIds.contains(s.id))
+        .map((s) => s.province)
+        .where((name) => name.isNotEmpty)
+        .toSet();
 
     final List<String> favoriteProvinceCodes = allProvinces
         .where((p) => favoriteProvinceNames.contains(p.name) && !alreadyFetchedCodes.contains(p.id))
