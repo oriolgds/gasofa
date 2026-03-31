@@ -177,16 +177,16 @@ class PriceHistoryService {
       }
       chunks.add(currentChunk);
 
-      List<HistoricalPriceEntity> newEntities = [];
-      for (var chunk in chunks) {
-        final chunkStart = chunk.first;
-        final chunkEnd = chunk.last;
+      final fetchFutures = chunks.map((chunk) {
+        return _fetchFromNetwork(stationId, chunk.first, chunk.last);
+      }).toList();
 
-        final fetched = await _fetchFromNetwork(
-          stationId,
-          chunkStart,
-          chunkEnd,
-        );
+      final fetchedResults = await Future.wait(fetchFutures);
+
+      List<HistoricalPriceEntity> newEntities = [];
+      for (int i = 0; i < chunks.length; i++) {
+        final chunk = chunks[i];
+        final fetched = fetchedResults[i];
 
         if (fetched == null) {
           continue; // Error fetching, skip this chunk
