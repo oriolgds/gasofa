@@ -143,5 +143,17 @@
   "interval_year5": "5A",
   "no_historical_data": "Sin datos históricos.",
   "error_loading_data": "Error al cargar los datos.",
-  "select_fuel_to_view_chart": "Selecciona un combustible para ver su historial"
+  "select_fuel_to_view_chart": "Selecciona un combustible para ver su historial",
+  "filters_title": "Filtros",
+  "clear_filters": "Limpiar",
+  "search_options": "Opciones de búsqueda",
+  "hide_cooperatives": "Ocultar cooperativas",
+  "hide_cooperatives_desc": "Excluye estaciones de cooperativas que pueden estar cerradas al público (no siempre)",
+  "open_24h": "Abierto 24 Horas",
+  "open_24h_desc": "Solo mostrar estaciones ininterrumpidas",
+  "price_range": "Rango de precio (€/L)",
+  "not_enough_price_data": "No hay datos de precio suficientes",
+  "brands_title": "Marcas",
+  "apply_filters": "Aplicar filtros",
+  "reset_filters": "Restablecer"
 }

@@ -244,6 +244,7 @@ class GasStationsProvider extends ChangeNotifier {
     _isOpen24h = false;
     _minPriceFilter = null;
     _maxPriceFilter = null;
+    _searchRadiusKm = 30.0;
     notifyListeners();
   }
 

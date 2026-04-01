@@ -555,6 +555,25 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+                const Spacer(),
+                if (provider.activeAdditionalFiltersCount > 0 ||
+                    (provider.searchRadiusKm - 30.0).abs() > 0.1)
+                  TextButton(
+                    onPressed: () => provider.clearAllFilters(),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      'reset_filters'.tr(),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1081,7 +1100,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Filtros',
+                  'filters_title'.tr(),
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
@@ -1097,7 +1116,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                       });
                     },
                     child: Text(
-                      'Limpiar',
+                      'clear_filters'.tr(),
                       style: TextStyle(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w600,
@@ -1122,7 +1141,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 children: [
                   // --- Opciones Adicionales ---
                   Text(
-                    'Opciones de búsqueda',
+                    'search_options'.tr(),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -1142,7 +1161,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                       children: [
                         SwitchListTile.adaptive(
                           title: Text(
-                            'Ocultar cooperativas',
+                            'hide_cooperatives'.tr(),
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w500,
@@ -1150,7 +1169,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                             ),
                           ),
                           subtitle: Text(
-                            'Excluye estaciones con "COOP" en el nombre',
+                            'hide_cooperatives_desc'.tr(),
                             style: TextStyle(
                               fontSize: 12,
                               color: theme.colorScheme.onSurfaceVariant,
@@ -1170,7 +1189,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                         ),
                         SwitchListTile.adaptive(
                           title: Text(
-                            'Abierto 24 Horas',
+                            'open_24h'.tr(),
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w500,
@@ -1178,7 +1197,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                             ),
                           ),
                           subtitle: Text(
-                            'Solo mostrar estaciones ininterrumpidas',
+                            'open_24h_desc'.tr(),
                             style: TextStyle(
                               fontSize: 12,
                               color: theme.colorScheme.onSurfaceVariant,
@@ -1197,7 +1216,7 @@ class _FilterSheetState extends State<_FilterSheet> {
 
                   // --- Precio ---
                   Text(
-                    'Rango de precio (€/L)',
+                    'price_range'.tr(),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -1270,7 +1289,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     )
                   else
                     Text(
-                      'No hay datos de precio suficientes',
+                      'not_enough_price_data'.tr(),
                       style: TextStyle(
                         color: theme.colorScheme.onSurfaceVariant,
                         fontStyle: FontStyle.italic,
@@ -1280,7 +1299,7 @@ class _FilterSheetState extends State<_FilterSheet> {
 
                   // --- Marcas ---
                   Text(
-                    'Marcas',
+                    'brands_title'.tr(),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -1365,9 +1384,9 @@ class _FilterSheetState extends State<_FilterSheet> {
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: const Text(
-                'Aplicar filtros',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              child: Text(
+                'apply_filters'.tr(),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
           ),
