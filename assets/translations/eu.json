@@ -143,5 +143,17 @@
   "interval_year5": "5U",
   "no_historical_data": "Datu historikorik ez.",
   "error_loading_data": "Errorea datuak kargatzean.",
-  "select_fuel_to_view_chart": "Hautatu erregai bat historia ikusteko"
+  "select_fuel_to_view_chart": "Hautatu erregai bat historia ikusteko",
+  "filters_title": "Iragazkiak",
+  "clear_filters": "Garbitu",
+  "search_options": "Bilaketa aukerak",
+  "hide_cooperatives": "Ezkutatu kooperatibak",
+  "hide_cooperatives_desc": "Publikoari itxita egon daitezkeen kooperatibetako geltokiak baztertzen ditu (ez beti)",
+  "open_24h": "24 Ordu Zabalik",
+  "open_24h_desc": "Etenik gabeko geltokiak bakarrik erakutsi",
+  "price_range": "Prezio tartea (€/L)",
+  "not_enough_price_data": "Ez dago prezioen datu nahikorik",
+  "brands_title": "Markak",
+  "apply_filters": "Aplikatu iragazkiak",
+  "reset_filters": "Berrezarri"
 }
