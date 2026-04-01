@@ -155,5 +155,17 @@
   "not_enough_price_data": "Pas assez de données de prix",
   "brands_title": "Marques",
   "apply_filters": "Appliquer les filtres",
-  "reset_filters": "Réinitialiser"
+  "reset_filters": "Réinitialiser",
+  "tutorial_top_fuel_title": "Carburant",
+  "tutorial_top_fuel_desc": "Appuyez ici pour sélectionner votre carburant. Cela mettra à jour toute l'application.",
+  "tutorial_list_title": "Liste",
+  "tutorial_list_desc": "Recherchez et filtrez les stations-service, et triez-les par prix, distance ou les deux.",
+  "tutorial_fav_title": "Favoris",
+  "tutorial_fav_desc": "Retrouvez ici les stations-service que vous avez marquées d'un cœur.",
+  "tutorial_fuel_title": "Carburant Rapide",
+  "tutorial_fuel_desc": "Accès rapide au sélecteur de carburant depuis n'importe où.",
+  "tutorial_map_title": "Carte",
+  "tutorial_map_desc": "Naviguez et trouvez visuellement les stations-service autour de vous.",
+  "tutorial_more_title": "Plus d'options",
+  "tutorial_more_desc": "Accédez aux statistiques, réductions et paramètres de l'application."
 }

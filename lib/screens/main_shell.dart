@@ -14,6 +14,7 @@ import 'more_menu_screen.dart';
 import '../services/update_service.dart';
 import '../services/preferences_service.dart';
 import '../services/review_service.dart';
+import 'package:showcaseview/showcaseview.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -25,6 +26,14 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _navIndex = 0;
   bool _hideBottomNav = false;
+
+  // Showcase keys
+  final GlobalKey _listKey = GlobalKey();
+  final GlobalKey _favKey = GlobalKey();
+  final GlobalKey _fuelKey = GlobalKey();
+  final GlobalKey _mapKey = GlobalKey();
+  final GlobalKey _moreKey = GlobalKey();
+  final GlobalKey _topFuelKey = GlobalKey();
 
   int get _pageIndex {
     if (_navIndex == 0) return 0;
@@ -55,6 +64,22 @@ class _MainShellState extends State<MainShell> {
     // Check if we should show the review dialog
     if (mounted) {
       final prefs = await PreferencesService.getInstance();
+
+      // Start showcase if not shown
+      if (!prefs.isTutorialShown) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          ShowCaseWidget.of(context).startShowCase([
+            _listKey,
+            _favKey,
+            _topFuelKey,
+            _fuelKey,
+            _mapKey,
+            _moreKey,
+          ]);
+        });
+        await prefs.completeTutorial();
+      }
+
       final reviewService = ReviewService(prefs);
       // Ensure we have a context to show the dialog
       if (mounted) {
@@ -207,11 +232,15 @@ class _MainShellState extends State<MainShell> {
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
         final selectorColor = provider.selectedFuelType.color;
-        return GestureDetector(
-          onTap: () => showFuelPickerSheet(context, provider),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
+        return Showcase(
+          key: _topFuelKey,
+          title: 'tutorial_top_fuel_title'.tr(),
+          description: 'tutorial_top_fuel_desc'.tr(),
+          child: GestureDetector(
+            onTap: () => showFuelPickerSheet(context, provider),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface.withAlpha(235),
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
@@ -221,32 +250,33 @@ class _MainShellState extends State<MainShell> {
                   offset: const Offset(0, 4),
                 ),
               ],
-              border: Border.all(color: selectorColor.withAlpha(40), width: 1),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  provider.selectedFuelType.icon,
-                  size: 16,
-                  color: selectorColor,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  provider.selectedFuelType.localizedName,
-                  style: TextStyle(
+                border: Border.all(color: selectorColor.withAlpha(40), width: 1),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    provider.selectedFuelType.icon,
+                    size: 16,
                     color: selectorColor,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
                   ),
-                ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 16,
-                  color: selectorColor,
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Text(
+                    provider.selectedFuelType.localizedName,
+                    style: TextStyle(
+                      color: selectorColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 16,
+                    color: selectorColor,
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -288,34 +318,54 @@ class _MainShellState extends State<MainShell> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      _NavItem(
-                        icon: Icons.format_list_bulleted_rounded,
-                        label: 'list'.tr(),
-                        selected: _navIndex == 0,
-                        onTap: () => _onNavTap(0),
+                      Showcase(
+                        key: _listKey,
+                        title: 'tutorial_list_title'.tr(),
+                        description: 'tutorial_list_desc'.tr(),
+                        child: _NavItem(
+                          icon: Icons.format_list_bulleted_rounded,
+                          label: 'list'.tr(),
+                          selected: _navIndex == 0,
+                          onTap: () => _onNavTap(0),
+                        ),
                       ),
-                      _NavItem(
-                        icon: Icons.favorite_rounded,
-                        label: 'favorites'.tr(),
-                        selected: _navIndex == 1,
-                        onTap: () => _onNavTap(1),
+                      Showcase(
+                        key: _favKey,
+                        title: 'tutorial_fav_title'.tr(),
+                        description: 'tutorial_fav_desc'.tr(),
+                        child: _NavItem(
+                          icon: Icons.favorite_rounded,
+                          label: 'favorites'.tr(),
+                          selected: _navIndex == 1,
+                          onTap: () => _onNavTap(1),
+                        ),
                       ),
                       // Spacer for the center button
                       const Expanded(child: SizedBox()),
-                      _NavItem(
-                        icon: Icons.map_outlined,
-                        label: 'map'.tr(),
-                        selected: _navIndex == 3,
-                        onTap: () => _onNavTap(3),
+                      Showcase(
+                        key: _mapKey,
+                        title: 'tutorial_map_title'.tr(),
+                        description: 'tutorial_map_desc'.tr(),
+                        child: _NavItem(
+                          icon: Icons.map_outlined,
+                          label: 'map'.tr(),
+                          selected: _navIndex == 3,
+                          onTap: () => _onNavTap(3),
+                        ),
                       ),
                       Consumer<UpdateService>(
                         builder: (context, updateService, _) {
-                          return _NavItem(
-                            icon: Icons.menu_rounded,
-                            label: 'more'.tr(),
-                            selected: _navIndex == 4,
-                            hasBadge: updateService.updateAvailable,
-                            onTap: () => _onNavTap(4),
+                          return Showcase(
+                            key: _moreKey,
+                            title: 'tutorial_more_title'.tr(),
+                            description: 'tutorial_more_desc'.tr(),
+                            child: _NavItem(
+                              icon: Icons.menu_rounded,
+                              label: 'more'.tr(),
+                              selected: _navIndex == 4,
+                              hasBadge: updateService.updateAvailable,
+                              onTap: () => _onNavTap(4),
+                            ),
                           );
                         },
                       ),
@@ -324,9 +374,14 @@ class _MainShellState extends State<MainShell> {
                   // The highlighted floating Fuel Selector exactly in the middle
                   Positioned(
                     top: -12, // Protrudes upwards
-                    child: _FuelNavItem(
-                      iconColor: provider.selectedFuelType.color,
-                      onTap: () => _onNavTap(2),
+                    child: Showcase(
+                      key: _fuelKey,
+                      title: 'tutorial_fuel_title'.tr(),
+                      description: 'tutorial_fuel_desc'.tr(),
+                      child: _FuelNavItem(
+                        iconColor: provider.selectedFuelType.color,
+                        onTap: () => _onNavTap(2),
+                      ),
                     ),
                   ),
                 ],

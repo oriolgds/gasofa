@@ -155,5 +155,17 @@
   "not_enough_price_data": "Ez dago prezioen datu nahikorik",
   "brands_title": "Markak",
   "apply_filters": "Aplikatu iragazkiak",
-  "reset_filters": "Berrezarri"
+  "reset_filters": "Berrezarri",
+  "tutorial_top_fuel_title": "Erregaia",
+  "tutorial_top_fuel_desc": "Sakatu hemen erabiltzen duzun erregaia hautatzeko. Aplikazio osoa eguneratuko du.",
+  "tutorial_list_title": "Zerrenda",
+  "tutorial_list_desc": "Bilatu eta iragazi gasolindegiak, eta ordenatu prezioaren, distantziaren edo bien arabera.",
+  "tutorial_fav_title": "Gogokoak",
+  "tutorial_fav_desc": "Hemen aurkituko dituzu bihotzarekin markatu dituzun gasolindegiak.",
+  "tutorial_fuel_title": "Erregai Azkarra",
+  "tutorial_fuel_desc": "Sarbide azkarra erregai-hautatzailera edozein tokitatik.",
+  "tutorial_map_title": "Mapa",
+  "tutorial_map_desc": "Nabigatu eta aurkitu zure inguruko gasolindegiak ikusmen bidez.",
+  "tutorial_more_title": "Aukera Gehiago",
+  "tutorial_more_desc": "Sartu estatistiketara, deskontuetara eta aplikazioaren ezarpenetara."
 }

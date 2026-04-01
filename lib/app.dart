@@ -7,6 +7,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'config/theme.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/main_shell.dart';
+import 'package:showcaseview/showcaseview.dart';
 
 class GasofaApp extends StatefulWidget {
   final bool isFirstLaunch;
@@ -48,7 +49,9 @@ class _GasofaAppState extends State<GasofaApp> {
                 setState(() => _showOnboarding = false);
               },
             )
-          : const MainShell(),
+          : ShowCaseWidget(
+              builder: (context) => const MainShell(),
+            ),
     );
   }
 }

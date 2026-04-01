@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class PreferencesService {
   static const String _keyFirstLaunch = 'first_launch_completed';
+  static const String _keyTutorialShown = 'tutorial_shown';
   static const String _keyDefaultProvince = 'default_province';
 
   // Review keys
@@ -29,6 +30,12 @@ class PreferencesService {
 
   Future<void> completeFirstLaunch() async {
     await _prefs.setBool(_keyFirstLaunch, true);
+  }
+
+  bool get isTutorialShown => _prefs.getBool(_keyTutorialShown) ?? false;
+
+  Future<void> completeTutorial() async {
+    await _prefs.setBool(_keyTutorialShown, true);
   }
 
   String? get defaultProvince => _prefs.getString(_keyDefaultProvince);

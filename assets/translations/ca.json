@@ -155,5 +155,17 @@
   "not_enough_price_data": "No hi ha dades de preu suficients",
   "brands_title": "Marques",
   "apply_filters": "Aplicar filtres",
-  "reset_filters": "Restablir"
+  "reset_filters": "Restablir",
+  "tutorial_top_fuel_title": "Combustible",
+  "tutorial_top_fuel_desc": "Toca aquí per seleccionar el tipus de carburant que utilitzes. Actualitzarà tota l'app.",
+  "tutorial_list_title": "Llista",
+  "tutorial_list_desc": "Cerca i filtra gasolineres, i ordena-les per preu, distància o una combinació.",
+  "tutorial_fav_title": "Preferits",
+  "tutorial_fav_desc": "Aquí trobaràs les gasolineres que hagis marcat amb el cor.",
+  "tutorial_fuel_title": "Combustible Ràpid",
+  "tutorial_fuel_desc": "Accés ràpid al selector de combustible des de qualsevol lloc.",
+  "tutorial_map_title": "Mapa",
+  "tutorial_map_desc": "Navega i troba les gasolineres al teu voltant visualment.",
+  "tutorial_more_title": "Més Opcions",
+  "tutorial_more_desc": "Accedeix a estadístiques, descomptes i configuració de l'app."
 }

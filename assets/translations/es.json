@@ -155,5 +155,17 @@
   "not_enough_price_data": "No hay datos de precio suficientes",
   "brands_title": "Marcas",
   "apply_filters": "Aplicar filtros",
-  "reset_filters": "Restablecer"
+  "reset_filters": "Restablecer",
+  "tutorial_top_fuel_title": "Combustible",
+  "tutorial_top_fuel_desc": "Toca aquí para seleccionar el tipo de carburante que utilizas. Actualizará toda la app.",
+  "tutorial_list_title": "Lista",
+  "tutorial_list_desc": "Busca y filtra gasolineras, y ordénalas por precio, distancia o una combinación.",
+  "tutorial_fav_title": "Favoritos",
+  "tutorial_fav_desc": "Aquí encontrarás las gasolineras que hayas marcado con el corazón.",
+  "tutorial_fuel_title": "Combustible Rápido",
+  "tutorial_fuel_desc": "Acceso rápido al selector de combustible desde cualquier lugar.",
+  "tutorial_map_title": "Mapa",
+  "tutorial_map_desc": "Navega y encuentra las gasolineras a tu alrededor visualmente.",
+  "tutorial_more_title": "Más Opciones",
+  "tutorial_more_desc": "Accede a estadísticas, descuentos y configuración de la app."
 }

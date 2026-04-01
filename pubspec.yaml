@@ -36,6 +36,7 @@ dependencies:
   easy_localization: ^3.0.8
   in_app_review: ^2.0.11
   fl_chart: ^1.2.0
+  showcaseview: ^5.0.1
 
 dev_dependencies:
   flutter_test:
