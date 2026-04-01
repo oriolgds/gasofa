@@ -102,6 +102,7 @@ class GasStation {
     if (n.contains('CARREFOUR')) return 'Carrefour';
     if (n.contains('ALCAMPO')) return 'Alcampo';
     if (n.contains('EROSKI')) return 'Eroski';
+    if (n.contains('BONAREA') || n.contains('BONÀREA') || n.contains('BON AREA') || n.contains('BON ÀREA')) return 'BonÀrea';
     return 'Otros';
   }
 }

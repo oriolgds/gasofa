@@ -123,6 +123,12 @@ class GasStationsProvider extends ChangeNotifier {
   double _searchRadiusKm = 30.0;
   Set<String> _favoriteStationIds = {}; // Track favorite stations
 
+  // Additional filters state
+  bool _hideCooperatives = false;
+  bool _isOpen24h = false;
+  double? _minPriceFilter;
+  double? _maxPriceFilter;
+
   // Brand filter state
   final Set<String> _selectedBrands = {};
 
@@ -171,6 +177,76 @@ class GasStationsProvider extends ChangeNotifier {
 
   // Favorites
   Set<String> get favoriteStationIds => _favoriteStationIds;
+
+  // Additional filters
+  bool get hideCooperatives => _hideCooperatives;
+  bool get isOpen24h => _isOpen24h;
+  double? get minPriceFilter => _minPriceFilter;
+  double? get maxPriceFilter => _maxPriceFilter;
+
+  void setHideCooperatives(bool hide) {
+    if (_hideCooperatives == hide) return;
+    _hideCooperatives = hide;
+    notifyListeners();
+  }
+
+  void setIsOpen24h(bool isOpen) {
+    if (_isOpen24h == isOpen) return;
+    _isOpen24h = isOpen;
+    notifyListeners();
+  }
+
+  void setPriceRange(double? min, double? max) {
+    if (_minPriceFilter == min && _maxPriceFilter == max) return;
+    _minPriceFilter = min;
+    _maxPriceFilter = max;
+    notifyListeners();
+  }
+
+  // Helper to get available min/max prices from loaded stations
+  // This calculates bounds based on loaded data for sliders.
+  double get globalMinPriceAvailable {
+    if (_stations.isEmpty) return 0.5;
+    double minPrice = double.infinity;
+    for (final s in _stations) {
+      final price = s.getPrice(_selectedFuelType);
+      if (price != null && price < minPrice) {
+        minPrice = price;
+      }
+    }
+    return minPrice == double.infinity ? 0.5 : minPrice;
+  }
+
+  double get globalMaxPriceAvailable {
+    if (_stations.isEmpty) return 3.0;
+    double maxPrice = -double.infinity;
+    for (final s in _stations) {
+      final price = s.getPrice(_selectedFuelType);
+      if (price != null && price > maxPrice) {
+        maxPrice = price;
+      }
+    }
+    return maxPrice == -double.infinity ? 3.0 : maxPrice;
+  }
+
+  int get activeAdditionalFiltersCount {
+    int count = 0;
+    if (_selectedBrands.isNotEmpty) count++;
+    if (_hideCooperatives) count++;
+    if (_isOpen24h) count++;
+    if (_minPriceFilter != null || _maxPriceFilter != null) count++;
+    return count;
+  }
+
+  void clearAllFilters() {
+    _selectedBrands.clear();
+    _hideCooperatives = false;
+    _isOpen24h = false;
+    _minPriceFilter = null;
+    _maxPriceFilter = null;
+    _searchRadiusKm = 30.0;
+    notifyListeners();
+  }
 
   // Brands
   Set<String> get selectedBrands => _selectedBrands;
@@ -257,7 +333,23 @@ class GasStationsProvider extends ChangeNotifier {
     return sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
 
+      final price = s.getPrice(_selectedFuelType);
+      if (_minPriceFilter != null && price != null && price < _minPriceFilter!) {
+        return false;
+      }
+      if (_maxPriceFilter != null && price != null && price > _maxPriceFilter!) {
+        return false;
+      }
+
       if (_selectedBrands.isNotEmpty && !_selectedBrands.contains(s.brand)) {
+        return false;
+      }
+
+      if (_hideCooperatives && s.name.toUpperCase().contains('COOP')) {
+        return false;
+      }
+
+      if (_isOpen24h && !s.schedule.toUpperCase().contains('24H')) {
         return false;
       }
 
@@ -276,7 +368,23 @@ class GasStationsProvider extends ChangeNotifier {
     final filtered = sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
 
+      final price = s.getPrice(_selectedFuelType);
+      if (_minPriceFilter != null && price != null && price < _minPriceFilter!) {
+        return false;
+      }
+      if (_maxPriceFilter != null && price != null && price > _maxPriceFilter!) {
+        return false;
+      }
+
       if (_selectedBrands.isNotEmpty && !_selectedBrands.contains(s.brand)) {
+        return false;
+      }
+
+      if (_hideCooperatives && s.name.toUpperCase().contains('COOP')) {
+        return false;
+      }
+
+      if (_isOpen24h && !s.schedule.toUpperCase().contains('24H')) {
         return false;
       }
 
