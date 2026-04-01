@@ -7,12 +7,181 @@ import 'discounts_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../services/update_service.dart';
+import '../services/preferences_service.dart';
 import 'eu_stats_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
+import 'station_detail_screen.dart';
+import '../providers/gas_stations_provider.dart';
+import 'package:provider/provider.dart';
+import '../models/gas_station.dart';
 
-class MoreMenuScreen extends StatelessWidget {
-  const MoreMenuScreen({super.key});
+class MoreMenuScreen extends StatefulWidget {
+  final bool isActive;
+
+  const MoreMenuScreen({super.key, this.isActive = false});
+
+  @override
+  State<MoreMenuScreen> createState() => _MoreMenuScreenState();
+}
+
+class _MoreMenuScreenState extends State<MoreMenuScreen> {
+  final GlobalKey _statsKey = GlobalKey();
+  final GlobalKey _discountsKey = GlobalKey();
+  TutorialCoachMark? _tutorialCoachMark;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _checkAndShowTutorial();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(MoreMenuScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _checkAndShowTutorial();
+    }
+  }
+
+  Future<void> _checkAndShowTutorial() async {
+    final prefs = await PreferencesService.getInstance();
+    if (!prefs.hasSeenMoreTutorial && mounted) {
+      _showTutorial();
+      prefs.setHasSeenMoreTutorial();
+    }
+  }
+
+  void _showTutorial() {
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _createTutorial();
+      _tutorialCoachMark?.show(context: context);
+    });
+  }
+
+  void _createTutorial() {
+    _tutorialCoachMark = TutorialCoachMark(
+      targets: _createTargets(),
+      colorShadow: Colors.black,
+      textSkip: "tutorial_skip".tr(),
+      paddingFocus: 10,
+      opacityShadow: 0.8,
+      onSkip: () {
+        PreferencesService.getInstance().then((prefs) => prefs.skipAllTutorials());
+        return true;
+      },
+      onFinish: () {
+        _navigateToDummyDetailScreen();
+      },
+      onClickTarget: (target) {
+        if (target.keyTarget == _statsKey) {
+           _navigateToDummyDetailScreen();
+        }
+      },
+      onClickOverlay: (target) {
+        if (target.keyTarget == _statsKey) {
+           _navigateToDummyDetailScreen();
+        }
+      },
+    );
+  }
+
+  void _navigateToDummyDetailScreen() {
+    final provider = context.read<GasStationsProvider>();
+    GasStation? dummyStation;
+    if (provider.filteredStations.isNotEmpty) {
+      dummyStation = provider.filteredStations.first;
+    } else {
+      dummyStation = GasStation(
+        id: 'dummy',
+        name: 'Gasolinera de ejemplo',
+        brand: 'Ejemplo',
+        address: 'Calle Ejemplo 123',
+        locality: 'Ejemplo',
+        province: 'Ejemplo',
+        latitude: 0,
+        longitude: 0,
+        schedule: 'L-D: 24H',
+      );
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => StationDetailScreen(station: dummyStation!),
+      ),
+    );
+  }
+
+  List<TargetFocus> _createTargets() {
+    List<TargetFocus> targets = [];
+
+    targets.add(
+      TargetFocus(
+        identify: "discounts_target",
+        keyTarget: _discountsKey,
+        alignSkip: Alignment.topRight,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            builder: (context, controller) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    "tutorial_discounts".tr(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20.0,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+
+    targets.add(
+      TargetFocus(
+        identify: "stats_target",
+        keyTarget: _statsKey,
+        alignSkip: Alignment.topRight,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            builder: (context, controller) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    "tutorial_more".tr(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20.0,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+
+    return targets;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +222,7 @@ class MoreMenuScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _buildMenuCard(
                 context,
+                key: _discountsKey,
                 title: 'discount_plans'.tr(),
                 subtitle: 'discount_plans_subtitle'.tr(),
                 icon: Icons.local_offer_rounded,
@@ -69,6 +239,7 @@ class MoreMenuScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _buildMenuCard(
                 context,
+                key: _statsKey,
                 title: 'eu_stats'.tr(),
                 subtitle: 'eu_stats_subtitle'.tr(),
                 icon: Icons.bar_chart_rounded,
@@ -258,6 +429,7 @@ class MoreMenuScreen extends StatelessWidget {
 
   Widget _buildMenuCard(
     BuildContext context, {
+    Key? key,
     required String title,
     required String subtitle,
     required IconData icon,
@@ -268,6 +440,7 @@ class MoreMenuScreen extends StatelessWidget {
     final isEnabled = onTap != null;
 
     return InkWell(
+      key: key,
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(

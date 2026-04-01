@@ -155,5 +155,12 @@
   "not_enough_price_data": "No hi ha dades de preu suficients",
   "brands_title": "Marques",
   "apply_filters": "Aplicar filtres",
-  "reset_filters": "Restablir"
+  "reset_filters": "Restablir",
+  "tutorial_filters": "Canvia els filtres prement aquí",
+  "tutorial_more": "Consulta les estadístiques europees",
+  "tutorial_skip": "Ometre",
+  "tutorial_history": "Consulta l'historial de preus de la gasolinera",
+  "tutorial_fuel": "Tria el combustible que vols comparar",
+  "tutorial_more_tab": "Descobreix més opcions aquí",
+  "tutorial_discounts": "Revisa els plans de descompte disponibles"
 }

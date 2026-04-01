@@ -14,6 +14,8 @@ import '../services/brand_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../config/constants.dart';
 import '../widgets/historical_price_chart_widget.dart';
+import '../services/preferences_service.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
 class StationDetailScreen extends StatefulWidget {
   final GasStation station;
@@ -28,10 +30,101 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _loadChart = false;
 
+  // Tutorial Keys
+  final GlobalKey _historyChartKey = GlobalKey();
+  TutorialCoachMark? _tutorialCoachMark;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final prefs = await PreferencesService.getInstance();
+      if (!prefs.hasSeenDetailTutorial && mounted) {
+        _showTutorial();
+        prefs.setHasSeenDetailTutorial();
+      }
+    });
+  }
+
+  void _showTutorial() {
+    Future.delayed(const Duration(milliseconds: 600), () {
+      if (!mounted) return;
+
+      // Auto-scroll down a bit to make the chart visible before showing tutorial
+      if (_scrollController.hasClients) {
+        // Force the chart to load since we're scrolling to it
+        setState(() {
+           _loadChart = true;
+        });
+
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOut,
+        ).then((_) {
+          if (!mounted) return;
+          _createTutorial();
+          _tutorialCoachMark?.show(context: context);
+        });
+      } else {
+        setState(() {
+           _loadChart = true;
+        });
+        _createTutorial();
+        _tutorialCoachMark?.show(context: context);
+      }
+    });
+  }
+
+  void _createTutorial() {
+    _tutorialCoachMark = TutorialCoachMark(
+      targets: _createTargets(),
+      colorShadow: Colors.black,
+      textSkip: "tutorial_skip".tr(),
+      paddingFocus: 10,
+      opacityShadow: 0.8,
+      onSkip: () {
+        PreferencesService.getInstance().then((prefs) => prefs.skipAllTutorials());
+        return true;
+      },
+    );
+  }
+
+  List<TargetFocus> _createTargets() {
+    List<TargetFocus> targets = [];
+
+    targets.add(
+      TargetFocus(
+        identify: "history_chart_target",
+        keyTarget: _historyChartKey,
+        alignSkip: Alignment.topRight,
+        contents: [
+          TargetContent(
+            align: ContentAlign.top,
+            builder: (context, controller) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    "tutorial_history".tr(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20.0,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+
+    return targets;
   }
 
   void _onScroll() {
@@ -126,10 +219,12 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                       const SizedBox(height: 32),
 
                       // Historical Chart
-                      if (_loadChart)
-                        HistoricalPriceChartWidget(station: widget.station)
-                      else
-                        const SizedBox(height: 300), // Placeholder height
+                      Container(
+                        key: _historyChartKey,
+                        child: _loadChart
+                          ? HistoricalPriceChartWidget(station: widget.station)
+                          : const SizedBox(height: 300), // Placeholder height
+                      ),
                       const SizedBox(height: 20),
                     ],
                   ),

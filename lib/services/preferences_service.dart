@@ -7,6 +7,11 @@ class PreferencesService {
   static const String _keyFirstLaunch = 'first_launch_completed';
   static const String _keyDefaultProvince = 'default_province';
 
+  // Tutorial keys
+  static const String _keyHasSeenMainTutorial = 'has_seen_main_tutorial';
+  static const String _keyHasSeenMoreTutorial = 'has_seen_more_tutorial';
+  static const String _keyHasSeenDetailTutorial = 'has_seen_detail_tutorial';
+
   // Review keys
   static const String _keyAppLaunchCount = 'app_launch_count';
   static const String _keyReviewDeclinedForever = 'review_declined_forever';
@@ -29,6 +34,32 @@ class PreferencesService {
 
   Future<void> completeFirstLaunch() async {
     await _prefs.setBool(_keyFirstLaunch, true);
+  }
+
+  // --- Tutorials ---
+
+  bool get hasSeenMainTutorial => _prefs.getBool(_keyHasSeenMainTutorial) ?? false;
+
+  Future<void> setHasSeenMainTutorial() async {
+    await _prefs.setBool(_keyHasSeenMainTutorial, true);
+  }
+
+  bool get hasSeenMoreTutorial => _prefs.getBool(_keyHasSeenMoreTutorial) ?? false;
+
+  Future<void> setHasSeenMoreTutorial() async {
+    await _prefs.setBool(_keyHasSeenMoreTutorial, true);
+  }
+
+  bool get hasSeenDetailTutorial => _prefs.getBool(_keyHasSeenDetailTutorial) ?? false;
+
+  Future<void> setHasSeenDetailTutorial() async {
+    await _prefs.setBool(_keyHasSeenDetailTutorial, true);
+  }
+
+  Future<void> skipAllTutorials() async {
+    await _prefs.setBool(_keyHasSeenMainTutorial, true);
+    await _prefs.setBool(_keyHasSeenMoreTutorial, true);
+    await _prefs.setBool(_keyHasSeenDetailTutorial, true);
   }
 
   String? get defaultProvince => _prefs.getString(_keyDefaultProvince);

@@ -155,5 +155,12 @@
   "not_enough_price_data": "Ez dago prezioen datu nahikorik",
   "brands_title": "Markak",
   "apply_filters": "Aplikatu iragazkiak",
-  "reset_filters": "Berrezarri"
+  "reset_filters": "Berrezarri",
+  "tutorial_filters": "Aldatu iragazkiak hemen sakatuz",
+  "tutorial_more": "Kontsultatu Europako estatistikak",
+  "tutorial_skip": "Saltatu",
+  "tutorial_history": "Kontsultatu gasolindegiaren prezioen historia",
+  "tutorial_fuel": "Aukeratu alderatu nahi duzun erregaia",
+  "tutorial_more_tab": "Ezagutu aukera gehiago hemen",
+  "tutorial_discounts": "Berrikusi eskuragarri dauden deskontu planak"
 }

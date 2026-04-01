@@ -14,6 +14,7 @@ import 'more_menu_screen.dart';
 import '../services/update_service.dart';
 import '../services/preferences_service.dart';
 import '../services/review_service.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -25,6 +26,13 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _navIndex = 0;
   bool _hideBottomNav = false;
+
+  // Tutorial Keys
+  final GlobalKey _filtersKey = GlobalKey();
+  final GlobalKey _moreNavKey = GlobalKey();
+  final GlobalKey _fuelNavKey = GlobalKey();
+  TutorialCoachMark? _tutorialCoachMark;
+  bool _isTutorialShowing = false;
 
   int get _pageIndex {
     if (_navIndex == 0) return 0;
@@ -60,7 +68,182 @@ class _MainShellState extends State<MainShell> {
       if (mounted) {
         await reviewService.handleAppStartup(context);
       }
+
+      // Check for tutorial
+      if (mounted) {
+        if (!prefs.hasSeenMainTutorial) {
+          _checkAndShowTutorial();
+        }
+      }
     }
+  }
+
+  void _checkAndShowTutorial() {
+    if (_isTutorialShowing || !mounted) return;
+
+    // Check if the provider is still loading stations.
+    // We want to wait until it's done so the filters button is visible.
+    final provider = context.read<GasStationsProvider>();
+    if (provider.loadingState == LoadingState.loading ||
+        provider.loadingState == LoadingState.syncing) {
+      // Re-evaluate when the provider updates
+      provider.addListener(_onProviderUpdateForTutorial);
+      return;
+    }
+
+    _showTutorial();
+  }
+
+  void _onProviderUpdateForTutorial() {
+    if (!mounted) return;
+    final provider = context.read<GasStationsProvider>();
+    if (provider.loadingState != LoadingState.loading &&
+        provider.loadingState != LoadingState.syncing) {
+      provider.removeListener(_onProviderUpdateForTutorial);
+      _showTutorial();
+    }
+  }
+
+  void _showTutorial() {
+    if (_isTutorialShowing || !mounted) return;
+    _isTutorialShowing = true;
+
+    // Ensure PreferencesService is updated so we don't show it again
+    PreferencesService.getInstance().then((prefs) {
+      prefs.setHasSeenMainTutorial();
+    });
+
+    // Slight delay to ensure widgets are built and laid out after loading state changes
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _createTutorial();
+      _tutorialCoachMark?.show(context: context);
+    });
+  }
+
+  void _createTutorial() {
+    _tutorialCoachMark = TutorialCoachMark(
+      targets: _createTargets(),
+      colorShadow: Colors.black,
+      textSkip: "tutorial_skip".tr(),
+      paddingFocus: 10,
+      opacityShadow: 0.8,
+      onSkip: () {
+        PreferencesService.getInstance().then((prefs) => prefs.skipAllTutorials());
+        return true;
+      },
+      onFinish: () {
+        // Auto-navigate to More screen after finishing the tutorial on MainShell
+        _onNavTap(4);
+      },
+      onClickTarget: (target) {
+        if (target.keyTarget == _moreNavKey) {
+           _onNavTap(4);
+        }
+      },
+      onClickOverlay: (target) {
+        if (target.keyTarget == _moreNavKey) {
+           _onNavTap(4);
+        }
+      },
+    );
+  }
+
+  List<TargetFocus> _createTargets() {
+    List<TargetFocus> targets = [];
+
+    // Check if the filters button is visible (it might not be if list is empty,
+    // but usually on first launch it's visible soon after load)
+    if (_filtersKey.currentContext != null) {
+      targets.add(
+        TargetFocus(
+          identify: "filters_target",
+          keyTarget: _filtersKey,
+          alignSkip: Alignment.topRight,
+          contents: [
+            TargetContent(
+              align: ContentAlign.bottom,
+              builder: (context, controller) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      "tutorial_filters".tr(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20.0,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      );
+    }
+
+    targets.add(
+      TargetFocus(
+        identify: "fuel_nav_target",
+        keyTarget: _fuelNavKey,
+        alignSkip: Alignment.topRight,
+        contents: [
+          TargetContent(
+            align: ContentAlign.top,
+            builder: (context, controller) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    "tutorial_fuel".tr(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20.0,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+
+    targets.add(
+      TargetFocus(
+        identify: "more_nav_target",
+        keyTarget: _moreNavKey,
+        alignSkip: Alignment.topRight,
+        contents: [
+          TargetContent(
+            align: ContentAlign.top,
+            builder: (context, controller) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    "tutorial_more_tab".tr(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20.0,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+
+    return targets;
   }
 
   void _onNavTap(int index) {
@@ -81,7 +264,7 @@ class _MainShellState extends State<MainShell> {
           IndexedStack(
             index: _pageIndex,
             children: [
-              const ListScreenRedesigned(),
+              ListScreenRedesigned(filtersKey: _filtersKey),
               FavoritesScreen(isActive: _pageIndex == 1),
               MapScreenRedesigned(
                 onStationSelected: (isSelected) {
@@ -90,7 +273,7 @@ class _MainShellState extends State<MainShell> {
                   }
                 },
               ),
-              const MoreMenuScreen(),
+              MoreMenuScreen(isActive: _pageIndex == 3),
             ],
           ),
           // Persistent Top Bar / Header
@@ -311,6 +494,7 @@ class _MainShellState extends State<MainShell> {
                       Consumer<UpdateService>(
                         builder: (context, updateService, _) {
                           return _NavItem(
+                            key: _moreNavKey,
                             icon: Icons.menu_rounded,
                             label: 'more'.tr(),
                             selected: _navIndex == 4,
@@ -325,6 +509,7 @@ class _MainShellState extends State<MainShell> {
                   Positioned(
                     top: -12, // Protrudes upwards
                     child: _FuelNavItem(
+                      key: _fuelNavKey,
                       iconColor: provider.selectedFuelType.color,
                       onTap: () => _onNavTap(2),
                     ),

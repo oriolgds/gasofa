@@ -155,5 +155,12 @@
   "not_enough_price_data": "Pas assez de données de prix",
   "brands_title": "Marques",
   "apply_filters": "Appliquer les filtres",
-  "reset_filters": "Réinitialiser"
+  "reset_filters": "Réinitialiser",
+  "tutorial_filters": "Modifiez les filtres en cliquant ici",
+  "tutorial_more": "Consultez les statistiques européennes",
+  "tutorial_skip": "Passer",
+  "tutorial_history": "Consultez l'historique des prix de la station",
+  "tutorial_fuel": "Choisissez le carburant à comparer",
+  "tutorial_more_tab": "Découvrez plus d'options ici",
+  "tutorial_discounts": "Vérifiez les plans de réduction disponibles"
 }

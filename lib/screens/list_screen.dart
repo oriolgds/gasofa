@@ -14,7 +14,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 
 class ListScreenRedesigned extends StatefulWidget {
-  const ListScreenRedesigned({super.key});
+  final GlobalKey? filtersKey;
+
+  const ListScreenRedesigned({super.key, this.filtersKey});
 
   @override
   State<ListScreenRedesigned> createState() => _ListScreenRedesignedState();
@@ -479,6 +481,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
         : theme.colorScheme.surface;
 
     return GestureDetector(
+      key: widget.filtersKey,
       onTap: () => _showFilterSheet(context, provider),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
