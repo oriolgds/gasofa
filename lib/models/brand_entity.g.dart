@@ -25,6 +25,7 @@ const BrandEntitySchema = CollectionSchema(
     ),
     r'logoUrl': PropertySchema(id: 2, name: r'logoUrl', type: IsarType.string),
   },
+
   estimateSize: _brandEntityEstimateSize,
   serialize: _brandEntitySerialize,
   deserialize: _brandEntityDeserialize,
@@ -47,10 +48,11 @@ const BrandEntitySchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _brandEntityGetId,
   getLinks: _brandEntityGetLinks,
   attach: _brandEntityAttach,
-  version: '3.1.0+1',
+  version: '3.3.2',
 );
 
 int _brandEntityEstimateSize(

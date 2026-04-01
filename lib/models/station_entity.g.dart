@@ -86,6 +86,7 @@ const StationEntitySchema = CollectionSchema(
       type: IsarType.string,
     ),
   },
+
   estimateSize: _stationEntityEstimateSize,
   serialize: _stationEntitySerialize,
   deserialize: _stationEntityDeserialize,
@@ -147,10 +148,11 @@ const StationEntitySchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _stationEntityGetId,
   getLinks: _stationEntityGetLinks,
   attach: _stationEntityAttach,
-  version: '3.1.0+1',
+  version: '3.3.2',
 );
 
 int _stationEntityEstimateSize(
@@ -1144,6 +1146,7 @@ extension StationEntityQueryFilter
         FilterCondition.equalTo(
           property: r'latitude',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1162,6 +1165,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'latitude',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1180,6 +1184,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'latitude',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1202,6 +1207,7 @@ extension StationEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -1356,6 +1362,7 @@ extension StationEntityQueryFilter
         FilterCondition.equalTo(
           property: r'longitude',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1374,6 +1381,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'longitude',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1392,6 +1400,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'longitude',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1414,6 +1423,7 @@ extension StationEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -1871,6 +1881,7 @@ extension StationEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceDieselA',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1889,6 +1900,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceDieselA',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1907,6 +1919,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceDieselA',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1929,6 +1942,7 @@ extension StationEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -1960,6 +1974,7 @@ extension StationEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceDieselB',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1978,6 +1993,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceDieselB',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1996,6 +2012,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceDieselB',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2018,6 +2035,7 @@ extension StationEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -2049,6 +2067,7 @@ extension StationEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceDieselPremium',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2067,6 +2086,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceDieselPremium',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2085,6 +2105,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceDieselPremium',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2107,6 +2128,7 @@ extension StationEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -2138,6 +2160,7 @@ extension StationEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceGasolina95',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2156,6 +2179,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceGasolina95',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2174,6 +2198,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceGasolina95',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2196,6 +2221,7 @@ extension StationEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -2227,6 +2253,7 @@ extension StationEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceGasolina98',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2245,6 +2272,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceGasolina98',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2263,6 +2291,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceGasolina98',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2285,6 +2314,7 @@ extension StationEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -2316,6 +2346,7 @@ extension StationEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceGlp',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2334,6 +2365,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceGlp',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2352,6 +2384,7 @@ extension StationEntityQueryFilter
           include: include,
           property: r'priceGlp',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -2374,6 +2407,7 @@ extension StationEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );

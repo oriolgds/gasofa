@@ -49,17 +49,23 @@ const HistoricalPriceEntitySchema = CollectionSchema(
       name: r'priceGlp',
       type: IsarType.double,
     ),
-    r'stationId': PropertySchema(
+    r'priceGnc': PropertySchema(
       id: 7,
+      name: r'priceGnc',
+      type: IsarType.double,
+    ),
+    r'stationId': PropertySchema(
+      id: 8,
       name: r'stationId',
       type: IsarType.string,
     ),
     r'stationIdWithDate': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'stationIdWithDate',
       type: IsarType.string,
     ),
   },
+
   estimateSize: _historicalPriceEntityEstimateSize,
   serialize: _historicalPriceEntitySerialize,
   deserialize: _historicalPriceEntityDeserialize,
@@ -100,10 +106,11 @@ const HistoricalPriceEntitySchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _historicalPriceEntityGetId,
   getLinks: _historicalPriceEntityGetLinks,
   attach: _historicalPriceEntityAttach,
-  version: '3.1.0+1',
+  version: '3.3.2',
 );
 
 int _historicalPriceEntityEstimateSize(
@@ -130,8 +137,9 @@ void _historicalPriceEntitySerialize(
   writer.writeDouble(offsets[4], object.priceGasolina95);
   writer.writeDouble(offsets[5], object.priceGasolina98);
   writer.writeDouble(offsets[6], object.priceGlp);
-  writer.writeString(offsets[7], object.stationId);
-  writer.writeString(offsets[8], object.stationIdWithDate);
+  writer.writeDouble(offsets[7], object.priceGnc);
+  writer.writeString(offsets[8], object.stationId);
+  writer.writeString(offsets[9], object.stationIdWithDate);
 }
 
 HistoricalPriceEntity _historicalPriceEntityDeserialize(
@@ -149,8 +157,9 @@ HistoricalPriceEntity _historicalPriceEntityDeserialize(
   object.priceGasolina95 = reader.readDoubleOrNull(offsets[4]);
   object.priceGasolina98 = reader.readDoubleOrNull(offsets[5]);
   object.priceGlp = reader.readDoubleOrNull(offsets[6]);
-  object.stationId = reader.readString(offsets[7]);
-  object.stationIdWithDate = reader.readString(offsets[8]);
+  object.priceGnc = reader.readDoubleOrNull(offsets[7]);
+  object.stationId = reader.readString(offsets[8]);
+  object.stationIdWithDate = reader.readString(offsets[9]);
   return object;
 }
 
@@ -176,8 +185,10 @@ P _historicalPriceEntityDeserializeProp<P>(
     case 6:
       return (reader.readDoubleOrNull(offset)) as P;
     case 7:
-      return (reader.readString(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 8:
+      return (reader.readString(offset)) as P;
+    case 9:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -829,6 +840,7 @@ extension HistoricalPriceEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceDieselA',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -851,6 +863,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceDieselA',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -873,6 +886,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceDieselA',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -899,6 +913,7 @@ extension HistoricalPriceEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -942,6 +957,7 @@ extension HistoricalPriceEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceDieselB',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -964,6 +980,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceDieselB',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -986,6 +1003,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceDieselB',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1012,6 +1030,7 @@ extension HistoricalPriceEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -1055,6 +1074,7 @@ extension HistoricalPriceEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceDieselPremium',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1077,6 +1097,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceDieselPremium',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1099,6 +1120,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceDieselPremium',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1125,6 +1147,7 @@ extension HistoricalPriceEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -1168,6 +1191,7 @@ extension HistoricalPriceEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceGasolina95',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1190,6 +1214,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceGasolina95',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1212,6 +1237,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceGasolina95',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1238,6 +1264,7 @@ extension HistoricalPriceEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -1281,6 +1308,7 @@ extension HistoricalPriceEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceGasolina98',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1303,6 +1331,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceGasolina98',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1325,6 +1354,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceGasolina98',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1351,6 +1381,7 @@ extension HistoricalPriceEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -1394,6 +1425,7 @@ extension HistoricalPriceEntityQueryFilter
         FilterCondition.equalTo(
           property: r'priceGlp',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1416,6 +1448,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceGlp',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1438,6 +1471,7 @@ extension HistoricalPriceEntityQueryFilter
           include: include,
           property: r'priceGlp',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1464,6 +1498,124 @@ extension HistoricalPriceEntityQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGncIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'priceGnc'),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGncIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'priceGnc'),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGncEqualTo(double? value, {double epsilon = Query.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'priceGnc',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGncGreaterThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'priceGnc',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGncLessThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'priceGnc',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceEntity,
+    HistoricalPriceEntity,
+    QAfterFilterCondition
+  >
+  priceGncBetween(
+    double? lower,
+    double? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'priceGnc',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -1950,6 +2102,20 @@ extension HistoricalPriceEntityQuerySortBy
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
+  sortByPriceGnc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'priceGnc', Sort.asc);
+    });
+  }
+
+  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
+  sortByPriceGncDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'priceGnc', Sort.desc);
+    });
+  }
+
+  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
   sortByStationId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationId', Sort.asc);
@@ -2093,6 +2259,20 @@ extension HistoricalPriceEntityQuerySortThenBy
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
+  thenByPriceGnc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'priceGnc', Sort.asc);
+    });
+  }
+
+  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
+  thenByPriceGncDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'priceGnc', Sort.desc);
+    });
+  }
+
+  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QAfterSortBy>
   thenByStationId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationId', Sort.asc);
@@ -2173,6 +2353,13 @@ extension HistoricalPriceEntityQueryWhereDistinct
   }
 
   QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct>
+  distinctByPriceGnc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'priceGnc');
+    });
+  }
+
+  QueryBuilder<HistoricalPriceEntity, HistoricalPriceEntity, QDistinct>
   distinctByStationId({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'stationId', caseSensitive: caseSensitive);
@@ -2249,6 +2436,13 @@ extension HistoricalPriceEntityQueryProperty
   priceGlpProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'priceGlp');
+    });
+  }
+
+  QueryBuilder<HistoricalPriceEntity, double?, QQueryOperations>
+  priceGncProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'priceGnc');
     });
   }
 

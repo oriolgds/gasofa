@@ -10,7 +10,7 @@ import firebase_core
 import firebase_crashlytics
 import geolocator_apple
 import in_app_review
-import isar_flutter_libs
+import isar_community_flutter_libs
 import package_info_plus
 import share_plus
 import shared_preferences_foundation
