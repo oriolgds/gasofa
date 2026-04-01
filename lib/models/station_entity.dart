@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import 'gas_station.dart';
 import 'fuel_type.dart';
 

@@ -53,6 +53,7 @@ const DiscountPlanSchema = CollectionSchema(
       type: IsarType.string,
     ),
   },
+
   estimateSize: _discountPlanEstimateSize,
   serialize: _discountPlanSerialize,
   deserialize: _discountPlanDeserialize,
@@ -61,10 +62,11 @@ const DiscountPlanSchema = CollectionSchema(
   indexes: {},
   links: {},
   embeddedSchemas: {},
+
   getId: _discountPlanGetId,
   getLinks: _discountPlanGetLinks,
   attach: _discountPlanAttach,
-  version: '3.1.0+1',
+  version: '3.3.2',
 );
 
 int _discountPlanEstimateSize(
@@ -390,6 +392,7 @@ extension DiscountPlanQueryFilter
         FilterCondition.equalTo(
           property: r'discountAmount',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -408,6 +411,7 @@ extension DiscountPlanQueryFilter
           include: include,
           property: r'discountAmount',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -426,6 +430,7 @@ extension DiscountPlanQueryFilter
           include: include,
           property: r'discountAmount',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -448,6 +453,7 @@ extension DiscountPlanQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );

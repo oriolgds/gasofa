@@ -49,6 +49,7 @@ const EuStatSchema = CollectionSchema(
       type: IsarType.string,
     ),
   },
+
   estimateSize: _euStatEstimateSize,
   serialize: _euStatSerialize,
   deserialize: _euStatDeserialize,
@@ -76,10 +77,11 @@ const EuStatSchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _euStatGetId,
   getLinks: _euStatGetLinks,
   attach: _euStatAttach,
-  version: '3.1.0+1',
+  version: '3.3.2',
 );
 
 int _euStatEstimateSize(
@@ -512,6 +514,7 @@ extension EuStatQueryFilter on QueryBuilder<EuStat, EuStat, QFilterCondition> {
         FilterCondition.equalTo(
           property: r'dieselPrice',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -529,6 +532,7 @@ extension EuStatQueryFilter on QueryBuilder<EuStat, EuStat, QFilterCondition> {
           include: include,
           property: r'dieselPrice',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -546,6 +550,7 @@ extension EuStatQueryFilter on QueryBuilder<EuStat, EuStat, QFilterCondition> {
           include: include,
           property: r'dieselPrice',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -567,6 +572,7 @@ extension EuStatQueryFilter on QueryBuilder<EuStat, EuStat, QFilterCondition> {
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -728,6 +734,7 @@ extension EuStatQueryFilter on QueryBuilder<EuStat, EuStat, QFilterCondition> {
         FilterCondition.equalTo(
           property: r'gasoline95Price',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -746,6 +753,7 @@ extension EuStatQueryFilter on QueryBuilder<EuStat, EuStat, QFilterCondition> {
           include: include,
           property: r'gasoline95Price',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -763,6 +771,7 @@ extension EuStatQueryFilter on QueryBuilder<EuStat, EuStat, QFilterCondition> {
           include: include,
           property: r'gasoline95Price',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -784,6 +793,7 @@ extension EuStatQueryFilter on QueryBuilder<EuStat, EuStat, QFilterCondition> {
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
