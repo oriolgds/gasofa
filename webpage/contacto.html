@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contacto - GASOFA</title>
+    <meta name="description" content="Ponte en contacto con el equipo de Gasofa.">
+    <link rel="canonical" href="https://gasofa.pages.dev/contacto.html">
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="script.js" defer></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .contact-section {
+            padding: 8rem 0 4rem;
+            min-height: calc(100vh - 200px);
+        }
+
+        .contact-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .contact-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .contact-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .contact-card {
+            background: white;
+            padding: 3rem;
+            border-radius: 1.5rem;
+            box-shadow: var(--shadow-lg);
+            text-align: center;
+        }
+
+        .contact-methods {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .contact-method {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            font-size: 1.25rem;
+            color: var(--text-color);
+            text-decoration: none;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            background: var(--bg-color);
+            transition: all 0.3s ease;
+        }
+
+        .contact-method:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-md);
+            background: rgba(37, 99, 235, 0.05);
+            color: var(--primary);
+        }
+
+        .contact-icon {
+            color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar glass">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <img src="assets/image.png" alt="Gasofa Logo" class="logo-img" style="height: 32px; width: auto; object-fit: contain;"> GASOFA
+            </a>
+            <div class="nav-links">
+                <a href="index.html#features">Características</a>
+                <a href="index.html#about">Cómo funciona</a>
+                <a href="como-ahorrar-gasolina.html">Blog</a>
+                <a href="contacto.html" class="active">Contacto</a>
+                <a href="https://play.google.com/store/apps/details?id=com.oriolgds.gasofa" target="_blank"
+                    class="btn btn-primary">Descargar</a>
+            </div>
+            <button class="mobile-menu-btn" aria-label="Menu">
+                <i data-lucide="menu"></i>
+            </button>
+        </div>
+    </nav>
+    <div class="mobile-menu-overlay">
+        <button class="close-menu-btn" aria-label="Close menu">
+            <i data-lucide="x"></i>
+        </button>
+        <div class="mobile-nav-links">
+            <a href="index.html#features" class="mobile-nav-item">Características</a>
+            <a href="index.html#about" class="mobile-nav-item">Cómo funciona</a>
+            <a href="como-ahorrar-gasolina.html" class="mobile-nav-item">Blog</a>
+            <a href="contacto.html" class="mobile-nav-item">Contacto</a>
+            <a href="https://play.google.com/store/apps/details?id=com.oriolgds.gasofa" target="_blank"
+                class="btn btn-primary mobile-nav-btn">Descargar</a>
+        </div>
+    </div>
+
+    <section class="contact-section fade-up">
+        <div class="container contact-container">
+            <div class="contact-header">
+                <h1 class="gradient-text">Ponte en contacto con nosotros</h1>
+                <p>¿Tienes alguna duda, sugerencia o problema con la app? Nos encantaría escucharte.</p>
+            </div>
+            <div class="contact-card">
+                <h2>¿Cómo podemos ayudarte?</h2>
+                <div class="contact-methods">
+                    <a href="mailto:appgasofa@gmail.com" class="contact-method">
+                        <i data-lucide="mail" class="contact-icon" size="32"></i>
+                        appgasofa@gmail.com
+                    </a>
+                    <a href="https://forms.gle/sRTuce1tD5XhEZFd8" target="_blank" class="contact-method">
+                        <i data-lucide="message-square" class="contact-icon" size="32"></i>
+                        Formulario de Sugerencias
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container footer-content">
+            <div class="footer-logo">
+                <img src="assets/image.png" alt="Gasofa Logo" class="logo-img"> <span>GASOFA</span>
+            </div>
+            <div class="footer-links">
+                <a href="como-ahorrar-gasolina.html">Blog</a>
+                <a href="terms.html">Términos de Servicio</a>
+                <a href="privacy.html">Política de Privacidad</a>
+                <a href="contacto.html">Contacto</a>
+            </div>
+        </div>
+        <div class="copyright">
+            &copy; 2026 Gasofa. Hecho con ❤️ para conductores.
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
