@@ -77,13 +77,14 @@
     <!-- Navigation -->
     <nav class="navbar glass">
         <div class="container nav-container">
-            <a href="#" class="logo">
+            <a href="index.html" class="logo">
                 <img src="assets/image.png" alt="Gasofa Logo" class="logo-img"> GASOFA
             </a>
             <div class="nav-links">
-                <a href="#features">Características</a>
-                <a href="#about">Cómo funciona</a>
+                <a href="index.html#features">Características</a>
+                <a href="index.html#about">Cómo funciona</a>
                 <a href="como-ahorrar-gasolina.html">Blog</a>
+                <a href="contacto.html">Contacto</a>
                 <a href="https://play.google.com/store/apps/details?id=com.oriolgds.gasofa" target="_blank"
                     class="btn btn-primary">Descargar</a>
             </div>
@@ -92,6 +93,19 @@
             </button>
         </div>
     </nav>
+    <div class="mobile-menu-overlay">
+        <button class="close-menu-btn" aria-label="Close menu">
+            <i data-lucide="x"></i>
+        </button>
+        <div class="mobile-nav-links">
+            <a href="index.html#features" class="mobile-nav-item">Características</a>
+            <a href="index.html#about" class="mobile-nav-item">Cómo funciona</a>
+            <a href="como-ahorrar-gasolina.html" class="mobile-nav-item">Blog</a>
+            <a href="contacto.html" class="mobile-nav-item">Contacto</a>
+            <a href="https://play.google.com/store/apps/details?id=com.oriolgds.gasofa" target="_blank"
+                class="btn btn-primary mobile-nav-btn">Descargar</a>
+        </div>
+    </div>
 
     <!-- Hero Section -->
     <header class="hero">
@@ -113,13 +127,13 @@
                 </div>
                 <div class="stats glass-card">
                     <div class="stat-item">
-                        <span class="stat-number">100%</span>
+                        <span class="stat-number"><span class="counter" data-target="100">0</span>%</span>
                         <span class="stat-label">Tiempo Real</span>
                     </div>
                     <div class="stat-divider"></div>
                     <div class="stat-item">
-                        <span class="stat-number">Digital</span>
-                        <span class="stat-label">Datos Oficiales</span>
+                        <span class="stat-number">+<span class="counter" data-target="11000">0</span></span>
+                        <span class="stat-label">Gasolineras</span>
                     </div>
                     <div class="stat-divider"></div>
                     <div class="stat-item">
@@ -238,6 +252,123 @@
         </div>
     </section>
 
+    <!-- Testimonials Section -->
+    <section id="testimonials" class="testimonials">
+        <div class="container">
+            <div class="section-header fade-up">
+                <h2>Lo que dicen nuestros usuarios</h2>
+                <p class="subtitle">Únete a miles de conductores que ya ahorran con Gasofa todos los días.</p>
+            </div>
+            <div class="testimonials-grid">
+                <div class="testimonial-card glass fade-up" style="--delay: 100ms">
+                    <div class="stars">
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-filled"></i>
+                    </div>
+                    <p class="review-text">"La mejor app de gasolina que he probado. Muy limpia, rápida y sin anuncios molestos. Me ha ayudado a ahorrar bastante cada mes."</p>
+                    <div class="reviewer">
+                        <div class="avatar bg-blue">C</div>
+                        <div class="reviewer-info">
+                            <strong>Carlos M.</strong>
+                            <span>Conductor diario</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="testimonial-card glass fade-up" style="--delay: 200ms">
+                    <div class="stars">
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-filled"></i>
+                    </div>
+                    <p class="review-text">"El mapa con colores es un acierto total. De un vistazo sé dónde repostar antes de ir al trabajo. Totalmente recomendada."</p>
+                    <div class="reviewer">
+                        <div class="avatar bg-green">L</div>
+                        <div class="reviewer-info">
+                            <strong>Laura G.</strong>
+                            <span>Usuario verificada</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="testimonial-card glass fade-up" style="--delay: 300ms">
+                    <div class="stars">
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-filled"></i>
+                        <i data-lucide="star" class="star-half"></i>
+                    </div>
+                    <p class="review-text">"Me encanta que puedas guardar tus gasolineras favoritas. La información es siempre precisa. Buen trabajo de los desarrolladores."</p>
+                    <div class="reviewer">
+                        <div class="avatar bg-orange">A</div>
+                        <div class="reviewer-info">
+                            <strong>Antonio R.</strong>
+                            <span>Taxista</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="faq-section">
+        <div class="container">
+            <div class="section-header fade-up">
+                <h2>Preguntas Frecuentes</h2>
+                <p class="subtitle">Resolvemos tus dudas sobre Gasofa.</p>
+            </div>
+
+            <div class="faq-grid fade-up">
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span>¿De dónde salen los precios de la app?</span>
+                        <i data-lucide="chevron-down"></i>
+                    </button>
+                    <div class="faq-answer">
+                        <p>Los precios mostrados en Gasofa se actualizan en tiempo real extrayendo los datos directamente del geoportal del Ministerio para la Transición Ecológica de España. Así garantizamos que siempre tienes la información oficial más reciente.</p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span>¿Gasofa es totalmente gratis?</span>
+                        <i data-lucide="chevron-down"></i>
+                    </button>
+                    <div class="faq-answer">
+                        <p>¡Sí! Gasofa es 100% gratuita. Creemos que ahorrar en combustible debería estar al alcance de todos sin tener que pagar suscripciones.</p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span>¿Cómo funcionan los colores de las gasolineras?</span>
+                        <i data-lucide="chevron-down"></i>
+                    </button>
+                    <div class="faq-answer">
+                        <p>Hemos creado un sistema visual muy intuitivo en el mapa: el color Verde indica las opciones más baratas, el Naranja el precio medio, y el Rojo los precios más elevados según el tipo de combustible que hayas seleccionado.</p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span>¿Puedo guardar mis gasolineras favoritas?</span>
+                        <i data-lucide="chevron-down"></i>
+                    </button>
+                    <div class="faq-answer">
+                        <p>Por supuesto, puedes marcar cualquier gasolinera como favorita para consultar su precio rápidamente sin tener que buscarla de nuevo en el mapa.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- CTA Section -->
     <section id="download" class="cta-section">
         <div class="container">
@@ -264,7 +395,7 @@
                 <a href="como-ahorrar-gasolina.html">Blog</a>
                 <a href="terms.html">Términos de Servicio</a>
                 <a href="privacy.html">Política de Privacidad</a>
-                <a href="mailto:appgasofa@gmail.com">Contacto</a>
+                <a href="contacto.html">Contacto</a>
             </div>
         </div>
         <div class="copyright">
