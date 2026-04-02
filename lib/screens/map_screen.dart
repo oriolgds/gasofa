@@ -19,8 +19,9 @@ import 'station_detail_screen.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
   final ValueChanged<bool>? onStationSelected;
+  final GlobalKey? mapControlsKey;
 
-  const MapScreenRedesigned({super.key, this.onStationSelected});
+  const MapScreenRedesigned({super.key, this.onStationSelected, this.mapControlsKey});
 
   @override
   State<MapScreenRedesigned> createState() => _MapScreenRedesignedState();
@@ -407,6 +408,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                   ? MediaQuery.textScalerOf(context).scale(292)
                   : MediaQuery.textScalerOf(context).scale(140),
               child: Column(
+                key: widget.mapControlsKey,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // Layers button

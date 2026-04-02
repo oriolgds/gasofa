@@ -66,4 +66,19 @@ class PreferencesService {
   Future<void> setReviewLaterDate(DateTime date) async {
     await _prefs.setInt(_keyReviewLaterDate, date.millisecondsSinceEpoch);
   }
+
+  // --- Tutorial Settings ---
+
+  static const String _keyTutorialCompleted = 'tutorial_completed';
+
+  bool get isTutorialCompleted =>
+      _prefs.getBool(_keyTutorialCompleted) ?? false;
+
+  Future<void> completeTutorial() async {
+    await _prefs.setBool(_keyTutorialCompleted, true);
+  }
+
+  Future<void> resetTutorial() async {
+    await _prefs.remove(_keyTutorialCompleted);
+  }
 }

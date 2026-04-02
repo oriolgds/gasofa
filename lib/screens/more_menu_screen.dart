@@ -7,6 +7,7 @@ import 'discounts_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../services/update_service.dart';
+import '../providers/tutorial_provider.dart';
 import 'eu_stats_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -19,156 +20,190 @@ class MoreMenuScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: Text('more_options'.tr()),
-        backgroundColor: theme.scaffoldBackgroundColor,
-        elevation: 0,
-        centerTitle: true,
-        titleTextStyle: TextStyle(
-          color: theme.colorScheme.onSurface,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      body: Consumer<UpdateService>(
-        builder: (context, updateService, _) {
-          return ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            children: [
-              if (updateService.updateAvailable) ...[
-                _buildUpdateBanner(context, theme, updateService),
-                const SizedBox(height: 16),
-              ],
-              _buildMenuCard(
-                context,
-                title: 'language'.tr(),
-                subtitle: _getLanguageName(context.locale.languageCode),
-                icon: Icons.language_rounded,
-                color: Colors.teal,
-                onTap: () {
-                  _showLanguageDialog(context);
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildMenuCard(
-                context,
-                title: 'discount_plans'.tr(),
-                subtitle: 'discount_plans_subtitle'.tr(),
-                icon: Icons.local_offer_rounded,
-                color: theme.colorScheme.primary,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const DiscountsScreen(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildMenuCard(
-                context,
-                title: 'eu_stats'.tr(),
-                subtitle: 'eu_stats_subtitle'.tr(),
-                icon: Icons.bar_chart_rounded,
-                color: theme.colorScheme.secondary,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const EuStatsScreen(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildMenuCard(
-                context,
-                title: 'about_gasofa'.tr(),
-                subtitle: 'about_gasofa_subtitle'.tr(),
-                icon: Icons.info_outline_rounded,
-                color: theme.colorScheme.onSurfaceVariant,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AboutScreen(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'community_and_support'.tr(),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
-                  letterSpacing: 1.2,
+          backgroundColor: theme.scaffoldBackgroundColor,
+          appBar: AppBar(
+            title: Text('more_options'.tr()),
+            backgroundColor: theme.scaffoldBackgroundColor,
+            elevation: 0,
+            centerTitle: true,
+            titleTextStyle: TextStyle(
+              color: theme.colorScheme.onSurface,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          body: Consumer<UpdateService>(
+            builder: (context, updateService, _) {
+              return ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 24,
                 ),
-              ),
-              const SizedBox(height: 12),
-              _buildMenuCard(
-                context,
-                title: 'suggestions_feedback'.tr(),
-                subtitle: 'suggestions_feedback_subtitle'.tr(),
-                icon: Icons.feedback_outlined,
-                color: Colors.amber,
-                onTap: () async {
-                  final Uri url = Uri.parse(
-                    'https://forms.gle/sRTuce1tD5XhEZFd8',
-                  );
-                  if (!await launchUrl(url)) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('could_not_open_link'.tr())),
+                children: [
+                  if (updateService.updateAvailable) ...[
+                    _buildUpdateBanner(context, theme, updateService),
+                    const SizedBox(height: 16),
+                  ],
+                  _buildMenuCard(
+                    context,
+                    title: 'language'.tr(),
+                    subtitle: _getLanguageName(context.locale.languageCode),
+                    icon: Icons.language_rounded,
+                    color: Colors.teal,
+                    onTap: () {
+                      _showLanguageDialog(context);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _buildMenuCard(
+                    context,
+                    title: 'discount_plans'.tr(),
+                    subtitle: 'discount_plans_subtitle'.tr(),
+                    icon: Icons.local_offer_rounded,
+                    color: theme.colorScheme.primary,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const DiscountsScreen(),
+                        ),
                       );
-                    }
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildMenuCard(
-                context,
-                title: 'rate_app'.tr(),
-                subtitle: 'rate_app_subtitle'.tr(),
-                icon: Icons.star_outline_rounded,
-                color: Colors.orange,
-                onTap: () async {
-                  final Uri url = Uri.parse(
-                    'https://play.google.com/store/apps/details?id=com.oriolgds.gasofa',
-                  );
-                  if (!await launchUrl(
-                    url,
-                    mode: LaunchMode.externalApplication,
-                  )) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('could_not_open_store'.tr())),
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _buildMenuCard(
+                    context,
+                    title: 'eu_stats'.tr(),
+                    subtitle: 'eu_stats_subtitle'.tr(),
+                    icon: Icons.bar_chart_rounded,
+                    color: theme.colorScheme.secondary,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const EuStatsScreen(),
+                        ),
                       );
-                    }
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildMenuCard(
-                context,
-                title: 'share_with_friends'.tr(),
-                subtitle: 'share_with_friends_subtitle'.tr(),
-                icon: Icons.share_rounded,
-                color: Colors.blueAccent,
-                onTap: () {
-                  Share.share('share_text'.tr(), subject: 'share_subject'.tr());
-                },
-              ),
-              SizedBox(height: MediaQuery.textScalerOf(context).scale(100)),
-            ],
-          );
-        },
-      ),
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _buildMenuCard(
+                    context,
+                    title: 'about_gasofa'.tr(),
+                    subtitle: 'about_gasofa_subtitle'.tr(),
+                    icon: Icons.info_outline_rounded,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AboutScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'community_and_support'.tr(),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color:
+                          theme.colorScheme.onSurfaceVariant.withAlpha(150),
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildMenuCard(
+                    context,
+                    title: 'suggestions_feedback'.tr(),
+                    subtitle: 'suggestions_feedback_subtitle'.tr(),
+                    icon: Icons.feedback_outlined,
+                    color: Colors.amber,
+                    onTap: () async {
+                      final Uri url = Uri.parse(
+                        'https://forms.gle/sRTuce1tD5XhEZFd8',
+                      );
+                      if (!await launchUrl(url)) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('could_not_open_link'.tr()),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _buildMenuCard(
+                    context,
+                    title: 'rate_app'.tr(),
+                    subtitle: 'rate_app_subtitle'.tr(),
+                    icon: Icons.star_outline_rounded,
+                    color: Colors.orange,
+                    onTap: () async {
+                      final Uri url = Uri.parse(
+                        'https://play.google.com/store/apps/details?id=com.oriolgds.gasofa',
+                      );
+                      if (!await launchUrl(
+                        url,
+                        mode: LaunchMode.externalApplication,
+                      )) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('could_not_open_store'.tr()),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _buildMenuCard(
+                    context,
+                    title: 'share_with_friends'.tr(),
+                    subtitle: 'share_with_friends_subtitle'.tr(),
+                    icon: Icons.share_rounded,
+                    color: Colors.blueAccent,
+                    onTap: () {
+                      SharePlus.instance.share(
+                        ShareParams(
+                          text: 'share_text'.tr(),
+                          subject: 'share_subject'.tr(),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  // Replay Tutorial button
+                  _buildMenuCard(
+                    context,
+                    title: 'replay_tutorial'.tr(),
+                    subtitle: 'replay_tutorial_subtitle'.tr(),
+                    icon: Icons.school_rounded,
+                    color: Colors.deepPurple,
+                    onTap: () async {
+                      final tutorial = context.read<TutorialProvider>();
+                      await tutorial.resetTutorial();
+                      if (!context.mounted) return;
+                      // Pop any screens on top of the shell (e.g. detail screens)
+                      Navigator.of(context).popUntil((route) => route.isFirst);
+                      // Start tutorial – MainShell will switch to list tab
+                      tutorial.startTutorial();
+                    },
+                  ),
+                  SizedBox(
+                    height: MediaQuery.textScalerOf(context).scale(100),
+                  ),
+                ],
+              );
+            },
+          ),
     );
   }
+
 
   Widget _buildUpdateBanner(
     BuildContext context,
@@ -258,6 +293,7 @@ class MoreMenuScreen extends StatelessWidget {
 
   Widget _buildMenuCard(
     BuildContext context, {
+    Key? key,
     required String title,
     required String subtitle,
     required IconData icon,
@@ -268,6 +304,7 @@ class MoreMenuScreen extends StatelessWidget {
     final isEnabled = onTap != null;
 
     return InkWell(
+      key: key,
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
@@ -388,7 +425,8 @@ class MoreMenuScreen extends StatelessWidget {
     final isSelected = context.locale.languageCode == code;
     return ListTile(
       title: Text(name),
-      trailing: isSelected ? const Icon(Icons.check, color: Colors.teal) : null,
+      trailing:
+          isSelected ? const Icon(Icons.check, color: Colors.teal) : null,
       onTap: () {
         context.setLocale(Locale(code));
         Navigator.pop(dialogContext);

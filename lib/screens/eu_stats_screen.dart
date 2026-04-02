@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/eu_stats_provider.dart';
+import '../providers/tutorial_provider.dart';
 import '../models/eu_stat.dart';
+import '../widgets/tutorial_overlay.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 /// Helper to hold both with-taxes and without-taxes data for a country.
@@ -13,7 +15,8 @@ class _CountryStatPair {
 }
 
 class EuStatsScreen extends StatefulWidget {
-  const EuStatsScreen({super.key});
+  final bool showTutorial;
+  const EuStatsScreen({super.key, this.showTutorial = false});
 
   @override
   State<EuStatsScreen> createState() => _EuStatsScreenState();
@@ -23,8 +26,10 @@ class _EuStatsScreenState extends State<EuStatsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _fuelTabController;
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _statsContentKey = GlobalKey(debugLabel: 'euStatsContent');
   bool _isAscending = false;
   int _previousFuelIndex = 0;
+  bool _showTutorialOverlay = false;
 
   @override
   void initState() {
@@ -46,6 +51,16 @@ class _EuStatsScreenState extends State<EuStatsScreen>
         }
       }
     });
+
+    // Show tutorial overlay after a delay
+    if (widget.showTutorial) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await Future.delayed(const Duration(milliseconds: 800));
+        if (mounted) {
+          setState(() => _showTutorialOverlay = true);
+        }
+      });
+    }
   }
 
   @override
@@ -75,45 +90,86 @@ class _EuStatsScreenState extends State<EuStatsScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final provider = context.watch<EuStatsProvider>();
+    final tutorial = context.read<TutorialProvider>();
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: Text('eu_stats_title'.tr()),
-        backgroundColor: theme.scaffoldBackgroundColor,
-        elevation: 0,
-        centerTitle: true,
-        titleTextStyle: TextStyle(
-          color: theme.colorScheme.onSurface,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-        ),
-        actions: [
-          IconButton(
-            onPressed: () => setState(() => _isAscending = !_isAscending),
-            icon: Icon(
-              _isAscending ? Icons.south_rounded : Icons.north_rounded,
-              color: theme.colorScheme.primary,
+    // Always return a Stack — toggling overlay via Visibility preserves widget tree
+    return Stack(
+      children: [
+        Scaffold(
+          backgroundColor: theme.scaffoldBackgroundColor,
+          appBar: AppBar(
+            title: Text('eu_stats_title'.tr()),
+            backgroundColor: theme.scaffoldBackgroundColor,
+            elevation: 0,
+            centerTitle: true,
+            titleTextStyle: TextStyle(
+              color: theme.colorScheme.onSurface,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
             ),
-            tooltip: _isAscending
-                ? 'sort_ascending'.tr()
-                : 'sort_descending'.tr(),
+            actions: [
+              IconButton(
+                onPressed: () => setState(() => _isAscending = !_isAscending),
+                icon: Icon(
+                  _isAscending ? Icons.south_rounded : Icons.north_rounded,
+                  color: theme.colorScheme.primary,
+                ),
+                tooltip: _isAscending
+                    ? 'sort_ascending'.tr()
+                    : 'sort_descending'.tr(),
+              ),
+              const SizedBox(width: 8),
+            ],
           ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: provider.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : provider.error != null
-          ? _buildErrorView(provider, theme)
-          : Column(
-              children: [
-                _buildFuelTabs(theme),
-                Expanded(child: _buildAnimatedStatsList(provider, theme)),
-              ],
+          body: provider.isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : provider.error != null
+              ? _buildErrorView(provider, theme)
+              : Column(
+                  key: _statsContentKey,
+                  children: [
+                    _buildFuelTabs(theme),
+                    Expanded(child: _buildAnimatedStatsList(provider, theme)),
+                  ],
+                ),
+        ),
+
+        // Tutorial overlay — always in the tree, shown/hidden via Visibility
+        if (widget.showTutorial)
+          Visibility(
+            visible: _showTutorialOverlay,
+            maintainState: true,
+            child: IgnorePointer(
+              ignoring: !_showTutorialOverlay,
+              child: TutorialOverlayWidget(
+                config: TutorialStepConfig(
+                  targetKey: _statsContentKey,
+                  titleKey: 'tutorial_step_eu_stats_page_title',
+                  descriptionKey: 'tutorial_step_eu_stats_page_desc',
+                  shape: SpotlightShape.roundedRect,
+                  padding: 12,
+                  tooltipAlign: TooltipAlign.above,
+                  requireTapOnTarget: false,
+                ),
+                stepIndex: tutorial.currentStepIndex,
+                totalSteps: tutorial.totalSteps,
+                onNext: () {
+                  setState(() => _showTutorialOverlay = false);
+                  tutorial.completeTutorial();
+                  Navigator.pop(context);
+                },
+                onSkip: () {
+                  setState(() => _showTutorialOverlay = false);
+                  tutorial.skipTutorial();
+                  Navigator.pop(context);
+                },
+              ),
             ),
+          ),
+      ],
     );
   }
+
 
   Widget _buildCurrentStatsList(EuStatsProvider provider, ThemeData theme) {
     final pairs = _mergeStats(

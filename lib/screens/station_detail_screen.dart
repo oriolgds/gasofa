@@ -14,11 +14,18 @@ import '../services/brand_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../config/constants.dart';
 import '../widgets/historical_price_chart_widget.dart';
+import '../providers/tutorial_provider.dart';
+import '../widgets/tutorial_overlay.dart';
 
 class StationDetailScreen extends StatefulWidget {
   final GasStation station;
+  final bool showTutorial;
 
-  const StationDetailScreen({super.key, required this.station});
+  const StationDetailScreen({
+    super.key,
+    required this.station,
+    this.showTutorial = false,
+  });
 
   @override
   State<StationDetailScreen> createState() => _StationDetailScreenState();
@@ -27,11 +34,34 @@ class StationDetailScreen extends StatefulWidget {
 class _StationDetailScreenState extends State<StationDetailScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _loadChart = false;
+  final GlobalKey _chartKey = GlobalKey(debugLabel: 'priceHistoryChart');
+  bool _showTutorialOverlay = false;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+
+    // If tutorial is active, auto-load the chart and schedule tutorial overlay
+    if (widget.showTutorial) {
+      _loadChart = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        // Scroll to the bottom to reveal the chart
+        await Future.delayed(const Duration(milliseconds: 500));
+        if (mounted && _scrollController.hasClients) {
+          await _scrollController.animateTo(
+            _scrollController.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOutCubic,
+          );
+          // Show the overlay after scrolling
+          await Future.delayed(const Duration(milliseconds: 300));
+          if (mounted) {
+            setState(() => _showTutorialOverlay = true);
+          }
+        }
+      });
+    }
   }
 
   void _onScroll() {
@@ -53,92 +83,139 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Consumer<GasStationsProvider>(
-      builder: (context, provider, _) {
-        return Scaffold(
-          backgroundColor: theme.scaffoldBackgroundColor,
-          body: CustomScrollView(
-            controller: _scrollController,
-            slivers: [
-              // App bar
-              SliverAppBar(
-                expandedHeight: 200,
-                pinned: true,
-                backgroundColor: theme.colorScheme.primary,
-                foregroundColor: theme.colorScheme.onPrimary,
-                flexibleSpace: FlexibleSpaceBar(
-                  background: _buildMiniMap(context),
-                ),
-                leading: IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                  style: IconButton.styleFrom(
-                    backgroundColor: Colors.black.withAlpha(51),
+    final tutorial = context.read<TutorialProvider>();
+
+    // Always return a Stack so the widget tree structure never changes.
+    // Switching from returning `scaffold` to returning `Stack(scaffold, overlay)`
+    // would recreate the CustomScrollView and reset the scroll position.
+    return Stack(
+      children: [
+        // ── Main content ──────────────────────────────────────────────
+        Consumer<GasStationsProvider>(
+          builder: (context, provider, _) {
+            return Scaffold(
+              backgroundColor: theme.scaffoldBackgroundColor,
+              body: CustomScrollView(
+                controller: _scrollController,
+                slivers: [
+                  // App bar
+                  SliverAppBar(
+                    expandedHeight: 200,
+                    pinned: true,
+                    backgroundColor: theme.colorScheme.primary,
                     foregroundColor: theme.colorScheme.onPrimary,
-                  ),
-                ),
-                actions: [
-                  Consumer<GasStationsProvider>(
-                    builder: (context, provider, _) {
-                      final isFav = provider.isFavorite(widget.station.id);
-                      return IconButton(
-                        onPressed: () =>
-                            provider.toggleFavorite(widget.station.id),
-                        icon: Icon(
-                          isFav
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_outline_rounded,
-                          color: isFav
-                              ? Colors.redAccent
-                              : theme.colorScheme.onPrimary,
-                        ),
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.black.withAlpha(51),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                ],
-              ),
-
-              // Content
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Station info
-                      _buildStationInfo(context, theme),
-                      const SizedBox(height: 24),
-
-                      // All prices
-                      _buildPricesSection(theme, provider.selectedFuelType),
-                      const SizedBox(height: 24),
-
-                      // Savings calculator
-                      _buildSavingsCalculator(context, theme, provider),
-                      const SizedBox(height: 24),
-
-                      // Actions
-                      _buildActionsSection(context, theme),
-                      const SizedBox(height: 32),
-
-                      // Historical Chart
-                      if (_loadChart)
-                        HistoricalPriceChartWidget(station: widget.station)
-                      else
-                        const SizedBox(height: 300), // Placeholder height
-                      const SizedBox(height: 20),
+                    flexibleSpace: FlexibleSpaceBar(
+                      background: _buildMiniMap(context),
+                    ),
+                    leading: IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.black.withAlpha(51),
+                        foregroundColor: theme.colorScheme.onPrimary,
+                      ),
+                    ),
+                    actions: [
+                      Consumer<GasStationsProvider>(
+                        builder: (context, provider, _) {
+                          final isFav = provider.isFavorite(widget.station.id);
+                          return IconButton(
+                            onPressed: () =>
+                                provider.toggleFavorite(widget.station.id),
+                            icon: Icon(
+                              isFav
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_outline_rounded,
+                              color: isFav
+                                  ? Colors.redAccent
+                                  : theme.colorScheme.onPrimary,
+                            ),
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.black.withAlpha(51),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 8),
                     ],
                   ),
-                ),
+
+                  // Content
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Station info
+                          _buildStationInfo(context, theme),
+                          const SizedBox(height: 24),
+
+                          // All prices
+                          _buildPricesSection(theme, provider.selectedFuelType),
+                          const SizedBox(height: 24),
+
+                          // Savings calculator
+                          _buildSavingsCalculator(context, theme, provider),
+                          const SizedBox(height: 24),
+
+                          // Actions
+                          _buildActionsSection(context, theme),
+                          const SizedBox(height: 32),
+
+                          // Historical Chart
+                          if (_loadChart)
+                            Container(
+                              key: _chartKey,
+                              child: HistoricalPriceChartWidget(
+                                  station: widget.station),
+                            )
+                          else
+                            const SizedBox(height: 300),
+                          const SizedBox(height: 20),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            );
+          },
+        ),
+
+        // ── Tutorial overlay layer (always in tree, shown/hidden) ──────
+        if (widget.showTutorial)
+          Visibility(
+            visible: _showTutorialOverlay,
+            maintainState: true,
+            child: IgnorePointer(
+              ignoring: !_showTutorialOverlay,
+              child: TutorialOverlayWidget(
+                config: TutorialStepConfig(
+                  targetKey: _chartKey,
+                  titleKey: 'tutorial_step_price_history_title',
+                  descriptionKey: 'tutorial_step_price_history_desc',
+                  shape: SpotlightShape.roundedRect,
+                  padding: 8,
+                  tooltipAlign: TooltipAlign.above,
+                  requireTapOnTarget: false,
+                ),
+                stepIndex: tutorial.currentStepIndex,
+                totalSteps: tutorial.totalSteps,
+                onNext: () {
+                  setState(() => _showTutorialOverlay = false);
+                  tutorial.nextStep();
+                  Navigator.pop(context);
+                },
+                onSkip: () {
+                  setState(() => _showTutorialOverlay = false);
+                  tutorial.skipTutorial();
+                  Navigator.pop(context);
+                },
+              ),
+            ),
           ),
-        );
-      },
+      ],
     );
   }
 
