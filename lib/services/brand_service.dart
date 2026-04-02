@@ -17,6 +17,7 @@ class BrandService {
 
   List<BrandEntity> _brands = [];
   bool _loaded = false;
+  final Map<String, String?> _logoCache = {};
 
   final _db = DatabaseService();
 
@@ -64,6 +65,7 @@ class BrandService {
 
         // Update RAM and Isar
         _brands = parsedBrands;
+        _logoCache.clear();
         await _db.saveBrands(parsedBrands);
         _loaded = true;
       }
@@ -75,14 +77,24 @@ class BrandService {
   /// Returns the full logo URL for a given station name, or null if unknown.
   String? getLogoUrl(String stationName) {
     if (_brands.isEmpty) return null;
+
+    // Fast path: check cache first
+    if (_logoCache.containsKey(stationName)) {
+      return _logoCache[stationName];
+    }
+
     final upper = stationName.toUpperCase();
     for (final brand in _brands) {
       for (final keyword in brand.keywords) {
         if (upper.contains(keyword)) {
+          _logoCache[stationName] = brand.logoUrl;
           return brand.logoUrl;
         }
       }
     }
+
+    // Cache the miss
+    _logoCache[stationName] = null;
     return null;
   }
 }
