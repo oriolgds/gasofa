@@ -142,6 +142,10 @@ class GasStationsProvider extends ChangeNotifier {
   String? _processingStatus;
   Timer? _searchDebounce;
 
+  // Cached global price bounds
+  double? _globalMinPrice;
+  double? _globalMaxPrice;
+
   // Pre-calculated thresholds for the current LIST list (not global)
   // ensuring O(1) checks in list rendering instead of O(N)
   final Set<String> _excellentStationIds = {};
@@ -203,30 +207,47 @@ class GasStationsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _invalidateGlobalPriceBounds() {
+    _globalMinPrice = null;
+    _globalMaxPrice = null;
+  }
+
+  void _calculateGlobalPriceBounds() {
+    if (_stations.isEmpty) {
+      _globalMinPrice = 0.5;
+      _globalMaxPrice = 3.0;
+      return;
+    }
+
+    double minPrice = double.infinity;
+    double maxPrice = -double.infinity;
+
+    for (final s in _stations) {
+      final price = s.getPrice(_selectedFuelType);
+      if (price != null) {
+        if (price < minPrice) minPrice = price;
+        if (price > maxPrice) maxPrice = price;
+      }
+    }
+
+    _globalMinPrice = minPrice == double.infinity ? 0.5 : minPrice;
+    _globalMaxPrice = maxPrice == -double.infinity ? 3.0 : maxPrice;
+  }
+
   // Helper to get available min/max prices from loaded stations
   // This calculates bounds based on loaded data for sliders.
   double get globalMinPriceAvailable {
-    if (_stations.isEmpty) return 0.5;
-    double minPrice = double.infinity;
-    for (final s in _stations) {
-      final price = s.getPrice(_selectedFuelType);
-      if (price != null && price < minPrice) {
-        minPrice = price;
-      }
+    if (_globalMinPrice == null) {
+      _calculateGlobalPriceBounds();
     }
-    return minPrice == double.infinity ? 0.5 : minPrice;
+    return _globalMinPrice!;
   }
 
   double get globalMaxPriceAvailable {
-    if (_stations.isEmpty) return 3.0;
-    double maxPrice = -double.infinity;
-    for (final s in _stations) {
-      final price = s.getPrice(_selectedFuelType);
-      if (price != null && price > maxPrice) {
-        maxPrice = price;
-      }
+    if (_globalMaxPrice == null) {
+      _calculateGlobalPriceBounds();
     }
-    return maxPrice == -double.infinity ? 3.0 : maxPrice;
+    return _globalMaxPrice!;
   }
 
   int get activeAdditionalFiltersCount {
@@ -334,10 +355,14 @@ class GasStationsProvider extends ChangeNotifier {
       if (!s.hasPrice(_selectedFuelType)) return false;
 
       final price = s.getPrice(_selectedFuelType);
-      if (_minPriceFilter != null && price != null && price < _minPriceFilter!) {
+      if (_minPriceFilter != null &&
+          price != null &&
+          price < _minPriceFilter!) {
         return false;
       }
-      if (_maxPriceFilter != null && price != null && price > _maxPriceFilter!) {
+      if (_maxPriceFilter != null &&
+          price != null &&
+          price > _maxPriceFilter!) {
         return false;
       }
 
@@ -369,10 +394,14 @@ class GasStationsProvider extends ChangeNotifier {
       if (!s.hasPrice(_selectedFuelType)) return false;
 
       final price = s.getPrice(_selectedFuelType);
-      if (_minPriceFilter != null && price != null && price < _minPriceFilter!) {
+      if (_minPriceFilter != null &&
+          price != null &&
+          price < _minPriceFilter!) {
         return false;
       }
-      if (_maxPriceFilter != null && price != null && price > _maxPriceFilter!) {
+      if (_maxPriceFilter != null &&
+          price != null &&
+          price > _maxPriceFilter!) {
         return false;
       }
 
@@ -526,6 +555,7 @@ class GasStationsProvider extends ChangeNotifier {
     if (_selectedFuelType == fuelType) return;
 
     _selectedFuelType = fuelType;
+    _invalidateGlobalPriceBounds();
 
     // Save to preferences
     final prefs = await SharedPreferences.getInstance();
@@ -622,6 +652,7 @@ class GasStationsProvider extends ChangeNotifier {
 
       final entities = await _databaseService.getAllStations();
       _stations = entities.map((e) => e.toGasStation()).toList();
+      _invalidateGlobalPriceBounds();
 
       if (_stations.isNotEmpty) {
         if (_userPosition != null) {
@@ -846,8 +877,9 @@ class GasStationsProvider extends ChangeNotifier {
     // 3. Save successful fetches to the database sequentially
     bool hasUpdates = false;
     for (final result in results) {
-      if (result['error'] != null)
+      if (result['error'] != null) {
         continue; // Swallow errors gracefully as before
+      }
 
       final entities = result['entities'] as List<StationEntity>;
       final provinceName = result['name'] as String;
@@ -862,6 +894,7 @@ class GasStationsProvider extends ChangeNotifier {
     if (hasUpdates) {
       final allEntities = await _databaseService.getAllStations();
       _stations = allEntities.map((e) => e.toGasStation()).toList();
+      _invalidateGlobalPriceBounds();
 
       if (_userPosition != null) {
         _distanceService.calculateDistances(
@@ -1286,6 +1319,7 @@ class GasStationsProvider extends ChangeNotifier {
       // Update in-memory list
       final allEntities = await _databaseService.getAllStations();
       _stations = allEntities.map((e) => e.toGasStation()).toList();
+      _invalidateGlobalPriceBounds();
 
       if (_userPosition != null) {
         _distanceService.calculateDistances(
