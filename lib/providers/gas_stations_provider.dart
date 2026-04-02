@@ -1244,62 +1244,10 @@ class GasStationsProvider extends ChangeNotifier {
     notifyListeners(); // Optionally notify to show a small loader?
 
     try {
-      // Load one by one to keep UI responsive
-      for (final provinceCode in missingProvinces) {
-        // Double check if already loaded by another process
-        if (_loadedProvinceCodes.contains(provinceCode)) continue;
-
-        try {
-          final stations = await _apiService.fetchStationsByProvince(
-            provinceCode,
-          );
-          final entities = stations
-              .map((s) => StationEntity.fromGasStation(s))
-              .toList();
-
-          // Need to find provinceName to correctly clear old stations
-          final allProvinces = await _apiService.fetchProvinces();
-          final provinceName = allProvinces
-              .firstWhere(
-                (p) => p.id == provinceCode,
-                orElse: () => Province(id: provinceCode, name: ''),
-              )
-              .name;
-
-          if (provinceName.isNotEmpty) {
-            await _databaseService.saveStationsForProvince(
-              entities,
-              provinceName,
-            );
-          } else {
-            await _databaseService.saveStations(entities);
-          }
-          _loadedProvinceCodes.add(provinceCode);
-
-          // Small delay to yield to UI
-          await Future.delayed(const Duration(milliseconds: 100));
-        } catch (e, stack) {
-          _logError('Error bg loading province $provinceCode', e, stack);
-        }
-      }
-
-      // Update in-memory list
-      final allEntities = await _databaseService.getAllStations();
-      _stations = allEntities.map((e) => e.toGasStation()).toList();
-
-      if (_userPosition != null) {
-        _distanceService.calculateDistances(
-          _stations,
-          _userPosition!.latitude,
-          _userPosition!.longitude,
-        );
-      }
-
-      // Notify listeners to update map with new data
-      notifyListeners();
-
-      // Final sort after batch
-      // await _sortStationsAsync(); // Map stations don't strongly need global sort.
+      final allProvinces = await _apiService.fetchProvinces();
+      await _fetchAndSaveProvincesBatch(missingProvinces, allProvinces);
+    } catch (e, stack) {
+      _logError('Error checking and loading provinces in background', e, stack);
     } finally {
       _isBackgroundLoading = false;
       notifyListeners();
