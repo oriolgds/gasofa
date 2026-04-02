@@ -120,87 +120,30 @@ class _MainShellState extends State<MainShell> {
   // ── Tutorial step handler ──────────────────────────────────────────────────
 
   void _handleTutorialTargetTap(TutorialProvider tutorial) {
-    switch (tutorial.currentStep) {
-      case TutorialStep.listNav:
-        // List is already selected, just advance
+    // Only tapStation requires a forced tap — navigate to the detail screen
+    if (tutorial.currentStep == TutorialStep.tapStation) {
+      final provider = context.read<GasStationsProvider>();
+      if (provider.filteredStations.isNotEmpty) {
         tutorial.nextStep();
-        break;
-
-      case TutorialStep.favoritesNav:
-        setState(() => _navIndex = 1);
-        tutorial.nextStep();
-        break;
-
-      case TutorialStep.fuelSelector:
-        // Show the fuel picker sheet, advance after dismissed
-        final provider = context.read<GasStationsProvider>();
-        showFuelPickerSheet(context, provider).then((_) {
-          if (mounted) tutorial.nextStep();
-        });
-        break;
-
-      case TutorialStep.mapNav:
-        setState(() => _navIndex = 3);
-        // Small delay to let the map render before showing the controls step
-        Future.delayed(const Duration(milliseconds: 600), () {
-          if (mounted) tutorial.nextStep();
-        });
-        break;
-
-      case TutorialStep.mapControls:
-        // Non-interactive step, handled by next button
-        break;
-
-      case TutorialStep.moreNav:
-        setState(() => _navIndex = 4);
-        // After showing more tab, advance to next step which goes back to list
-        Future.delayed(const Duration(milliseconds: 800), () {
-          if (mounted) {
-            setState(() => _navIndex = 0);
-            tutorial.nextStep();
-          }
-        });
-        break;
-
-      case TutorialStep.tapStation:
-        // User taps a station card – handled by the list screen
-        final provider = context.read<GasStationsProvider>();
-        if (provider.filteredStations.isNotEmpty) {
-          tutorial.nextStep();
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => StationDetailScreen(
-                station: provider.filteredStations.first,
-                showTutorial: true,
-              ),
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => StationDetailScreen(
+              station: provider.filteredStations.first,
+              showTutorial: true,
             ),
-          ).then((_) {
-            // When returning from station detail, go to More > EU stats
-            if (mounted) {
-              final tut = context.read<TutorialProvider>();
-              if (tut.isActive &&
-                  tut.currentStep == TutorialStep.euStatsTap) {
-                setState(() => _navIndex = 4);
-              }
-            }
-          });
-        }
-        break;
-
-      case TutorialStep.euStatsTap:
-        // Handled by MoreMenuScreen
-        break;
-
-      default:
-        break;
+          ),
+        );
+      }
     }
+    // All other steps are informational — their Next button calls tutorial.nextStep() directly
   }
 
   // ── Tutorial step config for current step ─────────────────────────────────
 
   TutorialStepConfig? _getTutorialConfig(TutorialStep step) {
     switch (step) {
+      // All nav steps: informational only — Next button, no forced navigation
       case TutorialStep.listNav:
         return TutorialStepConfig(
           targetKey: _listNavKey,
@@ -220,6 +163,7 @@ class _MainShellState extends State<MainShell> {
           shape: SpotlightShape.circle,
           padding: 12,
           tooltipAlign: TooltipAlign.above,
+          requireTapOnTarget: false,
         );
 
       case TutorialStep.fuelSelector:
@@ -230,6 +174,7 @@ class _MainShellState extends State<MainShell> {
           shape: SpotlightShape.circle,
           padding: 12,
           tooltipAlign: TooltipAlign.above,
+          requireTapOnTarget: false,
         );
 
       case TutorialStep.mapNav:
@@ -238,16 +183,6 @@ class _MainShellState extends State<MainShell> {
           titleKey: 'tutorial_step_map_title',
           descriptionKey: 'tutorial_step_map_desc',
           shape: SpotlightShape.circle,
-          padding: 12,
-          tooltipAlign: TooltipAlign.above,
-        );
-
-      case TutorialStep.mapControls:
-        return TutorialStepConfig(
-          targetKey: _mapControlsKey,
-          titleKey: 'tutorial_step_map_controls_title',
-          descriptionKey: 'tutorial_step_map_controls_desc',
-          shape: SpotlightShape.roundedRect,
           padding: 12,
           tooltipAlign: TooltipAlign.above,
           requireTapOnTarget: false,
@@ -261,8 +196,10 @@ class _MainShellState extends State<MainShell> {
           shape: SpotlightShape.circle,
           padding: 12,
           tooltipAlign: TooltipAlign.above,
+          requireTapOnTarget: false,
         );
 
+      // tapStation: force user to tap a card to continue
       case TutorialStep.tapStation:
         return TutorialStepConfig(
           targetKey: _firstStationCardKey,
@@ -272,10 +209,6 @@ class _MainShellState extends State<MainShell> {
           padding: 8,
           tooltipAlign: TooltipAlign.below,
         );
-
-      case TutorialStep.euStatsTap:
-        // This is handled by MoreMenuScreen's own overlay
-        return null;
 
       default:
         return null;
@@ -305,7 +238,7 @@ class _MainShellState extends State<MainShell> {
                       }
                     },
                   ),
-                  MoreMenuScreen(showTutorial: tutorial.isActive && tutorial.currentStep == TutorialStep.euStatsTap),
+                   MoreMenuScreen(),
                 ],
               ),
               // Persistent Top Bar / Header

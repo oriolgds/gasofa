@@ -5,22 +5,17 @@ import 'package:flutter/material.dart';
 import '../services/preferences_service.dart';
 
 /// All tutorial steps in linear order.
-/// Steps 0-5: MainShell bottom nav walkthrough
-/// Step 6: MainShell - tap a station card
-/// Step 7: StationDetailScreen - price history
-/// Step 8: MainShell/MoreMenu - tap EU stats  
-/// Step 9: EuStatsScreen - explain EU stats page
+/// Steps 0-4: MainShell bottom nav walkthrough (informational, no forced navigation)
+/// Step 5: Force tap on a station card → navigate to detail
+/// Step 6: StationDetailScreen – explain price history
 enum TutorialStep {
-  listNav,         // 0
-  favoritesNav,    // 1
-  fuelSelector,    // 2
-  mapNav,          // 3
-  mapControls,     // 4
-  moreNav,         // 5
-  tapStation,      // 6
-  priceHistory,    // 7
-  euStatsTap,      // 8
-  euStatsPage,     // 9
+  listNav,      // 0 – informational
+  favoritesNav, // 1 – informational
+  fuelSelector, // 2 – informational
+  mapNav,       // 3 – informational
+  moreNav,      // 4 – informational
+  tapStation,   // 5 – force tap
+  priceHistory, // 6 – informational (on detail screen)
 }
 
 class TutorialProvider extends ChangeNotifier {

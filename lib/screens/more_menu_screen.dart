@@ -8,24 +8,18 @@ import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../services/update_service.dart';
 import '../providers/tutorial_provider.dart';
-import '../widgets/tutorial_overlay.dart';
 import 'eu_stats_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class MoreMenuScreen extends StatelessWidget {
-  final bool showTutorial;
-  final GlobalKey _euStatsKey = GlobalKey(debugLabel: 'euStatsCard');
-
-  MoreMenuScreen({super.key, this.showTutorial = false});
+  const MoreMenuScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Stack(
-      children: [
-        Scaffold(
+    return Scaffold(
           backgroundColor: theme.scaffoldBackgroundColor,
           appBar: AppBar(
             title: Text('more_options'.tr()),
@@ -79,25 +73,15 @@ class MoreMenuScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   _buildMenuCard(
                     context,
-                    key: _euStatsKey,
                     title: 'eu_stats'.tr(),
                     subtitle: 'eu_stats_subtitle'.tr(),
                     icon: Icons.bar_chart_rounded,
                     color: theme.colorScheme.secondary,
                     onTap: () {
-                      final tutorial = context.read<TutorialProvider>();
-                      if (tutorial.isActive &&
-                          tutorial.currentStep == TutorialStep.euStatsTap) {
-                        tutorial.nextStep();
-                      }
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => EuStatsScreen(
-                            showTutorial: tutorial.isActive &&
-                                tutorial.currentStep ==
-                                    TutorialStep.euStatsPage,
-                          ),
+                          builder: (context) => const EuStatsScreen(),
                         ),
                       );
                     },
@@ -184,9 +168,11 @@ class MoreMenuScreen extends StatelessWidget {
                     icon: Icons.share_rounded,
                     color: Colors.blueAccent,
                     onTap: () {
-                      Share.share(
-                        'share_text'.tr(),
-                        subject: 'share_subject'.tr(),
+                      SharePlus.instance.share(
+                        ShareParams(
+                          text: 'share_text'.tr(),
+                          subject: 'share_subject'.tr(),
+                        ),
                       );
                     },
                   ),
@@ -201,6 +187,7 @@ class MoreMenuScreen extends StatelessWidget {
                     onTap: () async {
                       final tutorial = context.read<TutorialProvider>();
                       await tutorial.resetTutorial();
+                      if (!context.mounted) return;
                       // Pop any screens on top of the shell (e.g. detail screens)
                       Navigator.of(context).popUntil((route) => route.isFirst);
                       // Start tutorial – MainShell will switch to list tab
@@ -214,49 +201,9 @@ class MoreMenuScreen extends StatelessWidget {
               );
             },
           ),
-        ),
-
-        // Tutorial overlay for EU Stats step
-        if (showTutorial)
-          Builder(
-            builder: (context) {
-              final tutorial = context.watch<TutorialProvider>();
-              if (tutorial.isActive &&
-                  tutorial.currentStep == TutorialStep.euStatsTap) {
-                return TutorialOverlayWidget(
-                  config: TutorialStepConfig(
-                    targetKey: _euStatsKey,
-                    titleKey: 'tutorial_step_eu_stats_title',
-                    descriptionKey: 'tutorial_step_eu_stats_desc',
-                    shape: SpotlightShape.roundedRect,
-                    padding: 8,
-                    tooltipAlign: TooltipAlign.below,
-                  ),
-                  stepIndex: tutorial.currentStepIndex,
-                  totalSteps: tutorial.totalSteps,
-                  onNext: () => tutorial.nextStep(),
-                  onSkip: () => tutorial.skipTutorial(),
-                  onTargetTapped: () {
-                    // The EU stats card's onTap will handle navigation
-                    // We need to manually trigger it
-                    tutorial.nextStep();
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => EuStatsScreen(
-                          showTutorial: true,
-                        ),
-                      ),
-                    );
-                  },
-                );
-              }
-              return const SizedBox.shrink();
-            },
-          ),
-      ],
     );
   }
+
 
   Widget _buildUpdateBanner(
     BuildContext context,
