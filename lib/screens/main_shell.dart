@@ -78,6 +78,12 @@ class _MainShellState extends State<MainShell> {
       if (_navIndex != 0) {
         setState(() => _navIndex = 0);
       }
+
+      // Reset filters so we are guaranteed to see some stations to tap
+      final provider = context.read<GasStationsProvider>();
+      provider.clearAllFilters();
+      provider.clearCityFilter();
+
       if (_listScrollController.hasClients) {
         _listScrollController.animateTo(
           0.0,
