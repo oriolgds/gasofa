@@ -416,7 +416,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
           ],
 
           // Sort options
-          if (stations.isNotEmpty) ...[
+          if (provider.stations.isNotEmpty) ...[
             const SizedBox(height: 16),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
