@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import '../services/preferences_service.dart';
 
 /// All tutorial steps in linear order.
@@ -52,16 +53,24 @@ class TutorialProvider extends ChangeNotifier {
   }
 
   /// Skip or complete the tutorial.
-  Future<void> completeTutorial() async {
+  Future<void> completeTutorial({bool skipped = false}) async {
     _isActive = false;
     notifyListeners();
     final prefs = await PreferencesService.getInstance();
     await prefs.completeTutorial();
+
+    try {
+      if (skipped) {
+        await FirebaseAnalytics.instance.logEvent(name: 'tutorial_skipped');
+      } else {
+        await FirebaseAnalytics.instance.logEvent(name: 'tutorial_completed');
+      }
+    } catch (_) {}
   }
 
   /// Skip the tutorial (same as complete but called from skip button).
   Future<void> skipTutorial() async {
-    await completeTutorial();
+    await completeTutorial(skipped: true);
   }
 
   /// Check if we should show the tutorial on app launch.
