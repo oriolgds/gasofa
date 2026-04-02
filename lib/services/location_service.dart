@@ -1,6 +1,7 @@
 /// Location service for handling device geolocation
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -55,7 +56,9 @@ class LocationService {
 
       return _lastPosition;
     } catch (e) {
-      print('Error getting location: $e');
+      if (kDebugMode) {
+        debugPrint('Error getting location: $e');
+      }
       return null;
     }
   }
