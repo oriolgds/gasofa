@@ -322,6 +322,7 @@ class _MainShellState extends State<MainShell> {
                         key: _listKey,
                         title: 'tutorial_list_title'.tr(),
                         description: 'tutorial_list_desc'.tr(),
+                        targetShapeBorder: const CircleBorder(),
                         child: _NavItem(
                           icon: Icons.format_list_bulleted_rounded,
                           label: 'list'.tr(),
@@ -333,6 +334,7 @@ class _MainShellState extends State<MainShell> {
                         key: _favKey,
                         title: 'tutorial_fav_title'.tr(),
                         description: 'tutorial_fav_desc'.tr(),
+                        targetShapeBorder: const CircleBorder(),
                         child: _NavItem(
                           icon: Icons.favorite_rounded,
                           label: 'favorites'.tr(),
@@ -346,6 +348,7 @@ class _MainShellState extends State<MainShell> {
                         key: _mapKey,
                         title: 'tutorial_map_title'.tr(),
                         description: 'tutorial_map_desc'.tr(),
+                        targetShapeBorder: const CircleBorder(),
                         child: _NavItem(
                           icon: Icons.map_outlined,
                           label: 'map'.tr(),
@@ -359,6 +362,7 @@ class _MainShellState extends State<MainShell> {
                             key: _moreKey,
                             title: 'tutorial_more_title'.tr(),
                             description: 'tutorial_more_desc'.tr(),
+                            targetShapeBorder: const CircleBorder(),
                             child: _NavItem(
                               icon: Icons.menu_rounded,
                               label: 'more'.tr(),
@@ -378,6 +382,7 @@ class _MainShellState extends State<MainShell> {
                       key: _fuelKey,
                       title: 'tutorial_fuel_title'.tr(),
                       description: 'tutorial_fuel_desc'.tr(),
+                      targetShapeBorder: const CircleBorder(),
                       child: _FuelNavItem(
                         iconColor: provider.selectedFuelType.color,
                         onTap: () => _onNavTap(2),
