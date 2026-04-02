@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/eu_stats_provider.dart';
+import '../providers/tutorial_provider.dart';
 import '../models/eu_stat.dart';
+import '../widgets/tutorial_overlay.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 /// Helper to hold both with-taxes and without-taxes data for a country.
@@ -13,7 +15,8 @@ class _CountryStatPair {
 }
 
 class EuStatsScreen extends StatefulWidget {
-  const EuStatsScreen({super.key});
+  final bool showTutorial;
+  const EuStatsScreen({super.key, this.showTutorial = false});
 
   @override
   State<EuStatsScreen> createState() => _EuStatsScreenState();
@@ -23,8 +26,10 @@ class _EuStatsScreenState extends State<EuStatsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _fuelTabController;
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _statsContentKey = GlobalKey(debugLabel: 'euStatsContent');
   bool _isAscending = false;
   int _previousFuelIndex = 0;
+  bool _showTutorialOverlay = false;
 
   @override
   void initState() {
@@ -46,6 +51,16 @@ class _EuStatsScreenState extends State<EuStatsScreen>
         }
       }
     });
+
+    // Show tutorial overlay after a delay
+    if (widget.showTutorial) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await Future.delayed(const Duration(milliseconds: 800));
+        if (mounted) {
+          setState(() => _showTutorialOverlay = true);
+        }
+      });
+    }
   }
 
   @override
@@ -76,7 +91,7 @@ class _EuStatsScreenState extends State<EuStatsScreen>
     final theme = Theme.of(context);
     final provider = context.watch<EuStatsProvider>();
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('eu_stats_title'.tr()),
@@ -107,12 +122,48 @@ class _EuStatsScreenState extends State<EuStatsScreen>
           : provider.error != null
           ? _buildErrorView(provider, theme)
           : Column(
+              key: _statsContentKey,
               children: [
                 _buildFuelTabs(theme),
                 Expanded(child: _buildAnimatedStatsList(provider, theme)),
               ],
             ),
     );
+
+    // Wrap with tutorial overlay
+    if (_showTutorialOverlay) {
+      final tutorial = context.read<TutorialProvider>();
+      return Stack(
+        children: [
+          scaffold,
+          TutorialOverlayWidget(
+            config: TutorialStepConfig(
+              targetKey: _statsContentKey,
+              titleKey: 'tutorial_step_eu_stats_page_title',
+              descriptionKey: 'tutorial_step_eu_stats_page_desc',
+              shape: SpotlightShape.roundedRect,
+              padding: 12,
+              tooltipAlign: TooltipAlign.above,
+              requireTapOnTarget: false,
+            ),
+            stepIndex: tutorial.currentStepIndex,
+            totalSteps: tutorial.totalSteps,
+            onNext: () {
+              setState(() => _showTutorialOverlay = false);
+              tutorial.completeTutorial();
+              Navigator.pop(context);
+            },
+            onSkip: () {
+              setState(() => _showTutorialOverlay = false);
+              tutorial.skipTutorial();
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      );
+    }
+
+    return scaffold;
   }
 
   Widget _buildCurrentStatsList(EuStatsProvider provider, ThemeData theme) {

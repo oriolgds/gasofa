@@ -1,4 +1,4 @@
-/// Main shell with bottom navigation bar
+/// Main shell with bottom navigation bar and tutorial orchestration
 library;
 
 import 'dart:ui';
@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../providers/gas_stations_provider.dart';
+import '../providers/tutorial_provider.dart';
 import '../widgets/fuel_picker_sheet.dart';
+import '../widgets/tutorial_overlay.dart';
 import 'list_screen.dart';
 import 'map_screen.dart';
 import 'favorites_screen.dart';
@@ -14,6 +16,7 @@ import 'more_menu_screen.dart';
 import '../services/update_service.dart';
 import '../services/preferences_service.dart';
 import '../services/review_service.dart';
+import 'station_detail_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -25,6 +28,16 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _navIndex = 0;
   bool _hideBottomNav = false;
+
+  // ── Tutorial GlobalKeys ────────────────────────────────────────────────────
+  final GlobalKey _listNavKey = GlobalKey(debugLabel: 'listNav');
+  final GlobalKey _favoritesNavKey = GlobalKey(debugLabel: 'favoritesNav');
+  final GlobalKey _fuelSelectorNavKey = GlobalKey(debugLabel: 'fuelSelectorNav');
+  final GlobalKey _mapNavKey = GlobalKey(debugLabel: 'mapNav');
+  final GlobalKey _moreNavKey = GlobalKey(debugLabel: 'moreNav');
+  final GlobalKey _mapControlsKey = GlobalKey(debugLabel: 'mapControls');
+  final GlobalKey _firstStationCardKey =
+      GlobalKey(debugLabel: 'firstStationCard');
 
   int get _pageIndex {
     if (_navIndex == 0) return 0;
@@ -39,7 +52,27 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _loadInitialData();
+      // Listen for tutorial restarts (e.g. Replay Tutorial) to always reset to list tab
+      context.read<TutorialProvider>().addListener(_onTutorialChanged);
     });
+  }
+
+  @override
+  void dispose() {
+    // Safe removal – provider may already be disposed if the widget tree is torn down
+    try {
+      context.read<TutorialProvider>().removeListener(_onTutorialChanged);
+    } catch (_) {}
+    super.dispose();
+  }
+
+  void _onTutorialChanged() {
+    if (!mounted) return;
+    final tutorial = context.read<TutorialProvider>();
+    // Whenever tutorial starts at step 0, jump to list tab
+    if (tutorial.isActive && tutorial.currentStep == TutorialStep.listNav) {
+      setState(() => _navIndex = 0);
+    }
   }
 
   Future<void> _loadInitialData() async {
@@ -56,9 +89,21 @@ class _MainShellState extends State<MainShell> {
     if (mounted) {
       final prefs = await PreferencesService.getInstance();
       final reviewService = ReviewService(prefs);
-      // Ensure we have a context to show the dialog
       if (mounted) {
         await reviewService.handleAppStartup(context);
+      }
+    }
+
+    // Start tutorial if not completed (triggered right after onboarding/first data load)
+    if (mounted) {
+      final tutorialProvider = context.read<TutorialProvider>();
+      final shouldShow = await tutorialProvider.shouldShowTutorial();
+      if (shouldShow && mounted) {
+        // Small delay after data load for a smooth experience
+        await Future.delayed(const Duration(milliseconds: 500));
+        if (mounted) {
+          tutorialProvider.startTutorial();
+        }
       }
     }
   }
@@ -72,39 +117,231 @@ class _MainShellState extends State<MainShell> {
     setState(() => _navIndex = index);
   }
 
+  // ── Tutorial step handler ──────────────────────────────────────────────────
+
+  void _handleTutorialTargetTap(TutorialProvider tutorial) {
+    switch (tutorial.currentStep) {
+      case TutorialStep.listNav:
+        // List is already selected, just advance
+        tutorial.nextStep();
+        break;
+
+      case TutorialStep.favoritesNav:
+        setState(() => _navIndex = 1);
+        tutorial.nextStep();
+        break;
+
+      case TutorialStep.fuelSelector:
+        // Show the fuel picker sheet, advance after dismissed
+        final provider = context.read<GasStationsProvider>();
+        showFuelPickerSheet(context, provider).then((_) {
+          if (mounted) tutorial.nextStep();
+        });
+        break;
+
+      case TutorialStep.mapNav:
+        setState(() => _navIndex = 3);
+        // Small delay to let the map render before showing the controls step
+        Future.delayed(const Duration(milliseconds: 600), () {
+          if (mounted) tutorial.nextStep();
+        });
+        break;
+
+      case TutorialStep.mapControls:
+        // Non-interactive step, handled by next button
+        break;
+
+      case TutorialStep.moreNav:
+        setState(() => _navIndex = 4);
+        // After showing more tab, advance to next step which goes back to list
+        Future.delayed(const Duration(milliseconds: 800), () {
+          if (mounted) {
+            setState(() => _navIndex = 0);
+            tutorial.nextStep();
+          }
+        });
+        break;
+
+      case TutorialStep.tapStation:
+        // User taps a station card – handled by the list screen
+        final provider = context.read<GasStationsProvider>();
+        if (provider.filteredStations.isNotEmpty) {
+          tutorial.nextStep();
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => StationDetailScreen(
+                station: provider.filteredStations.first,
+                showTutorial: true,
+              ),
+            ),
+          ).then((_) {
+            // When returning from station detail, go to More > EU stats
+            if (mounted) {
+              final tut = context.read<TutorialProvider>();
+              if (tut.isActive &&
+                  tut.currentStep == TutorialStep.euStatsTap) {
+                setState(() => _navIndex = 4);
+              }
+            }
+          });
+        }
+        break;
+
+      case TutorialStep.euStatsTap:
+        // Handled by MoreMenuScreen
+        break;
+
+      default:
+        break;
+    }
+  }
+
+  // ── Tutorial step config for current step ─────────────────────────────────
+
+  TutorialStepConfig? _getTutorialConfig(TutorialStep step) {
+    switch (step) {
+      case TutorialStep.listNav:
+        return TutorialStepConfig(
+          targetKey: _listNavKey,
+          titleKey: 'tutorial_step_list_title',
+          descriptionKey: 'tutorial_step_list_desc',
+          shape: SpotlightShape.circle,
+          padding: 12,
+          tooltipAlign: TooltipAlign.above,
+          requireTapOnTarget: false,
+        );
+
+      case TutorialStep.favoritesNav:
+        return TutorialStepConfig(
+          targetKey: _favoritesNavKey,
+          titleKey: 'tutorial_step_favorites_title',
+          descriptionKey: 'tutorial_step_favorites_desc',
+          shape: SpotlightShape.circle,
+          padding: 12,
+          tooltipAlign: TooltipAlign.above,
+        );
+
+      case TutorialStep.fuelSelector:
+        return TutorialStepConfig(
+          targetKey: _fuelSelectorNavKey,
+          titleKey: 'tutorial_step_fuel_selector_title',
+          descriptionKey: 'tutorial_step_fuel_selector_desc',
+          shape: SpotlightShape.circle,
+          padding: 12,
+          tooltipAlign: TooltipAlign.above,
+        );
+
+      case TutorialStep.mapNav:
+        return TutorialStepConfig(
+          targetKey: _mapNavKey,
+          titleKey: 'tutorial_step_map_title',
+          descriptionKey: 'tutorial_step_map_desc',
+          shape: SpotlightShape.circle,
+          padding: 12,
+          tooltipAlign: TooltipAlign.above,
+        );
+
+      case TutorialStep.mapControls:
+        return TutorialStepConfig(
+          targetKey: _mapControlsKey,
+          titleKey: 'tutorial_step_map_controls_title',
+          descriptionKey: 'tutorial_step_map_controls_desc',
+          shape: SpotlightShape.roundedRect,
+          padding: 12,
+          tooltipAlign: TooltipAlign.above,
+          requireTapOnTarget: false,
+        );
+
+      case TutorialStep.moreNav:
+        return TutorialStepConfig(
+          targetKey: _moreNavKey,
+          titleKey: 'tutorial_step_more_title',
+          descriptionKey: 'tutorial_step_more_desc',
+          shape: SpotlightShape.circle,
+          padding: 12,
+          tooltipAlign: TooltipAlign.above,
+        );
+
+      case TutorialStep.tapStation:
+        return TutorialStepConfig(
+          targetKey: _firstStationCardKey,
+          titleKey: 'tutorial_step_tap_station_title',
+          descriptionKey: 'tutorial_step_tap_station_desc',
+          shape: SpotlightShape.roundedRect,
+          padding: 8,
+          tooltipAlign: TooltipAlign.below,
+        );
+
+      case TutorialStep.euStatsTap:
+        // This is handled by MoreMenuScreen's own overlay
+        return null;
+
+      default:
+        return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Stack(
-        children: [
-          IndexedStack(
-            index: _pageIndex,
+    return Consumer<TutorialProvider>(
+      builder: (context, tutorial, _) {
+        return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          body: Stack(
             children: [
-              const ListScreenRedesigned(),
-              FavoritesScreen(isActive: _pageIndex == 1),
-              MapScreenRedesigned(
-                onStationSelected: (isSelected) {
-                  if (mounted && _hideBottomNav != isSelected) {
-                    setState(() => _hideBottomNav = isSelected);
-                  }
-                },
+              IndexedStack(
+                index: _pageIndex,
+                children: [
+                  ListScreenRedesigned(
+                    firstStationCardKey: _firstStationCardKey,
+                  ),
+                  FavoritesScreen(isActive: _pageIndex == 1),
+                  MapScreenRedesigned(
+                    mapControlsKey: _mapControlsKey,
+                    onStationSelected: (isSelected) {
+                      if (mounted && _hideBottomNav != isSelected) {
+                        setState(() => _hideBottomNav = isSelected);
+                      }
+                    },
+                  ),
+                  MoreMenuScreen(showTutorial: tutorial.isActive && tutorial.currentStep == TutorialStep.euStatsTap),
+                ],
               ),
-              const MoreMenuScreen(),
+              // Persistent Top Bar / Header
+              if (_navIndex != 4) _buildPersistentTopBar(context),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutCubic,
+                left: 0,
+                right: 0,
+                bottom: _hideBottomNav ? -120 : 0,
+                child: _buildFloatingBottomNav(context),
+              ),
+
+              // ── Tutorial Overlay ────────────────────────────────────────
+              if (tutorial.isActive) ...[
+                () {
+                  final config = _getTutorialConfig(tutorial.currentStep);
+                  if (config != null) {
+                    return TutorialOverlayWidget(
+                      key: ValueKey(tutorial.currentStep),
+                      config: config,
+                      stepIndex: tutorial.currentStepIndex,
+                      totalSteps: tutorial.totalSteps,
+                      onNext: () => tutorial.nextStep(),
+                      onSkip: () => tutorial.skipTutorial(),
+                      onTargetTapped: () =>
+                          _handleTutorialTargetTap(tutorial),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                }(),
+              ],
             ],
           ),
-          // Persistent Top Bar / Header
-          if (_navIndex != 4) _buildPersistentTopBar(context),
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic,
-            left: 0,
-            right: 0,
-            bottom: _hideBottomNav ? -120 : 0,
-            child: _buildFloatingBottomNav(context),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -289,12 +526,14 @@ class _MainShellState extends State<MainShell> {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       _NavItem(
+                        key: _listNavKey,
                         icon: Icons.format_list_bulleted_rounded,
                         label: 'list'.tr(),
                         selected: _navIndex == 0,
                         onTap: () => _onNavTap(0),
                       ),
                       _NavItem(
+                        key: _favoritesNavKey,
                         icon: Icons.favorite_rounded,
                         label: 'favorites'.tr(),
                         selected: _navIndex == 1,
@@ -303,6 +542,7 @@ class _MainShellState extends State<MainShell> {
                       // Spacer for the center button
                       const Expanded(child: SizedBox()),
                       _NavItem(
+                        key: _mapNavKey,
                         icon: Icons.map_outlined,
                         label: 'map'.tr(),
                         selected: _navIndex == 3,
@@ -311,6 +551,7 @@ class _MainShellState extends State<MainShell> {
                       Consumer<UpdateService>(
                         builder: (context, updateService, _) {
                           return _NavItem(
+                            key: _moreNavKey,
                             icon: Icons.menu_rounded,
                             label: 'more'.tr(),
                             selected: _navIndex == 4,
@@ -325,6 +566,7 @@ class _MainShellState extends State<MainShell> {
                   Positioned(
                     top: -12, // Protrudes upwards
                     child: _FuelNavItem(
+                      key: _fuelSelectorNavKey,
                       iconColor: provider.selectedFuelType.color,
                       onTap: () => _onNavTap(2),
                     ),
@@ -349,6 +591,7 @@ class _NavItem extends StatelessWidget {
   final VoidCallback onTap;
 
   const _NavItem({
+    super.key,
     required this.icon,
     required this.label,
     required this.selected,
@@ -404,7 +647,7 @@ class _FuelNavItem extends StatelessWidget {
   final Color iconColor;
   final VoidCallback onTap;
 
-  const _FuelNavItem({required this.iconColor, required this.onTap});
+  const _FuelNavItem({super.key, required this.iconColor, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

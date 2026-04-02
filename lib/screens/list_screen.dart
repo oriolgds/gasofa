@@ -14,7 +14,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 
 class ListScreenRedesigned extends StatefulWidget {
-  const ListScreenRedesigned({super.key});
+  final GlobalKey? firstStationCardKey;
+  const ListScreenRedesigned({super.key, this.firstStationCardKey});
 
   @override
   State<ListScreenRedesigned> createState() => _ListScreenRedesignedState();
@@ -674,6 +675,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
         final priceCategory = provider.getCategoryForStation(station);
 
         return _StationCard(
+          key: index == 0 ? widget.firstStationCardKey : null,
           station: station,
           fuelType: provider.selectedFuelType,
           priceCategory: priceCategory,
@@ -827,6 +829,7 @@ class _StationCard extends StatelessWidget {
   final VoidCallback onTap;
 
   const _StationCard({
+    super.key,
     required this.station,
     required this.fuelType,
     required this.priceCategory,

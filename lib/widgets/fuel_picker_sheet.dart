@@ -70,8 +70,8 @@ String _descriptionOf(FuelType fuel) {
 
 // --- Public entry point ---
 
-void showFuelPickerSheet(BuildContext context, GasStationsProvider provider) {
-  showModalBottomSheet(
+Future<void> showFuelPickerSheet(BuildContext context, GasStationsProvider provider) {
+  return showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,

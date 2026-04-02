@@ -1,0 +1,402 @@
+/// Interactive tutorial overlay with spotlight cutout and tooltip
+library;
+
+import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
+
+/// Shape of the spotlight cutout around the target widget.
+enum SpotlightShape { circle, roundedRect }
+
+/// Where the tooltip card should appear relative to the target.
+enum TooltipAlign { above, below }
+
+/// Configuration for a single tutorial step overlay.
+class TutorialStepConfig {
+  final GlobalKey targetKey;
+  final String titleKey;
+  final String descriptionKey;
+  final SpotlightShape shape;
+  final double padding;
+  final TooltipAlign tooltipAlign;
+  final bool requireTapOnTarget;
+
+  const TutorialStepConfig({
+    required this.targetKey,
+    required this.titleKey,
+    required this.descriptionKey,
+    this.shape = SpotlightShape.roundedRect,
+    this.padding = 8,
+    this.tooltipAlign = TooltipAlign.below,
+    this.requireTapOnTarget = true,
+  });
+}
+
+/// The visual overlay widget that paints the dark background with a cutout
+/// and displays the tooltip card.
+class TutorialOverlayWidget extends StatefulWidget {
+  final TutorialStepConfig config;
+  final int stepIndex;
+  final int totalSteps;
+  final VoidCallback onNext;
+  final VoidCallback onSkip;
+  final VoidCallback? onTargetTapped;
+
+  const TutorialOverlayWidget({
+    super.key,
+    required this.config,
+    required this.stepIndex,
+    required this.totalSteps,
+    required this.onNext,
+    required this.onSkip,
+    this.onTargetTapped,
+  });
+
+  @override
+  State<TutorialOverlayWidget> createState() => _TutorialOverlayWidgetState();
+}
+
+class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _animController;
+  late Animation<double> _fadeAnimation;
+  Rect? _targetRect;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeOutCubic,
+    );
+    _findTarget();
+    _animController.forward();
+  }
+
+  @override
+  void didUpdateWidget(TutorialOverlayWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.stepIndex != widget.stepIndex) {
+      _animController.reset();
+      _findTarget();
+      _animController.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  void _findTarget() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = widget.config.targetKey.currentContext;
+      if (ctx != null) {
+        final box = ctx.findRenderObject() as RenderBox;
+        if (box.attached) {
+          final position = box.localToGlobal(Offset.zero);
+          setState(() {
+            _targetRect = Rect.fromLTWH(
+              position.dx,
+              position.dy,
+              box.size.width,
+              box.size.height,
+            );
+          });
+        }
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_targetRect == null) {
+      // Still finding target, show overlay without cutout
+      return const SizedBox.shrink();
+    }
+
+    final screenSize = MediaQuery.of(context).size;
+    final topPadding = MediaQuery.of(context).padding.top;
+
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: Stack(
+        children: [
+          // Dark overlay with cutout
+          GestureDetector(
+            onTap: () {
+              // If requireTapOnTarget, only allow tapping the target area
+              if (!widget.config.requireTapOnTarget) {
+                widget.onNext();
+              }
+            },
+            child: CustomPaint(
+              size: screenSize,
+              painter: _SpotlightPainter(
+                targetRect: _targetRect!,
+                shape: widget.config.shape,
+                padding: widget.config.padding,
+                overlayOpacity: 0.75,
+              ),
+            ),
+          ),
+
+          // Target tap area (invisible GestureDetector positioned exactly over the target)
+          Positioned(
+            left: _targetRect!.left - widget.config.padding,
+            top: _targetRect!.top - widget.config.padding,
+            width: _targetRect!.width + widget.config.padding * 2,
+            height: _targetRect!.height + widget.config.padding * 2,
+            child: GestureDetector(
+              onTap: () {
+                if (widget.config.requireTapOnTarget) {
+                  widget.onTargetTapped?.call();
+                }
+              },
+              behavior: HitTestBehavior.translucent,
+              child: const SizedBox.expand(),
+            ),
+          ),
+
+          // Skip button (top right)
+          Positioned(
+            top: topPadding + 12,
+            right: 20,
+            child: GestureDetector(
+              onTap: widget.onSkip,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withAlpha(30),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withAlpha(60),
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  'tutorial_skip'.tr(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Tooltip card
+          _buildTooltip(context, screenSize),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTooltip(BuildContext context, Size screenSize) {
+    final config = widget.config;
+    const tooltipMargin = 20.0;
+    const tooltipMaxWidth = 340.0;
+
+    // Calculate tooltip position
+    double tooltipTop;
+    if (config.tooltipAlign == TooltipAlign.above) {
+      tooltipTop = _targetRect!.top -
+          config.padding -
+          16; // 16 = gap. Will be pushed up by the tooltip height
+    } else {
+      tooltipTop = _targetRect!.bottom + config.padding + 16;
+    }
+
+    // Ensure tooltip stays on screen vertically
+    if (tooltipTop < MediaQuery.of(context).padding.top + 60) {
+      tooltipTop = MediaQuery.of(context).padding.top + 60;
+    }
+    if (tooltipTop > screenSize.height - 200) {
+      tooltipTop = _targetRect!.top - config.padding - 180;
+    }
+
+    // Horizontal centering: try to center on the target
+    double tooltipLeft = _targetRect!.center.dx - tooltipMaxWidth / 2;
+    tooltipLeft = tooltipLeft.clamp(tooltipMargin, screenSize.width - tooltipMaxWidth - tooltipMargin);
+
+    return Positioned(
+      top: tooltipTop,
+      left: tooltipLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: tooltipMaxWidth),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1A2332),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(60),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Title
+            Text(
+              config.titleKey.tr(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                decoration: TextDecoration.none,
+                height: 1.3,
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // Description
+            Text(
+              config.descriptionKey.tr(),
+              style: TextStyle(
+                color: Colors.white.withAlpha(200),
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+                decoration: TextDecoration.none,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Bottom row: pagination dots + next/got-it button
+            Row(
+              children: [
+                // Dots
+                ...List.generate(widget.totalSteps, (i) {
+                  final isActive = i == widget.stepIndex;
+                  return Container(
+                    width: isActive ? 20 : 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(right: 4),
+                    decoration: BoxDecoration(
+                      color: isActive
+                          ? Colors.white
+                          : Colors.white.withAlpha(60),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  );
+                }),
+                const Spacer(),
+
+                // Action button
+                if (!config.requireTapOnTarget)
+                  GestureDetector(
+                    onTap: widget.onNext,
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        widget.stepIndex == widget.totalSteps - 1
+                            ? Icons.check_rounded
+                            : Icons.arrow_forward_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// CustomPainter that draws a dark semi-transparent overlay with a shaped cutout.
+class _SpotlightPainter extends CustomPainter {
+  final Rect targetRect;
+  final SpotlightShape shape;
+  final double padding;
+  final double overlayOpacity;
+
+  _SpotlightPainter({
+    required this.targetRect,
+    required this.shape,
+    required this.padding,
+    required this.overlayOpacity,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final overlayPaint = Paint()
+      ..color = Colors.black.withAlpha((overlayOpacity * 255).round());
+
+    // Full screen path
+    final fullPath = Path()
+      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
+
+    // Cutout path
+    final cutoutPath = Path();
+    if (shape == SpotlightShape.circle) {
+      final center = targetRect.center;
+      final radius = (targetRect.longestSide / 2) + padding;
+      cutoutPath.addOval(
+        Rect.fromCircle(center: center, radius: radius),
+      );
+    } else {
+      cutoutPath.addRRect(
+        RRect.fromRectAndRadius(
+          targetRect.inflate(padding),
+          const Radius.circular(16),
+        ),
+      );
+    }
+
+    // Combine: full screen minus cutout
+    final combinedPath = Path.combine(
+      PathOperation.difference,
+      fullPath,
+      cutoutPath,
+    );
+
+    canvas.drawPath(combinedPath, overlayPaint);
+
+    // Optional: Draw a subtle glow/border around the cutout
+    final borderPaint = Paint()
+      ..color = Colors.white.withAlpha(40)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+
+    if (shape == SpotlightShape.circle) {
+      final center = targetRect.center;
+      final radius = (targetRect.longestSide / 2) + padding;
+      canvas.drawCircle(center, radius, borderPaint);
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          targetRect.inflate(padding),
+          const Radius.circular(16),
+        ),
+        borderPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SpotlightPainter old) =>
+      old.targetRect != targetRect ||
+      old.shape != shape ||
+      old.padding != padding;
+}

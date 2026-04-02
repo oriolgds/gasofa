@@ -14,11 +14,18 @@ import '../services/brand_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../config/constants.dart';
 import '../widgets/historical_price_chart_widget.dart';
+import '../providers/tutorial_provider.dart';
+import '../widgets/tutorial_overlay.dart';
 
 class StationDetailScreen extends StatefulWidget {
   final GasStation station;
+  final bool showTutorial;
 
-  const StationDetailScreen({super.key, required this.station});
+  const StationDetailScreen({
+    super.key,
+    required this.station,
+    this.showTutorial = false,
+  });
 
   @override
   State<StationDetailScreen> createState() => _StationDetailScreenState();
@@ -27,11 +34,34 @@ class StationDetailScreen extends StatefulWidget {
 class _StationDetailScreenState extends State<StationDetailScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _loadChart = false;
+  final GlobalKey _chartKey = GlobalKey(debugLabel: 'priceHistoryChart');
+  bool _showTutorialOverlay = false;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+
+    // If tutorial is active, auto-load the chart and schedule tutorial overlay
+    if (widget.showTutorial) {
+      _loadChart = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        // Scroll to the bottom to reveal the chart
+        await Future.delayed(const Duration(milliseconds: 500));
+        if (mounted && _scrollController.hasClients) {
+          await _scrollController.animateTo(
+            _scrollController.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOutCubic,
+          );
+          // Show the overlay after scrolling
+          await Future.delayed(const Duration(milliseconds: 300));
+          if (mounted) {
+            setState(() => _showTutorialOverlay = true);
+          }
+        }
+      });
+    }
   }
 
   void _onScroll() {
@@ -53,7 +83,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Consumer<GasStationsProvider>(
+    final scaffold = Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
         return Scaffold(
           backgroundColor: theme.scaffoldBackgroundColor,
@@ -127,7 +157,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
 
                       // Historical Chart
                       if (_loadChart)
-                        HistoricalPriceChartWidget(station: widget.station)
+                        Container(
+                          key: _chartKey,
+                          child: HistoricalPriceChartWidget(station: widget.station),
+                        )
                       else
                         const SizedBox(height: 300), // Placeholder height
                       const SizedBox(height: 20),
@@ -140,6 +173,41 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         );
       },
     );
+
+    // Wrap with tutorial overlay if needed
+    if (_showTutorialOverlay) {
+      final tutorial = context.read<TutorialProvider>();
+      return Stack(
+        children: [
+          scaffold,
+          TutorialOverlayWidget(
+            config: TutorialStepConfig(
+              targetKey: _chartKey,
+              titleKey: 'tutorial_step_price_history_title',
+              descriptionKey: 'tutorial_step_price_history_desc',
+              shape: SpotlightShape.roundedRect,
+              padding: 8,
+              tooltipAlign: TooltipAlign.above,
+              requireTapOnTarget: false,
+            ),
+            stepIndex: tutorial.currentStepIndex,
+            totalSteps: tutorial.totalSteps,
+            onNext: () {
+              setState(() => _showTutorialOverlay = false);
+              tutorial.nextStep();
+              Navigator.pop(context);
+            },
+            onSkip: () {
+              setState(() => _showTutorialOverlay = false);
+              tutorial.skipTutorial();
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      );
+    }
+
+    return scaffold;
   }
 
   Widget _buildMiniMap(BuildContext context) {
