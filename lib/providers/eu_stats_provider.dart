@@ -92,7 +92,7 @@ class EuStatsProvider with ChangeNotifier {
 
     // Extract the date from row 1 (the row that says 1000 l)
     if (table.maxRows > 1) {
-      final dateCell = table.rows[1][0];
+      final dynamic dateCell = table.rows[1][0];
       if (dateCell is num) {
         // Excel stores dates as days since Dec 30, 1899
         final date = DateTime(
