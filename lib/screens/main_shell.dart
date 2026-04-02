@@ -50,16 +50,17 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    // Add listener to handle tutorial starts/restarts
+    context.read<TutorialProvider>().addListener(_onTutorialChanged);
+    
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _loadInitialData();
-      // Listen for tutorial restarts (e.g. Replay Tutorial) to always reset to list tab
-      context.read<TutorialProvider>().addListener(_onTutorialChanged);
     });
   }
 
   @override
   void dispose() {
-    // Safe removal – provider may already be disposed if the widget tree is torn down
+    // Provider might been already disposed during shutdown
     try {
       context.read<TutorialProvider>().removeListener(_onTutorialChanged);
     } catch (_) {}
@@ -69,9 +70,11 @@ class _MainShellState extends State<MainShell> {
   void _onTutorialChanged() {
     if (!mounted) return;
     final tutorial = context.read<TutorialProvider>();
-    // Whenever tutorial starts at step 0, jump to list tab
-    if (tutorial.isActive && tutorial.currentStep == TutorialStep.listNav) {
-      setState(() => _navIndex = 0);
+    // Whenever tutorial starts (active at the first step), jump to list tab
+    if (tutorial.isActive && tutorial.currentStepIndex == 0) {
+      if (_navIndex != 0) {
+        setState(() => _navIndex = 0);
+      }
     }
   }
 
