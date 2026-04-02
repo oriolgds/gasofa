@@ -2,9 +2,7 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
-import 'package:http/io_client.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../models/discount_plan.dart';
@@ -77,12 +75,7 @@ class ApiService {
 
   /// Fetch and parse discount plans from CSV
   Future<List<DiscountPlan>> fetchDiscountPlans() async {
-    final httpClient = HttpClient()
-      ..badCertificateCallback =
-          ((X509Certificate cert, String host, int port) => true);
-    final client = IOClient(httpClient);
-
-    final response = await client.get(
+    final response = await http.get(
       Uri.parse(
         'https://geoportalgasolineras.es/downloadReportPlanes?extension=CSV',
       ),
