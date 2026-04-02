@@ -16,6 +16,7 @@ class BrandService {
   static const _manifestUrl = 'https://gasofas.pages.dev/v1/brands.json';
 
   List<BrandEntity> _brands = [];
+  final Map<String, String?> _logoCache = {};
   bool _loaded = false;
 
   final _db = DatabaseService();
@@ -31,6 +32,7 @@ class BrandService {
       final cachedBrands = await _db.getAllBrands();
       if (cachedBrands.isNotEmpty) {
         _brands = cachedBrands;
+        _logoCache.clear();
         _loaded = true;
       }
     } catch (_) {
@@ -64,6 +66,7 @@ class BrandService {
 
         // Update RAM and Isar
         _brands = parsedBrands;
+        _logoCache.clear();
         await _db.saveBrands(parsedBrands);
         _loaded = true;
       }
@@ -75,14 +78,20 @@ class BrandService {
   /// Returns the full logo URL for a given station name, or null if unknown.
   String? getLogoUrl(String stationName) {
     if (_brands.isEmpty) return null;
+    if (_logoCache.containsKey(stationName)) return _logoCache[stationName];
+
     final upper = stationName.toUpperCase();
     for (final brand in _brands) {
       for (final keyword in brand.keywords) {
         if (upper.contains(keyword)) {
-          return brand.logoUrl;
+          final result = brand.logoUrl;
+          _logoCache[stationName] = result;
+          return result;
         }
       }
     }
+
+    _logoCache[stationName] = null;
     return null;
   }
 }
