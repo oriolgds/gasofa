@@ -79,9 +79,13 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
   @override
   void didUpdateWidget(TutorialOverlayWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Always re-find the target on any update — this handles the case where
+    // Visibility(maintainState:true) mounts the widget before the target is
+    // scrolled into its final position. Without this, the tooltip would use a
+    // stale/null rect from initState.
+    _findTarget();
     if (oldWidget.stepIndex != widget.stepIndex) {
       _animController.reset();
-      _findTarget();
       _animController.forward();
     }
   }
@@ -94,33 +98,44 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
 
   void _findTarget() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final ctx = widget.config.targetKey.currentContext;
       if (ctx != null) {
-        final box = ctx.findRenderObject() as RenderBox;
-        if (box.attached) {
+        final box = ctx.findRenderObject() as RenderBox?;
+        if (box != null && box.attached && box.hasSize && box.size != Size.zero) {
           final position = box.localToGlobal(Offset.zero);
-          setState(() {
-            _targetRect = Rect.fromLTWH(
-              position.dx,
-              position.dy,
-              box.size.width,
-              box.size.height,
-            );
-          });
+          if (mounted) {
+            setState(() {
+              _targetRect = Rect.fromLTWH(
+                position.dx,
+                position.dy,
+                box.size.width,
+                box.size.height,
+              );
+            });
+          }
+          return;
         }
       }
+      // Target not found yet — retry next frame with a short delay
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (mounted) _findTarget();
+      });
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_targetRect == null) {
-      // Still finding target, show overlay without cutout
-      return const SizedBox.shrink();
-    }
-
     final screenSize = MediaQuery.of(context).size;
     final topPadding = MediaQuery.of(context).padding.top;
+
+    // Use a safe fallback rect (bottom-center) if the target hasn't been found yet
+    final effectiveRect = _targetRect ??
+        Rect.fromCenter(
+          center: Offset(screenSize.width / 2, screenSize.height * 0.75),
+          width: 200,
+          height: 60,
+        );
 
     return FadeTransition(
       opacity: _fadeAnimation,
@@ -137,7 +152,7 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
             child: CustomPaint(
               size: screenSize,
               painter: _SpotlightPainter(
-                targetRect: _targetRect!,
+                targetRect: effectiveRect,
                 shape: widget.config.shape,
                 padding: widget.config.padding,
                 overlayOpacity: 0.75,
@@ -147,10 +162,10 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
 
           // Target tap area (invisible GestureDetector positioned exactly over the target)
           Positioned(
-            left: _targetRect!.left - widget.config.padding,
-            top: _targetRect!.top - widget.config.padding,
-            width: _targetRect!.width + widget.config.padding * 2,
-            height: _targetRect!.height + widget.config.padding * 2,
+            left: effectiveRect.left - widget.config.padding,
+            top: effectiveRect.top - widget.config.padding,
+            width: effectiveRect.width + widget.config.padding * 2,
+            height: effectiveRect.height + widget.config.padding * 2,
             child: GestureDetector(
               onTap: () {
                 if (widget.config.requireTapOnTarget) {
@@ -206,14 +221,20 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
     const tooltipMargin = 20.0;
     const tooltipMaxWidth = 340.0;
 
+    // Use the effective rect (with fallback) for positioning
+    final rect = _targetRect ??
+        Rect.fromCenter(
+          center: Offset(screenSize.width / 2, screenSize.height * 0.75),
+          width: 200,
+          height: 60,
+        );
+
     // Calculate tooltip position
     double tooltipTop;
     if (config.tooltipAlign == TooltipAlign.above) {
-      tooltipTop = _targetRect!.top -
-          config.padding -
-          16; // 16 = gap. Will be pushed up by the tooltip height
+      tooltipTop = rect.top - config.padding - 16;
     } else {
-      tooltipTop = _targetRect!.bottom + config.padding + 16;
+      tooltipTop = rect.bottom + config.padding + 16;
     }
 
     // Ensure tooltip stays on screen vertically
@@ -221,11 +242,11 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
       tooltipTop = MediaQuery.of(context).padding.top + 60;
     }
     if (tooltipTop > screenSize.height - 200) {
-      tooltipTop = _targetRect!.top - config.padding - 180;
+      tooltipTop = rect.top - config.padding - 180;
     }
 
     // Horizontal centering: try to center on the target
-    double tooltipLeft = _targetRect!.center.dx - tooltipMaxWidth / 2;
+    double tooltipLeft = rect.center.dx - tooltipMaxWidth / 2;
     tooltipLeft = tooltipLeft.clamp(tooltipMargin, screenSize.width - tooltipMaxWidth - tooltipMargin);
 
     return Positioned(
