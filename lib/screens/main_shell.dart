@@ -38,6 +38,7 @@ class _MainShellState extends State<MainShell> {
   final GlobalKey _mapControlsKey = GlobalKey(debugLabel: 'mapControls');
   final GlobalKey _firstStationCardKey =
       GlobalKey(debugLabel: 'firstStationCard');
+  final ScrollController _listScrollController = ScrollController();
 
   int get _pageIndex {
     if (_navIndex == 0) return 0;
@@ -64,6 +65,7 @@ class _MainShellState extends State<MainShell> {
     try {
       context.read<TutorialProvider>().removeListener(_onTutorialChanged);
     } catch (_) {}
+    _listScrollController.dispose();
     super.dispose();
   }
 
@@ -71,9 +73,17 @@ class _MainShellState extends State<MainShell> {
     if (!mounted) return;
     final tutorial = context.read<TutorialProvider>();
     // Whenever tutorial starts (active at the first step), jump to list tab
+    // and scroll to the top so the first station card is visible for tapping.
     if (tutorial.isActive && tutorial.currentStepIndex == 0) {
       if (_navIndex != 0) {
         setState(() => _navIndex = 0);
+      }
+      if (_listScrollController.hasClients) {
+        _listScrollController.animateTo(
+          0.0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
       }
     }
   }
@@ -231,6 +241,7 @@ class _MainShellState extends State<MainShell> {
                 children: [
                   ListScreenRedesigned(
                     firstStationCardKey: _firstStationCardKey,
+                    scrollController: _listScrollController,
                   ),
                   FavoritesScreen(isActive: _pageIndex == 1),
                   MapScreenRedesigned(

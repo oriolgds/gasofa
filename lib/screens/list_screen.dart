@@ -15,7 +15,8 @@ import 'station_detail_screen.dart';
 
 class ListScreenRedesigned extends StatefulWidget {
   final GlobalKey? firstStationCardKey;
-  const ListScreenRedesigned({super.key, this.firstStationCardKey});
+  final ScrollController? scrollController;
+  const ListScreenRedesigned({super.key, this.firstStationCardKey, this.scrollController});
 
   @override
   State<ListScreenRedesigned> createState() => _ListScreenRedesignedState();
@@ -233,6 +234,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
         return CustomScrollView(
+          controller: widget.scrollController,
           slivers: [
             // Header
             SliverToBoxAdapter(child: _buildHeader(context, provider)),
@@ -263,8 +265,6 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
 
   Widget _buildHeader(BuildContext context, GasStationsProvider provider) {
     final theme = Theme.of(context);
-
-    final stations = provider.filteredStations;
 
     return Container(
       padding: EdgeInsets.only(
