@@ -334,10 +334,14 @@ class GasStationsProvider extends ChangeNotifier {
       if (!s.hasPrice(_selectedFuelType)) return false;
 
       final price = s.getPrice(_selectedFuelType);
-      if (_minPriceFilter != null && price != null && price < _minPriceFilter!) {
+      if (_minPriceFilter != null &&
+          price != null &&
+          price < _minPriceFilter!) {
         return false;
       }
-      if (_maxPriceFilter != null && price != null && price > _maxPriceFilter!) {
+      if (_maxPriceFilter != null &&
+          price != null &&
+          price > _maxPriceFilter!) {
         return false;
       }
 
@@ -369,10 +373,14 @@ class GasStationsProvider extends ChangeNotifier {
       if (!s.hasPrice(_selectedFuelType)) return false;
 
       final price = s.getPrice(_selectedFuelType);
-      if (_minPriceFilter != null && price != null && price < _minPriceFilter!) {
+      if (_minPriceFilter != null &&
+          price != null &&
+          price < _minPriceFilter!) {
         return false;
       }
-      if (_maxPriceFilter != null && price != null && price > _maxPriceFilter!) {
+      if (_maxPriceFilter != null &&
+          price != null &&
+          price > _maxPriceFilter!) {
         return false;
       }
 
@@ -846,8 +854,9 @@ class GasStationsProvider extends ChangeNotifier {
     // 3. Save successful fetches to the database sequentially
     bool hasUpdates = false;
     for (final result in results) {
-      if (result['error'] != null)
+      if (result['error'] != null) {
         continue; // Swallow errors gracefully as before
+      }
 
       final entities = result['entities'] as List<StationEntity>;
       final provinceName = result['name'] as String;
@@ -1199,13 +1208,40 @@ class GasStationsProvider extends ChangeNotifier {
       if (stationsInCell.length <= maxPerCell) {
         result.addAll(stationsInCell);
       } else {
-        // Sort by CURRENT fuel price
-        stationsInCell.sort((a, b) {
-          final pA = a.getPrice(_selectedFuelType) ?? double.infinity;
-          final pB = b.getPrice(_selectedFuelType) ?? double.infinity;
-          return pA.compareTo(pB);
-        });
-        result.addAll(stationsInCell.take(maxPerCell));
+        // Optimized Top-K using bounded insertion
+        final List<GasStation> topStations = [];
+        final List<double> topPrices = [];
+
+        for (final s in stationsInCell) {
+          final pS = s.getPrice(_selectedFuelType) ?? double.infinity;
+
+          if (topStations.length < maxPerCell) {
+            // Insert into sorted position
+            int insertIndex = topStations.length;
+            for (int j = 0; j < topStations.length; j++) {
+              if (pS < topPrices[j]) {
+                insertIndex = j;
+                break;
+              }
+            }
+            topStations.insert(insertIndex, s);
+            topPrices.insert(insertIndex, pS);
+          } else if (pS < topPrices.last) {
+            // Replace last and re-insert in sorted position
+            topStations.removeLast();
+            topPrices.removeLast();
+            int insertIndex = topStations.length;
+            for (int j = 0; j < topStations.length; j++) {
+              if (pS < topPrices[j]) {
+                insertIndex = j;
+                break;
+              }
+            }
+            topStations.insert(insertIndex, s);
+            topPrices.insert(insertIndex, pS);
+          }
+        }
+        result.addAll(topStations);
       }
     });
 
