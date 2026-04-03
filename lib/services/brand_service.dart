@@ -19,7 +19,29 @@ class BrandService {
   bool _loaded = false;
   final Map<String, String?> _logoCache = {};
 
+  RegExp? _brandRegex;
+  final Map<String, String> _keywordToLogoUrl = {};
+
   final _db = DatabaseService();
+
+  void _buildSearchIndex() {
+    _keywordToLogoUrl.clear();
+    final allKeywords = <String>[];
+
+    for (final brand in _brands) {
+      for (final keyword in brand.keywords) {
+        _keywordToLogoUrl[keyword] = brand.logoUrl;
+        allKeywords.add(keyword);
+      }
+    }
+
+    if (allKeywords.isNotEmpty) {
+      allKeywords.sort((a, b) => b.length.compareTo(a.length));
+      _brandRegex = RegExp(allKeywords.map(RegExp.escape).join('|'));
+    } else {
+      _brandRegex = null;
+    }
+  }
 
   /// Load brand definitions.
   /// 1. Restore instantly from Isar table.
@@ -32,6 +54,7 @@ class BrandService {
       final cachedBrands = await _db.getAllBrands();
       if (cachedBrands.isNotEmpty) {
         _brands = cachedBrands;
+        _buildSearchIndex();
         _loaded = true;
       }
     } catch (_) {
@@ -66,6 +89,7 @@ class BrandService {
         // Update RAM and Isar
         _brands = parsedBrands;
         _logoCache.clear();
+        _buildSearchIndex();
         await _db.saveBrands(parsedBrands);
         _loaded = true;
       }
@@ -83,13 +107,13 @@ class BrandService {
       return _logoCache[stationName];
     }
 
-    final upper = stationName.toUpperCase();
-    for (final brand in _brands) {
-      for (final keyword in brand.keywords) {
-        if (upper.contains(keyword)) {
-          _logoCache[stationName] = brand.logoUrl;
-          return brand.logoUrl;
-        }
+    if (_brandRegex != null) {
+      final upper = stationName.toUpperCase();
+      final match = _brandRegex!.firstMatch(upper);
+      if (match != null) {
+        final logoUrl = _keywordToLogoUrl[match.group(0)!];
+        _logoCache[stationName] = logoUrl;
+        return logoUrl;
       }
     }
 
