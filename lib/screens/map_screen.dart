@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
+import 'package:dio_cache_interceptor_file_store/dio_cache_interceptor_file_store.dart';
+import 'package:flutter_map_cache/flutter_map_cache.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
@@ -34,6 +39,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   GasStation? _lastSelectedStation;
   LatLngBounds? _currentBounds;
   double _currentZoom = 6.0;
+  CacheStore? _cacheStore;
 
   bool _showTags = true;
   int _selectedLayerIndex = 0;
@@ -59,7 +65,20 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _cacheStore?.close();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    getTemporaryDirectory().then((dir) {
+      if (mounted) {
+        setState(() {
+          _cacheStore = FileCacheStore('${dir.path}${Platform.pathSeparator}MapTiles');
+        });
+      }
+    });
   }
 
   void _showSearchDialog(BuildContext context) {
@@ -149,6 +168,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 TileLayer(
                   urlTemplate: _mapLayers[_selectedLayerIndex]['url']!,
                   userAgentPackageName: 'com.gasofa.app',
+                  tileProvider: _cacheStore != null ? CachedTileProvider(
+                    store: _cacheStore!,
+                  ) : null,
                   evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
                 ),
 
