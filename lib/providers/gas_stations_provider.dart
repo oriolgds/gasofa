@@ -75,7 +75,7 @@ class GasStationsProvider extends ChangeNotifier {
         errorStr.contains('certificate') ||
         errorStr.contains('tlsexception');
 
-    if (!isNetworkError && !kDebugMode) {
+    if (!isNetworkError && !kDebugMode && !kIsWeb) {
       FirebaseCrashlytics.instance.recordError(
         error,
         stackTrace,

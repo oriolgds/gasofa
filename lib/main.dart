@@ -20,31 +20,33 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // 2. Pass unexpected errors to Firebase (Crashlytics) only in release mode
-  if (kDebugMode) {
-    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
-  } else {
-    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
+  if (!kIsWeb) {
+    if (kDebugMode) {
+      await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
+    } else {
+      await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
 
-    bool isNetworkError(dynamic error) {
-      final errorStr = error.toString();
-      return errorStr.contains('SocketException') ||
-          errorStr.contains('ClientException') ||
-          errorStr.contains('HandshakeException') ||
-          errorStr.contains('TlsException');
+      bool isNetworkError(dynamic error) {
+        final errorStr = error.toString();
+        return errorStr.contains('SocketException') ||
+            errorStr.contains('ClientException') ||
+            errorStr.contains('HandshakeException') ||
+            errorStr.contains('TlsException');
+      }
+
+      FlutterError.onError = (details) {
+        if (!isNetworkError(details.exception)) {
+          FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+        }
+      };
+
+      PlatformDispatcher.instance.onError = (error, stack) {
+        if (!isNetworkError(error)) {
+          FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+        }
+        return true;
+      };
     }
-
-    FlutterError.onError = (details) {
-      if (!isNetworkError(details.exception)) {
-        FirebaseCrashlytics.instance.recordFlutterFatalError(details);
-      }
-    };
-
-    PlatformDispatcher.instance.onError = (error, stack) {
-      if (!isNetworkError(error)) {
-        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-      }
-      return true;
-    };
   }
   // Pre-load preferences
   final prefs = await PreferencesService.getInstance();
