@@ -152,13 +152,8 @@ class ApiService {
 
   String _cleanCsvField(String s) {
     if (s.isEmpty) return s;
-    bool startsQuote = s.codeUnitAt(0) == 34;
-    bool endsQuote = s.codeUnitAt(s.length - 1) == 34;
-    if (startsQuote && endsQuote && s.length >= 2) {
-      s = s.substring(1, s.length - 1);
-    }
     if (s.contains('"')) {
-       return s.replaceAll('"', '');
+      return s.replaceAll('"', '');
     }
     return s;
   }
