@@ -846,8 +846,9 @@ class GasStationsProvider extends ChangeNotifier {
     // 3. Save successful fetches to the database sequentially
     bool hasUpdates = false;
     for (final result in results) {
-      if (result['error'] != null)
+      if (result['error'] != null) {
         continue; // Swallow errors gracefully as before
+      }
 
       final entities = result['entities'] as List<StationEntity>;
       final provinceName = result['name'] as String;
@@ -1268,23 +1269,26 @@ class GasStationsProvider extends ChangeNotifier {
     }
 
     for (final list in provinceGroups.values) {
-      list.sort(
-        (a, b) => a
-            .getPrice(_selectedFuelType)!
-            .compareTo(b.getPrice(_selectedFuelType)!),
-      );
-
       if (list.isEmpty) continue;
 
-      // Top 5 cheapest (or fewer if less than 5 stations)
-      int targetIndex = list.length < 5 ? list.length - 1 : 4;
-      double thresholdPrice = list[targetIndex].getPrice(_selectedFuelType)!;
+      // Find top 5 cheapest using a running array (O(N) instead of O(N log N))
+      final List<double> lowestPrices = [];
+      for (final s in list) {
+        final price = s.getPrice(_selectedFuelType)!;
+        if (lowestPrices.length < 5) {
+          lowestPrices.add(price);
+          lowestPrices.sort();
+        } else if (price < lowestPrices.last) {
+          lowestPrices[4] = price;
+          lowestPrices.sort();
+        }
+      }
+
+      double thresholdPrice = lowestPrices.last;
 
       for (final s in list) {
         if (s.getPrice(_selectedFuelType)! <= thresholdPrice) {
           _excellentStationIds.add(s.id);
-        } else {
-          break; // Optimization: since list is sorted by price, we can break safely
         }
       }
     }
