@@ -16,43 +16,32 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'zulu'
-          java-version: '17'
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Cache pub dependencies
-        uses: actions/cache@v4
-        with:
-          path: ~/.pub-cache/hosted
-          key: ${{ runner.os }}-pub-${{ hashFiles('**/pubspec.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pub-
-
+      - name: Add Flutter to PATH
+        run: echo "C:\tools\flutter\bin" >> $env:GITHUB_PATH
       - name: Install dependencies
         run: flutter pub get
 
       - name: Create key.properties
-        shell: bash
+        shell: powershell
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           STORE_FILE: ${{ secrets.STORE_FILE }}
         run: |
-          cat <<EOF > android/key.properties
-          storePassword=$STORE_PASSWORD
-          keyPassword=$KEY_PASSWORD
-          keyAlias=$KEY_ALIAS
-          storeFile=$STORE_FILE
-          EOF
+          $props = @"
+          storePassword=$env:STORE_PASSWORD
+          keyPassword=$env:KEY_PASSWORD
+          keyAlias=$env:KEY_ALIAS
+          storeFile=$env:STORE_FILE
+          "@
+          [System.IO.File]::WriteAllText("android\key.properties", $props)
 
       - name: Build Android App Bundle
         run: flutter build appbundle --release
+
+      - name: Upload AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
