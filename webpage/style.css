@@ -761,6 +761,7 @@ body {
 .store-buttons {
     display: flex;
     justify-content: center;
+    align-items: center;
     gap: 1rem;
     margin-top: 2rem;
 }
@@ -783,21 +784,66 @@ body {
     transform: translateY(-2px);
 }
 
-/* Play Store Badge */
-.play-store-badge {
+/* Unified Store Badges */
+.store-badge {
     display: inline-block;
     transition: transform 0.2s ease, filter 0.2s ease;
 }
 
-.play-store-badge img {
-    height: 64px;
-    width: auto;
+.store-badge:hover {
+    transform: translateY(-2px) scale(1.02);
+    filter: brightness(1.05);
+}
+
+.store-badge.google img {
+    height: 46px; 
     display: block;
 }
 
-.play-store-badge:hover {
-    transform: translateY(-2px) scale(1.02);
-    filter: brightness(1.05);
+.store-badge.apple img {
+    height: 46px; 
+    display: block;
+}
+
+/* Custom Web App Badge to match App Store badge style */
+.custom-web-badge {
+    display: inline-flex;
+    align-items: center;
+    background-color: #000;
+    color: #fff;
+    height: 46px;
+    padding: 0 16px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    gap: 10px;
+}
+
+.custom-web-badge .web-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.custom-web-badge .web-text-small {
+    font-size: 10px;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.9;
+}
+
+.custom-web-badge .web-text-large {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0.2px;
+}
+
+.custom-web-badge svg {
+    width: 28px;
+    height: 28px;
+    opacity: 0.95;
 }
 
 /* Footer */
@@ -828,6 +874,7 @@ footer {
     background: linear-gradient(135deg, var(--text-color) 0%, var(--primary) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
 
 .footer-links {

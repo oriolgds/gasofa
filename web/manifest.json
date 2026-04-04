@@ -1,11 +1,11 @@
 {
-    "name": "gasofa",
-    "short_name": "gasofa",
+    "name": "Gasofa - Precios de Gasolina",
+    "short_name": "Gasofa",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Compara precios de gasolina en tiempo real en España",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
