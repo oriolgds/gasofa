@@ -1070,16 +1070,34 @@ class GasStationsProvider extends ChangeNotifier {
         // Combined logic inside isolate
         if (stations.isEmpty) return stations;
 
-        final prices = stations
-            .map((s) => s.getPrice(fuelType))
-            .whereType<double>()
-            .toList();
-        final distances = stations
-            .map((s) => s.distanceKm)
-            .whereType<double>()
-            .toList();
+        bool hasPrices = false;
+        bool hasDistances = false;
+        double minPrice = double.infinity;
+        double maxPrice = double.negativeInfinity;
+        double maxDistFallback = double.negativeInfinity;
 
-        if (prices.isEmpty || distances.isEmpty) {
+        for (final s in stations) {
+          final price = s.getPrice(fuelType);
+          if (price != null) {
+            hasPrices = true;
+            if (price < minPrice) {
+              minPrice = price;
+            }
+            if (price > maxPrice) {
+              maxPrice = price;
+            }
+          }
+
+          final dist = s.distanceKm;
+          if (dist != null) {
+            hasDistances = true;
+            if (dist > maxDistFallback) {
+              maxDistFallback = dist;
+            }
+          }
+        }
+
+        if (!hasPrices || !hasDistances) {
           // Fallback to price sort
           stations.sort((a, b) {
             final priceA = a.getPrice(fuelType) ?? double.infinity;
@@ -1089,12 +1107,9 @@ class GasStationsProvider extends ChangeNotifier {
           return stations;
         }
 
-        final maxPrice = prices.reduce((a, b) => a > b ? a : b);
-        final minPrice = prices.reduce((a, b) => a < b ? a : b);
         // We use a fixed reference distance (e.g. 50km) to ensure local differences
         // are significant and not compressed by far-away outliers.
         const referenceMaxDistance = 50.0;
-        final maxDistFallback = distances.reduce((a, b) => a > b ? a : b);
 
         // Prioritize distance more heavily
         const priceWeight = 0.50;
