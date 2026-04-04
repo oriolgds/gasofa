@@ -13,9 +13,9 @@ extension GetBrandEntityCollection on Isar {
   IsarCollection<BrandEntity> get brandEntitys => this.collection();
 }
 
-const BrandEntitySchema = CollectionSchema(
+final BrandEntitySchema = CollectionSchema(
   name: r'BrandEntity',
-  id: -5205805474596463913,
+  id: BigInt.parse("-5205805474596463913").toInt(),
   properties: {
     r'brandId': PropertySchema(id: 0, name: r'brandId', type: IsarType.string),
     r'keywords': PropertySchema(
@@ -33,7 +33,7 @@ const BrandEntitySchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'brandId': IndexSchema(
-      id: -8013928053307719822,
+      id: BigInt.parse("-8013928053307719822").toInt(),
       name: r'brandId',
       unique: true,
       replace: true,

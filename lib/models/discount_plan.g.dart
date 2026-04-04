@@ -13,9 +13,9 @@ extension GetDiscountPlanCollection on Isar {
   IsarCollection<DiscountPlan> get discountPlans => this.collection();
 }
 
-const DiscountPlanSchema = CollectionSchema(
+final DiscountPlanSchema = CollectionSchema(
   name: r'DiscountPlan',
-  id: 8395210603416686725,
+  id: BigInt.parse("8395210603416686725").toInt(),
   properties: {
     r'description': PropertySchema(
       id: 0,

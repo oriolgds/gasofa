@@ -13,9 +13,9 @@ extension GetStationEntityCollection on Isar {
   IsarCollection<StationEntity> get stationEntitys => this.collection();
 }
 
-const StationEntitySchema = CollectionSchema(
+final StationEntitySchema = CollectionSchema(
   name: r'StationEntity',
-  id: -8340744117668150026,
+  id: BigInt.parse("-8340744117668150026").toInt(),
   properties: {
     r'address': PropertySchema(id: 0, name: r'address', type: IsarType.string),
     r'ideess': PropertySchema(id: 1, name: r'ideess', type: IsarType.string),
@@ -94,7 +94,7 @@ const StationEntitySchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'ideess': IndexSchema(
-      id: -6781880700407169045,
+      id: BigInt.parse("-6781880700407169045").toInt(),
       name: r'ideess',
       unique: true,
       replace: true,
@@ -107,7 +107,7 @@ const StationEntitySchema = CollectionSchema(
       ],
     ),
     r'province': IndexSchema(
-      id: -6035047385865569949,
+      id: BigInt.parse("-6035047385865569949").toInt(),
       name: r'province',
       unique: false,
       replace: false,
@@ -120,7 +120,7 @@ const StationEntitySchema = CollectionSchema(
       ],
     ),
     r'priceGasolina95': IndexSchema(
-      id: -6036789868804191301,
+      id: BigInt.parse("-6036789868804191301").toInt(),
       name: r'priceGasolina95',
       unique: false,
       replace: false,
@@ -133,7 +133,7 @@ const StationEntitySchema = CollectionSchema(
       ],
     ),
     r'priceDieselA': IndexSchema(
-      id: 2184473707305406409,
+      id: BigInt.parse("2184473707305406409").toInt(),
       name: r'priceDieselA',
       unique: false,
       replace: false,
