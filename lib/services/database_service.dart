@@ -18,7 +18,11 @@ class DatabaseService {
   }
 
   Future<Isar> _initDB() async {
-    final supportDir = await getApplicationSupportDirectory();
+    String dirPath = '';
+    if (!kIsWeb) {
+      final supportDir = await getApplicationSupportDirectory();
+      dirPath = supportDir.path;
+    }
 
     if (Isar.instanceNames.isEmpty) {
       return await Isar.open(
@@ -29,7 +33,7 @@ class DatabaseService {
           BrandEntitySchema,
           HistoricalPriceEntitySchema,
         ],
-        directory: supportDir.path,
+        directory: dirPath,
         inspector: kDebugMode,
       );
     }
