@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/historical_price_entity.dart';
 import 'database_service.dart';
+import 'preferences_service.dart';
 
 class PriceHistoryService {
   final DatabaseService _dbService = DatabaseService();
@@ -16,7 +17,6 @@ class PriceHistoryService {
   PriceHistoryService._internal();
 
   final Map<String, Future<void>> _locks = {};
-  final Map<String, DateTime> _lastFetchTime = {};
 
   String _dateKey(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -60,8 +60,8 @@ class PriceHistoryService {
       endDate = yesterday;
     }
 
-    // The historical data collection only started on 2026-03-23.
-    final globalStart = DateTime(2026, 3, 23);
+    // The historical data collection only started on 2024-03-23.
+    final globalStart = DateTime(2024, 3, 23);
     if (startDate.isBefore(globalStart)) {
       startDate = globalStart;
     }
@@ -122,10 +122,20 @@ class PriceHistoryService {
 
     final now = DateTime.now();
     final fiveDaysAgo = DateTime(now.year, now.month, now.day - 5);
-    final lastFetch = _lastFetchTime[stationId];
-    final shouldHeal =
-        lastFetch == null ||
-        DateTime.now().difference(lastFetch).inMinutes > 15;
+    final prefs = await PreferencesService.getInstance();
+    final lastFetch = prefs.getLastHistoricalFetchTime(stationId);
+
+    // Check if the last fetch was today (ignoring time)
+    bool fetchedToday = false;
+    if (lastFetch != null) {
+      fetchedToday = lastFetch.year == now.year &&
+                     lastFetch.month == now.month &&
+                     lastFetch.day == now.day;
+    }
+
+    // We only heal/fetch once a day since historical data is immutable
+    // and doesn't change throughout the current day.
+    final shouldHeal = !fetchedToday;
 
     // Heal potentially corrupted DB entries (all nulls) within the last 5 days
     // where the server should have had data.
@@ -214,7 +224,7 @@ class PriceHistoryService {
       existingData.addAll(newEntities);
 
       // Update last fetch time to throttle healing logic and subsequent empty recent queries
-      _lastFetchTime[stationId] = DateTime.now();
+      await prefs.setLastHistoricalFetchTime(stationId, DateTime.now());
     }
 
     // sort existingData by date
