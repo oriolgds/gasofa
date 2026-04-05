@@ -39,6 +39,9 @@ jobs:
           "@
           [System.IO.File]::WriteAllText("android\key.properties", $props)
 
+      - name: Create .env from template
+        run: Copy-Item .env.example .env
+
       - name: Build Android App Bundle
         run: flutter build appbundle --release
 
