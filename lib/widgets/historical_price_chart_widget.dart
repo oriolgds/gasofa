@@ -23,23 +23,49 @@ class HistoricalPriceChartWidget extends StatefulWidget {
       _HistoricalPriceChartWidgetState();
 }
 
-class _ChartShimmer extends StatelessWidget {
+class _ChartShimmer extends StatefulWidget {
   const _ChartShimmer();
 
   @override
+  State<_ChartShimmer> createState() => _ChartShimmerState();
+}
+
+class _ChartShimmerState extends State<_ChartShimmer> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        final isDark = theme.brightness == Brightness.dark;
 
-    final List<FlSpot> dummySpots = [];
-    for (int i = 0; i <= 20; i++) {
-      final double y = 1.5 +
-                       0.1 * math.sin(i * 0.5) +
-                       0.05 * math.cos(i * 1.2);
-      dummySpots.add(FlSpot(i.toDouble(), y));
-    }
+        final double timeOffset = DateTime.now().millisecondsSinceEpoch / 1000.0 * 2.0;
+        final List<FlSpot> dummySpots = [];
+        for (int i = 0; i <= 20; i++) {
+          final double y = 1.5 +
+                           0.1 * math.sin(i * 0.5 - timeOffset) +
+                           0.05 * math.cos(i * 1.2 + timeOffset * 1.5);
+          dummySpots.add(FlSpot(i.toDouble(), y));
+        }
 
-    return Shimmer.fromColors(
+        return Shimmer.fromColors(
       baseColor: isDark ? Colors.grey[800]! : Colors.grey[300]!,
       highlightColor: isDark ? Colors.grey[700]! : Colors.grey[100]!,
       child: LineChart(
@@ -130,6 +156,8 @@ class _ChartShimmer extends StatelessWidget {
           lineTouchData: const LineTouchData(handleBuiltInTouches: false),
         ),
       ),
+    );
+      },
     );
   }
 }
