@@ -130,7 +130,7 @@ class PriceHistoryService {
     // Heal potentially corrupted DB entries (all nulls) within the last 5 days
     // where the server should have had data.
     if (shouldHeal) {
-      for (var e in existingData.toList()) {
+      existingData.removeWhere((e) {
         bool isEmpty =
             e.priceGasolina95 == null &&
             e.priceDieselA == null &&
@@ -141,9 +141,10 @@ class PriceHistoryService {
             e.priceGnc == null;
         if (isEmpty && !e.date.isBefore(fiveDaysAgo)) {
           existingDates.remove(_dateKey(e.date));
-          existingData.remove(e);
+          return true;
         }
-      }
+        return false;
+      });
     }
 
     // 3. Find missing continuous gaps
