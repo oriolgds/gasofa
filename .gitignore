@@ -51,3 +51,4 @@ planesDescuento.csv
 *.xlsx
 *.xlsx#
 aws/
+.env

@@ -5,11 +5,11 @@ import 'package:http/http.dart' as http;
 import '../models/historical_price_entity.dart';
 import 'database_service.dart';
 import 'preferences_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class PriceHistoryService {
   final DatabaseService _dbService = DatabaseService();
-  final String _baseUrl =
-      'https://ioa3g2o76y275q3nmurn2zzn5m0zyxaq.lambda-url.eu-west-3.on.aws/';
+  final String _baseUrl = dotenv.env['AWS_API_URL'] ?? '';
 
   static final PriceHistoryService _instance = PriceHistoryService._internal();
   factory PriceHistoryService() => _instance;
