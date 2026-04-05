@@ -67,6 +67,19 @@ class PreferencesService {
     await _prefs.setInt(_keyReviewLaterDate, date.millisecondsSinceEpoch);
   }
 
+  // --- Historical Price Fetch Settings ---
+  static const String _keyLastHistoricalFetchPrefix = 'last_historical_fetch_';
+
+  DateTime? getLastHistoricalFetchTime(String stationId) {
+    final ms = _prefs.getInt('$_keyLastHistoricalFetchPrefix$stationId');
+    if (ms == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> setLastHistoricalFetchTime(String stationId, DateTime date) async {
+    await _prefs.setInt('$_keyLastHistoricalFetchPrefix$stationId', date.millisecondsSinceEpoch);
+  }
+
   // --- Tutorial Settings ---
 
   static const String _keyTutorialCompleted = 'tutorial_completed';
