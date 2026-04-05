@@ -330,6 +330,9 @@ class GasStationsProvider extends ChangeNotifier {
     // Optimization: If no search query, return list directly (assuming all have price? No, still need to check)
     // Actually, we should filter out zero-prices or nulls for the selected fuel type
 
+    final bool hasSearchQuery = _searchQuery.isNotEmpty;
+    final String lowerSearchQuery = hasSearchQuery ? _searchQuery.toLowerCase() : '';
+
     return sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
 
@@ -357,8 +360,8 @@ class GasStationsProvider extends ChangeNotifier {
         return false;
       }
 
-      if (_searchQuery.isEmpty) return true;
-      return s.name.toLowerCase().contains(_searchQuery.toLowerCase());
+      if (!hasSearchQuery) return true;
+      return s.name.toLowerCase().contains(lowerSearchQuery);
     }).toList();
   }
 
@@ -368,6 +371,9 @@ class GasStationsProvider extends ChangeNotifier {
   List<GasStation> get filteredStations {
     // When city filter is active, source is the full station list (not province-limited)
     final sourceList = hasCityFilter ? _stations : _listStations;
+
+    final bool hasSearchQuery = _searchQuery.isNotEmpty;
+    final String lowerSearchQuery = hasSearchQuery ? _searchQuery.toLowerCase() : '';
 
     final filtered = sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
@@ -417,8 +423,8 @@ class GasStationsProvider extends ChangeNotifier {
       }
 
       // Name filter
-      if (_searchQuery.isEmpty) return true;
-      return s.name.toLowerCase().contains(_searchQuery.toLowerCase());
+      if (!hasSearchQuery) return true;
+      return s.name.toLowerCase().contains(lowerSearchQuery);
     }).toList();
 
     // When city filter is active, _listStations is bypassed so we must sort inline.
