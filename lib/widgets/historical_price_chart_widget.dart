@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
@@ -19,6 +21,145 @@ class HistoricalPriceChartWidget extends StatefulWidget {
   @override
   State<HistoricalPriceChartWidget> createState() =>
       _HistoricalPriceChartWidgetState();
+}
+
+class _ChartShimmer extends StatefulWidget {
+  const _ChartShimmer();
+
+  @override
+  State<_ChartShimmer> createState() => _ChartShimmerState();
+}
+
+class _ChartShimmerState extends State<_ChartShimmer> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        final isDark = theme.brightness == Brightness.dark;
+
+        final double timeOffset = DateTime.now().millisecondsSinceEpoch / 1000.0 * 2.0;
+        final List<FlSpot> dummySpots = [];
+        for (int i = 0; i <= 20; i++) {
+          final double y = 1.5 +
+                           0.1 * math.sin(i * 0.5 - timeOffset) +
+                           0.05 * math.cos(i * 1.2 + timeOffset * 1.5);
+          dummySpots.add(FlSpot(i.toDouble(), y));
+        }
+
+        return Shimmer.fromColors(
+      baseColor: isDark ? Colors.grey[800]! : Colors.grey[300]!,
+      highlightColor: isDark ? Colors.grey[700]! : Colors.grey[100]!,
+      child: LineChart(
+        LineChartData(
+          minY: 1.2,
+          maxY: 1.8,
+          minX: 0,
+          maxX: 20,
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: true,
+            horizontalInterval: 0.15,
+            getDrawingHorizontalLine: (value) => FlLine(
+              color: Colors.white,
+              strokeWidth: 1,
+            ),
+            getDrawingVerticalLine: (value) => FlLine(
+              color: Colors.white,
+              strokeWidth: 1,
+            ),
+          ),
+          titlesData: FlTitlesData(
+            show: true,
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 30,
+                interval: 4,
+                getTitlesWidget: (value, meta) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8.0),
+                    child: Container(
+                      width: 24,
+                      height: 12,
+                      color: Colors.white,
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                    ),
+                  );
+                },
+              ),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 45,
+                interval: 0.15,
+                getTitlesWidget: (value, meta) {
+                  if (value == meta.max || value == meta.min) {
+                    return const SizedBox.shrink();
+                  }
+                  return Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: 30,
+                      height: 12,
+                      color: Colors.white,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          borderData: FlBorderData(show: false),
+          lineBarsData: [
+            LineChartBarData(
+              spots: dummySpots,
+              isCurved: true,
+              color: Colors.white,
+              barWidth: 3,
+              isStrokeCapRound: true,
+              dotData: const FlDotData(show: false),
+              belowBarData: BarAreaData(
+                show: true,
+                gradient: LinearGradient(
+                  colors: [Colors.white.withAlpha(100), Colors.white.withAlpha(10)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+              ),
+            ),
+          ],
+          lineTouchData: const LineTouchData(handleBuiltInTouches: false),
+        ),
+      ),
+    );
+      },
+    );
+  }
 }
 
 class _HistoricalPriceChartWidgetState
@@ -220,7 +361,7 @@ class _HistoricalPriceChartWidgetState
             future: _pricesFuture,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
+                return const _ChartShimmer();
               } else if (snapshot.hasError) {
                 return Center(child: Text('error_loading_data'.tr()));
               } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
@@ -619,7 +760,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
                     future: _pricesFuture,
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Center(child: CircularProgressIndicator());
+                        return const _ChartShimmer();
                       } else if (snapshot.hasError) {
                         return Center(child: Text('error_loading_data'.tr()));
                       } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
