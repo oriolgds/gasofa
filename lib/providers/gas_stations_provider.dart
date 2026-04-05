@@ -895,6 +895,8 @@ class GasStationsProvider extends ChangeNotifier {
     List<Province> allProvinces,
     List<String> alreadyFetchedCodes,
   ) async {
+    final alreadyFetchedSet = alreadyFetchedCodes.toSet();
+
     // 1. Prioritize provinces containing favorite stations
     // Optimization: Single-pass filter over _stations is O(N) compared to O(M*N)
     final Set<String> favoriteProvinceNames = _stations
@@ -907,7 +909,7 @@ class GasStationsProvider extends ChangeNotifier {
         .where(
           (p) =>
               favoriteProvinceNames.contains(p.name) &&
-              !alreadyFetchedCodes.contains(p.id),
+              !alreadyFetchedSet.contains(p.id),
         )
         .map((p) => p.id)
         .toList();
@@ -918,12 +920,13 @@ class GasStationsProvider extends ChangeNotifier {
     }
 
     // 2. Fetch the rest of Spain for the Map
+    final favoriteProvinceSet = favoriteProvinceCodes.toSet();
     final allCodes = allProvinces.map((p) => p.id).toList();
     final remainingCodes = allCodes
         .where(
           (code) =>
-              !alreadyFetchedCodes.contains(code) &&
-              !favoriteProvinceCodes.contains(code) &&
+              !alreadyFetchedSet.contains(code) &&
+              !favoriteProvinceSet.contains(code) &&
               !_loadedProvinceCodes.contains(code),
         )
         .toList();
