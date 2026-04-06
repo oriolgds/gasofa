@@ -60,7 +60,9 @@ class EuStatsProvider with ChangeNotifier {
       if (_statsWithTaxes.isEmpty) {
         _error = 'Error al cargar las estadísticas de la UE: $e';
       }
-      print('Network fetch failed, used cache. Error: $e');
+      if (kDebugMode) {
+        debugPrint('Network fetch failed, used cache. Error: $e');
+      }
     } finally {
       if (_isLoading) {
         _isLoading = false;
