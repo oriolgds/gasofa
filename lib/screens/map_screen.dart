@@ -21,6 +21,7 @@ import '../services/brand_service.dart';
 import '../services/place_suggestions_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
+import '../widgets/filter_sheet.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
   final ValueChanged<bool>? onStationSelected;
@@ -352,13 +353,47 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 ),
               ),
 
-            // Search and Hide Tags Buttons (Top Right)
+            // Search, Filter, and Hide Tags Buttons (Top Right)
             Positioned(
               top: MediaQuery.of(context).padding.top + 8,
               right: 20,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Filter button
+                  Consumer<GasStationsProvider>(
+                    builder: (context, prov, _) {
+                      final hasFilters = prov.activeAdditionalFiltersCount > 0;
+                      return GestureDetector(
+                        onTap: () {
+                          showFilterSheet(context, prov);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: hasFilters ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerHighest,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withAlpha(
+                                  theme.brightness == Brightness.dark ? 25 : 20,
+                                ),
+                                blurRadius: 10,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.tune_rounded,
+                            color: hasFilters ? theme.colorScheme.onPrimary : theme.colorScheme.primary,
+                            size: 22,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 12),
+
                   // Search button
                   GestureDetector(
                     onTap: () {
