@@ -12,6 +12,7 @@ import 'services/update_service.dart';
 import 'providers/eu_stats_provider.dart';
 import 'providers/tutorial_provider.dart';
 import 'firebase_options.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,6 +51,8 @@ void main() async {
   }
   // Pre-load preferences
   final prefs = await PreferencesService.getInstance();
+
+  await dotenv.load(fileName: ".env");
 
   runApp(
     EasyLocalization(
