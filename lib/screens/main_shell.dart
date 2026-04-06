@@ -91,6 +91,19 @@ class _MainShellState extends State<MainShell> {
           curve: Curves.easeOut,
         );
       }
+    } else if (tutorial.isActive && tutorial.currentStep == TutorialStep.tapStation) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_listScrollController.hasClients) return;
+        final ctx = _firstStationCardKey.currentContext;
+        if (ctx != null) {
+          Scrollable.ensureVisible(
+            ctx,
+            alignment: 0.5,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      });
     }
   }
 
