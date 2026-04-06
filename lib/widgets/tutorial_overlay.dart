@@ -1,8 +1,10 @@
 /// Interactive tutorial overlay with spotlight cutout and tooltip
 library;
 
-import 'package:flutter/material.dart';
+import 'dart:math';
+
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
 
 /// Shape of the spotlight cutout around the target widget.
 enum SpotlightShape { circle, roundedRect }
@@ -219,7 +221,7 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
   Widget _buildTooltip(BuildContext context, Size screenSize) {
     final config = widget.config;
     const tooltipMargin = 20.0;
-    const tooltipMaxWidth = 340.0;
+    final tooltipMaxWidth = min(340.0, screenSize.width - tooltipMargin * 2);
 
     // Use the effective rect (with fallback) for positioning
     final rect = _targetRect ??
@@ -253,7 +255,7 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
       top: tooltipTop,
       left: tooltipLeft,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: tooltipMaxWidth),
+        constraints: BoxConstraints(maxWidth: tooltipMaxWidth),
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: const Color(0xFF1A2332),
