@@ -133,6 +133,17 @@ class _MainShellState extends State<MainShell> {
       showFuelPickerSheet(context, provider);
       return;
     }
+
+    if (index == 0 && _navIndex == 0) {
+      if (_listScrollController.hasClients) {
+        _listScrollController.animateTo(
+          0.0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    }
+
     setState(() => _navIndex = index);
   }
 
