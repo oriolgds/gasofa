@@ -1184,8 +1184,15 @@ class GasStationsProvider extends ChangeNotifier {
       LatLng(bounds.north + 0.1, bounds.east + 0.1),
     );
 
+    final minLat = paddedBounds.south;
+    final maxLat = paddedBounds.north;
+    final minLng = paddedBounds.west;
+    final maxLng = paddedBounds.east;
+
     final visibleStations = sourceList.where((s) {
-      return paddedBounds.contains(LatLng(s.latitude, s.longitude));
+      final lat = s.latitude;
+      final lng = s.longitude;
+      return lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng;
     }).toList();
 
     // 3. If zoom is high enough, return all visible
