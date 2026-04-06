@@ -4,6 +4,7 @@ library;
 import 'dart:math';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 
 /// Shape of the spotlight cutout around the target widget.
@@ -58,10 +59,11 @@ class TutorialOverlayWidget extends StatefulWidget {
 }
 
 class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
   Rect? _targetRect;
+  late Ticker _positionTicker;
 
   @override
   void initState() {
@@ -74,6 +76,12 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
       parent: _animController,
       curve: Curves.easeOutCubic,
     );
+
+    _positionTicker = createTicker((_) {
+      _updateTargetPosition();
+    });
+    _positionTicker.start();
+
     _findTarget();
     _animController.forward();
   }
@@ -94,8 +102,31 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
 
   @override
   void dispose() {
+    _positionTicker.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  void _updateTargetPosition() {
+    if (!mounted) return;
+    final ctx = widget.config.targetKey.currentContext;
+    if (ctx != null) {
+      final box = ctx.findRenderObject() as RenderBox?;
+      if (box != null && box.attached && box.hasSize && box.size != Size.zero) {
+        final position = box.localToGlobal(Offset.zero);
+        final newRect = Rect.fromLTWH(
+          position.dx,
+          position.dy,
+          box.size.width,
+          box.size.height,
+        );
+        if (_targetRect != newRect) {
+          setState(() {
+            _targetRect = newRect;
+          });
+        }
+      }
+    }
   }
 
   void _findTarget() {
@@ -105,17 +136,7 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
       if (ctx != null) {
         final box = ctx.findRenderObject() as RenderBox?;
         if (box != null && box.attached && box.hasSize && box.size != Size.zero) {
-          final position = box.localToGlobal(Offset.zero);
-          if (mounted) {
-            setState(() {
-              _targetRect = Rect.fromLTWH(
-                position.dx,
-                position.dy,
-                box.size.width,
-                box.size.height,
-              );
-            });
-          }
+          _updateTargetPosition();
           return;
         }
       }
