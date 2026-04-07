@@ -25,17 +25,30 @@ class DatabaseService {
     }
 
     if (Isar.instanceNames.isEmpty) {
-      return await Isar.open(
-        [
-          StationEntitySchema,
-          DiscountPlanSchema,
-          EuStatSchema,
-          BrandEntitySchema,
-          HistoricalPriceEntitySchema,
-        ],
-        directory: dirPath,
-        inspector: kDebugMode,
-      );
+      int maxRetries = 10;
+      for (int i = 0; i < maxRetries; i++) {
+        try {
+          return await Isar.open(
+            [
+              StationEntitySchema,
+              DiscountPlanSchema,
+              EuStatSchema,
+              BrandEntitySchema,
+              HistoricalPriceEntitySchema,
+            ],
+            directory: dirPath,
+            inspector: kDebugMode,
+          );
+        } catch (e) {
+          final errorStr = e.toString();
+          if (errorStr.contains('MdbxError (11)') || errorStr.contains('Try again')) {
+            if (i == maxRetries - 1) rethrow;
+            await Future.delayed(Duration(milliseconds: 50 + (i * 10))); // 50ms, 60ms...
+          } else {
+            rethrow;
+          }
+        }
+      }
     }
     return Future.value(Isar.getInstance());
   }
