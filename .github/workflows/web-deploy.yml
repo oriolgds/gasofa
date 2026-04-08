@@ -2,9 +2,10 @@ name: Build and Deploy Flutter Web
 
 on:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    branches:
+      - main
+    paths:
+      - 'pubspec.yaml'
 
 jobs:
   deploy:
