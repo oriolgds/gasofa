@@ -113,12 +113,18 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
           zoom = 12.0;
         } else if (provider.allFilteredStations.isNotEmpty) {
           final stations = provider.allFilteredStations;
-          centerLat =
-              stations.map((s) => s.latitude).reduce((a, b) => a + b) /
-              stations.length;
-          centerLng =
-              stations.map((s) => s.longitude).reduce((a, b) => a + b) /
-              stations.length;
+
+          // ⚡ Bolt: Optimize map center calculation
+          // Reduces O(N) intermediate list allocations from .map() and multiple iterations.
+          // Expected impact: Faster initial render and reduced garbage collection when computing map center.
+          double sumLat = 0.0;
+          double sumLng = 0.0;
+          for (final s in stations) {
+            sumLat += s.latitude;
+            sumLng += s.longitude;
+          }
+          centerLat = sumLat / stations.length;
+          centerLng = sumLng / stations.length;
           zoom = 11.0;
         }
 
