@@ -17,6 +17,11 @@ import '../services/update_service.dart';
 import '../services/preferences_service.dart';
 import '../services/review_service.dart';
 import 'station_detail_screen.dart';
+import '../providers/announcements_provider.dart';
+import 'announcements_screen.dart';
+import '../widgets/announcement_modal.dart';
+import '../widgets/announcement_overlay.dart';
+import '../models/announcement.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -48,15 +53,50 @@ class _MainShellState extends State<MainShell> {
     return 0;
   }
 
+  OverlayEntry? _announcementOverlay;
+
   @override
   void initState() {
     super.initState();
     // Add listener to handle tutorial starts/restarts
     context.read<TutorialProvider>().addListener(_onTutorialChanged);
+    context.read<AnnouncementsProvider>().addListener(_onAnnouncementsChanged);
     
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _loadInitialData();
     });
+  }
+
+  void _onAnnouncementsChanged() {
+    if (!mounted) return;
+    final provider = context.read<AnnouncementsProvider>();
+    if (provider.isLoading) return;
+
+    // Show modal if any
+    final modal = provider.getNewestUnseenModal();
+    if (modal != null) {
+      AnnouncementModal.show(context, modal);
+    }
+
+    // Show overlay if any and not already showing
+    final overlay = provider.getNewestUnseenOverlay();
+    if (overlay != null && _announcementOverlay == null) {
+      _showAnnouncementOverlay(overlay);
+    }
+  }
+
+  void _showAnnouncementOverlay(Announcement announcement) {
+    _announcementOverlay = OverlayEntry(
+      builder: (context) => AnnouncementOverlay(
+        announcement: announcement,
+        onDismissed: () {
+          _announcementOverlay?.remove();
+          _announcementOverlay = null;
+        },
+      ),
+    );
+    Overlay.of(context).insert(_announcementOverlay!);
+    context.read<AnnouncementsProvider>().markAsSeen(announcement.id);
   }
 
   @override
@@ -64,7 +104,9 @@ class _MainShellState extends State<MainShell> {
     // Provider might been already disposed during shutdown
     try {
       context.read<TutorialProvider>().removeListener(_onTutorialChanged);
+      context.read<AnnouncementsProvider>().removeListener(_onAnnouncementsChanged);
     } catch (_) {}
+    _announcementOverlay?.remove();
     _listScrollController.dispose();
     super.dispose();
   }
@@ -381,37 +423,41 @@ class _MainShellState extends State<MainShell> {
 
   Widget _buildTopStatusInfo(BuildContext context) {
     final theme = Theme.of(context);
-    return Consumer<GasStationsProvider>(
+    return Consumer<AnnouncementsProvider>(
       builder: (context, provider, _) {
-        final stations = _navIndex == 0
-            ? provider.filteredStations
-            : provider.favoriteStations;
-
-        final isLoading =
-            (provider.loadingState == LoadingState.loading ||
-                provider.loadingState == LoadingState.syncing ||
-                provider.processingStatus != null) &&
-            stations.isEmpty;
-
-        if (isLoading) {
-          // Subtle skeleton when completely uninitialized
-          return Container(
-            width: 80,
-            height: 16,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest.withAlpha(150),
-              borderRadius: BorderRadius.circular(8),
+        final hasUnseen = provider.unseenAnnouncements.isNotEmpty;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.card_giftcard),
+              color: theme.colorScheme.onSurfaceVariant,
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const AnnouncementsScreen(),
+                  ),
+                );
+              },
             ),
-          );
-        }
-
-        return Text(
-          'gas_stations_count'.tr(args: [stations.length.toString()]),
-          style: TextStyle(
-            color: theme.colorScheme.onSurfaceVariant,
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-          ),
+            if (hasUnseen)
+              Positioned(
+                right: 8,
+                top: 8,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.error,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: theme.colorScheme.surface,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );
