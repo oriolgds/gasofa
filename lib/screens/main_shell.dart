@@ -17,6 +17,7 @@ import '../services/update_service.dart';
 import '../services/preferences_service.dart';
 import '../services/review_service.dart';
 import 'station_detail_screen.dart';
+import 'package:flutter/cupertino.dart';
 import '../providers/announcements_provider.dart';
 import 'announcements_screen.dart';
 import '../widgets/announcement_modal.dart';
@@ -430,7 +431,7 @@ class _MainShellState extends State<MainShell> {
           alignment: Alignment.center,
           children: [
             IconButton(
-              icon: const Icon(Icons.card_giftcard),
+              icon: const Icon(CupertinoIcons.gift),
               color: theme.colorScheme.onSurfaceVariant,
               onPressed: () {
                 Navigator.of(context).push(
