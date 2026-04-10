@@ -22,7 +22,9 @@ class AnnouncementsProvider extends ChangeNotifier {
     try {
       await _remoteConfig.setConfigSettings(RemoteConfigSettings(
         fetchTimeout: const Duration(minutes: 1),
-        minimumFetchInterval: const Duration(days: 1),
+        minimumFetchInterval: kDebugMode
+            ? const Duration(seconds: 1)
+            : const Duration(days: 1),
       ));
 
       await _remoteConfig.fetchAndActivate();
