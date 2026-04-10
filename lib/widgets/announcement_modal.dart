@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/announcement.dart';
 import '../providers/announcements_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
 class AnnouncementModal extends StatelessWidget {
   final Announcement announcement;
@@ -59,10 +60,15 @@ class AnnouncementModal extends StatelessWidget {
                   const SizedBox(height: 12),
                 ],
                 if (announcement.description != null) ...[
-                  Text(
-                    announcement.description!,
-                    style: theme.textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
+                  MarkdownBody(
+                    data: announcement.description!,
+                    styleSheet: MarkdownStyleSheet(
+                      p: theme.textTheme.bodyMedium,
+                      textAlign: WrapAlignment.center,
+                    ),
+                    onTapLink: (text, href, title) {
+                      if (href != null) _launchUrl(href);
+                    },
                   ),
                   const SizedBox(height: 24),
                 ],

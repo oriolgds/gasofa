@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../providers/announcements_provider.dart';
 import '../models/announcement.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
 class AnnouncementsScreen extends StatefulWidget {
   const AnnouncementsScreen({super.key});
@@ -119,11 +120,16 @@ class _AnnouncementCard extends StatelessWidget {
                   const SizedBox(height: 8),
                 ],
                 if (announcement.description != null) ...[
-                  Text(
-                    announcement.description!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  MarkdownBody(
+                    data: announcement.description!,
+                    styleSheet: MarkdownStyleSheet(
+                      p: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
+                    onTapLink: (text, href, title) {
+                      if (href != null) _launchUrl(href);
+                    },
                   ),
                   const SizedBox(height: 12),
                 ],

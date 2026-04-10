@@ -137,8 +137,9 @@ class _AnnouncementOverlayState extends State<AnnouncementOverlay>
                             if (a.title != null && a.description != null)
                               const SizedBox(height: 4),
                             if (a.description != null)
+                              // Only show 2 lines for overlays
                               Text(
-                                a.description!,
+                                a.description!.replaceAll(RegExp(r'<[^>]*>|!\[.*?\]\(.*?\)'), '').replaceAll(RegExp(r'\n+'), ' '), // Strip markdown and html roughly for preview
                                 style: theme.textTheme.bodyMedium,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
