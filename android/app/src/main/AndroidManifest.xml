@@ -10,6 +10,7 @@
     <application
         android:label="Gasofa"
         android:name="${applicationName}"
+        android:extractNativeLibs="true"
         android:icon="@mipmap/launcher_icon">
         
         <!-- Disable Advertising ID and IDFV collection for Play Store compliance -->
