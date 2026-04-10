@@ -331,7 +331,9 @@ class GasStationsProvider extends ChangeNotifier {
     // Actually, we should filter out zero-prices or nulls for the selected fuel type
 
     final bool hasSearchQuery = _searchQuery.isNotEmpty;
-    final String lowerSearchQuery = hasSearchQuery ? _searchQuery.toLowerCase() : '';
+    final String lowerSearchQuery = hasSearchQuery
+        ? _searchQuery.toLowerCase()
+        : '';
 
     return sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
@@ -373,7 +375,9 @@ class GasStationsProvider extends ChangeNotifier {
     final sourceList = hasCityFilter ? _stations : _listStations;
 
     final bool hasSearchQuery = _searchQuery.isNotEmpty;
-    final String lowerSearchQuery = hasSearchQuery ? _searchQuery.toLowerCase() : '';
+    final String lowerSearchQuery = hasSearchQuery
+        ? _searchQuery.toLowerCase()
+        : '';
 
     final filtered = sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
@@ -651,8 +655,10 @@ class GasStationsProvider extends ChangeNotifier {
 
         bool restoredFromCache = false;
         if (cachedListIds != null && cachedListIds.isNotEmpty) {
+          // Optimization: Convert to Set for O(1) lookups instead of O(N) list traversal
+          final cachedSetIds = cachedListIds.toSet();
           final cachedStations = _stations
-              .where((s) => cachedListIds.contains(s.id))
+              .where((s) => cachedSetIds.contains(s.id))
               .toList();
           if (cachedStations.isNotEmpty) {
             _listStations = cachedStations;
