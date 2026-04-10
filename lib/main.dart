@@ -11,6 +11,7 @@ import 'services/preferences_service.dart';
 import 'services/update_service.dart';
 import 'providers/eu_stats_provider.dart';
 import 'providers/tutorial_provider.dart';
+import 'providers/announcements_provider.dart';
 import 'firebase_options.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -71,6 +72,7 @@ void main() async {
           ChangeNotifierProvider(create: (_) => UpdateService()),
           ChangeNotifierProvider(create: (_) => EuStatsProvider()),
           ChangeNotifierProvider(create: (_) => TutorialProvider()),
+          ChangeNotifierProvider(create: (_) => AnnouncementsProvider(prefs)),
         ],
         child: GasofaApp(isFirstLaunch: prefs.isFirstLaunch),
       ),

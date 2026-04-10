@@ -94,4 +94,14 @@ class PreferencesService {
   Future<void> resetTutorial() async {
     await _prefs.remove(_keyTutorialCompleted);
   }
+
+  // --- Announcements Settings ---
+  static const String _keySeenAnnouncements = 'seen_announcements';
+
+  List<String> get seenAnnouncementIds =>
+      _prefs.getStringList(_keySeenAnnouncements) ?? [];
+
+  Future<void> setSeenAnnouncementIds(List<String> ids) async {
+    await _prefs.setStringList(_keySeenAnnouncements, ids);
+  }
 }
