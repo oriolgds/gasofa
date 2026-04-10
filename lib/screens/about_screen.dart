@@ -165,6 +165,13 @@ class AboutScreen extends StatelessWidget {
                 ),
                 _buildLinkRow(
                   theme,
+                  Icons.email,
+                  'appgasofa@gmail.com',
+                  'mailto:appgasofa@gmail.com',
+                ),
+                const SizedBox(height: 12),
+                _buildLinkRow(
+                  theme,
                   Icons.link,
                   'LinkedIn',
                   'https://www.linkedin.com/in/oriol-giner/',
