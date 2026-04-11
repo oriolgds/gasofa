@@ -331,7 +331,9 @@ class GasStationsProvider extends ChangeNotifier {
     // Actually, we should filter out zero-prices or nulls for the selected fuel type
 
     final bool hasSearchQuery = _searchQuery.isNotEmpty;
-    final String lowerSearchQuery = hasSearchQuery ? _searchQuery.toLowerCase() : '';
+    final String lowerSearchQuery = hasSearchQuery
+        ? _searchQuery.toLowerCase()
+        : '';
 
     return sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
@@ -373,7 +375,9 @@ class GasStationsProvider extends ChangeNotifier {
     final sourceList = hasCityFilter ? _stations : _listStations;
 
     final bool hasSearchQuery = _searchQuery.isNotEmpty;
-    final String lowerSearchQuery = hasSearchQuery ? _searchQuery.toLowerCase() : '';
+    final String lowerSearchQuery = hasSearchQuery
+        ? _searchQuery.toLowerCase()
+        : '';
 
     final filtered = sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
@@ -1065,36 +1069,51 @@ class GasStationsProvider extends ChangeNotifier {
     final SortMode mode = args['mode'];
     final FuelType fuelType = args['fuelType'];
 
+    if (stations.isEmpty) return stations;
+
     switch (mode) {
       case SortMode.price:
-        stations.sort((a, b) {
-          final priceA = a.getPrice(fuelType) ?? double.infinity;
-          final priceB = b.getPrice(fuelType) ?? double.infinity;
-          return priceA.compareTo(priceB);
-        });
+        final wrapped = List<_SortItem>.generate(stations.length, (i) {
+          final s = stations[i];
+          return _SortItem(s, s.getPrice(fuelType) ?? double.infinity);
+        }, growable: false);
+        wrapped.sort((a, b) => a.score.compareTo(b.score));
+        for (int i = 0; i < wrapped.length; i++) {
+          stations[i] = wrapped[i].station;
+        }
         break;
 
       case SortMode.distance:
         // Assume distanceKm is already calculated on the objects
-        stations.sort((a, b) {
-          final distA = a.distanceKm ?? double.infinity;
-          final distB = b.distanceKm ?? double.infinity;
-          return distA.compareTo(distB);
-        });
+        final wrapped = List<_SortItem>.generate(stations.length, (i) {
+          final s = stations[i];
+          return _SortItem(s, s.distanceKm ?? double.infinity);
+        }, growable: false);
+        wrapped.sort((a, b) => a.score.compareTo(b.score));
+        for (int i = 0; i < wrapped.length; i++) {
+          stations[i] = wrapped[i].station;
+        }
         break;
 
       case SortMode.combined:
         // Combined logic inside isolate
-        if (stations.isEmpty) return stations;
-
         bool hasPrices = false;
         bool hasDistances = false;
         double minPrice = double.infinity;
         double maxPrice = double.negativeInfinity;
         double maxDistFallback = double.negativeInfinity;
 
-        for (final s in stations) {
+        final prices = List<double?>.generate(
+          stations.length,
+          (i) => null,
+          growable: false,
+        );
+
+        for (int i = 0; i < stations.length; i++) {
+          final s = stations[i];
           final price = s.getPrice(fuelType);
+          prices[i] = price;
+
           if (price != null) {
             hasPrices = true;
             if (price < minPrice) {
@@ -1116,11 +1135,13 @@ class GasStationsProvider extends ChangeNotifier {
 
         if (!hasPrices || !hasDistances) {
           // Fallback to price sort
-          stations.sort((a, b) {
-            final priceA = a.getPrice(fuelType) ?? double.infinity;
-            final priceB = b.getPrice(fuelType) ?? double.infinity;
-            return priceA.compareTo(priceB);
-          });
+          final wrapped = List<_SortItem>.generate(stations.length, (i) {
+            return _SortItem(stations[i], prices[i] ?? double.infinity);
+          }, growable: false);
+          wrapped.sort((a, b) => a.score.compareTo(b.score));
+          for (int i = 0; i < wrapped.length; i++) {
+            stations[i] = wrapped[i].station;
+          }
           return stations;
         }
 
@@ -1131,29 +1152,25 @@ class GasStationsProvider extends ChangeNotifier {
         // Prioritize distance more heavily
         const priceWeight = 0.50;
         const distanceWeight = 0.50;
+        final priceRange = maxPrice - minPrice + 0.001;
 
-        stations.sort((a, b) {
-          final priceA = a.getPrice(fuelType) ?? maxPrice;
-          final priceB = b.getPrice(fuelType) ?? maxPrice;
-          final distA = a.distanceKm ?? maxDistFallback;
-          final distB = b.distanceKm ?? maxDistFallback;
+        final wrapped = List<_SortItem>.generate(stations.length, (i) {
+          final s = stations[i];
+          final price = prices[i] ?? maxPrice;
+          final dist = s.distanceKm ?? maxDistFallback;
 
-          final normPriceA =
-              (priceA - minPrice) / (maxPrice - minPrice + 0.001);
-          final normPriceB =
-              (priceB - minPrice) / (maxPrice - minPrice + 0.001);
+          final normPrice = (price - minPrice) / priceRange;
+          final normDist = dist / referenceMaxDistance;
 
-          // Normalize distance relative to reference (can be > 1.0)
-          final normDistA = distA / referenceMaxDistance;
-          final normDistB = distB / referenceMaxDistance;
+          final score = (normPrice * priceWeight) + (normDist * distanceWeight);
+          return _SortItem(s, score);
+        }, growable: false);
 
-          final scoreA =
-              (normPriceA * priceWeight) + (normDistA * distanceWeight);
-          final scoreB =
-              (normPriceB * priceWeight) + (normDistB * distanceWeight);
+        wrapped.sort((a, b) => a.score.compareTo(b.score));
 
-          return scoreA.compareTo(scoreB);
-        });
+        for (int i = 0; i < wrapped.length; i++) {
+          stations[i] = wrapped[i].station;
+        }
         break;
     }
 
@@ -1408,3 +1425,10 @@ class GasStationsProvider extends ChangeNotifier {
 }
 
 enum PriceCategory { excellent, low, medium, high, unknown }
+
+class _SortItem {
+  final GasStation station;
+  final double score;
+
+  _SortItem(this.station, this.score);
+}
