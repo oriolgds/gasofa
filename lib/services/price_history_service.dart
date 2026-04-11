@@ -163,15 +163,21 @@ class PriceHistoryService {
 
     if (token.isCancelled) return;
 
-    // 4. Compute missing dates
-    final missingDates = <DateTime>[];
-    for (
-      var d = startDate;
-      !d.isAfter(endDate);
-      d = DateTime(d.year, d.month, d.day + 1)
-    ) {
-      if (!existingDates.contains(_dateKey(d))) missingDates.add(d);
+    // 4. Compute target dates with a maximum number of divisions
+    final totalDays = endDate.difference(startDate).inDays + 1;
+    final int minStep = max(1, (totalDays / 150).ceil());
+
+    final targetDates = <DateTime>[];
+    for (var i = 0; i < totalDays; i += minStep) {
+      targetDates.add(DateTime(startDate.year, startDate.month, startDate.day + i));
     }
+    if (targetDates.isEmpty || !targetDates.last.isAtSameMomentAs(endDate)) {
+      targetDates.add(endDate);
+    }
+
+    final missingDates = targetDates
+        .where((d) => !existingDates.contains(_dateKey(d)))
+        .toList();
 
     if (missingDates.isEmpty) {
       yield HistoricalPriceResult(currentData, isComplete: true);
@@ -196,7 +202,9 @@ class PriceHistoryService {
 
     // 6. Only fetch fuel types the station currently sells
     final fuelTypesToFetch = FuelType.values
-        .where((ft) => station.prices[ft] != null && _productIds.containsKey(ft))
+        .where(
+          (ft) => station.prices[ft] != null && _productIds.containsKey(ft),
+        )
         .toList();
 
     if (fuelTypesToFetch.isEmpty) {
@@ -205,17 +213,19 @@ class PriceHistoryService {
       return;
     }
 
-    // 7. Process in _chunkDays-sized chunks, most-recent dates first.
-    //    This fills the right side of the chart (recent prices) before older data,
-    //    making the chart usable within the first second or two.
-    final reversedDates = missingDates.reversed.toList();
+    // 7. Process in chunks.
+    // Reorder missingDates using a bisection algorithm.
+    // This ensures that when chunks are processed, the fetched dates span the
+    // entire requested time frame immediately and progressively fill in details,
+    // showing a precise graph early on.
+    final List<DateTime> orderedDates = _bisectOrder(missingDates);
 
-    for (int i = 0; i < reversedDates.length; i += _chunkDays) {
+    for (int i = 0; i < orderedDates.length; i += _chunkDays) {
       if (token.isCancelled) return;
 
-      final chunkDates = reversedDates.sublist(
+      final chunkDates = orderedDates.sublist(
         i,
-        min(i + _chunkDays, reversedDates.length),
+        min(i + _chunkDays, orderedDates.length),
       );
 
       // Build (date, fuelType) task list for this chunk
@@ -267,17 +277,41 @@ class PriceHistoryService {
       if (token.isCancelled) return;
 
       // Update the in-memory snapshot for the target station
-      final newForStation =
-          merged.values.where((e) => e.stationId == stationId).toList();
+      final newForStation = merged.values
+          .where((e) => e.stationId == stationId)
+          .toList();
       final updatedKeys = newForStation.map((e) => _dateKey(e.date)).toSet();
       currentData
         ..removeWhere((e) => updatedKeys.contains(_dateKey(e.date)))
         ..addAll(newForStation)
         ..sort((a, b) => a.date.compareTo(b.date));
 
-      final isLast = i + _chunkDays >= reversedDates.length;
+      final isLast = i + _chunkDays >= orderedDates.length;
       yield HistoricalPriceResult(List.from(currentData), isComplete: isLast);
     }
+  }
+
+  List<DateTime> _bisectOrder(List<DateTime> sorted) {
+    if (sorted.isEmpty) return [];
+    if (sorted.length <= 2) return sorted.reversed.toList(); // newest first
+    final result = <DateTime>[];
+    // always start with the newest and oldest to frame the chart
+    result.add(sorted.last);
+    result.add(sorted.first);
+
+    final queue =
+        Queue<(int, int)>(); // start, end (inclusive bounds of inner elements)
+    queue.add((1, sorted.length - 2));
+
+    while (queue.isNotEmpty) {
+      final (start, end) = queue.removeFirst();
+      if (start > end) continue;
+      final mid = start + ((end - start) ~/ 2);
+      result.add(sorted[mid]);
+      if (start <= mid - 1) queue.add((start, mid - 1));
+      if (mid + 1 <= end) queue.add((mid + 1, end));
+    }
+    return result;
   }
 
   // ── Concurrency ────────────────────────────────────────────────────────────

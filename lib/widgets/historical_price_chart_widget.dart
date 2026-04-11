@@ -31,7 +31,8 @@ class _ChartShimmer extends StatefulWidget {
   State<_ChartShimmer> createState() => _ChartShimmerState();
 }
 
-class _ChartShimmerState extends State<_ChartShimmer> with SingleTickerProviderStateMixin {
+class _ChartShimmerState extends State<_ChartShimmer>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
   @override
@@ -57,107 +58,108 @@ class _ChartShimmerState extends State<_ChartShimmer> with SingleTickerProviderS
         final theme = Theme.of(context);
         final isDark = theme.brightness == Brightness.dark;
 
-        final double timeOffset = DateTime.now().millisecondsSinceEpoch / 1000.0 * 2.0;
+        final double timeOffset =
+            DateTime.now().millisecondsSinceEpoch / 1000.0 * 2.0;
         final List<FlSpot> dummySpots = [];
         for (int i = 0; i <= 20; i++) {
-          final double y = 1.5 +
-                           0.1 * math.sin(i * 0.5 - timeOffset) +
-                           0.05 * math.cos(i * 1.2 + timeOffset * 1.5);
+          final double y =
+              1.5 +
+              0.1 * math.sin(i * 0.5 - timeOffset) +
+              0.05 * math.cos(i * 1.2 + timeOffset * 1.5);
           dummySpots.add(FlSpot(i.toDouble(), y));
         }
 
         return Shimmer.fromColors(
-      baseColor: isDark ? Colors.grey[800]! : Colors.grey[300]!,
-      highlightColor: isDark ? Colors.grey[700]! : Colors.grey[100]!,
-      child: LineChart(
-        LineChartData(
-          minY: 1.2,
-          maxY: 1.8,
-          minX: 0,
-          maxX: 20,
-          gridData: FlGridData(
-            show: true,
-            drawVerticalLine: true,
-            horizontalInterval: 0.15,
-            getDrawingHorizontalLine: (value) => FlLine(
-              color: Colors.white,
-              strokeWidth: 1,
-            ),
-            getDrawingVerticalLine: (value) => FlLine(
-              color: Colors.white,
-              strokeWidth: 1,
-            ),
-          ),
-          titlesData: FlTitlesData(
-            show: true,
-            rightTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            topTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 30,
-                interval: 4,
-                getTitlesWidget: (value, meta) {
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 8.0),
-                    child: Container(
-                      width: 24,
-                      height: 12,
-                      color: Colors.white,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                    ),
-                  );
-                },
-              ),
-            ),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 45,
-                interval: 0.15,
-                getTitlesWidget: (value, meta) {
-                  if (value == meta.max || value == meta.min) {
-                    return const SizedBox.shrink();
-                  }
-                  return Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: 30,
-                      height: 12,
-                      color: Colors.white,
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          borderData: FlBorderData(show: false),
-          lineBarsData: [
-            LineChartBarData(
-              spots: dummySpots,
-              isCurved: true,
-              color: Colors.white,
-              barWidth: 3,
-              isStrokeCapRound: true,
-              dotData: const FlDotData(show: false),
-              belowBarData: BarAreaData(
+          baseColor: isDark ? Colors.grey[800]! : Colors.grey[300]!,
+          highlightColor: isDark ? Colors.grey[700]! : Colors.grey[100]!,
+          child: LineChart(
+            LineChartData(
+              minY: 1.2,
+              maxY: 1.8,
+              minX: 0,
+              maxX: 20,
+              gridData: FlGridData(
                 show: true,
-                gradient: LinearGradient(
-                  colors: [Colors.white.withAlpha(100), Colors.white.withAlpha(10)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
+                drawVerticalLine: true,
+                horizontalInterval: 0.15,
+                getDrawingHorizontalLine: (value) =>
+                    FlLine(color: Colors.white, strokeWidth: 1),
+                getDrawingVerticalLine: (value) =>
+                    FlLine(color: Colors.white, strokeWidth: 1),
+              ),
+              titlesData: FlTitlesData(
+                show: true,
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 30,
+                    interval: 4,
+                    getTitlesWidget: (value, meta) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 8.0),
+                        child: Container(
+                          width: 24,
+                          height: 12,
+                          color: Colors.white,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 45,
+                    interval: 0.15,
+                    getTitlesWidget: (value, meta) {
+                      if (value == meta.max || value == meta.min) {
+                        return const SizedBox.shrink();
+                      }
+                      return Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          width: 30,
+                          height: 12,
+                          color: Colors.white,
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
+              borderData: FlBorderData(show: false),
+              lineBarsData: [
+                LineChartBarData(
+                  spots: dummySpots,
+                  isCurved: true,
+                  color: Colors.white,
+                  barWidth: 3,
+                  isStrokeCapRound: true,
+                  dotData: const FlDotData(show: false),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.white.withAlpha(100),
+                        Colors.white.withAlpha(10),
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+              ],
+              lineTouchData: const LineTouchData(handleBuiltInTouches: false),
             ),
-          ],
-          lineTouchData: const LineTouchData(handleBuiltInTouches: false),
-        ),
-      ),
-    );
+          ),
+        );
       },
     );
   }
@@ -226,8 +228,12 @@ class _HistoricalPriceChartWidgetState
               });
             }
           },
-          onDone: () { if (mounted) setState(() => _isLoading = false); },
-          onError: (_) { if (mounted) setState(() => _isLoading = false); },
+          onDone: () {
+            if (mounted) setState(() => _isLoading = false);
+          },
+          onError: (_) {
+            if (mounted) setState(() => _isLoading = false);
+          },
         );
   }
 
@@ -302,7 +308,8 @@ class _HistoricalPriceChartWidgetState
                 if (mounted) {
                   setState(() {
                     if (result != null) {
-                      _selectedInterval = result['interval'] ?? _selectedInterval;
+                      _selectedInterval =
+                          result['interval'] ?? _selectedInterval;
                       _selectedFuels = result['fuels'] ?? _selectedFuels;
                     }
                     // Always restart fetch: the full-screen view cancelled our
@@ -430,12 +437,17 @@ Widget _buildChart(
   double maxPrice = double.negativeInfinity;
   List<LineChartBarData> lines = [];
 
+  final double minX = masterData.first.date.millisecondsSinceEpoch.toDouble();
+  final double maxX = masterData.last.date.millisecondsSinceEpoch.toDouble();
+  final double xRange = maxX - minX;
+
   for (final fuel in selectedFuels) {
     List<FlSpot> spots = [];
     for (int i = 0; i < masterData.length; i++) {
       final price = _getPrice(masterData[i], fuel);
       if (price != null) {
-        spots.add(FlSpot(i.toDouble(), price));
+        final xValue = masterData[i].date.millisecondsSinceEpoch.toDouble();
+        spots.add(FlSpot(xValue, price));
         if (price < minPrice) minPrice = price;
         if (price > maxPrice) maxPrice = price;
       }
@@ -476,8 +488,8 @@ Widget _buildChart(
     LineChartData(
       minY: minPrice,
       maxY: maxPrice,
-      minX: 0,
-      maxX: masterData.length > 1 ? masterData.length.toDouble() - 1 : 1,
+      minX: minX,
+      maxX: maxX == minX ? minX + 86400000 : maxX,
       gridData: FlGridData(
         show: true,
         drawVerticalLine: true,
@@ -501,32 +513,27 @@ Widget _buildChart(
           sideTitles: SideTitles(
             showTitles: true,
             reservedSize: 30,
-            interval: (masterData.length / 5).ceilToDouble().clamp(
-              1,
-              double.infinity,
-            ),
+            interval: (xRange / 5).clamp(86400000.0, double.infinity),
             getTitlesWidget: (value, meta) {
-              if (value.toInt() >= 0 && value.toInt() < masterData.length) {
-                final date = masterData[value.toInt()].date;
-                String label;
-                if (selectedInterval == ChartInterval.year5) {
-                  label = '${date.year}';
-                } else if (selectedInterval == ChartInterval.year1 || selectedInterval == ChartInterval.year2) {
-                  label = '${date.month}/${date.year.toString().substring(2)}';
-                } else {
-                  label = '${date.day}/${date.month}';
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(top: 8.0),
-                  child: Text(
-                    label,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                );
+              final date = DateTime.fromMillisecondsSinceEpoch(value.toInt());
+              String label;
+              if (selectedInterval == ChartInterval.year5) {
+                label = '${date.year}';
+              } else if (selectedInterval == ChartInterval.year1 ||
+                  selectedInterval == ChartInterval.year2) {
+                label = '${date.month}/${date.year.toString().substring(2)}';
+              } else {
+                label = '${date.day}/${date.month}';
               }
-              return const Text('');
+              return Padding(
+                padding: const EdgeInsets.only(top: 8.0),
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              );
             },
           ),
         ),
@@ -556,7 +563,9 @@ Widget _buildChart(
           getTooltipColor: (touchedSpot) => theme.colorScheme.inverseSurface,
           getTooltipItems: (touchedSpots) {
             return touchedSpots.map((LineBarSpot touchedSpot) {
-              final date = masterData[touchedSpot.x.toInt()].date;
+              final date = DateTime.fromMillisecondsSinceEpoch(
+                touchedSpot.x.toInt(),
+              );
               return LineTooltipItem(
                 '${date.day}/${date.month}/${date.year}\n${touchedSpot.y.toStringAsFixed(3)} €/L',
                 TextStyle(
@@ -688,8 +697,12 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
               });
             }
           },
-          onDone: () { if (mounted) setState(() => _isLoading = false); },
-          onError: (_) { if (mounted) setState(() => _isLoading = false); },
+          onDone: () {
+            if (mounted) setState(() => _isLoading = false);
+          },
+          onError: (_) {
+            if (mounted) setState(() => _isLoading = false);
+          },
         );
   }
 
@@ -719,7 +732,12 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.only(right: 24.0, left: 8.0, bottom: 8.0),
-          child: _buildChart(_chartData!, _selectedFuels, theme, _selectedInterval),
+          child: _buildChart(
+            _chartData!,
+            _selectedFuels,
+            theme,
+            _selectedInterval,
+          ),
         ),
         if (_isLoading)
           Positioned(
@@ -836,9 +854,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Expanded(
-                  child: _buildFullChartContent(theme),
-                ),
+                Expanded(child: _buildFullChartContent(theme)),
               ],
             ),
           ),
