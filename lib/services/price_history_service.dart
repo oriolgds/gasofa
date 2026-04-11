@@ -22,7 +22,7 @@ class PriceHistoryService {
   // ── API constants ──────────────────────────────────────────────────────────
 
   static const String _historicalEndpoint =
-      '${ApiConstants.baseUrl}/EstacionesTerrestresByMunicipioProductoPrecio';
+      '${ApiConstants.baseUrl}/EstacionesTerrestresHist/FiltroMunicipioProducto';
 
   /// Maximum number of concurrent HTTP requests issued to the Ministry API.
   /// Keeps the service respectful while remaining fast.
@@ -272,7 +272,7 @@ class PriceHistoryService {
   ) async {
     final productId = _productIds[fuelType]!;
     final dateStr = _apiDateFmt(date);
-    final url = Uri.parse('$_historicalEndpoint/$municipioId/$productId/$dateStr');
+    final url = Uri.parse('$_historicalEndpoint/$dateStr/$municipioId/$productId');
 
     try {
       final response = await http.get(url);
