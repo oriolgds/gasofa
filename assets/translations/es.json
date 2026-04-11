@@ -156,7 +156,6 @@
   "brands_title": "Marcas",
   "apply_filters": "Aplicar filtros",
   "reset_filters": "Restablecer",
-
   "tutorial_skip": "Omitir",
   "tutorial_got_it": "¡Entendido!",
   "tutorial_step_list_title": "Lista de gasolineras",
@@ -180,5 +179,9 @@
   "tutorial_step_eu_stats_page_title": "Precios en la UE",
   "tutorial_step_eu_stats_page_desc": "Consulta el desglose de precios finales, netos e impuestos de cada país europeo para gasolina y diésel.",
   "replay_tutorial": "Repetir tutorial",
-  "replay_tutorial_subtitle": "Vuelve a ver la guía de la aplicación"
+  "replay_tutorial_subtitle": "Vuelve a ver la guía de la aplicación",
+  "contact_options": "Opciones de contacto",
+  "google_form": "Formulario de Google",
+  "google_form_subtitle": "Abre en el navegador un formulario rápido",
+  "email": "Correo electrónico"
 }

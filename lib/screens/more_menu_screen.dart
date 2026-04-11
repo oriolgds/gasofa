@@ -120,20 +120,7 @@ class MoreMenuScreen extends StatelessWidget {
                     subtitle: 'suggestions_feedback_subtitle'.tr(),
                     icon: Icons.feedback_outlined,
                     color: Colors.amber,
-                    onTap: () async {
-                      final Uri url = Uri.parse(
-                        'https://forms.gle/sRTuce1tD5XhEZFd8',
-                      );
-                      if (!await launchUrl(url)) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('could_not_open_link'.tr()),
-                            ),
-                          );
-                        }
-                      }
-                    },
+                    onTap: () => _showContactOptionsBottomSheet(context),
                   ),
                   const SizedBox(height: 16),
                   _buildMenuCard(
@@ -430,6 +417,76 @@ class MoreMenuScreen extends StatelessWidget {
       onTap: () {
         context.setLocale(Locale(code));
         Navigator.pop(dialogContext);
+      },
+    );
+  }
+
+  void _showContactOptionsBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (BuildContext bottomSheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Text(
+                  'contact_options'.tr(),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ListTile(
+                  leading: const Icon(Icons.assignment, color: Colors.blue),
+                  title: Text('google_form'.tr()),
+                  subtitle: Text('google_form_subtitle'.tr()),
+                  onTap: () async {
+                    Navigator.pop(bottomSheetContext);
+                    final Uri url = Uri.parse('https://forms.gle/sRTuce1tD5XhEZFd8');
+                    if (!await launchUrl(url)) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('could_not_open_link'.tr())),
+                        );
+                      }
+                    }
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.email, color: Colors.red),
+                  title: Text('email'.tr()),
+                  subtitle: const Text('appgasofa@gmail.com'),
+                  onTap: () async {
+                    Navigator.pop(bottomSheetContext);
+                    final Uri url = Uri.parse('mailto:appgasofa@gmail.com');
+                    if (!await launchUrl(url)) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('could_not_open_link'.tr())),
+                        );
+                      }
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
       },
     );
   }

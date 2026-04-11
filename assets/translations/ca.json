@@ -179,5 +179,9 @@
   "tutorial_step_eu_stats_page_title": "Preus a la UE",
   "tutorial_step_eu_stats_page_desc": "Consulta el desglossament de preus finals, nets i impostos de cada país europeu per a gasolina i dièsel.",
   "replay_tutorial": "Repetir tutorial",
-  "replay_tutorial_subtitle": "Torna a veure la guia de l'aplicació"
+  "replay_tutorial_subtitle": "Torna a veure la guia de l'aplicació",
+  "contact_options": "Opcions de contacte",
+  "google_form": "Formulari de Google",
+  "google_form_subtitle": "Obre un formulari ràpid al navegador",
+  "email": "Correu electrònic"
 }

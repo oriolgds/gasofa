@@ -156,7 +156,6 @@
   "brands_title": "Markak",
   "apply_filters": "Aplikatu iragazkiak",
   "reset_filters": "Berrezarri",
-
   "tutorial_skip": "Saltatu",
   "tutorial_got_it": "Ulertuta!",
   "tutorial_step_list_title": "Gasolindegien zerrenda",
@@ -180,5 +179,9 @@
   "tutorial_step_eu_stats_page_title": "EBko prezioak",
   "tutorial_step_eu_stats_page_desc": "Kontsultatu Europako herrialde bakoitzeko azken prezioen, garbien eta zergen xehetasunak gasolina eta dieselarentzat.",
   "replay_tutorial": "Tutoriala errepikatu",
-  "replay_tutorial_subtitle": "Ikusi berriro aplikazioaren gida"
+  "replay_tutorial_subtitle": "Ikusi berriro aplikazioaren gida",
+  "contact_options": "Harremanetarako aukerak",
+  "google_form": "Google inprimakia",
+  "google_form_subtitle": "Inprimaki azkar bat irekitzen du nabigatzailean",
+  "email": "Posta elektronikoa"
 }
