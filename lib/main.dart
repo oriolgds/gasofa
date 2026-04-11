@@ -59,6 +59,9 @@ void main() async {
     EasyLocalization(
       supportedLocales: const [
         Locale('es'),
+        Locale('en'),
+        Locale('pt'),
+        Locale('it'),
         Locale('fr'),
         Locale('ca'),
         Locale('eu'),

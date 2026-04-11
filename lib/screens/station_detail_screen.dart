@@ -518,8 +518,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   ) {
     final price = widget.station.getPrice(provider.selectedFuelType);
     final highPrice = provider.highPriceThreshold;
-    if (price == null || highPrice == null || price >= highPrice)
+    if (price == null || highPrice == null || price >= highPrice) {
       return const SizedBox.shrink();
+    }
 
     final diff = highPrice - price;
     final savedOn50L = diff * 50;
