@@ -369,6 +369,12 @@ class MoreMenuScreen extends StatelessWidget {
     switch (code) {
       case 'es':
         return 'Español';
+      case 'en':
+        return 'English';
+      case 'pt':
+        return 'Português';
+      case 'it':
+        return 'Italiano';
       case 'fr':
         return 'Français';
       case 'ca':
@@ -393,6 +399,9 @@ class MoreMenuScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildLanguageOption(context, dialogContext, 'es', 'Español'),
+              _buildLanguageOption(context, dialogContext, 'en', 'English'),
+              _buildLanguageOption(context, dialogContext, 'pt', 'Português'),
+              _buildLanguageOption(context, dialogContext, 'it', 'Italiano'),
               _buildLanguageOption(context, dialogContext, 'fr', 'Français'),
               _buildLanguageOption(context, dialogContext, 'ca', 'Català'),
               _buildLanguageOption(context, dialogContext, 'eu', 'Euskara'),
@@ -414,9 +423,11 @@ class MoreMenuScreen extends StatelessWidget {
       title: Text(name),
       trailing:
           isSelected ? const Icon(Icons.check, color: Colors.teal) : null,
-      onTap: () {
-        context.setLocale(Locale(code));
-        Navigator.pop(dialogContext);
+      onTap: () async {
+        await context.setLocale(Locale(code));
+        if (dialogContext.mounted) {
+          Navigator.pop(dialogContext);
+        }
       },
     );
   }
