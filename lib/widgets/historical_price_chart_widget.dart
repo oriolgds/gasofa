@@ -139,6 +139,7 @@ class _ChartShimmerState extends State<_ChartShimmer>
                 LineChartBarData(
                   spots: dummySpots,
                   isCurved: true,
+                  preventCurveOverShooting: true,
                   color: Colors.white,
                   barWidth: 3,
                   isStrokeCapRound: true,
@@ -458,6 +459,7 @@ Widget _buildChart(
         LineChartBarData(
           spots: spots,
           isCurved: true,
+          preventCurveOverShooting: true,
           color: fuel.color,
           barWidth: 3,
           isStrokeCapRound: true,
@@ -581,8 +583,8 @@ Widget _buildChart(
         handleBuiltInTouches: true,
       ),
     ),
-    duration: const Duration(milliseconds: 600),
-    curve: Curves.easeOutCubic,
+    duration: const Duration(milliseconds: 800),
+    curve: Curves.easeInOutCubic,
   );
 }
 
