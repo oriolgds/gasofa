@@ -651,8 +651,9 @@ class GasStationsProvider extends ChangeNotifier {
 
         bool restoredFromCache = false;
         if (cachedListIds != null && cachedListIds.isNotEmpty) {
+          final cachedSetIds = cachedListIds.toSet();
           final cachedStations = _stations
-              .where((s) => cachedListIds.contains(s.id))
+              .where((s) => cachedSetIds.contains(s.id))
               .toList();
           if (cachedStations.isNotEmpty) {
             _listStations = cachedStations;
