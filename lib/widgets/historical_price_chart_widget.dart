@@ -486,8 +486,14 @@ Widget _buildChart(
   minPrice -= yPadding;
   maxPrice += yPadding;
 
+  final double midX = (minX + (maxX == minX ? minX + 86400000 : maxX)) / 2;
+  final double midY = (minPrice + maxPrice) / 2;
+
   return LineChart(
+    key: ValueKey(selectedInterval),
     LineChartData(
+      baselineX: midX,
+      baselineY: midY,
       minY: minPrice,
       maxY: maxPrice,
       minX: minX,
