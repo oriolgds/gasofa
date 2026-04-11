@@ -354,16 +354,16 @@ class GasStationsProvider extends ChangeNotifier {
         return false;
       }
 
-      if (_hideCooperatives && s.name.toUpperCase().contains('COOP')) {
+      if (_hideCooperatives && s.isCooperative) {
         return false;
       }
 
-      if (_isOpen24h && !s.schedule.toUpperCase().contains('24H')) {
+      if (_isOpen24h && !s.isOpen24H) {
         return false;
       }
 
       if (!hasSearchQuery) return true;
-      return s.name.toLowerCase().contains(lowerSearchQuery);
+      return s.searchName.contains(lowerSearchQuery);
     }).toList();
   }
 
@@ -398,11 +398,11 @@ class GasStationsProvider extends ChangeNotifier {
         return false;
       }
 
-      if (_hideCooperatives && s.name.toUpperCase().contains('COOP')) {
+      if (_hideCooperatives && s.isCooperative) {
         return false;
       }
 
-      if (_isOpen24h && !s.schedule.toUpperCase().contains('24H')) {
+      if (_isOpen24h && !s.isOpen24H) {
         return false;
       }
 
@@ -428,7 +428,7 @@ class GasStationsProvider extends ChangeNotifier {
 
       // Name filter
       if (!hasSearchQuery) return true;
-      return s.name.toLowerCase().contains(lowerSearchQuery);
+      return s.searchName.contains(lowerSearchQuery);
     }).toList();
 
     // When city filter is active, _listStations is bypassed so we must sort inline.
