@@ -22,6 +22,11 @@ class GasStation {
   final Map<FuelType, double?> prices;
   double? distanceKm;
 
+  // Pre-computed fields for performance optimization during filtering
+  late final bool isCooperative = name.toUpperCase().contains('COOP');
+  late final bool isOpen24H = schedule.toUpperCase().contains('24H');
+  late final String searchName = name.toLowerCase();
+
   GasStation({
     required this.id,
     required this.name,
@@ -109,7 +114,12 @@ class GasStation {
     if (n.contains('CARREFOUR')) return 'Carrefour';
     if (n.contains('ALCAMPO')) return 'Alcampo';
     if (n.contains('EROSKI')) return 'Eroski';
-    if (n.contains('BONAREA') || n.contains('BONÀREA') || n.contains('BON AREA') || n.contains('BON ÀREA')) return 'BonÀrea';
+    if (n.contains('BONAREA') ||
+        n.contains('BONÀREA') ||
+        n.contains('BON AREA') ||
+        n.contains('BON ÀREA')) {
+      return 'BonÀrea';
+    }
     return 'Otros';
   }
 }
