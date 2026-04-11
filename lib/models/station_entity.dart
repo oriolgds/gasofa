@@ -17,6 +17,9 @@ class StationEntity {
   late String locality;
   late String municipality;
 
+  /// Numeric municipality ID from the Ministry API. Used for historical price queries.
+  late String municipioId;
+
   @Index()
   late String province;
 
@@ -45,6 +48,7 @@ class StationEntity {
       ..postalCode = station.postalCode
       ..locality = station.locality
       ..municipality = station.municipality
+      ..municipioId = station.municipioId
       ..province = station.province
       ..latitude = station.latitude
       ..longitude = station.longitude
@@ -66,6 +70,7 @@ class StationEntity {
       postalCode: postalCode,
       locality: locality,
       municipality: municipality,
+      municipioId: municipioId,
       province: province,
       latitude: latitude,
       longitude: longitude,

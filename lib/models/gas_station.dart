@@ -11,6 +11,11 @@ class GasStation {
   final String locality;
   final String municipality;
   final String province;
+
+  /// Numeric municipality identifier from the Ministry API (`IDMunicipio`).
+  /// Used to query the historical price endpoint which filters by municipality.
+  final String municipioId;
+
   final double latitude;
   final double longitude;
   final String schedule;
@@ -25,6 +30,7 @@ class GasStation {
     required this.locality,
     required this.municipality,
     required this.province,
+    required this.municipioId,
     required this.latitude,
     required this.longitude,
     required this.schedule,
@@ -41,6 +47,7 @@ class GasStation {
       locality: json['Localidad'] ?? '',
       municipality: json['Municipio'] ?? '',
       province: json['Provincia'] ?? '',
+      municipioId: json['IDMunicipio']?.toString() ?? '',
       latitude: _parseCoordinate(json['Latitud']),
       longitude: _parseCoordinate(json['Longitud (WGS84)']),
       schedule: json['Horario'] ?? '',

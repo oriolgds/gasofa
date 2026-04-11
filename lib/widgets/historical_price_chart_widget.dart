@@ -205,7 +205,7 @@ class _HistoricalPriceChartWidgetState
         break;
     }
     setState(() {
-      _pricesFuture = _service.getPrices(widget.station.id, start, today);
+      _pricesFuture = _service.getPrices(widget.station, start, today);
     });
   }
 
@@ -632,7 +632,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
         break;
     }
     setState(() {
-      _pricesFuture = _service.getPrices(widget.station.id, start, today);
+      _pricesFuture = _service.getPrices(widget.station, start, today);
     });
   }
 

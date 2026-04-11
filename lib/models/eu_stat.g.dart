@@ -13,9 +13,9 @@ extension GetEuStatCollection on Isar {
   IsarCollection<EuStat> get euStats => this.collection();
 }
 
-final EuStatSchema = CollectionSchema(
+const EuStatSchema = CollectionSchema(
   name: r'EuStat',
-  id: BigInt.parse("-6969251911296017467").toInt(),
+  id: -6969251911296017467,
   properties: {
     r'countryName': PropertySchema(
       id: 0,
@@ -57,7 +57,7 @@ final EuStatSchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'countryName_hasTaxes': IndexSchema(
-      id: BigInt.parse("-4444006190792183436").toInt(),
+      id: -4444006190792183436,
       name: r'countryName_hasTaxes',
       unique: false,
       replace: false,

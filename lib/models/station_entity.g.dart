@@ -13,9 +13,9 @@ extension GetStationEntityCollection on Isar {
   IsarCollection<StationEntity> get stationEntitys => this.collection();
 }
 
-final StationEntitySchema = CollectionSchema(
+const StationEntitySchema = CollectionSchema(
   name: r'StationEntity',
-  id: BigInt.parse("-8340744117668150026").toInt(),
+  id: -8340744117668150026,
   properties: {
     r'address': PropertySchema(id: 0, name: r'address', type: IsarType.string),
     r'ideess': PropertySchema(id: 1, name: r'ideess', type: IsarType.string),
@@ -39,49 +39,54 @@ final StationEntitySchema = CollectionSchema(
       name: r'municipality',
       type: IsarType.string,
     ),
-    r'name': PropertySchema(id: 6, name: r'name', type: IsarType.string),
+    r'municipioId': PropertySchema(
+      id: 6,
+      name: r'municipioId',
+      type: IsarType.string,
+    ),
+    r'name': PropertySchema(id: 7, name: r'name', type: IsarType.string),
     r'postalCode': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'postalCode',
       type: IsarType.string,
     ),
     r'priceDieselA': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'priceDieselA',
       type: IsarType.double,
     ),
     r'priceDieselB': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'priceDieselB',
       type: IsarType.double,
     ),
     r'priceDieselPremium': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'priceDieselPremium',
       type: IsarType.double,
     ),
     r'priceGasolina95': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'priceGasolina95',
       type: IsarType.double,
     ),
     r'priceGasolina98': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'priceGasolina98',
       type: IsarType.double,
     ),
     r'priceGlp': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'priceGlp',
       type: IsarType.double,
     ),
     r'province': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'province',
       type: IsarType.string,
     ),
     r'schedule': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'schedule',
       type: IsarType.string,
     ),
@@ -94,7 +99,7 @@ final StationEntitySchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'ideess': IndexSchema(
-      id: BigInt.parse("-6781880700407169045").toInt(),
+      id: -6781880700407169045,
       name: r'ideess',
       unique: true,
       replace: true,
@@ -107,7 +112,7 @@ final StationEntitySchema = CollectionSchema(
       ],
     ),
     r'province': IndexSchema(
-      id: BigInt.parse("-6035047385865569949").toInt(),
+      id: -6035047385865569949,
       name: r'province',
       unique: false,
       replace: false,
@@ -120,7 +125,7 @@ final StationEntitySchema = CollectionSchema(
       ],
     ),
     r'priceGasolina95': IndexSchema(
-      id: BigInt.parse("-6036789868804191301").toInt(),
+      id: -6036789868804191301,
       name: r'priceGasolina95',
       unique: false,
       replace: false,
@@ -133,7 +138,7 @@ final StationEntitySchema = CollectionSchema(
       ],
     ),
     r'priceDieselA': IndexSchema(
-      id: BigInt.parse("2184473707305406409").toInt(),
+      id: 2184473707305406409,
       name: r'priceDieselA',
       unique: false,
       replace: false,
@@ -165,6 +170,7 @@ int _stationEntityEstimateSize(
   bytesCount += 3 + object.ideess.length * 3;
   bytesCount += 3 + object.locality.length * 3;
   bytesCount += 3 + object.municipality.length * 3;
+  bytesCount += 3 + object.municipioId.length * 3;
   bytesCount += 3 + object.name.length * 3;
   bytesCount += 3 + object.postalCode.length * 3;
   bytesCount += 3 + object.province.length * 3;
@@ -184,16 +190,17 @@ void _stationEntitySerialize(
   writer.writeString(offsets[3], object.locality);
   writer.writeDouble(offsets[4], object.longitude);
   writer.writeString(offsets[5], object.municipality);
-  writer.writeString(offsets[6], object.name);
-  writer.writeString(offsets[7], object.postalCode);
-  writer.writeDouble(offsets[8], object.priceDieselA);
-  writer.writeDouble(offsets[9], object.priceDieselB);
-  writer.writeDouble(offsets[10], object.priceDieselPremium);
-  writer.writeDouble(offsets[11], object.priceGasolina95);
-  writer.writeDouble(offsets[12], object.priceGasolina98);
-  writer.writeDouble(offsets[13], object.priceGlp);
-  writer.writeString(offsets[14], object.province);
-  writer.writeString(offsets[15], object.schedule);
+  writer.writeString(offsets[6], object.municipioId);
+  writer.writeString(offsets[7], object.name);
+  writer.writeString(offsets[8], object.postalCode);
+  writer.writeDouble(offsets[9], object.priceDieselA);
+  writer.writeDouble(offsets[10], object.priceDieselB);
+  writer.writeDouble(offsets[11], object.priceDieselPremium);
+  writer.writeDouble(offsets[12], object.priceGasolina95);
+  writer.writeDouble(offsets[13], object.priceGasolina98);
+  writer.writeDouble(offsets[14], object.priceGlp);
+  writer.writeString(offsets[15], object.province);
+  writer.writeString(offsets[16], object.schedule);
 }
 
 StationEntity _stationEntityDeserialize(
@@ -210,16 +217,17 @@ StationEntity _stationEntityDeserialize(
   object.locality = reader.readString(offsets[3]);
   object.longitude = reader.readDouble(offsets[4]);
   object.municipality = reader.readString(offsets[5]);
-  object.name = reader.readString(offsets[6]);
-  object.postalCode = reader.readString(offsets[7]);
-  object.priceDieselA = reader.readDoubleOrNull(offsets[8]);
-  object.priceDieselB = reader.readDoubleOrNull(offsets[9]);
-  object.priceDieselPremium = reader.readDoubleOrNull(offsets[10]);
-  object.priceGasolina95 = reader.readDoubleOrNull(offsets[11]);
-  object.priceGasolina98 = reader.readDoubleOrNull(offsets[12]);
-  object.priceGlp = reader.readDoubleOrNull(offsets[13]);
-  object.province = reader.readString(offsets[14]);
-  object.schedule = reader.readString(offsets[15]);
+  object.municipioId = reader.readString(offsets[6]);
+  object.name = reader.readString(offsets[7]);
+  object.postalCode = reader.readString(offsets[8]);
+  object.priceDieselA = reader.readDoubleOrNull(offsets[9]);
+  object.priceDieselB = reader.readDoubleOrNull(offsets[10]);
+  object.priceDieselPremium = reader.readDoubleOrNull(offsets[11]);
+  object.priceGasolina95 = reader.readDoubleOrNull(offsets[12]);
+  object.priceGasolina98 = reader.readDoubleOrNull(offsets[13]);
+  object.priceGlp = reader.readDoubleOrNull(offsets[14]);
+  object.province = reader.readString(offsets[15]);
+  object.schedule = reader.readString(offsets[16]);
   return object;
 }
 
@@ -247,7 +255,7 @@ P _stationEntityDeserializeProp<P>(
     case 7:
       return (reader.readString(offset)) as P;
     case 8:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 9:
       return (reader.readDoubleOrNull(offset)) as P;
     case 10:
@@ -259,8 +267,10 @@ P _stationEntityDeserializeProp<P>(
     case 13:
       return (reader.readDoubleOrNull(offset)) as P;
     case 14:
-      return (reader.readString(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 15:
+      return (reader.readString(offset)) as P;
+    case 16:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1571,6 +1581,147 @@ extension StationEntityQueryFilter
     });
   }
 
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'municipioId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'municipioId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'municipioId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'municipioId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'municipioId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'municipioId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'municipioId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'municipioId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'municipioId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'municipioId', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition> nameEqualTo(
     String value, {
     bool caseSensitive = true,
@@ -2782,6 +2933,19 @@ extension StationEntityQuerySortBy
     });
   }
 
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByMunicipioId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'municipioId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
+  sortByMunicipioIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'municipioId', Sort.desc);
+    });
+  }
+
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByName() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'name', Sort.asc);
@@ -3008,6 +3172,19 @@ extension StationEntityQuerySortThenBy
     });
   }
 
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByMunicipioId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'municipioId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
+  thenByMunicipioIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'municipioId', Sort.desc);
+    });
+  }
+
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByName() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'name', Sort.asc);
@@ -3189,6 +3366,14 @@ extension StationEntityQueryWhereDistinct
     });
   }
 
+  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByMunicipioId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'municipioId', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByName({
     bool caseSensitive = true,
   }) {
@@ -3304,6 +3489,12 @@ extension StationEntityQueryProperty
   QueryBuilder<StationEntity, String, QQueryOperations> municipalityProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'municipality');
+    });
+  }
+
+  QueryBuilder<StationEntity, String, QQueryOperations> municipioIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'municipioId');
     });
   }
 

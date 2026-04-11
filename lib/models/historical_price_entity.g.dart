@@ -14,9 +14,9 @@ extension GetHistoricalPriceEntityCollection on Isar {
       this.collection();
 }
 
-final HistoricalPriceEntitySchema = CollectionSchema(
+const HistoricalPriceEntitySchema = CollectionSchema(
   name: r'HistoricalPriceEntity',
-  id: BigInt.parse("-2712895087531559908").toInt(),
+  id: -2712895087531559908,
   properties: {
     r'date': PropertySchema(id: 0, name: r'date', type: IsarType.dateTime),
     r'priceDieselA': PropertySchema(
@@ -73,7 +73,7 @@ final HistoricalPriceEntitySchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'stationId': IndexSchema(
-      id: BigInt.parse("4702835299779894007").toInt(),
+      id: 4702835299779894007,
       name: r'stationId',
       unique: false,
       replace: false,
@@ -86,7 +86,7 @@ final HistoricalPriceEntitySchema = CollectionSchema(
       ],
     ),
     r'stationIdWithDate_date': IndexSchema(
-      id: BigInt.parse("-1010484047322724090").toInt(),
+      id: -1010484047322724090,
       name: r'stationIdWithDate_date',
       unique: true,
       replace: true,
