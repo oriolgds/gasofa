@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:math' as math;
@@ -166,7 +167,9 @@ class _HistoricalPriceChartWidgetState
     extends State<HistoricalPriceChartWidget> {
   ChartInterval _selectedInterval = ChartInterval.month1;
   late Set<FuelType> _selectedFuels;
-  late Future<List<HistoricalPriceEntity>> _pricesFuture;
+  StreamSubscription<HistoricalPriceResult>? _pricesSubscription;
+  List<HistoricalPriceEntity>? _chartData;
+  bool _isLoading = false;
   final PriceHistoryService _service = PriceHistoryService();
 
   @override
@@ -176,6 +179,12 @@ class _HistoricalPriceChartWidgetState
       Provider.of<GasStationsProvider>(context, listen: false).selectedFuelType,
     };
     _fetchData();
+  }
+
+  @override
+  void dispose() {
+    _pricesSubscription?.cancel();
+    super.dispose();
   }
 
   void _fetchData() {
@@ -204,9 +213,22 @@ class _HistoricalPriceChartWidgetState
         start = today.subtract(const Duration(days: 1825));
         break;
     }
-    setState(() {
-      _pricesFuture = _service.getPrices(widget.station, start, today);
-    });
+    _pricesSubscription?.cancel();
+    setState(() => _isLoading = true);
+    _pricesSubscription = _service
+        .watchPrices(widget.station, start, today)
+        .listen(
+          (result) {
+            if (mounted) {
+              setState(() {
+                _chartData = result.data;
+                _isLoading = !result.isComplete;
+              });
+            }
+          },
+          onDone: () { if (mounted) setState(() => _isLoading = false); },
+          onError: (_) { if (mounted) setState(() => _isLoading = false); },
+        );
   }
 
   String _getIntervalLabel(ChartInterval interval) {
@@ -226,6 +248,27 @@ class _HistoricalPriceChartWidgetState
       case ChartInterval.year5:
         return 'interval_year5'.tr();
     }
+  }
+
+  /// Shows cached data immediately; overlays a progress bar while more loads.
+  Widget _buildChartContent(ThemeData theme) {
+    if (_chartData == null) return const _ChartShimmer();
+    return Stack(
+      children: [
+        _buildChart(_chartData!, _selectedFuels, theme),
+        if (_isLoading)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: LinearProgressIndicator(
+              minHeight: 2,
+              backgroundColor: Colors.transparent,
+              color: theme.colorScheme.primary.withAlpha(150),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -357,20 +400,7 @@ class _HistoricalPriceChartWidgetState
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: theme.colorScheme.outlineVariant),
           ),
-          child: FutureBuilder<List<HistoricalPriceEntity>>(
-            future: _pricesFuture,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const _ChartShimmer();
-              } else if (snapshot.hasError) {
-                return Center(child: Text('error_loading_data'.tr()));
-              } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                return Center(child: Text('no_historical_data'.tr()));
-              }
-
-              return _buildChart(snapshot.data!, _selectedFuels, theme);
-            },
-          ),
+          child: _buildChartContent(theme),
         ),
       ],
     );
@@ -573,7 +603,9 @@ class _FullScreenChartScreen extends StatefulWidget {
 class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
   late ChartInterval _selectedInterval;
   late Set<FuelType> _selectedFuels;
-  late Future<List<HistoricalPriceEntity>> _pricesFuture;
+  StreamSubscription<HistoricalPriceResult>? _pricesSubscription;
+  List<HistoricalPriceEntity>? _chartData;
+  bool _isLoading = false;
   final PriceHistoryService _service = PriceHistoryService();
 
   @override
@@ -594,6 +626,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
 
   @override
   void dispose() {
+    _pricesSubscription?.cancel();
     // Restore orientations and status bar
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
@@ -631,9 +664,22 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
         start = today.subtract(const Duration(days: 1825));
         break;
     }
-    setState(() {
-      _pricesFuture = _service.getPrices(widget.station, start, today);
-    });
+    _pricesSubscription?.cancel();
+    setState(() => _isLoading = true);
+    _pricesSubscription = _service
+        .watchPrices(widget.station, start, today)
+        .listen(
+          (result) {
+            if (mounted) {
+              setState(() {
+                _chartData = result.data;
+                _isLoading = !result.isComplete;
+              });
+            }
+          },
+          onDone: () { if (mounted) setState(() => _isLoading = false); },
+          onError: (_) { if (mounted) setState(() => _isLoading = false); },
+        );
   }
 
   String _getIntervalLabel(ChartInterval interval) {
@@ -653,6 +699,30 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
       case ChartInterval.year5:
         return 'interval_year5'.tr();
     }
+  }
+
+  /// Shows cached data immediately; overlays a progress bar while more loads.
+  Widget _buildFullChartContent(ThemeData theme) {
+    if (_chartData == null) return const _ChartShimmer();
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(right: 24.0, left: 8.0, bottom: 8.0),
+          child: _buildChart(_chartData!, _selectedFuels, theme),
+        ),
+        if (_isLoading)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: LinearProgressIndicator(
+              minHeight: 2,
+              backgroundColor: Colors.transparent,
+              color: theme.colorScheme.primary.withAlpha(150),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -756,31 +826,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
                 ),
                 const SizedBox(height: 16),
                 Expanded(
-                  child: FutureBuilder<List<HistoricalPriceEntity>>(
-                    future: _pricesFuture,
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const _ChartShimmer();
-                      } else if (snapshot.hasError) {
-                        return Center(child: Text('error_loading_data'.tr()));
-                      } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                        return Center(child: Text('no_historical_data'.tr()));
-                      }
-
-                      return Padding(
-                        padding: const EdgeInsets.only(
-                          right: 24.0,
-                          left: 8.0,
-                          bottom: 8.0,
-                        ),
-                        child: _buildChart(
-                          snapshot.data!,
-                          _selectedFuels,
-                          theme,
-                        ),
-                      );
-                    },
-                  ),
+                  child: _buildFullChartContent(theme),
                 ),
               ],
             ),

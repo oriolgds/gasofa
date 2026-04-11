@@ -11,6 +11,31 @@ import '../models/historical_price_entity.dart';
 import 'database_service.dart';
 import 'municipality_service.dart';
 
+// ── Public result type ─────────────────────────────────────────────────────
+
+/// Emitted by [PriceHistoryService.watchPrices] as data arrives.
+class HistoricalPriceResult {
+  /// Price records for the target station, sorted ascending by date.
+  /// May be a partial set while [isComplete] is false.
+  final List<HistoricalPriceEntity> data;
+
+  /// True when all dates in the requested range have been fetched (or confirmed
+  /// empty). False while network requests are still in flight.
+  final bool isComplete;
+
+  const HistoricalPriceResult(this.data, {required this.isComplete});
+}
+
+// ── Internal cancellation token ────────────────────────────────────────────
+
+class _CancellationToken {
+  bool _cancelled = false;
+  void cancel() => _cancelled = true;
+  bool get isCancelled => _cancelled;
+}
+
+// ── Service ────────────────────────────────────────────────────────────────
+
 class PriceHistoryService {
   static final PriceHistoryService _instance = PriceHistoryService._internal();
   factory PriceHistoryService() => _instance;
@@ -24,12 +49,15 @@ class PriceHistoryService {
   static const String _historicalEndpoint =
       '${ApiConstants.baseUrl}/EstacionesTerrestresHist/FiltroMunicipioProducto';
 
-  /// Maximum number of concurrent HTTP requests issued to the Ministry API.
-  /// Keeps the service respectful while remaining fast.
-  static const int _maxConcurrent = 15;
+  /// Parallel HTTP workers. 40 keeps the Ministry API happy while being fast.
+  static const int _maxConcurrent = 40;
 
-  /// Maps each [FuelType] to the Ministry API's numeric product ID.
-  /// Reference: GET /Listados/ProductosPetroliferos/
+  /// Days per streaming chunk. Smaller = more frequent chart updates.
+  /// At 40 workers, 14 days × ~4 fuels ≈ 56 tasks ≈ 2 parallel rounds.
+  static const int _chunkDays = 14;
+
+  /// Official Ministry product IDs. Verify against:
+  /// GET /Listados/ProductosPetroliferos/
   static const Map<FuelType, int> _productIds = {
     FuelType.gasolina95: 1,
     FuelType.gasolina98: 3,
@@ -40,204 +68,221 @@ class PriceHistoryService {
     FuelType.gnc: 9,
   };
 
-  // ── Per-station fetch lock ─────────────────────────────────────────────────
-  // Prevents duplicate concurrent requests for the same station.
-  final Map<String, Future<void>> _locks = {};
+  /// One active cancellation token per station. Calling [watchPrices] for the
+  /// same station cancels any in-flight fetch immediately.
+  final Map<String, _CancellationToken> _cancelTokens = {};
 
   // ── Public API ─────────────────────────────────────────────────────────────
 
-  /// Returns historical prices for [station] between [startDate] and [endDate].
+  /// Returns a [Stream] of [HistoricalPriceResult] that:
   ///
-  /// Only fetches dates not already in the Isar cache. As a side-effect,
-  /// prices for *all other stations in the same municipality* are also
-  /// persisted — so the second station viewed in the same municipality is
-  /// always served from cache.
+  /// 1. **Emits immediately** with whatever is already in Isar (instant UI).
+  /// 2. **Emits again** after each 14-day chunk is fetched from the API
+  ///    (most-recent dates first, so the right side of the chart fills first).
+  /// 3. **Emits `isComplete: true`** when all missing dates have been loaded.
+  ///
+  /// Calling this again for the same station cancels the previous fetch.
+  Stream<HistoricalPriceResult> watchPrices(
+    GasStation station,
+    DateTime startDate,
+    DateTime endDate,
+  ) {
+    _cancelTokens[station.id]?.cancel();
+    final token = _CancellationToken();
+    _cancelTokens[station.id] = token;
+    return _streamPrices(station, startDate, endDate, token);
+  }
+
+  /// Convenience: waits for the complete result. Prefer [watchPrices] in UI.
   Future<List<HistoricalPriceEntity>> getPrices(
     GasStation station,
     DateTime startDate,
     DateTime endDate,
   ) async {
-    final stationId = station.id;
-
-    // Wait for any in-flight fetch for this station to complete first.
-    while (_locks.containsKey(stationId)) {
-      await _locks[stationId];
+    List<HistoricalPriceEntity> result = [];
+    await for (final r in watchPrices(station, startDate, endDate)) {
+      result = r.data;
+      if (r.isComplete) break;
     }
-
-    final completer = Completer<void>();
-    _locks[stationId] = completer.future;
-    try {
-      return await _getPricesInternal(station, startDate, endDate);
-    } finally {
-      completer.complete();
-      _locks.remove(stationId);
-    }
+    return result;
   }
 
-  /// Convenience: fetch all available history (≤ 5 years).
-  Future<List<HistoricalPriceEntity>> getAllTimePrices(
-    GasStation station,
-  ) async {
+  /// Fetch up to 5 years of history.
+  Future<List<HistoricalPriceEntity>> getAllTimePrices(GasStation station) {
     final today = DateTime.now();
-    final fiveYearsAgo = today.subtract(const Duration(days: 1825));
-    return getPrices(station, fiveYearsAgo, today);
+    return getPrices(
+      station,
+      today.subtract(const Duration(days: 1825)),
+      today,
+    );
   }
 
-  // ── Core fetch logic ───────────────────────────────────────────────────────
+  // ── Core streaming logic ───────────────────────────────────────────────────
 
-  Future<List<HistoricalPriceEntity>> _getPricesInternal(
+  Stream<HistoricalPriceResult> _streamPrices(
     GasStation station,
     DateTime startDate,
     DateTime endDate,
-  ) async {
+    _CancellationToken token,
+  ) async* {
     final stationId = station.id;
 
-    // Normalise to midnight.
+    // Normalise dates to midnight
     startDate = DateTime(startDate.year, startDate.month, startDate.day);
     endDate = DateTime(endDate.year, endDate.month, endDate.day);
 
-    // The Ministry publishes data with ~1 day delay; don't request today.
     final today = DateTime.now();
     final yesterday = DateTime(today.year, today.month, today.day - 1);
     if (endDate.isAfter(yesterday)) endDate = yesterday;
-    if (startDate.isAfter(endDate)) return [];
+    if (startDate.isAfter(endDate)) {
+      yield const HistoricalPriceResult([], isComplete: true);
+      return;
+    }
 
-    // 1. Load whatever we already have in Isar for the target station.
-    final existingData = await _dbService.getHistoricalPrices(
+    // 1. Load existing Isar records
+    final dbData = await _dbService.getHistoricalPrices(
       stationId,
       startDate,
       endDate,
     );
-    final existingDates = existingData.map((e) => _dateKey(e.date)).toSet();
 
-    // 2. Drop empty records from the last 2 days — those may not have been
-    //    published yet by the Ministry. They will be re-fetched automatically.
+    // 2. Heal: drop empty records from the last 2 days (API publish delay)
     final twoDaysAgo = DateTime(today.year, today.month, today.day - 2);
-    existingData.removeWhere((e) {
-      if (_isEmpty(e) && !e.date.isBefore(twoDaysAgo)) {
-        existingDates.remove(_dateKey(e.date));
-        return true;
-      }
-      return false;
-    });
+    final existingDates = <String>{};
+    final currentData = <HistoricalPriceEntity>[];
 
-    // 3. Build the list of dates that need fetching.
+    for (final e in dbData) {
+      if (_isEmpty(e) && !e.date.isBefore(twoDaysAgo)) continue;
+      existingDates.add(_dateKey(e.date));
+      currentData.add(e);
+    }
+    currentData.sort((a, b) => a.date.compareTo(b.date));
+
+    // 3. Emit cached data immediately — zero network latency for the UI
+    yield HistoricalPriceResult(List.from(currentData), isComplete: false);
+
+    if (token.isCancelled) return;
+
+    // 4. Compute missing dates
     final missingDates = <DateTime>[];
     for (
       var d = startDate;
       !d.isAfter(endDate);
       d = DateTime(d.year, d.month, d.day + 1)
     ) {
-      if (!existingDates.contains(_dateKey(d))) {
-        missingDates.add(d);
-      }
+      if (!existingDates.contains(_dateKey(d))) missingDates.add(d);
     }
 
     if (missingDates.isEmpty) {
-      existingData.sort((a, b) => a.date.compareTo(b.date));
-      return existingData;
+      yield HistoricalPriceResult(currentData, isComplete: true);
+      return;
     }
 
-    // 4. Resolve the municipality ID (fast path: already on the model).
+    // 5. Resolve municipioId (fast path: already on the model)
     String municipioId = station.municipioId;
     if (municipioId.isEmpty) {
-      // Fallback for stations loaded from an older Isar schema that didn't
-      // store municipioId. Performs one API call per province (cached).
-      municipioId = await _municipalityService.getMunicipioId(
+      // Fallback for stations from older Isar schema without municipioId
+      municipioId =
+          await _municipalityService.getMunicipioId(
             station.municipality,
             station.province,
           ) ??
           '';
     }
-
-    if (municipioId.isEmpty) {
-      if (kDebugMode) {
-        print(
-          '[PriceHistoryService] Cannot resolve municipioId for station '
-          '"${station.name}" (${station.municipality}, ${station.province}). '
-          'Returning existing cache only.',
-        );
-      }
-      existingData.sort((a, b) => a.date.compareTo(b.date));
-      return existingData;
+    if (municipioId.isEmpty || token.isCancelled) {
+      yield HistoricalPriceResult(currentData, isComplete: true);
+      return;
     }
 
-    // 5. Determine which fuel types to fetch (only those the station sells).
+    // 6. Only fetch fuel types the station currently sells
     final fuelTypesToFetch = FuelType.values
-        .where(
-          (ft) => station.prices[ft] != null && _productIds.containsKey(ft),
-        )
+        .where((ft) => station.prices[ft] != null && _productIds.containsKey(ft))
         .toList();
 
     if (fuelTypesToFetch.isEmpty) {
-      // Station offers no recognisable fuels; fill cache with empty records.
-      await _saveEmptyRecordsForStation(stationId, missingDates);
-      existingData.sort((a, b) => a.date.compareTo(b.date));
-      return existingData;
+      await _saveEmptyRecords(stationId, missingDates);
+      yield HistoricalPriceResult(currentData, isComplete: true);
+      return;
     }
 
-    // 6. Build one (date, fuelType) task per missing combination.
-    final tasks = <(DateTime, FuelType)>[
-      for (final date in missingDates)
-        for (final ft in fuelTypesToFetch) (date, ft),
-    ];
+    // 7. Process in _chunkDays-sized chunks, most-recent dates first.
+    //    This fills the right side of the chart (recent prices) before older data,
+    //    making the chart usable within the first second or two.
+    final reversedDates = missingDates.reversed.toList();
 
-    // 7. Execute all tasks through a bounded worker pool.
-    //    Results are collected into rawResults synchronously (Dart single-thread).
-    final rawResults = <(DateTime, FuelType, List<dynamic>?)>[];
-    await _runWithConcurrency(tasks, (task) async {
-      final (date, fuelType) = task;
-      final rows = await _fetchDayFuel(municipioId, fuelType, date);
-      rawResults.add((date, fuelType, rows));
-    });
+    for (int i = 0; i < reversedDates.length; i += _chunkDays) {
+      if (token.isCancelled) return;
 
-    // 8. Merge all responses.
-    //    Key: "${ideess}_${dateKey}" → HistoricalPriceEntity
-    //    This handles ALL stations returned in the municipality, not just the
-    //    target one. Subsequent views of any sibling station hit Isar cache.
-    final merged = <String, HistoricalPriceEntity>{};
-
-    for (final (date, fuelType, rows) in rawResults) {
-      if (rows == null) continue;
-      for (final row in rows) {
-        final ideess = (row['IDEESS'] as String? ?? '').trim();
-        if (ideess.isEmpty) continue;
-
-        final key = '${ideess}_${_dateKey(date)}';
-        merged.putIfAbsent(
-          key,
-          () => HistoricalPriceEntity()..setStationDate(ideess, date),
-        );
-        _setFuelPrice(merged[key]!, fuelType, _parsePrice(row['PrecioProducto']));
-      }
-    }
-
-    // 9. Ensure every missing date has a record for the target station —
-    //    even if the API returned nothing — so we don't re-fetch it next time.
-    for (final date in missingDates) {
-      merged.putIfAbsent(
-        '${stationId}_${_dateKey(date)}',
-        () => HistoricalPriceEntity()..setStationDate(stationId, date),
+      final chunkDates = reversedDates.sublist(
+        i,
+        min(i + _chunkDays, reversedDates.length),
       );
+
+      // Build (date, fuelType) task list for this chunk
+      final tasks = [
+        for (final d in chunkDates)
+          for (final ft in fuelTypesToFetch) (d, ft),
+      ];
+
+      // Execute all tasks in the bounded worker pool
+      final rawResults = <(DateTime, FuelType, List<dynamic>?)>[];
+      await _runWithConcurrency(tasks, (task) async {
+        if (token.isCancelled) return;
+        final (date, ft) = task;
+        rawResults.add((date, ft, await _fetchDayFuel(municipioId, ft, date)));
+      });
+
+      if (token.isCancelled) return;
+
+      // Merge into HistoricalPriceEntity objects.
+      // Saves ALL stations in the municipality (cross-station cache):
+      // viewing any sibling station later will be instant.
+      final merged = <String, HistoricalPriceEntity>{};
+      for (final (date, ft, rows) in rawResults) {
+        if (rows == null) continue;
+        for (final row in rows) {
+          final ideess = (row['IDEESS'] as String? ?? '').trim();
+          if (ideess.isEmpty) continue;
+          final key = '${ideess}_${_dateKey(date)}';
+          merged.putIfAbsent(
+            key,
+            () => HistoricalPriceEntity()..setStationDate(ideess, date),
+          );
+          _setFuelPrice(merged[key]!, ft, _parsePrice(row['PrecioProducto']));
+        }
+      }
+
+      // Ensure every date in this chunk has a record for the target station
+      // (even if empty) to prevent re-fetching dates with no Ministry data
+      for (final d in chunkDates) {
+        merged.putIfAbsent(
+          '${stationId}_${_dateKey(d)}',
+          () => HistoricalPriceEntity()..setStationDate(stationId, d),
+        );
+      }
+
+      // Persist in one Isar batch
+      await _dbService.saveHistoricalPrices(merged.values.toList());
+
+      if (token.isCancelled) return;
+
+      // Update the in-memory snapshot for the target station
+      final newForStation =
+          merged.values.where((e) => e.stationId == stationId).toList();
+      final updatedKeys = newForStation.map((e) => _dateKey(e.date)).toSet();
+      currentData
+        ..removeWhere((e) => updatedKeys.contains(_dateKey(e.date)))
+        ..addAll(newForStation)
+        ..sort((a, b) => a.date.compareTo(b.date));
+
+      final isLast = i + _chunkDays >= reversedDates.length;
+      yield HistoricalPriceResult(List.from(currentData), isComplete: isLast);
     }
-
-    // 10. Persist to Isar in one batch.
-    await _dbService.saveHistoricalPrices(merged.values.toList());
-
-    // 11. Extract our target station's new records, merge with existing, sort.
-    final newForTarget = merged.values
-        .where((e) => e.stationId == stationId)
-        .toList();
-    existingData
-      ..addAll(newForTarget)
-      ..sort((a, b) => a.date.compareTo(b.date));
-
-    return existingData;
   }
 
-  // ── Concurrency control ────────────────────────────────────────────────────
+  // ── Concurrency ────────────────────────────────────────────────────────────
 
-  /// Processes all [tasks] using a fixed-size worker pool of [_maxConcurrent]
+  /// Worker-pool: drains [tasks] with at most [_maxConcurrent] concurrent
   /// workers. Each worker pulls from the shared queue until it is empty.
   Future<void> _runWithConcurrency<T>(
     List<T> tasks,
@@ -248,66 +293,47 @@ class PriceHistoryService {
 
     Future<void> worker() async {
       while (queue.isNotEmpty) {
-        final task = queue.removeFirst();
-        await work(task);
+        await work(queue.removeFirst());
       }
     }
 
-    final workerCount = min(_maxConcurrent, tasks.length);
-    await Future.wait(List.generate(workerCount, (_) => worker()));
+    await Future.wait(
+      List.generate(min(_maxConcurrent, tasks.length), (_) => worker()),
+    );
   }
 
   // ── Network ────────────────────────────────────────────────────────────────
 
-  /// Fetches all stations in a municipality for a given fuel type and date.
-  ///
-  /// Endpoint: GET /EstacionesTerrestresByMunicipioProductoPrecio
-  ///                /{idMunicipio}/{idProducto}/{DD-MM-YYYY}
-  ///
-  /// Returns the `ListaEESSPrecio` array, or null on error.
+  /// GET /EstacionesTerrestresHist/FiltroMunicipioProducto/{date}/{municipioId}/{productId}
   Future<List<dynamic>?> _fetchDayFuel(
     String municipioId,
     FuelType fuelType,
     DateTime date,
   ) async {
-    final productId = _productIds[fuelType]!;
-    final dateStr = _apiDateFmt(date);
-    final url = Uri.parse('$_historicalEndpoint/$dateStr/$municipioId/$productId');
-
+    final url = Uri.parse(
+      '$_historicalEndpoint/${_apiDateFmt(date)}/$municipioId/${_productIds[fuelType]!}',
+    );
     try {
       final response = await http.get(url);
-
       if (response.statusCode == 200) {
-        // The Ministry API can return ISO-8859-1; use latin1 for safety.
         final body = json.decode(latin1.decode(response.bodyBytes));
         if (body['ResultadoConsulta'] == 'OK') {
           return body['ListaEESSPrecio'] as List<dynamic>? ?? [];
         }
-        if (kDebugMode) {
-          print('[PriceHistoryService] API error for $url: ${body['ResultadoConsulta']}');
-        }
-        return null;
+      } else if (kDebugMode) {
+        print('[PriceHistoryService] HTTP ${response.statusCode} → $url');
       }
-
-      if (kDebugMode) {
-        print('[PriceHistoryService] HTTP ${response.statusCode} for $url');
-      }
-      return null;
     } catch (e) {
-      if (kDebugMode) {
-        print('[PriceHistoryService] Exception for $url: $e');
-      }
-      return null;
+      if (kDebugMode) print('[PriceHistoryService] Error → $url: $e');
     }
+    return null;
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
-  /// ISO date key used as a set/map key: "YYYY-MM-DD".
   String _dateKey(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  /// Date string for the Ministry API: "DD-MM-YYYY".
   String _apiDateFmt(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}-'
       '${d.month.toString().padLeft(2, '0')}-'
@@ -322,43 +348,35 @@ class PriceHistoryService {
       e.priceGlp == null &&
       e.priceGnc == null;
 
-  double? _parsePrice(dynamic value) {
-    if (value == null) return null;
-    final s = value.toString().trim();
-    if (s.isEmpty) return null;
-    return double.tryParse(s.replaceAll(',', '.'));
+  double? _parsePrice(dynamic v) {
+    if (v == null) return null;
+    final s = v.toString().trim();
+    return s.isEmpty ? null : double.tryParse(s.replaceAll(',', '.'));
   }
 
-  void _setFuelPrice(
-    HistoricalPriceEntity entity,
-    FuelType type,
-    double? price,
-  ) {
-    switch (type) {
+  void _setFuelPrice(HistoricalPriceEntity e, FuelType ft, double? price) {
+    switch (ft) {
       case FuelType.gasolina95:
-        entity.priceGasolina95 = price;
+        e.priceGasolina95 = price;
       case FuelType.gasolina98:
-        entity.priceGasolina98 = price;
+        e.priceGasolina98 = price;
       case FuelType.dieselA:
-        entity.priceDieselA = price;
+        e.priceDieselA = price;
       case FuelType.dieselB:
-        entity.priceDieselB = price;
+        e.priceDieselB = price;
       case FuelType.dieselPremium:
-        entity.priceDieselPremium = price;
+        e.priceDieselPremium = price;
       case FuelType.glp:
-        entity.priceGlp = price;
+        e.priceGlp = price;
       case FuelType.gnc:
-        entity.priceGnc = price;
+        e.priceGnc = price;
     }
   }
 
-  Future<void> _saveEmptyRecordsForStation(
-    String stationId,
-    List<DateTime> dates,
-  ) async {
-    final empties = dates
-        .map((d) => HistoricalPriceEntity()..setStationDate(stationId, d))
-        .toList();
-    await _dbService.saveHistoricalPrices(empties);
-  }
+  Future<void> _saveEmptyRecords(String stationId, List<DateTime> dates) =>
+      _dbService.saveHistoricalPrices(
+        dates
+            .map((d) => HistoricalPriceEntity()..setStationDate(stationId, d))
+            .toList(),
+      );
 }
