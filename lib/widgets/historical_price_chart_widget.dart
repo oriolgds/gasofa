@@ -255,7 +255,7 @@ class _HistoricalPriceChartWidgetState
     if (_chartData == null) return const _ChartShimmer();
     return Stack(
       children: [
-        _buildChart(_chartData!, _selectedFuels, theme),
+        _buildChart(_chartData!, _selectedFuels, theme, _selectedInterval),
         if (_isLoading)
           Positioned(
             top: 0,
@@ -299,14 +299,15 @@ class _HistoricalPriceChartWidgetState
                         ),
                       ),
                     );
-                if (result != null && mounted) {
+                if (mounted) {
                   setState(() {
-                    bool needsFetch = _selectedInterval != result['interval'];
-                    _selectedInterval = result['interval'];
-                    _selectedFuels = result['fuels'];
-                    if (needsFetch) {
-                      _fetchData();
+                    if (result != null) {
+                      _selectedInterval = result['interval'] ?? _selectedInterval;
+                      _selectedFuels = result['fuels'] ?? _selectedFuels;
                     }
+                    // Always restart fetch: the full-screen view cancelled our
+                    // historical_price_chart background fetch token.
+                    _fetchData();
                   });
                 }
               },
@@ -411,6 +412,7 @@ Widget _buildChart(
   List<HistoricalPriceEntity> data,
   Set<FuelType> selectedFuels,
   ThemeData theme,
+  ChartInterval selectedInterval,
 ) {
   if (selectedFuels.isEmpty) {
     return Center(child: Text('select_fuel_to_view_chart'.tr()));
@@ -506,10 +508,18 @@ Widget _buildChart(
             getTitlesWidget: (value, meta) {
               if (value.toInt() >= 0 && value.toInt() < masterData.length) {
                 final date = masterData[value.toInt()].date;
+                String label;
+                if (selectedInterval == ChartInterval.year5) {
+                  label = '${date.year}';
+                } else if (selectedInterval == ChartInterval.year1 || selectedInterval == ChartInterval.year2) {
+                  label = '${date.month}/${date.year.toString().substring(2)}';
+                } else {
+                  label = '${date.day}/${date.month}';
+                }
                 return Padding(
                   padding: const EdgeInsets.only(top: 8.0),
                   child: Text(
-                    '${date.day}/${date.month}',
+                    label,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -562,7 +572,8 @@ Widget _buildChart(
         handleBuiltInTouches: true,
       ),
     ),
-    duration: const Duration(milliseconds: 250),
+    duration: const Duration(milliseconds: 600),
+    curve: Curves.easeOutCubic,
   );
 }
 
@@ -708,7 +719,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.only(right: 24.0, left: 8.0, bottom: 8.0),
-          child: _buildChart(_chartData!, _selectedFuels, theme),
+          child: _buildChart(_chartData!, _selectedFuels, theme, _selectedInterval),
         ),
         if (_isLoading)
           Positioned(
