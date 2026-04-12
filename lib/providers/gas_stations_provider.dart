@@ -31,7 +31,9 @@ String _friendlyError(Object e) {
       msg.contains('failed host lookup') ||
       msg.contains('no address associated') ||
       msg.contains('network is unreachable') ||
-      msg.contains('connection refused')) {
+      msg.contains('connection refused') ||
+      msg.contains('software caused connection abort') ||
+      msg.contains('clientexception')) {
     return 'Sin conexión a internet. Comprueba tu red e inténtalo de nuevo.';
   }
   if (msg.contains('timeoutexception') ||
@@ -68,6 +70,8 @@ class GasStationsProvider extends ChangeNotifier {
         errorStr.contains('no address associated') ||
         errorStr.contains('network is unreachable') ||
         errorStr.contains('connection refused') ||
+        errorStr.contains('software caused connection abort') ||
+        errorStr.contains('clientexception') ||
         errorStr.contains('timeoutexception') ||
         errorStr.contains('connection timed out') ||
         errorStr.contains('timed out') ||
