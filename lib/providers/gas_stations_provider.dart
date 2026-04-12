@@ -98,6 +98,13 @@ class GasStationsProvider extends ChangeNotifier {
   static const String _prefsKeyLastLat = 'last_latitude';
   static const String _prefsKeyLastLng = 'last_longitude';
   static const String _prefsKeyFavorites = 'favorite_station_ids';
+  static const String _prefsKeyHideCooperatives = 'hide_cooperatives';
+  static const String _prefsKeyIsOpen24h = 'is_open_24h';
+  static const String _prefsKeyMinPriceFilter = 'min_price_filter';
+  static const String _prefsKeyMaxPriceFilter = 'max_price_filter';
+  static const String _prefsKeySearchRadiusKm = 'search_radius_km';
+  static const String _prefsKeySelectedBrands = 'selected_brands';
+  static const String _prefsKeySortMode = 'sort_mode';
 
   // State
   List<GasStation> _stations = [];
@@ -172,6 +179,7 @@ class GasStationsProvider extends ChangeNotifier {
     final clamped = km.clamp(5.0, 100.0);
     if (_searchRadiusKm == clamped) return;
     _searchRadiusKm = clamped;
+    _saveFiltersState();
     notifyListeners();
   }
 
@@ -187,12 +195,14 @@ class GasStationsProvider extends ChangeNotifier {
   void setHideCooperatives(bool hide) {
     if (_hideCooperatives == hide) return;
     _hideCooperatives = hide;
+    _saveFiltersState();
     notifyListeners();
   }
 
   void setIsOpen24h(bool isOpen) {
     if (_isOpen24h == isOpen) return;
     _isOpen24h = isOpen;
+    _saveFiltersState();
     notifyListeners();
   }
 
@@ -200,6 +210,7 @@ class GasStationsProvider extends ChangeNotifier {
     if (_minPriceFilter == min && _maxPriceFilter == max) return;
     _minPriceFilter = min;
     _maxPriceFilter = max;
+    _saveFiltersState();
     notifyListeners();
   }
 
@@ -245,6 +256,7 @@ class GasStationsProvider extends ChangeNotifier {
     _minPriceFilter = null;
     _maxPriceFilter = null;
     _searchRadiusKm = 30.0;
+    _saveFiltersState();
     notifyListeners();
   }
 
@@ -266,12 +278,14 @@ class GasStationsProvider extends ChangeNotifier {
     } else {
       _selectedBrands.add(brand);
     }
+    _saveFiltersState();
     notifyListeners();
   }
 
   void clearBrandFilters() {
     if (_selectedBrands.isEmpty) return;
     _selectedBrands.clear();
+    _saveFiltersState();
     notifyListeners();
   }
 
@@ -569,6 +583,7 @@ class GasStationsProvider extends ChangeNotifier {
     if (_sortMode == mode) return;
 
     _sortMode = mode;
+    await _saveFiltersState();
     notifyListeners(); // Notify to update UI selection state
 
     // Sort List asynchronously
@@ -636,6 +651,23 @@ class GasStationsProvider extends ChangeNotifier {
       final savedFavs = prefs.getStringList(_prefsKeyFavorites);
       if (savedFavs != null) {
         _favoriteStationIds = savedFavs.toSet();
+      }
+
+      // Restore filter states
+      _hideCooperatives = prefs.getBool(_prefsKeyHideCooperatives) ?? false;
+      _isOpen24h = prefs.getBool(_prefsKeyIsOpen24h) ?? false;
+      _minPriceFilter = prefs.getDouble(_prefsKeyMinPriceFilter);
+      _maxPriceFilter = prefs.getDouble(_prefsKeyMaxPriceFilter);
+      _searchRadiusKm = prefs.getDouble(_prefsKeySearchRadiusKm) ?? 30.0;
+      final savedBrands = prefs.getStringList(_prefsKeySelectedBrands);
+      if (savedBrands != null) {
+        _selectedBrands.addAll(savedBrands);
+      }
+      final savedSortMode = prefs.getString(_prefsKeySortMode);
+      if (savedSortMode != null) {
+        try {
+          _sortMode = SortMode.values.firstWhere((e) => e.name == savedSortMode);
+        } catch (_) {}
       }
 
       final entities = await _databaseService.getAllStations();
@@ -1000,6 +1032,30 @@ class GasStationsProvider extends ChangeNotifier {
       await prefs.setDouble(_prefsKeyLastLng, _userPosition!.longitude);
     } catch (e, stack) {
       _logError('Error saving location', e, stack);
+    }
+  }
+
+  /// Save filters state to persistent storage
+  Future<void> _saveFiltersState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefsKeyHideCooperatives, _hideCooperatives);
+      await prefs.setBool(_prefsKeyIsOpen24h, _isOpen24h);
+      if (_minPriceFilter != null) {
+        await prefs.setDouble(_prefsKeyMinPriceFilter, _minPriceFilter!);
+      } else {
+        await prefs.remove(_prefsKeyMinPriceFilter);
+      }
+      if (_maxPriceFilter != null) {
+        await prefs.setDouble(_prefsKeyMaxPriceFilter, _maxPriceFilter!);
+      } else {
+        await prefs.remove(_prefsKeyMaxPriceFilter);
+      }
+      await prefs.setDouble(_prefsKeySearchRadiusKm, _searchRadiusKm);
+      await prefs.setStringList(_prefsKeySelectedBrands, _selectedBrands.toList());
+      await prefs.setString(_prefsKeySortMode, _sortMode.name);
+    } catch (e, stack) {
+      _logError('Error saving filters state', e, stack);
     }
   }
 
