@@ -12,8 +12,30 @@ import 'eu_stats_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class MoreMenuScreen extends StatelessWidget {
+class MoreMenuScreen extends StatefulWidget {
   const MoreMenuScreen({super.key});
+
+  @override
+  State<MoreMenuScreen> createState() => _MoreMenuScreenState();
+}
+
+class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController _animationController;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +66,8 @@ class MoreMenuScreen extends StatelessWidget {
                     _buildUpdateBanner(context, theme, updateService),
                     const SizedBox(height: 16),
                   ],
+                  _buildTelegramBanner(context, theme),
+                  const SizedBox(height: 16),
                   _buildMenuCard(
                     context,
                     title: 'language'.tr(),
@@ -191,6 +215,89 @@ class MoreMenuScreen extends StatelessWidget {
     );
   }
 
+
+  Widget _buildTelegramBanner(BuildContext context, ThemeData theme) {
+    return InkWell(
+      onTap: () async {
+        final Uri url = Uri.parse('https://t.me/appgasofa_bot');
+        if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('could_not_open_link'.tr())),
+            );
+          }
+        }
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [
+              Color(0xFF0088cc),
+              Color(0xFF005580),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0088cc).withAlpha(80),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            AnimatedBuilder(
+              animation: _animationController,
+              builder: (context, child) {
+                return Transform.scale(
+                  scale: 1.0 + (_animationController.value * 0.15),
+                  child: child,
+                );
+              },
+              child: const Icon(
+                Icons.telegram,
+                color: Colors.white,
+                size: 36,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'telegram_bot'.tr(),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'telegram_bot_subtitle'.tr(),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Colors.white70,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.white70,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildUpdateBanner(
     BuildContext context,

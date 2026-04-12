@@ -183,5 +183,7 @@
   "contact_options": "Opcions de contacte",
   "google_form": "Formulari de Google",
   "google_form_subtitle": "Obre un formulari ràpid al navegador",
-  "email": "Correu electrònic"
+  "email": "Correu electrònic",
+  "telegram_bot": "Bot de Telegram",
+  "telegram_bot_subtitle": "Descobreix el nostre nou bot!"
 }
