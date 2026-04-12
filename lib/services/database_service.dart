@@ -8,13 +8,22 @@ import '../models/historical_price_entity.dart';
 import 'package:flutter/foundation.dart';
 
 class DatabaseService {
-  late Future<Isar> db;
+  Future<Isar>? _dbFuture;
+
+  Future<Isar> get db {
+    _dbFuture ??= _initDB().catchError((e) {
+      _dbFuture = null; // Reset on failure so the next call tries again
+      throw e;
+    });
+    return _dbFuture!;
+  }
 
   static final DatabaseService _instance = DatabaseService._internal();
   factory DatabaseService() => _instance;
 
   DatabaseService._internal() {
-    db = _initDB();
+    // Eagerly start DB initialization
+    db;
   }
 
   Future<Isar> _initDB() async {
@@ -25,7 +34,7 @@ class DatabaseService {
     }
 
     if (Isar.instanceNames.isEmpty) {
-      int maxRetries = 10;
+      int maxRetries = 20; // Increased retries
       for (int i = 0; i < maxRetries; i++) {
         try {
           return await Isar.open(
@@ -41,9 +50,9 @@ class DatabaseService {
           );
         } catch (e) {
           final errorStr = e.toString();
-          if (errorStr.contains('MdbxError (11)') || errorStr.contains('Try again')) {
+          if (errorStr.contains('MdbxError (11)') || errorStr.contains('Try again') || errorStr.contains('EAGAIN')) {
             if (i == maxRetries - 1) rethrow;
-            await Future.delayed(Duration(milliseconds: 50 + (i * 10))); // 50ms, 60ms...
+            await Future.delayed(Duration(milliseconds: 100 + (i * 50))); // Longer backoff
           } else {
             rethrow;
           }
