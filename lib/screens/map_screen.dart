@@ -27,7 +27,11 @@ class MapScreenRedesigned extends StatefulWidget {
   final ValueChanged<bool>? onStationSelected;
   final GlobalKey? mapControlsKey;
 
-  const MapScreenRedesigned({super.key, this.onStationSelected, this.mapControlsKey});
+  const MapScreenRedesigned({
+    super.key,
+    this.onStationSelected,
+    this.mapControlsKey,
+  });
 
   @override
   State<MapScreenRedesigned> createState() => _MapScreenRedesignedState();
@@ -76,7 +80,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
     getTemporaryDirectory().then((dir) {
       if (mounted) {
         setState(() {
-          _cacheStore = FileCacheStore('${dir.path}${Platform.pathSeparator}MapTiles');
+          _cacheStore = FileCacheStore(
+            '${dir.path}${Platform.pathSeparator}MapTiles',
+          );
         });
       }
     });
@@ -169,9 +175,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 TileLayer(
                   urlTemplate: _mapLayers[_selectedLayerIndex]['url']!,
                   userAgentPackageName: 'com.gasofa.app',
-                  tileProvider: _cacheStore != null ? CachedTileProvider(
-                    store: _cacheStore!,
-                  ) : null,
+                  tileProvider: _cacheStore != null
+                      ? CachedTileProvider(store: _cacheStore!)
+                      : null,
                   evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
                 ),
 
@@ -371,7 +377,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: hasFilters ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerHighest,
+                            color: hasFilters
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.surfaceContainerHighest,
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
@@ -385,7 +393,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                           ),
                           child: Icon(
                             Icons.tune_rounded,
-                            color: hasFilters ? theme.colorScheme.onPrimary : theme.colorScheme.primary,
+                            color: hasFilters
+                                ? theme.colorScheme.onPrimary
+                                : theme.colorScheme.primary,
                             size: 22,
                           ),
                         ),
@@ -446,7 +456,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         ],
                       ),
                       child: Icon(
-                        _showTags ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                        _showTags
+                            ? Icons.visibility_rounded
+                            : Icons.visibility_off_rounded,
                         color: theme.colorScheme.primary,
                         size: 22,
                       ),
@@ -850,222 +862,237 @@ class _StationSheet extends StatelessWidget {
           onClose();
         }
       },
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(
-                theme.brightness == Brightness.dark ? 40 : 26,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
               ),
-              blurRadius: 20,
-              offset: const Offset(0, -5),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Handle
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(
+                    theme.brightness == Brightness.dark ? 40 : 26,
+                  ),
+                  blurRadius: 20,
+                  offset: const Offset(0, -5),
                 ),
-              ),
-              const SizedBox(height: 16),
-
-              // Content
-              Row(
+              ],
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Handle
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
+                    width: 36,
+                    height: 4,
                     decoration: BoxDecoration(
-                      color: priceColor.withAlpha(26),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          price?.toStringAsFixed(3) ?? '-',
-                          style: TextStyle(
-                            color: priceColor,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 22,
-                          ),
-                        ),
-                        Text(
-                          '€/L',
-                          style: TextStyle(
-                            color: priceColor.withAlpha(179),
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
+                      color: theme.colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: 16),
+
+                  // Content
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: priceColor.withAlpha(26),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
                           children: [
-                            Expanded(
-                              child: Text(
-                                station.name,
-                                style: TextStyle(
-                                  color: theme.colorScheme.onSurface,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 18,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            Text(
+                              price?.toStringAsFixed(3) ?? '-',
+                              style: TextStyle(
+                                color: priceColor,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 22,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            // Close & Favorite Buttons
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Consumer<GasStationsProvider>(
-                                  builder: (context, provider, _) {
-                                    final isFav = provider.isFavorite(
-                                      station.id,
-                                    );
-                                    return GestureDetector(
-                                      onTap: () =>
-                                          provider.toggleFavorite(station.id),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: isFav
-                                              ? Colors.red.withAlpha(26)
-                                              : theme
-                                                    .colorScheme
-                                                    .surfaceContainerHighest,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(
-                                          isFav
-                                              ? Icons.favorite_rounded
-                                              : Icons.favorite_outline_rounded,
-                                          color: isFav
-                                              ? Colors.red
-                                              : theme
-                                                    .colorScheme
-                                                    .onSurfaceVariant,
-                                          size: 20,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                                const SizedBox(width: 8),
-                                GestureDetector(
-                                  onTap: onClose,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: theme
-                                          .colorScheme
-                                          .surfaceContainerHighest,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.close_rounded,
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            Text(
+                              '€/L',
+                              style: TextStyle(
+                                color: priceColor.withAlpha(179),
+                                fontSize: 11,
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          station.address,
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 13,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    station.name,
+                                    style: TextStyle(
+                                      color: theme.colorScheme.onSurface,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 18,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                // Close & Favorite Buttons
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Consumer<GasStationsProvider>(
+                                      builder: (context, provider, _) {
+                                        final isFav = provider.isFavorite(
+                                          station.id,
+                                        );
+                                        return GestureDetector(
+                                          onTap: () => provider.toggleFavorite(
+                                            station.id,
+                                          ),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(8),
+                                            decoration: BoxDecoration(
+                                              color: isFav
+                                                  ? Colors.red.withAlpha(26)
+                                                  : theme
+                                                        .colorScheme
+                                                        .surfaceContainerHighest,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(
+                                              isFav
+                                                  ? Icons.favorite_rounded
+                                                  : Icons
+                                                        .favorite_outline_rounded,
+                                              color: isFav
+                                                  ? Colors.red
+                                                  : theme
+                                                        .colorScheme
+                                                        .onSurfaceVariant,
+                                              size: 20,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                    const SizedBox(width: 8),
+                                    GestureDetector(
+                                      onTap: onClose,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: theme
+                                              .colorScheme
+                                              .surfaceContainerHighest,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          Icons.close_rounded,
+                                          color: theme
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                          size: 20,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              station.address,
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontSize: 13,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Actions (Compact Row)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    StationDetailScreen(station: station),
+                              ),
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.info_outline_rounded,
+                            size: 20,
+                          ),
+                          label: Text('details'.tr()),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: theme.colorScheme.primaryContainer,
+                            foregroundColor:
+                                theme.colorScheme.onPrimaryContainer,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () async {
+                            final url = Uri.parse(
+                              'https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}',
+                            );
+                            if (await canLaunchUrl(url)) {
+                              await launchUrl(
+                                url,
+                                mode: LaunchMode.externalApplication,
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.directions_rounded, size: 20),
+                          label: Text('route'.tr()),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: theme.colorScheme.primary,
+                            foregroundColor: theme.colorScheme.onPrimary,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-
-              const SizedBox(height: 20),
-
-              // Actions (Compact Row)
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                StationDetailScreen(station: station),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.info_outline_rounded, size: 20),
-                      label: Text('details'.tr()),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.primaryContainer,
-                        foregroundColor: theme.colorScheme.onPrimaryContainer,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () async {
-                        final url = Uri.parse(
-                          'https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}',
-                        );
-                        if (await canLaunchUrl(url)) {
-                          await launchUrl(
-                            url,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.directions_rounded, size: 20),
-                      label: Text('route'.tr()),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.primary,
-                        foregroundColor: theme.colorScheme.onPrimary,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1168,10 +1195,15 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
                 ),
               ),
             ),
-            if (_suggestions.isEmpty && !_isLoading && _searchController.text.isNotEmpty)
+            if (_suggestions.isEmpty &&
+                !_isLoading &&
+                _searchController.text.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: Text('No results found.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                child: Text(
+                  'No results found.',
+                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                ),
               ),
             Expanded(
               child: ListView.builder(
@@ -1179,11 +1211,21 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
                 itemBuilder: (context, index) {
                   final suggestion = _suggestions[index];
                   return ListTile(
-                    leading: Icon(Icons.location_on_outlined, color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.location_on_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: Text(suggestion.displayName),
-                    subtitle: Text(suggestion.fullName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      suggestion.fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     onTap: () {
-                      Navigator.pop(context, LatLng(suggestion.lat, suggestion.lng));
+                      Navigator.pop(
+                        context,
+                        LatLng(suggestion.lat, suggestion.lng),
+                      );
                     },
                   );
                 },

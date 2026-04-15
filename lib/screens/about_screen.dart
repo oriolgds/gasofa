@@ -32,11 +32,14 @@ class AboutScreen extends StatelessWidget {
             ? null
             : Colors.white,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
             // App Logo and Name
             Center(
               child: Column(
@@ -186,8 +189,10 @@ class AboutScreen extends StatelessWidget {
               ],
             ),
 
-            const SizedBox(height: 100),
-          ],
+                const SizedBox(height: 100),
+              ],
+            ),
+          ),
         ),
       ),
     );
