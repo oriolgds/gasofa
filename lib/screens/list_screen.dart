@@ -846,8 +846,9 @@ class _StationCard extends StatelessWidget {
     final price = station.getPrice(fuelType);
     final logoUrl = BrandService().getLogoUrl(station.name);
 
-    return GestureDetector(
+    return BouncingWidget(
       onTap: onTap,
+      scaleFactor: 0.98,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         padding: const EdgeInsets.all(16),
