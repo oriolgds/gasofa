@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
 import 'price_badge.dart';
+import 'bouncing_widget.dart';
 
 class GasStationCard extends StatelessWidget {
   final GasStation station;
@@ -29,13 +30,13 @@ class GasStationCard extends StatelessWidget {
     final theme = Theme.of(context);
     final price = station.getPrice(fuelType);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+    return BouncingWidget(
+      onTap: onTap,
+      scaleFactor: 0.98,
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -114,11 +115,11 @@ class GasStationCard extends StatelessWidget {
                   Consumer<GasStationsProvider>(
                     builder: (context, provider, _) {
                       final isFav = provider.isFavorite(station.id);
-                      return GestureDetector(
+                      return BouncingWidget(
                         onTap: () {
                           provider.toggleFavorite(station.id);
                         },
-                        behavior: HitTestBehavior.opaque,
+                        scaleFactor: 0.8,
                         child: Padding(
                           padding: const EdgeInsets.all(4.0),
                           child: Icon(

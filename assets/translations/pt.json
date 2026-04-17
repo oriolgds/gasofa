@@ -183,5 +183,7 @@
   "contact_options": "Opções de contato",
   "google_form": "Formulário Google",
   "google_form_subtitle": "Abra um formulário rápido no navegador",
-  "email": "E-mail"
+  "email": "E-mail",
+  "telegram_bot": "Bot do Telegram",
+  "telegram_bot_subtitle": "Descubra o nosso bot! Agende alertas e resumos diários de preços."
 }
