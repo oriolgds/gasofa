@@ -183,5 +183,7 @@
   "contact_options": "Harremanetarako aukerak",
   "google_form": "Google inprimakia",
   "google_form_subtitle": "Inprimaki azkar bat irekitzen du nabigatzailean",
-  "email": "Posta elektronikoa"
+  "email": "Posta elektronikoa",
+  "telegram_bot": "Telegram Bot",
+  "telegram_bot_subtitle": "Ezagutu gure bota! Programatu alertak eta eguneroko prezioen laburpenak."
 }

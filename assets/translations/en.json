@@ -183,5 +183,7 @@
   "contact_options": "Contact options",
   "google_form": "Google Form",
   "google_form_subtitle": "Open a quick form in the browser",
-  "email": "Email"
+  "email": "Email",
+  "telegram_bot": "Telegram Bot",
+  "telegram_bot_subtitle": "Discover our bot! Schedule alerts and daily price summaries."
 }
