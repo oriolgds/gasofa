@@ -45,6 +45,7 @@ class _MainShellState extends State<MainShell> {
   final GlobalKey _firstStationCardKey =
       GlobalKey(debugLabel: 'firstStationCard');
   final ScrollController _listScrollController = ScrollController();
+  late PageController _pageController;
 
   int get _pageIndex {
     if (_navIndex == 0) return 0;
@@ -63,6 +64,7 @@ class _MainShellState extends State<MainShell> {
     context.read<TutorialProvider>().addListener(_onTutorialChanged);
     context.read<AnnouncementsProvider>().addListener(_onAnnouncementsChanged);
     
+    _pageController = PageController(initialPage: _pageIndex);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _loadInitialData();
     });
@@ -109,6 +111,7 @@ class _MainShellState extends State<MainShell> {
     } catch (_) {}
     _announcementOverlay?.remove();
     _listScrollController.dispose();
+    _pageController.dispose();
     super.dispose();
   }
 
@@ -120,6 +123,9 @@ class _MainShellState extends State<MainShell> {
     if (tutorial.isActive && tutorial.currentStepIndex == 0) {
       if (_navIndex != 0) {
         setState(() => _navIndex = 0);
+        if (_pageController.hasClients) {
+          _pageController.jumpToPage(0);
+        }
       }
 
       // Reset filters so we are guaranteed to see some stations to tap
@@ -201,6 +207,13 @@ class _MainShellState extends State<MainShell> {
     }
 
     setState(() => _navIndex = index);
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        _pageIndex,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   // ── Tutorial step handler ──────────────────────────────────────────────────
@@ -309,23 +322,39 @@ class _MainShellState extends State<MainShell> {
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: Stack(
             children: [
-              IndexedStack(
-                index: _pageIndex,
+              PageView(
+                controller: _pageController,
+                onPageChanged: (index) {
+                  int newNavIndex = index;
+                  if (index == 2) newNavIndex = 3;
+                  if (index == 3) newNavIndex = 4;
+                  if (_navIndex != newNavIndex) {
+                    setState(() => _navIndex = newNavIndex);
+                  }
+                },
                 children: [
-                  ListScreenRedesigned(
-                    firstStationCardKey: _firstStationCardKey,
-                    scrollController: _listScrollController,
+                  _KeepAlivePage(
+                    child: ListScreenRedesigned(
+                      firstStationCardKey: _firstStationCardKey,
+                      scrollController: _listScrollController,
+                    ),
                   ),
-                  FavoritesScreen(isActive: _pageIndex == 1),
-                  MapScreenRedesigned(
-                    mapControlsKey: _mapControlsKey,
-                    onStationSelected: (isSelected) {
-                      if (mounted && _hideBottomNav != isSelected) {
-                        setState(() => _hideBottomNav = isSelected);
-                      }
-                    },
+                  _KeepAlivePage(
+                    child: FavoritesScreen(isActive: _pageIndex == 1),
                   ),
-                   MoreMenuScreen(),
+                  _KeepAlivePage(
+                    child: MapScreenRedesigned(
+                      mapControlsKey: _mapControlsKey,
+                      onStationSelected: (isSelected) {
+                        if (mounted && _hideBottomNav != isSelected) {
+                          setState(() => _hideBottomNav = isSelected);
+                        }
+                      },
+                    ),
+                  ),
+                  const _KeepAlivePage(
+                    child: MoreMenuScreen(),
+                  ),
                 ],
               ),
               // Persistent Top Bar / Header
@@ -708,5 +737,28 @@ class _FuelNavItem extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+// ── KeepAlive Wrapper for PageView ───────────────────────────────────────────
+
+class _KeepAlivePage extends StatefulWidget {
+  final Widget child;
+
+  const _KeepAlivePage({required this.child});
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
