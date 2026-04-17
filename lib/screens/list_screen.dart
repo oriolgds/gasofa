@@ -13,6 +13,7 @@ import '../services/place_suggestions_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 import '../widgets/filter_sheet.dart';
+import '../widgets/bouncing_widget.dart';
 
 class ListScreenRedesigned extends StatefulWidget {
   final GlobalKey? firstStationCardKey;
@@ -313,8 +314,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                     fontSize: 14,
                   ),
                   border: InputBorder.none,
-                  // Left: magnifier (tappable → city search)
-                  prefixIcon: GestureDetector(
+                  prefixIcon: BouncingWidget(
                     onTap: () => _triggerCitySearch(provider),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -337,7 +337,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                           ),
                         )
                       : _searchController.text.isNotEmpty
-                      ? GestureDetector(
+                      ? BouncingWidget(
                           onTap: () {
                             _searchController.clear();
                             _removeOverlay();
@@ -391,7 +391,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        GestureDetector(
+                        BouncingWidget(
                           onTap: () {
                             provider.clearCityFilter();
                             _searchController.clear();
@@ -480,7 +480,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
         ? theme.colorScheme.primary
         : theme.colorScheme.surface;
 
-    return GestureDetector(
+    return BouncingWidget(
       onTap: () => showFilterSheet(context, provider),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -550,19 +550,17 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                 const Spacer(),
                 if (provider.activeAdditionalFiltersCount > 0 ||
                     (provider.searchRadiusKm - 30.0).abs() > 0.1)
-                  TextButton(
-                    onPressed: () => provider.clearAllFilters(),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      'reset_filters'.tr(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.primary,
+                  BouncingWidget(
+                    onTap: () => provider.clearAllFilters(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      child: Text(
+                        'reset_filters'.tr(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                     ),
                   ),
@@ -599,7 +597,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
         ? theme.colorScheme.onPrimary
         : theme.colorScheme.onSurface;
 
-    return GestureDetector(
+    return BouncingWidget(
       onTap: enabled ? () => provider.setSortMode(mode) : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
