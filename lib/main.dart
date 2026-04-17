@@ -7,6 +7,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'app.dart';
 import 'providers/gas_stations_provider.dart';
 import 'providers/discounts_provider.dart';
+import 'providers/user_discounts_provider.dart';
 import 'services/preferences_service.dart';
 import 'services/update_service.dart';
 import 'providers/eu_stats_provider.dart';
@@ -70,8 +71,16 @@ void main() async {
       fallbackLocale: const Locale('es'),
       child: MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => GasStationsProvider()),
+          ChangeNotifierProvider(create: (_) => UserDiscountsProvider()),
+          ChangeNotifierProxyProvider<UserDiscountsProvider, GasStationsProvider>(
+            create: (_) => GasStationsProvider(),
+            update: (_, userDiscountsProvider, gasStationsProvider) {
+              gasStationsProvider?.updateUserDiscounts(userDiscountsProvider.discounts);
+              return gasStationsProvider!;
+            },
+          ),
           ChangeNotifierProvider(create: (_) => DiscountsProvider()),
+
           ChangeNotifierProvider(create: (_) => UpdateService()),
           ChangeNotifierProvider(create: (_) => EuStatsProvider()),
           ChangeNotifierProvider(create: (_) => TutorialProvider()),

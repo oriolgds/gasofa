@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/discounts_provider.dart';
+import '../providers/user_discounts_provider.dart';
 import '../providers/gas_stations_provider.dart'; // For LoadingState enum
 import 'package:easy_localization/easy_localization.dart';
+import '../models/user_discount.dart';
+import '../widgets/add_user_discount_dialog.dart';
 
 class DiscountsScreen extends StatefulWidget {
   const DiscountsScreen({super.key});
@@ -39,9 +42,14 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
           fontWeight: FontWeight.w700,
         ),
       ),
-      body: Consumer<DiscountsProvider>(
-        builder: (context, provider, child) {
-          if (provider.loadingState == LoadingState.loading) {
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showAddUserDiscountDialog(context),
+        tooltip: 'Add Personal Discount',
+        child: const Icon(Icons.add),
+      ),
+      body: Consumer2<DiscountsProvider, UserDiscountsProvider>(
+        builder: (context, provider, userProvider, child) {
+          if (provider.loadingState == LoadingState.loading || userProvider.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
 
@@ -77,21 +85,122 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
             );
           }
 
-          if (provider.plans.isEmpty) {
-            return Center(child: Text('no_discount_plans_found'.tr()));
-          }
-
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: provider.plans.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final plan = provider.plans[index];
-              return _buildDiscountCard(context, plan);
-            },
+          return CustomScrollView(
+            slivers: [
+              if (userProvider.discounts.isNotEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  sliver: SliverToBoxAdapter(
+                    child: Text(
+                      'Your Discounts',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final discount = userProvider.discounts[index];
+                      return _buildUserDiscountCard(context, discount, userProvider);
+                    },
+                    childCount: userProvider.discounts.length,
+                  ),
+                ),
+              ),
+              if (provider.plans.isNotEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+                  sliver: SliverToBoxAdapter(
+                    child: Text(
+                      'Official Offers',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final plan = provider.plans[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildDiscountCard(context, plan),
+                      );
+                    },
+                    childCount: provider.plans.length,
+                  ),
+                ),
+              ),
+              if (provider.plans.isEmpty && userProvider.discounts.isEmpty)
+                SliverFillRemaining(
+                  child: Center(child: Text('no_discount_plans_found'.tr())),
+                ),
+            ],
           );
         },
       ),
+    );
+  }
+
+  Widget _buildUserDiscountCard(BuildContext context, UserDiscount discount, UserDiscountsProvider userProvider) {
+    final theme = Theme.of(context);
+    final String amountText = discount.isPercentage ? '${discount.amount}%' : '${discount.amount}€/L';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.colorScheme.primary.withAlpha(30)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(5),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        title: Text(discount.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(discount.rules.map((r) => '${r.target} = ${r.value}').join(' ${discount.rules.isNotEmpty ? discount.rules.first.logicalOperator ?? "AND" : ""} ')),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.secondary,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                amountText,
+                style: TextStyle(color: theme.colorScheme.onSecondary, fontWeight: FontWeight.bold),
+              ),
+            ),
+            IconButton(
+              icon: Icon(Icons.delete_outline, color: theme.colorScheme.error),
+              onPressed: () => userProvider.removeDiscount(discount.id),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAddUserDiscountDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => const AddUserDiscountDialog(),
     );
   }
 

@@ -5,6 +5,7 @@ import '../models/brand_entity.dart';
 import '../models/discount_plan.dart';
 import '../models/eu_stat.dart';
 import '../models/historical_price_entity.dart';
+import '../models/user_discount.dart';
 import 'package:flutter/foundation.dart';
 
 class DatabaseService {
@@ -43,6 +44,7 @@ class DatabaseService {
               DiscountPlanSchema,
               EuStatSchema,
               BrandEntitySchema,
+              UserDiscountSchema,
               HistoricalPriceEntitySchema,
             ],
             directory: dirPath,
@@ -146,6 +148,21 @@ class DatabaseService {
       await isar.discountPlans.clear();
       await isar.discountPlans.putAll(plans);
     });
+  }
+
+  /// Save user discounts
+  Future<void> saveUserDiscounts(List<UserDiscount> discounts) async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      await isar.userDiscounts.clear();
+      await isar.userDiscounts.putAll(discounts);
+    });
+  }
+
+  /// Get all user discounts
+  Future<List<UserDiscount>> getUserDiscounts() async {
+    final isar = await db;
+    return await isar.userDiscounts.where().findAll();
   }
 
   /// Get all discount plans

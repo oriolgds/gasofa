@@ -10,6 +10,8 @@ import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
 import '../services/place_suggestions_service.dart';
+import '../models/discount_applier.dart';
+import '../providers/user_discounts_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 import '../widgets/filter_sheet.dart';
@@ -844,6 +846,9 @@ class _StationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final price = station.getPrice(fuelType);
+    final userProvider = context.watch<UserDiscountsProvider>();
+    final discountedPrice = DiscountApplier.applyDiscounts(station, price, userProvider.discounts);
+    final isDiscounted = price != null && discountedPrice != null && discountedPrice < price;
     final logoUrl = BrandService().getLogoUrl(station.name);
 
     return BouncingWidget(
@@ -982,10 +987,20 @@ class _StationCard extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (isDiscounted)
+                        Text(
+                          price.toStringAsFixed(3),
+                          style: TextStyle(
+                            color: priceColor.withAlpha(150),
+                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
                       Text(
-                        price?.toStringAsFixed(3) ?? '-',
+                        (isDiscounted ? discountedPrice : price)?.toStringAsFixed(3) ?? '-',
                         style: TextStyle(
-                          color: priceColor,
+                          color: isDiscounted ? Theme.of(context).colorScheme.primary : priceColor,
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                         ),
