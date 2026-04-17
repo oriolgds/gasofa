@@ -208,11 +208,7 @@ class _MainShellState extends State<MainShell> {
 
     setState(() => _navIndex = index);
     if (_pageController.hasClients) {
-      _pageController.animateToPage(
-        _pageIndex,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-      );
+      _pageController.jumpToPage(_pageIndex);
     }
   }
 
