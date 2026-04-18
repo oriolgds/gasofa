@@ -234,7 +234,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     }
 
                     // Add price category to each station for sorting
-                    final userDiscounts = context.watch<UserDiscountsProvider>().discounts;
+                    final userDiscounts = context
+                        .watch<UserDiscountsProvider>()
+                        .discounts;
                     final stationsWithCategory = stations.map((station) {
                       final priceCategory = provider.getCategoryForStation(
                         station,
@@ -242,9 +244,27 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       return (station: station, category: priceCategory);
                     }).toList();
 
-                    // Sort: high (red) first, then medium, then low (green) last (on top)
-                    // Within the same category, sort by price DESCENDING so cheaper ones are last (on top)
+                    // Sort by discounted price DESCENDING so cheaper ones are last (on top)
+                    // If prices are equal (or unknown), fallback to category
                     stationsWithCategory.sort((a, b) {
+                      final priceA =
+                          DiscountApplier.applyDiscounts(
+                            a.station,
+                            a.station.getPrice(provider.selectedFuelType),
+                            userDiscounts,
+                          ) ??
+                          double.infinity;
+                      final priceB =
+                          DiscountApplier.applyDiscounts(
+                            b.station,
+                            b.station.getPrice(provider.selectedFuelType),
+                            userDiscounts,
+                          ) ??
+                          double.infinity;
+
+                      final priceComp = priceB.compareTo(priceA);
+                      if (priceComp != 0) return priceComp;
+
                       const order = {
                         PriceCategory.high: 0,
                         PriceCategory.unknown: 1,
@@ -252,25 +272,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         PriceCategory.low: 3,
                         PriceCategory.excellent: 4,
                       };
-                      final catComp = order[a.category]!.compareTo(
-                        order[b.category]!,
-                      );
-                      if (catComp != 0) return catComp;
-
-                      // Secondary sort: Price descending
-                      final priceA = DiscountApplier.applyDiscounts(
-                            a.station,
-                            a.station.getPrice(provider.selectedFuelType),
-                            userDiscounts,
-                          ) ??
-                          0.0;
-                      final priceB = DiscountApplier.applyDiscounts(
-                            b.station,
-                            b.station.getPrice(provider.selectedFuelType),
-                            userDiscounts,
-                          ) ??
-                          0.0;
-                      return priceB.compareTo(priceA);
+                      return order[a.category]!.compareTo(order[b.category]!);
                     });
 
                     return stationsWithCategory.map((item) {
@@ -305,8 +307,22 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                             category: item.category,
                             isSelected: _selectedStation?.id == item.station.id,
                             stationName: item.station.name,
-                            isDiscounted: DiscountApplier.applyDiscounts(item.station, item.station.getPrice(provider.selectedFuelType), userDiscounts) != item.station.getPrice(provider.selectedFuelType),
-                            discountedPrice: DiscountApplier.applyDiscounts(item.station, item.station.getPrice(provider.selectedFuelType), userDiscounts),
+                            isDiscounted:
+                                DiscountApplier.applyDiscounts(
+                                  item.station,
+                                  item.station.getPrice(
+                                    provider.selectedFuelType,
+                                  ),
+                                  userDiscounts,
+                                ) !=
+                                item.station.getPrice(
+                                  provider.selectedFuelType,
+                                ),
+                            discountedPrice: DiscountApplier.applyDiscounts(
+                              item.station,
+                              item.station.getPrice(provider.selectedFuelType),
+                              userDiscounts,
+                            ),
                           ),
                         ),
                       );
@@ -804,7 +820,10 @@ class _PriceMarker extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 5),
                     child: Text(
-                      (isDiscounted ? discountedPrice : price) != null ? (isDiscounted ? discountedPrice : price)!.toStringAsFixed(3) : '-',
+                      (isDiscounted ? discountedPrice : price) != null
+                          ? (isDiscounted ? discountedPrice : price)!
+                                .toStringAsFixed(3)
+                          : '-',
                       style: TextStyle(
                         color: color == AppColors.textLight
                             ? Colors.black54
@@ -865,8 +884,13 @@ class _StationSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final price = station.getPrice(provider.selectedFuelType);
     final userProvider = context.watch<UserDiscountsProvider>();
-    final discountedPrice = DiscountApplier.applyDiscounts(station, price, userProvider.discounts);
-    final isDiscounted = price != null && discountedPrice != null && discountedPrice < price;
+    final discountedPrice = DiscountApplier.applyDiscounts(
+      station,
+      price,
+      userProvider.discounts,
+    );
+    final isDiscounted =
+        price != null && discountedPrice != null && discountedPrice < price;
     final priceCategory = provider.getCategoryForStation(station);
 
     final Color priceColor = switch (priceCategory) {
@@ -945,9 +969,13 @@ class _StationSheet extends StatelessWidget {
                                 ),
                               ),
                             Text(
-                              (isDiscounted ? discountedPrice : price)?.toStringAsFixed(3) ?? '-',
+                              (isDiscounted ? discountedPrice : price)
+                                      ?.toStringAsFixed(3) ??
+                                  '-',
                               style: TextStyle(
-                                color: isDiscounted ? theme.colorScheme.primary : priceColor,
+                                color: isDiscounted
+                                    ? theme.colorScheme.primary
+                                    : priceColor,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 22,
                               ),
