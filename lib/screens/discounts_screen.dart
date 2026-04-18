@@ -320,10 +320,27 @@ class _UserDiscountsSection extends StatelessWidget {
                 },
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: _UserDiscountCard(
-                    discount: discount,
-                    onEdit: () => onEdit(discount),
-                    onDelete: () => onDelete(discount),
+                  child: Dismissible(
+                    key: ValueKey(discount.id),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 20),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.error,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(Icons.delete_rounded, color: Colors.white, size: 28),
+                    ),
+                    onDismissed: (_) => onDelete(discount),
+                    child: _UserDiscountCard(
+                      discount: discount,
+                      onEdit: () => onEdit(discount),
+                      onToggle: (val) {
+                        discount.isEnabled = val;
+                        context.read<UserDiscountsProvider>().updateDiscount(discount.id, discount);
+                      },
+                    ),
                   ),
                 ),
               );
@@ -420,12 +437,12 @@ class _EmptyUserDiscounts extends StatelessWidget {
 class _UserDiscountCard extends StatelessWidget {
   final UserDiscount discount;
   final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final ValueChanged<bool> onToggle;
 
   const _UserDiscountCard({
     required this.discount,
     required this.onEdit,
-    required this.onDelete,
+    required this.onToggle,
   });
 
   @override
@@ -444,184 +461,168 @@ class _UserDiscountCard extends StatelessWidget {
           )
         : null;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.primary.withAlpha(25),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(
-              theme.brightness == Brightness.dark ? 18 : 5,
+    final disabledOpacity = discount.isEnabled ? 1.0 : 0.5;
+
+    return BouncingWidget(
+      onTap: onEdit,
+      child: Opacity(
+        opacity: disabledOpacity,
+        child: Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: discount.isEnabled 
+                  ? AppColors.primary.withAlpha(50) 
+                  : theme.colorScheme.outlineVariant.withAlpha(50),
+              width: discount.isEnabled ? 1.5 : 1,
             ),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          // Top accent strip using app primary
-          Container(
-            height: 3,
-            color: AppColors.primary,
-          ),
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-            child: Row(
-              children: [
-                // Logo or icon
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withAlpha(15),
-                    borderRadius: BorderRadius.circular(10),
+            boxShadow: [
+              if (discount.isEnabled)
+                BoxShadow(
+                  color: AppColors.primary.withAlpha(
+                    theme.brightness == Brightness.dark ? 20 : 10,
                   ),
-                  padding: const EdgeInsets.all(6),
-                  child: logoUrl != null
-                      ? CachedNetworkImage(
-                          imageUrl: logoUrl,
-                          fit: BoxFit.contain,
-                          errorWidget: (_, _, _) => Icon(
-                            Icons.local_offer_rounded,
-                            color: AppColors.primary,
-                            size: 22,
-                          ),
-                        )
-                      : Icon(
-                          Icons.local_offer_rounded,
-                          color: AppColors.primary,
-                          size: 22,
-                        ),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
-                const SizedBox(width: 12),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              // Top accent strip using app primary or grey if disabled
+              Container(
+                height: 4,
+                color: discount.isEnabled ? AppColors.primary : theme.colorScheme.outlineVariant,
+              ),
 
-                // Info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        discount.title,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 3),
-                      if (discount.rules.isNotEmpty)
-                        Text(
-                          discount.rules
-                              .map((r) => r.value ?? '')
-                              .where((v) => v.isNotEmpty)
-                              .join(', '),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        )
-                      else
-                        Text(
-                          'Todas las gasolineras',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      if (discount.stationIds.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          '${discount.stationIds.length} gasolinera${discount.stationIds.length == 1 ? '' : 's'} específica${discount.stationIds.length == 1 ? '' : 's'}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.secondary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                // Amount pill + actions
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                child: Row(
                   children: [
+                    // Logo or icon
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 4,
-                      ),
+                      width: 50,
+                      height: 50,
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(20),
+                        color: discount.isEnabled 
+                            ? AppColors.primary.withAlpha(15) 
+                            : theme.colorScheme.surfaceContainerHighest.withAlpha(50),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Text(
-                        amountText,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
-                        ),
+                      padding: const EdgeInsets.all(8),
+                      child: logoUrl != null
+                          ? CachedNetworkImage(
+                              imageUrl: logoUrl,
+                              fit: BoxFit.contain,
+                              errorWidget: (_, _, _) => Icon(
+                                Icons.local_offer_rounded,
+                                color: discount.isEnabled ? AppColors.primary : theme.colorScheme.outline,
+                                size: 24,
+                              ),
+                            )
+                          : Icon(
+                              Icons.local_offer_rounded,
+                              color: discount.isEnabled ? AppColors.primary : theme.colorScheme.outline,
+                              size: 24,
+                            ),
+                    ),
+                    const SizedBox(width: 14),
+
+                    // Info
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            discount.title,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          if (discount.rules.isNotEmpty)
+                            Text(
+                              discount.rules
+                                  .map((r) => r.value ?? '')
+                                  .where((v) => v.isNotEmpty)
+                                  .join(', '),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            )
+                          else
+                            Text(
+                              'Todas las gasolineras',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          if (discount.stationIds.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              '${discount.stationIds.length} gasolinera${discount.stationIds.length == 1 ? '' : 's'} específica${discount.stationIds.length == 1 ? '' : 's'}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.secondary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+
+                    const SizedBox(width: 8),
+
+                    // Amount pill + Switch
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        BouncingWidget(
-                          onTap: onEdit,
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer
-                                  .withAlpha(80),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              Icons.edit_rounded,
-                              size: 16,
-                              color: theme.colorScheme.primary,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: discount.isEnabled 
+                                ? AppColors.primary 
+                                : theme.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            amountText,
+                            style: TextStyle(
+                              color: discount.isEnabled ? Colors.white : theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        BouncingWidget(
-                          onTap: onDelete,
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.errorContainer
-                                  .withAlpha(80),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              Icons.delete_rounded,
-                              size: 16,
-                              color: theme.colorScheme.error,
-                            ),
-                          ),
+                        const SizedBox(height: 8),
+                        Switch(
+                          value: discount.isEnabled,
+                          onChanged: onToggle,
+                          activeColor: AppColors.primary,
+                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                       ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

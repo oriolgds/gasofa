@@ -18,19 +18,30 @@ const UserDiscountSchema = CollectionSchema(
   id: 821172230270541799,
   properties: {
     r'amount': PropertySchema(id: 0, name: r'amount', type: IsarType.double),
+    r'brandId': PropertySchema(id: 1, name: r'brandId', type: IsarType.string),
+    r'isEnabled': PropertySchema(
+      id: 2,
+      name: r'isEnabled',
+      type: IsarType.bool,
+    ),
     r'isPercentage': PropertySchema(
-      id: 1,
+      id: 3,
       name: r'isPercentage',
       type: IsarType.bool,
     ),
     r'rules': PropertySchema(
-      id: 2,
+      id: 4,
       name: r'rules',
       type: IsarType.objectList,
 
       target: r'DiscountRule',
     ),
-    r'title': PropertySchema(id: 3, name: r'title', type: IsarType.string),
+    r'stationIds': PropertySchema(
+      id: 5,
+      name: r'stationIds',
+      type: IsarType.stringList,
+    ),
+    r'title': PropertySchema(id: 6, name: r'title', type: IsarType.string),
   },
 
   estimateSize: _userDiscountEstimateSize,
@@ -54,12 +65,25 @@ int _userDiscountEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.brandId;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.rules.length * 3;
   {
     final offsets = allOffsets[DiscountRule]!;
     for (var i = 0; i < object.rules.length; i++) {
       final value = object.rules[i];
       bytesCount += DiscountRuleSchema.estimateSize(value, offsets, allOffsets);
+    }
+  }
+  bytesCount += 3 + object.stationIds.length * 3;
+  {
+    for (var i = 0; i < object.stationIds.length; i++) {
+      final value = object.stationIds[i];
+      bytesCount += value.length * 3;
     }
   }
   bytesCount += 3 + object.title.length * 3;
@@ -73,14 +97,17 @@ void _userDiscountSerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeDouble(offsets[0], object.amount);
-  writer.writeBool(offsets[1], object.isPercentage);
+  writer.writeString(offsets[1], object.brandId);
+  writer.writeBool(offsets[2], object.isEnabled);
+  writer.writeBool(offsets[3], object.isPercentage);
   writer.writeObjectList<DiscountRule>(
-    offsets[2],
+    offsets[4],
     allOffsets,
     DiscountRuleSchema.serialize,
     object.rules,
   );
-  writer.writeString(offsets[3], object.title);
+  writer.writeStringList(offsets[5], object.stationIds);
+  writer.writeString(offsets[6], object.title);
 }
 
 UserDiscount _userDiscountDeserialize(
@@ -91,16 +118,19 @@ UserDiscount _userDiscountDeserialize(
 ) {
   final object = UserDiscount(
     amount: reader.readDoubleOrNull(offsets[0]) ?? 0.0,
-    isPercentage: reader.readBoolOrNull(offsets[1]) ?? false,
+    brandId: reader.readStringOrNull(offsets[1]),
+    isEnabled: reader.readBoolOrNull(offsets[2]) ?? true,
+    isPercentage: reader.readBoolOrNull(offsets[3]) ?? false,
     rules:
         reader.readObjectList<DiscountRule>(
-          offsets[2],
+          offsets[4],
           DiscountRuleSchema.deserialize,
           allOffsets,
           DiscountRule(),
         ) ??
         const [],
-    title: reader.readStringOrNull(offsets[3]) ?? '',
+    stationIds: reader.readStringList(offsets[5]) ?? const [],
+    title: reader.readStringOrNull(offsets[6]) ?? '',
   );
   object.id = id;
   return object;
@@ -116,8 +146,12 @@ P _userDiscountDeserializeProp<P>(
     case 0:
       return (reader.readDoubleOrNull(offset) ?? 0.0) as P;
     case 1:
-      return (reader.readBoolOrNull(offset) ?? false) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 2:
+      return (reader.readBoolOrNull(offset) ?? true) as P;
+    case 3:
+      return (reader.readBoolOrNull(offset) ?? false) as P;
+    case 4:
       return (reader.readObjectList<DiscountRule>(
                 offset,
                 DiscountRuleSchema.deserialize,
@@ -126,7 +160,9 @@ P _userDiscountDeserializeProp<P>(
               ) ??
               const [])
           as P;
-    case 3:
+    case 5:
+      return (reader.readStringList(offset) ?? const []) as P;
+    case 6:
       return (reader.readStringOrNull(offset) ?? '') as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -309,6 +345,165 @@ extension UserDiscountQueryFilter
     });
   }
 
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'brandId'),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'brandId'),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'brandId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'brandId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'brandId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'brandId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'brandId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'brandId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'brandId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'brandId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'brandId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  brandIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'brandId', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition> idEqualTo(
     Id value,
   ) {
@@ -369,6 +564,15 @@ extension UserDiscountQueryFilter
   }
 
   QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  isEnabledEqualTo(bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'isEnabled', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
   isPercentageEqualTo(bool value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -422,6 +626,200 @@ extension UserDiscountQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.listLength(
         r'rules',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsElementEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'stationIds',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsElementGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'stationIds',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsElementLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'stationIds',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsElementBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'stationIds',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsElementStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'stationIds',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsElementEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'stationIds',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsElementContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'stationIds',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsElementMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'stationIds',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsElementIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'stationIds', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsElementIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'stationIds', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'stationIds', length, true, length, true);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'stationIds', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'stationIds', 0, false, 999999, true);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsLengthLessThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'stationIds', 0, true, length, include);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsLengthGreaterThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'stationIds', length, include, 999999, true);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  stationIdsLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'stationIds',
         lower,
         includeLower,
         upper,
@@ -606,6 +1004,30 @@ extension UserDiscountQuerySortBy
     });
   }
 
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> sortByBrandId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'brandId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> sortByBrandIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'brandId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> sortByIsEnabled() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isEnabled', Sort.asc);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> sortByIsEnabledDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isEnabled', Sort.desc);
+    });
+  }
+
   QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> sortByIsPercentage() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isPercentage', Sort.asc);
@@ -646,6 +1068,18 @@ extension UserDiscountQuerySortThenBy
     });
   }
 
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> thenByBrandId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'brandId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> thenByBrandIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'brandId', Sort.desc);
+    });
+  }
+
   QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.asc);
@@ -655,6 +1089,18 @@ extension UserDiscountQuerySortThenBy
   QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> thenByIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.desc);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> thenByIsEnabled() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isEnabled', Sort.asc);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> thenByIsEnabledDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isEnabled', Sort.desc);
     });
   }
 
@@ -692,9 +1138,29 @@ extension UserDiscountQueryWhereDistinct
     });
   }
 
+  QueryBuilder<UserDiscount, UserDiscount, QDistinct> distinctByBrandId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'brandId', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QDistinct> distinctByIsEnabled() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isEnabled');
+    });
+  }
+
   QueryBuilder<UserDiscount, UserDiscount, QDistinct> distinctByIsPercentage() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isPercentage');
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QDistinct> distinctByStationIds() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'stationIds');
     });
   }
 
@@ -721,6 +1187,18 @@ extension UserDiscountQueryProperty
     });
   }
 
+  QueryBuilder<UserDiscount, String?, QQueryOperations> brandIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'brandId');
+    });
+  }
+
+  QueryBuilder<UserDiscount, bool, QQueryOperations> isEnabledProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isEnabled');
+    });
+  }
+
   QueryBuilder<UserDiscount, bool, QQueryOperations> isPercentageProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isPercentage');
@@ -731,6 +1209,13 @@ extension UserDiscountQueryProperty
   rulesProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'rules');
+    });
+  }
+
+  QueryBuilder<UserDiscount, List<String>, QQueryOperations>
+  stationIdsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'stationIds');
     });
   }
 

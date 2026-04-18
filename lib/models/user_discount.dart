@@ -20,6 +20,8 @@ class UserDiscount {
   /// add/edit screen to show which brand was selected.
   String? brandId;
 
+  bool isEnabled;
+
   UserDiscount({
     this.title = '',
     this.isPercentage = false,
@@ -27,6 +29,7 @@ class UserDiscount {
     this.rules = const [],
     this.stationIds = const [],
     this.brandId,
+    this.isEnabled = true,
   });
 }
 
