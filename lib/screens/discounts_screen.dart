@@ -128,10 +128,11 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                               .clamp(0.0, 1.0);
                     }
 
-                    final leftPadding = 24.0 + (40.0 * t);
+                    final leftPadding = 24.0 + (32.0 * t);
+                    final bottomPadding = 16.0 - (4.0 * t);
 
                     return FlexibleSpaceBar(
-                      titlePadding: EdgeInsets.fromLTRB(leftPadding, 0, 24, 16),
+                      titlePadding: EdgeInsets.fromLTRB(leftPadding, 0, 24, bottomPadding),
                       title: Text(
                         'Mi Cartera',
                         style: TextStyle(
