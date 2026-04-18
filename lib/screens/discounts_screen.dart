@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -378,8 +379,11 @@ class _WalletCardState extends State<_WalletCard>
         if (!mounted) return;
         setState(() {
           // Flatten standard raw events to subtle tilt ranges
-          _pitch = (event.y / 9.8).clamp(-1.0, 1.0);
-          _roll = (event.x / 9.8).clamp(-1.0, 1.0);
+          final targetPitch = (event.y / 9.8).clamp(-1.0, 1.0);
+          final targetRoll = (event.x / 9.8).clamp(-1.0, 1.0);
+
+          _pitch = ui.lerpDouble(_pitch, targetPitch, 0.2) ?? _pitch;
+          _roll = ui.lerpDouble(_roll, targetRoll, 0.2) ?? _roll;
         });
       });
     } catch (_) {}
@@ -432,15 +436,15 @@ class _WalletCardState extends State<_WalletCard>
     // Build the 3D perspective mapping
     final transform = Matrix4.identity()
       ..setEntry(3, 2, 0.001) // perspective depth
-      ..rotateX(_pitch * 0.3)
-      ..rotateY(_roll * 0.3);
+      ..rotateX(_pitch * 0.6)
+      ..rotateY(_roll * 0.6);
 
     return Dismissible(
       key: ValueKey(widget.discount.id),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
+        padding: const EdgeInsets.only(right: 48),
         decoration: BoxDecoration(
           color: theme.colorScheme.error,
           borderRadius: BorderRadius.circular(24),
@@ -524,12 +528,12 @@ class _WalletCardState extends State<_WalletCard>
                           begin: Alignment(-_roll * 3, -_pitch * 3),
                           end: Alignment(_roll * 3, _pitch * 3),
                           colors: [
-                            Colors.white.withValues(alpha: 0.25),
                             Colors.transparent,
+                            Colors.white.withValues(alpha: 0.5),
+                            Colors.white.withValues(alpha: 0.5),
                             Colors.transparent,
-                            Colors.white.withValues(alpha: 0.1),
                           ],
-                          stops: const [0.0, 0.4, 0.8, 1.0],
+                          stops: const [0.0, 0.45, 0.55, 1.0],
                         ),
                       ),
                     ),
@@ -587,7 +591,7 @@ class _WalletCardState extends State<_WalletCard>
                                   alpha: 0.8,
                                 ),
                                 inactiveTrackColor: Colors.black.withValues(
-                                  alpha: 0.2,
+                                  alpha: 0.5,
                                 ),
                               ),
                             ),
