@@ -2,12 +2,16 @@ import 'user_discount.dart';
 import 'gas_station.dart';
 
 class DiscountApplier {
-  static double? applyDiscounts(GasStation station, double? originalPrice, List<UserDiscount> discounts) {
+  static double? applyDiscounts(
+    GasStation station,
+    double? originalPrice,
+    List<UserDiscount> discounts,
+  ) {
     if (originalPrice == null || discounts.isEmpty) return originalPrice;
 
     double maxDiscountAmount = 0.0;
 
-    // For simplicity, we just apply the highest eligible discount
+    // Apply the highest eligible discount
     for (var discount in discounts) {
       if (_isEligible(station, discount)) {
         double currentDiscountAmount = 0.0;
@@ -27,7 +31,11 @@ class DiscountApplier {
   }
 
   // Version that accepts raw data for isolate compatibility
-  static double? applyDiscountsRaw(GasStation station, double? originalPrice, List<Map<String, dynamic>> discounts) {
+  static double? applyDiscountsRaw(
+    GasStation station,
+    double? originalPrice,
+    List<Map<String, dynamic>> discounts,
+  ) {
     if (originalPrice == null || discounts.isEmpty) return originalPrice;
 
     double maxDiscountAmount = 0.0;
@@ -53,8 +61,13 @@ class DiscountApplier {
     return originalPrice - maxDiscountAmount;
   }
 
-
   static bool _isEligible(GasStation station, UserDiscount discount) {
+    // Check station-specific targeting first
+    if (discount.stationIds.isNotEmpty &&
+        !discount.stationIds.contains(station.id)) {
+      return false;
+    }
+
     if (discount.rules.isEmpty) return true;
 
     final operator = discount.rules.first.logicalOperator ?? 'AND';
@@ -72,7 +85,16 @@ class DiscountApplier {
     }
   }
 
-  static bool _isEligibleRaw(GasStation station, Map<String, dynamic> discount) {
+  static bool _isEligibleRaw(
+    GasStation station,
+    Map<String, dynamic> discount,
+  ) {
+    // Check station-specific targeting
+    final stationIds = List<String>.from(discount['stationIds'] ?? []);
+    if (stationIds.isNotEmpty && !stationIds.contains(station.id)) {
+      return false;
+    }
+
     List rules = discount['rules'] ?? [];
     if (rules.isEmpty) return true;
 
@@ -91,18 +113,25 @@ class DiscountApplier {
     }
   }
 
-  static bool _matchesRule(GasStation station, String? targetRaw, String? valueRaw) {
+  static bool _matchesRule(
+    GasStation station,
+    String? targetRaw,
+    String? valueRaw,
+  ) {
     if (targetRaw == null || valueRaw == null || valueRaw.isEmpty) return true;
 
     final target = targetRaw.toLowerCase();
     final value = valueRaw.toLowerCase();
 
     if (target == 'brand') {
-      return station.brand.toLowerCase() == value || station.brand.toLowerCase().contains(value);
+      return station.brand.toLowerCase() == value ||
+          station.brand.toLowerCase().contains(value) ||
+          station.name.toLowerCase().contains(value);
     } else if (target == 'name') {
       return station.name.toLowerCase().contains(value);
     } else if (target == 'location') {
-      return station.locality.toLowerCase().contains(value) || station.province.toLowerCase().contains(value);
+      return station.locality.toLowerCase().contains(value) ||
+          station.province.toLowerCase().contains(value);
     }
 
     return false;

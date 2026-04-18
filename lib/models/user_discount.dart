@@ -12,11 +12,21 @@ class UserDiscount {
 
   List<DiscountRule> rules;
 
+  /// If non-empty, this discount only applies to the station IDs listed here.
+  /// Empty = applies to all stations that match the rules.
+  List<String> stationIds;
+
+  /// Optional brand identifier (matches BrandEntity.brandId) used by the
+  /// add/edit screen to show which brand was selected.
+  String? brandId;
+
   UserDiscount({
     this.title = '',
     this.isPercentage = false,
     this.amount = 0.0,
     this.rules = const [],
+    this.stationIds = const [],
+    this.brandId,
   });
 }
 

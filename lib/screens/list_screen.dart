@@ -975,40 +975,93 @@ class _StationCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 // Price badge
-                Container(
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: priceColor.withAlpha(26),
+                    color: isDiscounted
+                        ? const Color(0xFF1565C0).withAlpha(18)
+                        : priceColor.withAlpha(26),
                     borderRadius: BorderRadius.circular(10),
+                    border: isDiscounted
+                        ? Border.all(
+                            color: const Color(0xFF1565C0).withAlpha(60),
+                            width: 1,
+                          )
+                        : null,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      if (isDiscounted)
-                        Text(
-                          price.toStringAsFixed(3),
-                          style: TextStyle(
-                            color: priceColor.withAlpha(150),
-                            fontWeight: FontWeight.w500,
-                            fontSize: 12,
-                            decoration: TextDecoration.lineThrough,
+                      if (isDiscounted) ...[
+                        // Discount tag
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0xFF1565C0),
+                                Color(0xFF42A5F5),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Text(
+                            '% DTO',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                            ),
                           ),
                         ),
+                        const SizedBox(height: 2),
+                        // Old price crossed out
+                        Text(
+                          price!.toStringAsFixed(3),
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant
+                                .withAlpha(140),
+                            fontWeight: FontWeight.w500,
+                            fontSize: 11,
+                            decoration: TextDecoration.lineThrough,
+                            decorationColor: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant
+                                .withAlpha(140),
+                            decorationThickness: 2,
+                          ),
+                        ),
+                      ],
+                      // Current / discounted price
                       Text(
-                        (isDiscounted ? discountedPrice : price)?.toStringAsFixed(3) ?? '-',
+                        (isDiscounted ? discountedPrice : price)
+                                ?.toStringAsFixed(3) ??
+                            '-',
                         style: TextStyle(
-                          color: isDiscounted ? Theme.of(context).colorScheme.primary : priceColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                          color: isDiscounted
+                              ? const Color(0xFF1565C0)
+                              : priceColor,
+                          fontWeight: FontWeight.w800,
+                          fontSize: isDiscounted ? 16 : 15,
                         ),
                       ),
                       Text(
                         '€/L',
                         style: TextStyle(
-                          color: priceColor.withAlpha(179),
+                          color: isDiscounted
+                              ? const Color(0xFF1565C0).withAlpha(180)
+                              : priceColor.withAlpha(179),
                           fontSize: 10,
                         ),
                       ),
