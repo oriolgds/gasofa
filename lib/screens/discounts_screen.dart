@@ -308,7 +308,92 @@ class _DiscountsScreenState extends State<DiscountsScreen>
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// Wallet Card Design
+// Shared Tilt Controller — one accelerometer sub for ALL cards
+// ════════════════════════════════════════════════════════════════════════════
+
+class _TiltData {
+  final double pitch;
+  final double roll;
+  const _TiltData(this.pitch, this.roll);
+}
+
+class _TiltController extends ValueNotifier<_TiltData> {
+  static _TiltController? _instance;
+  static int _refCount = 0;
+
+  StreamSubscription<AccelerometerEvent>? _sub;
+
+  factory _TiltController() {
+    _instance ??= _TiltController._internal();
+    return _instance!;
+  }
+
+  _TiltController._internal() : super(const _TiltData(0.0, 0.0)) {
+    try {
+      _sub = accelerometerEventStream(
+        samplingPeriod: const Duration(milliseconds: 50), // cap at 20Hz
+      ).listen((event) {
+        final old = value;
+        final targetPitch = (event.y / 9.8).clamp(-1.0, 1.0);
+        final targetRoll = (event.x / 9.8).clamp(-1.0, 1.0);
+        final newPitch = ui.lerpDouble(old.pitch, targetPitch, 0.2) ?? old.pitch;
+        final newRoll = ui.lerpDouble(old.roll, targetRoll, 0.2) ?? old.roll;
+        value = _TiltData(newPitch, newRoll);
+      });
+    } catch (_) {}
+  }
+
+  void acquire() => _refCount++;
+
+  void release() {
+    _refCount--;
+    if (_refCount <= 0) {
+      _sub?.cancel();
+      _sub = null;
+      _instance = null;
+      dispose();
+    }
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// Lightweight shimmer flare painter (replaces AnimatedContainer overlay)
+// ════════════════════════════════════════════════════════════════════════════
+
+class _ShimmerFlarePainter extends CustomPainter {
+  final double roll;
+  final double pitch;
+
+  _ShimmerFlarePainter({required this.roll, required this.pitch});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment(-roll * 3, -pitch * 3),
+        end: Alignment(roll * 3, pitch * 3),
+        colors: const [
+          Color(0x00FFFFFF),
+          Color(0x80FFFFFF),
+          Color(0x80FFFFFF),
+          Color(0x00FFFFFF),
+        ],
+        stops: const [0.0, 0.45, 0.55, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(24)),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ShimmerFlarePainter old) =>
+      (old.roll - roll).abs() > 0.01 || (old.pitch - pitch).abs() > 0.01;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// Wallet Card Design (optimized)
 // ════════════════════════════════════════════════════════════════════════════
 
 class _WalletCard extends StatefulWidget {
@@ -328,8 +413,7 @@ class _WalletCard extends StatefulWidget {
   State<_WalletCard> createState() => _WalletCardState();
 }
 
-class _WalletCardState extends State<_WalletCard>
-    with SingleTickerProviderStateMixin {
+class _WalletCardState extends State<_WalletCard> {
   static const List<List<Color>> _walletGradients = [
     [Color(0xFF1E3C72), Color(0xFF2A5298)], // Deep Blue
     [Color(0xFFFF512F), Color(0xFFDD2476)], // Sunset
@@ -340,14 +424,48 @@ class _WalletCardState extends State<_WalletCard>
     [Color(0xFFF2994A), Color(0xFFF2C94C)], // Gold
   ];
 
-  List<Color> _getGradient() {
+  late _TiltController _tilt;
+
+  // Cached computed values — only recomputed on widget update
+  late List<Color> _grad;
+  late String _amountText;
+  late String? _logoUrl;
+  late String _rulesLabel;
+
+  @override
+  void initState() {
+    super.initState();
+    _tilt = _TiltController()..acquire();
+    _computeCachedValues();
+  }
+
+  @override
+  void didUpdateWidget(covariant _WalletCard old) {
+    super.didUpdateWidget(old);
+    // Recompute only when the discount data actually changes
+    if (old.discount.id != widget.discount.id ||
+        old.discount.amount != widget.discount.amount ||
+        old.discount.isPercentage != widget.discount.isPercentage ||
+        old.discount.colorIndex != widget.discount.colorIndex ||
+        old.discount.isEnabled != widget.discount.isEnabled ||
+        old.discount.rules.length != widget.discount.rules.length) {
+      _computeCachedValues();
+    }
+  }
+
+  void _computeCachedValues() {
+    _grad = _resolveGradient();
+    _amountText = _buildAmountText();
+    _logoUrl = _buildLogoUrl();
+    _rulesLabel = _buildRulesLabel();
+  }
+
+  List<Color> _resolveGradient() {
     if (widget.discount.colorIndex != null &&
         widget.discount.colorIndex! >= 0 &&
         widget.discount.colorIndex! < _walletGradients.length) {
       return _walletGradients[widget.discount.colorIndex!];
     }
-
-    // Assign a random color if not set and trigger a save
     final newIndex = Random().nextInt(_walletGradients.length);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -361,83 +479,228 @@ class _WalletCardState extends State<_WalletCard>
     return _walletGradients[newIndex];
   }
 
-  double _pitch = 0.0;
-  double _roll = 0.0;
-  StreamSubscription<AccelerometerEvent>? _accelSub;
-  late AnimationController _circleAnim;
+  String _buildAmountText() {
+    double c = widget.discount.isPercentage ? 0.0 : widget.discount.amount;
+    double p = widget.discount.isPercentage ? widget.discount.amount : 0.0;
+    for (var r in widget.discount.rules) {
+      if (r.target == '_percent') p += double.tryParse(r.value ?? '0') ?? 0;
+      if (r.target == '_cents') c += double.tryParse(r.value ?? '0') ?? 0;
+    }
+    if (c > 0 && p > 0) {
+      return '${c.toStringAsFixed(0)}cts + ${p.toStringAsFixed(p.truncateToDouble() == p ? 0 : 1)}%';
+    } else if (c > 0) {
+      return '${c.toStringAsFixed(0)} cts/L';
+    } else if (p > 0) {
+      return '${p.toStringAsFixed(p.truncateToDouble() == p ? 0 : 1)}%';
+    }
+    return '0';
+  }
 
-  @override
-  void initState() {
-    super.initState();
-    _circleAnim = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 5),
-    )..repeat(reverse: true);
+  String? _buildLogoUrl() {
+    if (widget.discount.rules.isNotEmpty &&
+        widget.discount.rules.first.target == 'brand' &&
+        widget.discount.rules.first.value != null) {
+      return BrandService().getLogoUrl(
+        widget.discount.rules.first.value!.toUpperCase(),
+      );
+    }
+    return null;
+  }
 
-    try {
-      _accelSub = accelerometerEventStream().listen((AccelerometerEvent event) {
-        if (!mounted) return;
-        setState(() {
-          // Flatten standard raw events to subtle tilt ranges
-          final targetPitch = (event.y / 9.8).clamp(-1.0, 1.0);
-          final targetRoll = (event.x / 9.8).clamp(-1.0, 1.0);
-
-          _pitch = ui.lerpDouble(_pitch, targetPitch, 0.2) ?? _pitch;
-          _roll = ui.lerpDouble(_roll, targetRoll, 0.2) ?? _roll;
-        });
-      });
-    } catch (_) {}
+  String _buildRulesLabel() {
+    if (widget.discount.rules.isNotEmpty) {
+      final label = widget.discount.rules
+          .where((r) => r.target != null && !r.target!.startsWith('_'))
+          .map((r) => r.value ?? '')
+          .where((v) => v.isNotEmpty)
+          .join(', ')
+          .toUpperCase();
+      if (label.isNotEmpty) return label;
+    }
+    return 'TODAS LAS GASOLINERAS';
   }
 
   @override
   void dispose() {
-    _accelSub?.cancel();
-    _circleAnim.dispose();
+    _tilt.release();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    // Parse combined discounts specifically avoiding displaying internal rule string
-    double c = widget.discount.isPercentage ? 0.0 : widget.discount.amount;
-    double p = widget.discount.isPercentage ? widget.discount.amount : 0.0;
-
-    for (var r in widget.discount.rules) {
-      if (r.target == '_percent') p += double.tryParse(r.value ?? '0') ?? 0;
-      if (r.target == '_cents') c += double.tryParse(r.value ?? '0') ?? 0;
-    }
-
-    String amountText = '';
-    if (c > 0 && p > 0) {
-      amountText =
-          '${c.toStringAsFixed(0)}cts + ${p.toStringAsFixed(p.truncateToDouble() == p ? 0 : 1)}%';
-    } else if (c > 0) {
-      amountText = '${c.toStringAsFixed(0)} cts/L';
-    } else if (p > 0) {
-      amountText = '${p.toStringAsFixed(p.truncateToDouble() == p ? 0 : 1)}%';
-    } else {
-      amountText = '0';
-    }
-
-    final logoUrl =
-        widget.discount.rules.isNotEmpty &&
-            widget.discount.rules.first.target == 'brand' &&
-            widget.discount.rules.first.value != null
-        ? BrandService().getLogoUrl(
-            widget.discount.rules.first.value!.toUpperCase(),
-          )
-        : null;
-
-    final grad = _getGradient();
     final disabledOpacity = widget.discount.isEnabled ? 1.0 : 0.4;
 
-    // Build the 3D perspective mapping
-    final transform = Matrix4.identity()
-      ..setEntry(3, 2, 0.001) // perspective depth
-      ..rotateX(_pitch * 0.6)
-      ..rotateY(_roll * 0.6);
+    // Static card content — does NOT rebuild on tilt changes
+    final cardContent = Container(
+      height: 200,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          colors: _grad,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: widget.discount.isEnabled
+            ? [
+                BoxShadow(
+                  color: _grad.last.withValues(alpha: 0.4),
+                  blurRadius: 16,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : [],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            // Static decorative circles (no animation controller needed)
+            Positioned(
+              right: -50,
+              top: -50,
+              child: Container(
+                width: 150,
+                height: 150,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0x1AFFFFFF), // white @ 10%
+                ),
+              ),
+            ),
+            Positioned(
+              left: -30,
+              bottom: -30,
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0x0DFFFFFF), // white @ 5%
+                ),
+              ),
+            ),
+            // Tilt-reactive shimmer flare — only this CustomPaint repaints
+            ValueListenableBuilder<_TiltData>(
+              valueListenable: _tilt,
+              builder: (_, tilt, __) {
+                return CustomPaint(
+                  size: Size.infinite,
+                  painter: _ShimmerFlarePainter(
+                    roll: tilt.roll,
+                    pitch: tilt.pitch,
+                  ),
+                );
+              },
+            ),
+            // Card content — fully static
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.1),
+                              blurRadius: 8,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: _logoUrl != null
+                            ? CachedNetworkImage(
+                                imageUrl: _logoUrl!,
+                                fit: BoxFit.contain,
+                                errorWidget: (_, __, ___) => Icon(
+                                  Icons.credit_card_rounded,
+                                  color: _grad.first,
+                                  size: 24,
+                                ),
+                              )
+                            : Icon(
+                                Icons.style_rounded,
+                                color: _grad.first,
+                                size: 28,
+                              ),
+                      ),
+                      Transform.scale(
+                        scale: 0.9,
+                        child: Switch(
+                          value: widget.discount.isEnabled,
+                          onChanged: widget.onToggle,
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: Colors.white.withValues(
+                            alpha: 0.3,
+                          ),
+                          inactiveThumbColor: Colors.white.withValues(
+                            alpha: 0.8,
+                          ),
+                          inactiveTrackColor: Colors.black.withValues(
+                            alpha: 0.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    widget.discount.title.toUpperCase(),
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 2.0,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _rulesLabel,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.7),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.0,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Text(
+                        _amountText,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
 
     return Dismissible(
       key: ValueKey(widget.discount.id),
@@ -452,208 +715,27 @@ class _WalletCardState extends State<_WalletCard>
         child: const Icon(Icons.delete_rounded, color: Colors.white, size: 32),
       ),
       onDismissed: (_) => widget.onDelete(),
-      child: Transform(
-        transform: transform,
-        alignment: FractionalOffset.center,
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 300),
-          opacity: disabledOpacity,
-          child: BouncingWidget(
-            scaleFactor: 0.95,
-            onTap: widget.onTap,
-            child: Container(
-              height: 200,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                gradient: LinearGradient(
-                  colors: grad,
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                boxShadow: widget.discount.isEnabled
-                    ? [
-                        BoxShadow(
-                          color: grad.last.withValues(alpha: 0.4),
-                          blurRadius: 16,
-                          offset: const Offset(0, 8),
-                        ),
-                      ]
-                    : [],
-              ),
-              child: Stack(
-                children: [
-                  AnimatedBuilder(
-                    animation: _circleAnim,
-                    builder: (context, child) {
-                      final move1 = sin(_circleAnim.value * pi) * 15;
-                      final move2 = cos(_circleAnim.value * pi) * 10;
-
-                      return Stack(
-                        children: [
-                          Positioned(
-                            right: -50 + move1,
-                            top: -50 + move2,
-                            child: Container(
-                              width: 150,
-                              height: 150,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(alpha: 0.1),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: -30 - move2,
-                            bottom: -30 - move1,
-                            child: Container(
-                              width: 120,
-                              height: 120,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(alpha: 0.05),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                  // Glassmorphism Flare matched to inverse tilt
-                  Positioned.fill(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 100),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
-                        gradient: LinearGradient(
-                          begin: Alignment(-_roll * 3, -_pitch * 3),
-                          end: Alignment(_roll * 3, _pitch * 3),
-                          colors: [
-                            Colors.transparent,
-                            Colors.white.withValues(alpha: 0.5),
-                            Colors.white.withValues(alpha: 0.5),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.0, 0.45, 0.55, 1.0],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 56,
-                              height: 56,
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.1),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: logoUrl != null
-                                  ? CachedNetworkImage(
-                                      imageUrl: logoUrl,
-                                      fit: BoxFit.contain,
-                                      errorWidget: (_, __, ___) => Icon(
-                                        Icons.credit_card_rounded,
-                                        color: grad.first,
-                                        size: 24,
-                                      ),
-                                    )
-                                  : Icon(
-                                      Icons.style_rounded,
-                                      color: grad.first,
-                                      size: 28,
-                                    ),
-                            ),
-                            Transform.scale(
-                              scale: 0.9,
-                              child: Switch(
-                                value: widget.discount.isEnabled,
-                                onChanged: widget.onToggle,
-                                activeThumbColor: Colors.white,
-                                activeTrackColor: Colors.white.withValues(
-                                  alpha: 0.3,
-                                ),
-                                inactiveThumbColor: Colors.white.withValues(
-                                  alpha: 0.8,
-                                ),
-                                inactiveTrackColor: Colors.black.withValues(
-                                  alpha: 0.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Spacer(),
-                        Text(
-                          widget.discount.title.toUpperCase(),
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 2.0,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                widget.discount.rules.isNotEmpty
-                                    ? widget.discount.rules
-                                          .where(
-                                            (r) =>
-                                                r.target != null &&
-                                                !r.target!.startsWith('_'),
-                                          )
-                                          .map((r) => r.value ?? '')
-                                          .where((v) => v.isNotEmpty)
-                                          .join(', ')
-                                          .toUpperCase()
-                                    : 'TODAS LAS GASOLINERAS',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.7),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 1.0,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            Text(
-                              amountText,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+      child: RepaintBoundary(
+        child: ValueListenableBuilder<_TiltData>(
+          valueListenable: _tilt,
+          builder: (_, tilt, child) {
+            final transform = Matrix4.identity()
+              ..setEntry(3, 2, 0.001)
+              ..rotateX(tilt.pitch * 0.6)
+              ..rotateY(tilt.roll * 0.6);
+            return Transform(
+              transform: transform,
+              alignment: FractionalOffset.center,
+              child: child,
+            );
+          },
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 300),
+            opacity: disabledOpacity,
+            child: BouncingWidget(
+              scaleFactor: 0.95,
+              onTap: widget.onTap,
+              child: cardContent,
             ),
           ),
         ),
