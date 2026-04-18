@@ -30,7 +30,9 @@ class _DiscountsScreenState extends State<DiscountsScreen>
   void initState() {
     super.initState();
     _listAnim = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 1000));
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<DiscountsProvider>().fetchDiscounts();
       Future.delayed(const Duration(milliseconds: 150), () {
@@ -52,11 +54,10 @@ class _DiscountsScreenState extends State<DiscountsScreen>
         pageBuilder: (_, anim, __) => AddDiscountScreen(existing: existing),
         transitionsBuilder: (_, anim, __, child) {
           return SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 1),
-              end: Offset.zero,
-            ).animate(CurvedAnimation(
-                parent: anim, curve: Curves.easeOutCubic)),
+            position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
+                .animate(
+                  CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+                ),
             child: child,
           );
         },
@@ -79,7 +80,10 @@ class _DiscountsScreenState extends State<DiscountsScreen>
         label: const Text(
           'Nueva Tarjeta',
           style: TextStyle(
-              color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 16,
+          ),
         ),
       ),
       body: Consumer2<DiscountsProvider, UserDiscountsProvider>(
@@ -103,18 +107,44 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                 backgroundColor: theme.scaffoldBackgroundColor,
                 surfaceTintColor: Colors.transparent,
                 elevation: 0,
-                flexibleSpace: FlexibleSpaceBar(
-                  titlePadding: const EdgeInsets.fromLTRB(64, 0, 24, 16),
-                  title: Text(
-                    'Mi Cartera',
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurface,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  background: Container(color: theme.scaffoldBackgroundColor),
+                flexibleSpace: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final top = constraints.biggest.height;
+                    final statusBarHeight = MediaQuery.of(context).padding.top;
+                    final collapsedHeight = kToolbarHeight + statusBarHeight;
+                    final expandedHeight = 140.0 + statusBarHeight;
+
+                    double t = 0.0;
+                    if (top <= collapsedHeight) {
+                      t = 1.0;
+                    } else if (top >= expandedHeight) {
+                      t = 0.0;
+                    } else {
+                      t =
+                          (1.0 -
+                                  ((top - collapsedHeight) /
+                                      (expandedHeight - collapsedHeight)))
+                              .clamp(0.0, 1.0);
+                    }
+
+                    final leftPadding = 24.0 + (40.0 * t);
+
+                    return FlexibleSpaceBar(
+                      titlePadding: EdgeInsets.fromLTRB(leftPadding, 0, 24, 16),
+                      title: Text(
+                        'Mi Cartera',
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      background: Container(
+                        color: theme.scaffoldBackgroundColor,
+                      ),
+                    );
+                  },
                 ),
               ),
 
@@ -122,34 +152,44 @@ class _DiscountsScreenState extends State<DiscountsScreen>
               if (userProvider.discounts.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24.0,
+                      vertical: 40,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Container(
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withValues(alpha:0.1),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.1,
+                            ),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(Icons.account_balance_wallet_rounded,
-                              size: 48, color: theme.colorScheme.primary),
+                          child: Icon(
+                            Icons.account_balance_wallet_rounded,
+                            size: 48,
+                            color: theme.colorScheme.primary,
+                          ),
                         ),
                         const SizedBox(height: 20),
                         Text(
                           'Cartera vacía',
                           style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              color: theme.colorScheme.onSurface),
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.onSurface,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'Añade tus tarjetas de fidelización para que se apliquen los descuentos automáticamente.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontSize: 15,
-                              color: theme.colorScheme.onSurfaceVariant),
+                            fontSize: 15,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
@@ -159,41 +199,50 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final discount = userProvider.discounts[index];
-                        return AnimatedBuilder(
-                          animation: _listAnim,
-                          builder: (context, child) {
-                            final delay = (index * 0.1).clamp(0.0, 0.6);
-                            final end = (delay + 0.4).clamp(0.0, 1.0);
-                            final curved = CurvedAnimation(
-                                parent: _listAnim,
-                                curve: Interval(delay, end, curve: Curves.easeOutBack));
-                            return Transform.translate(
-                              offset: Offset(0, 50 * (1 - curved.value)),
-                              child: Transform.scale(
-                                scale: 0.95 + (0.05 * curved.value),
-                                child: Opacity(opacity: curved.value.clamp(0.0, 1.0), child: child),
-                              ),
-                            );
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: _WalletCard(
-                              discount: discount,
-                              onTap: () => _openAddDiscount(discount),
-                              onToggle: (val) {
-                                discount.isEnabled = val;
-                                userProvider.updateDiscount(discount.id, discount);
-                              },
-                              onDelete: () => userProvider.removeDiscount(discount.id),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final discount = userProvider.discounts[index];
+                      return AnimatedBuilder(
+                        animation: _listAnim,
+                        builder: (context, child) {
+                          final delay = (index * 0.1).clamp(0.0, 0.6);
+                          final end = (delay + 0.4).clamp(0.0, 1.0);
+                          final curved = CurvedAnimation(
+                            parent: _listAnim,
+                            curve: Interval(
+                              delay,
+                              end,
+                              curve: Curves.easeOutBack,
                             ),
+                          );
+                          return Transform.translate(
+                            offset: Offset(0, 50 * (1 - curved.value)),
+                            child: Transform.scale(
+                              scale: 0.95 + (0.05 * curved.value),
+                              child: Opacity(
+                                opacity: curved.value.clamp(0.0, 1.0),
+                                child: child,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: _WalletCard(
+                            discount: discount,
+                            onTap: () => _openAddDiscount(discount),
+                            onToggle: (val) {
+                              discount.isEnabled = val;
+                              userProvider.updateDiscount(
+                                discount.id,
+                                discount,
+                              );
+                            },
+                            onDelete: () =>
+                                userProvider.removeDiscount(discount.id),
                           ),
-                        );
-                      },
-                      childCount: userProvider.discounts.length,
-                    ),
+                        ),
+                      );
+                    }, childCount: userProvider.discounts.length),
                   ),
                 ),
 
@@ -218,12 +267,9 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        return _MinistryTicket(plan: provider.plans[index]);
-                      },
-                      childCount: provider.plans.length,
-                    ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      return _MinistryTicket(plan: provider.plans[index]);
+                    }, childCount: provider.plans.length),
                   ),
                 ),
               ],
@@ -242,14 +288,18 @@ class _DiscountsScreenState extends State<DiscountsScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.error_outline_rounded,
-              size: 56, color: theme.colorScheme.error),
+          Icon(
+            Icons.error_outline_rounded,
+            size: 56,
+            color: theme.colorScheme.error,
+          ),
           const SizedBox(height: 16),
           Text(provider.errorMessage ?? 'unknown_error'.tr()),
           const SizedBox(height: 24),
           FilledButton(
-              onPressed: () => provider.fetchDiscounts(),
-              child: Text('retry'.tr())),
+            onPressed: () => provider.fetchDiscounts(),
+            child: Text('retry'.tr()),
+          ),
         ],
       ),
     );
@@ -277,7 +327,8 @@ class _WalletCard extends StatefulWidget {
   State<_WalletCard> createState() => _WalletCardState();
 }
 
-class _WalletCardState extends State<_WalletCard> with SingleTickerProviderStateMixin {
+class _WalletCardState extends State<_WalletCard>
+    with SingleTickerProviderStateMixin {
   static const List<List<Color>> _walletGradients = [
     [Color(0xFF1E3C72), Color(0xFF2A5298)], // Deep Blue
     [Color(0xFFFF512F), Color(0xFFDD2476)], // Sunset
@@ -289,18 +340,21 @@ class _WalletCardState extends State<_WalletCard> with SingleTickerProviderState
   ];
 
   List<Color> _getGradient() {
-    if (widget.discount.colorIndex != null && 
-        widget.discount.colorIndex! >= 0 && 
+    if (widget.discount.colorIndex != null &&
+        widget.discount.colorIndex! >= 0 &&
         widget.discount.colorIndex! < _walletGradients.length) {
       return _walletGradients[widget.discount.colorIndex!];
     }
-    
+
     // Assign a random color if not set and trigger a save
     final newIndex = Random().nextInt(_walletGradients.length);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         widget.discount.colorIndex = newIndex;
-        context.read<UserDiscountsProvider>().updateDiscount(widget.discount.id, widget.discount);
+        context.read<UserDiscountsProvider>().updateDiscount(
+          widget.discount.id,
+          widget.discount,
+        );
       }
     });
     return _walletGradients[newIndex];
@@ -315,8 +369,8 @@ class _WalletCardState extends State<_WalletCard> with SingleTickerProviderState
   void initState() {
     super.initState();
     _circleAnim = AnimationController(
-       vsync: this,
-       duration: const Duration(seconds: 5),
+      vsync: this,
+      duration: const Duration(seconds: 5),
     )..repeat(reverse: true);
 
     try {
@@ -341,7 +395,7 @@ class _WalletCardState extends State<_WalletCard> with SingleTickerProviderState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     // Parse combined discounts specifically avoiding displaying internal rule string
     double c = widget.discount.isPercentage ? 0.0 : widget.discount.amount;
     double p = widget.discount.isPercentage ? widget.discount.amount : 0.0;
@@ -353,7 +407,8 @@ class _WalletCardState extends State<_WalletCard> with SingleTickerProviderState
 
     String amountText = '';
     if (c > 0 && p > 0) {
-      amountText = '${c.toStringAsFixed(0)}cts + ${p.toStringAsFixed(p.truncateToDouble() == p ? 0 : 1)}%';
+      amountText =
+          '${c.toStringAsFixed(0)}cts + ${p.toStringAsFixed(p.truncateToDouble() == p ? 0 : 1)}%';
     } else if (c > 0) {
       amountText = '${c.toStringAsFixed(0)} cts/L';
     } else if (p > 0) {
@@ -362,10 +417,13 @@ class _WalletCardState extends State<_WalletCard> with SingleTickerProviderState
       amountText = '0';
     }
 
-    final logoUrl = widget.discount.rules.isNotEmpty &&
+    final logoUrl =
+        widget.discount.rules.isNotEmpty &&
             widget.discount.rules.first.target == 'brand' &&
             widget.discount.rules.first.value != null
-        ? BrandService().getLogoUrl(widget.discount.rules.first.value!.toUpperCase())
+        ? BrandService().getLogoUrl(
+            widget.discount.rules.first.value!.toUpperCase(),
+          )
         : null;
 
     final grad = _getGradient();
@@ -414,7 +472,7 @@ class _WalletCardState extends State<_WalletCard> with SingleTickerProviderState
                           color: grad.last.withValues(alpha: 0.4),
                           blurRadius: 16,
                           offset: const Offset(0, 8),
-                        )
+                        ),
                       ]
                     : [],
               ),
@@ -425,7 +483,7 @@ class _WalletCardState extends State<_WalletCard> with SingleTickerProviderState
                     builder: (context, child) {
                       final move1 = sin(_circleAnim.value * pi) * 15;
                       final move2 = cos(_circleAnim.value * pi) * 10;
-                      
+
                       return Stack(
                         children: [
                           Positioned(
@@ -510,8 +568,11 @@ class _WalletCardState extends State<_WalletCard> with SingleTickerProviderState
                                         size: 24,
                                       ),
                                     )
-                                  : Icon(Icons.style_rounded,
-                                      color: grad.first, size: 28),
+                                  : Icon(
+                                      Icons.style_rounded,
+                                      color: grad.first,
+                                      size: 28,
+                                    ),
                             ),
                             Transform.scale(
                               scale: 0.9,
@@ -519,9 +580,15 @@ class _WalletCardState extends State<_WalletCard> with SingleTickerProviderState
                                 value: widget.discount.isEnabled,
                                 onChanged: widget.onToggle,
                                 activeThumbColor: Colors.white,
-                                activeTrackColor: Colors.white.withValues(alpha: 0.3),
-                                inactiveThumbColor: Colors.white.withValues(alpha: 0.8),
-                                inactiveTrackColor: Colors.black.withValues(alpha: 0.2),
+                                activeTrackColor: Colors.white.withValues(
+                                  alpha: 0.3,
+                                ),
+                                inactiveThumbColor: Colors.white.withValues(
+                                  alpha: 0.8,
+                                ),
+                                inactiveTrackColor: Colors.black.withValues(
+                                  alpha: 0.2,
+                                ),
                               ),
                             ),
                           ],
@@ -548,11 +615,15 @@ class _WalletCardState extends State<_WalletCard> with SingleTickerProviderState
                               child: Text(
                                 widget.discount.rules.isNotEmpty
                                     ? widget.discount.rules
-                                        .where((r) => r.target != null && !r.target!.startsWith('_'))
-                                        .map((r) => r.value ?? '')
-                                        .where((v) => v.isNotEmpty)
-                                        .join(', ')
-                                        .toUpperCase()
+                                          .where(
+                                            (r) =>
+                                                r.target != null &&
+                                                !r.target!.startsWith('_'),
+                                          )
+                                          .map((r) => r.value ?? '')
+                                          .where((v) => v.isNotEmpty)
+                                          .join(', ')
+                                          .toUpperCase()
                                     : 'TODAS LAS GASOLINERAS',
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.7),
@@ -634,10 +705,7 @@ class _MinistryTicketState extends State<_MinistryTicket> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Left Accent Strip
-              Container(
-                width: 6,
-                color: AppColors.secondary,
-              ),
+              Container(width: 6, color: AppColors.secondary),
               Expanded(
                 child: Material(
                   color: Colors.transparent,
@@ -671,9 +739,13 @@ class _MinistryTicketState extends State<_MinistryTicket> {
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.secondary.withValues(alpha: 0.15),
+                                  color: AppColors.secondary.withValues(
+                                    alpha: 0.15,
+                                  ),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -725,7 +797,9 @@ class _MinistryTicketState extends State<_MinistryTicket> {
                                   height: 1.4,
                                 ),
                                 maxLines: _isExpanded ? null : 2,
-                                overflow: _isExpanded ? null : TextOverflow.ellipsis,
+                                overflow: _isExpanded
+                                    ? null
+                                    : TextOverflow.ellipsis,
                               ),
                             ),
                           ),
