@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 import '../providers/discounts_provider.dart';
 import '../providers/user_discounts_provider.dart';
 import '../models/user_discount.dart';
@@ -261,7 +263,7 @@ class _DiscountsScreenState extends State<DiscountsScreen>
 // Wallet Card Design
 // ════════════════════════════════════════════════════════════════════════════
 
-class _WalletCard extends StatelessWidget {
+class _WalletCard extends StatefulWidget {
   final UserDiscount discount;
   final VoidCallback onTap;
   final ValueChanged<bool> onToggle;
@@ -274,6 +276,11 @@ class _WalletCard extends StatelessWidget {
     required this.onDelete,
   });
 
+  @override
+  State<_WalletCard> createState() => _WalletCardState();
+}
+
+class _WalletCardState extends State<_WalletCard> {
   static const List<List<Color>> _walletGradients = [
     [Color(0xFF1E3C72), Color(0xFF2A5298)], // Deep Blue
     [Color(0xFFFF512F), Color(0xFFDD2476)], // Sunset
@@ -285,28 +292,77 @@ class _WalletCard extends StatelessWidget {
   ];
 
   List<Color> _getGradient(String title) {
+    if (title.isEmpty) return _walletGradients[0];
     final index = title.codeUnits.fold(0, (a, b) => a + b) % _walletGradients.length;
     return _walletGradients[index];
+  }
+
+  double _pitch = 0.0;
+  double _roll = 0.0;
+  StreamSubscription<AccelerometerEvent>? _accelSub;
+
+  @override
+  void initState() {
+    super.initState();
+    try {
+      _accelSub = accelerometerEventStream().listen((AccelerometerEvent event) {
+        if (!mounted) return;
+        setState(() {
+          // Flatten standard raw events to subtle tilt ranges
+          _pitch = (event.y / 9.8).clamp(-1.0, 1.0);
+          _roll = (event.x / 9.8).clamp(-1.0, 1.0);
+        });
+      });
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _accelSub?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final amountText = discount.isPercentage
-        ? '${discount.amount.toStringAsFixed(1)}%'
-        : '${discount.amount.toStringAsFixed(0)} cts/L';
+    
+    // Parse combined discounts specifically avoiding displaying internal rule string
+    double c = widget.discount.isPercentage ? 0.0 : widget.discount.amount;
+    double p = widget.discount.isPercentage ? widget.discount.amount : 0.0;
 
-    final logoUrl = discount.rules.isNotEmpty &&
-            discount.rules.first.target == 'brand' &&
-            discount.rules.first.value != null
-        ? BrandService().getLogoUrl(discount.rules.first.value!.toUpperCase())
+    for (var r in widget.discount.rules) {
+      if (r.target == '_percent') p += double.tryParse(r.value ?? '0') ?? 0;
+      if (r.target == '_cents') c += double.tryParse(r.value ?? '0') ?? 0;
+    }
+
+    String amountText = '';
+    if (c > 0 && p > 0) {
+      amountText = '${c.toStringAsFixed(0)}cts + ${p.toStringAsFixed(p.truncateToDouble() == p ? 0 : 1)}%';
+    } else if (c > 0) {
+      amountText = '${c.toStringAsFixed(0)} cts/L';
+    } else if (p > 0) {
+      amountText = '${p.toStringAsFixed(p.truncateToDouble() == p ? 0 : 1)}%';
+    } else {
+      amountText = '0';
+    }
+
+    final logoUrl = widget.discount.rules.isNotEmpty &&
+            widget.discount.rules.first.target == 'brand' &&
+            widget.discount.rules.first.value != null
+        ? BrandService().getLogoUrl(widget.discount.rules.first.value!.toUpperCase())
         : null;
 
-    final grad = _getGradient(discount.title);
-    final disabledOpacity = discount.isEnabled ? 1.0 : 0.4;
+    final grad = _getGradient(widget.discount.title);
+    final disabledOpacity = widget.discount.isEnabled ? 1.0 : 0.4;
+
+    // Build the 3D perspective mapping
+    final transform = Matrix4.identity()
+      ..setEntry(3, 2, 0.001) // perspective depth
+      ..rotateX(_pitch * 0.3)
+      ..rotateY(_roll * 0.3);
 
     return Dismissible(
-      key: ValueKey(discount.id),
+      key: ValueKey(widget.discount.id),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
@@ -317,163 +373,184 @@ class _WalletCard extends StatelessWidget {
         ),
         child: const Icon(Icons.delete_rounded, color: Colors.white, size: 32),
       ),
-      onDismissed: (_) => onDelete(),
-      child: BouncingWidget(
-        onTap: onTap,
-        child: Opacity(
+      onDismissed: (_) => widget.onDelete(),
+      child: Transform(
+        transform: transform,
+        alignment: FractionalOffset.center,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 300),
           opacity: disabledOpacity,
-          child: Container(
-            height: 180,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: grad,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+          child: BouncingWidget(
+            scaleFactor: 0.95,
+            onTap: widget.onTap,
+            child: Container(
+              height: 200,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: LinearGradient(
+                  colors: grad,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: widget.discount.isEnabled
+                    ? [
+                        BoxShadow(
+                          color: grad.last.withValues(alpha: 0.4),
+                          blurRadius: 16,
+                          offset: const Offset(0, 8),
+                        )
+                      ]
+                    : [],
               ),
-              boxShadow: discount.isEnabled
-                  ? [
-                      BoxShadow(
-                        color: grad.last.withValues(alpha:0.4),
-                        blurRadius: 16,
-                        offset: const Offset(0, 8),
-                      )
-                    ]
-                  : null,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Stack(
-              children: [
-                // Background Pattern (subtle circles)
-                Positioned(
-                  right: -40,
-                  top: -40,
-                  child: Container(
-                    width: 150,
-                    height: 150,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha:0.1),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -50,
+                    top: -50,
+                    child: Container(
+                      width: 150,
+                      height: 150,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.1),
+                      ),
                     ),
                   ),
-                ),
-                Positioned(
-                  right: 60,
-                  bottom: -60,
-                  child: Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha:0.05),
+                  Positioned(
+                    left: -30,
+                    bottom: -30,
+                    child: Container(
+                      width: 120,
+                      height: 120,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.05),
+                      ),
                     ),
                   ),
-                ),
-
-                // Content
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  // Glassmorphism Flare matched to inverse tilt
+                  Positioned.fill(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 100),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        gradient: LinearGradient(
+                          begin: Alignment(-_roll * 3, -_pitch * 3),
+                          end: Alignment(_roll * 3, _pitch * 3),
+                          colors: [
+                            Colors.white.withValues(alpha: 0.25),
+                            Colors.transparent,
+                            Colors.transparent,
+                            Colors.white.withValues(alpha: 0.1),
+                          ],
+                          stops: const [0.0, 0.4, 0.8, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Logo or Generic Icon
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha:0.1),
-                                blurRadius: 8,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          padding: const EdgeInsets.all(8),
-                          child: logoUrl != null
-                              ? CachedNetworkImage(
-                                  imageUrl: logoUrl,
-                                  fit: BoxFit.contain,
-                                  errorWidget: (_, __, ___) => Icon(
-                                    Icons.credit_card_rounded,
-                                    color: grad.first,
-                                    size: 24,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 56,
+                              height: 56,
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.1),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 4),
                                   ),
-                                )
-                              : Icon(
-                                  Icons.local_offer_rounded,
-                                  color: grad.first,
-                                  size: 24,
-                                ),
-                        ),
-                        // Switch embedded in the top right
-                        Transform.scale(
-                          scale: 0.9,
-                          child: Switch(
-                            value: discount.isEnabled,
-                            onChanged: onToggle,
-                            activeThumbColor: Colors.white,
-                            activeTrackColor: Colors.white.withValues(alpha:0.3),
-                            inactiveThumbColor: Colors.white.withValues(alpha:0.8),
-                            inactiveTrackColor: Colors.black.withValues(alpha:0.2),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    Text(
-                      discount.title.toUpperCase(),
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2.0,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            discount.rules.isNotEmpty
-                                ? discount.rules
-                                    .map((r) => r.value ?? '')
-                                    .where((v) => v.isNotEmpty)
-                                    .join(', ')
-                                    .toUpperCase()
-                                : 'TODAS LAS GASOLINERAS',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha:0.7),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 1.0,
+                                ],
+                              ),
+                              child: logoUrl != null
+                                  ? CachedNetworkImage(
+                                      imageUrl: logoUrl,
+                                      fit: BoxFit.contain,
+                                      errorWidget: (_, __, ___) => Icon(
+                                        Icons.credit_card_rounded,
+                                        color: grad.first,
+                                        size: 24,
+                                      ),
+                                    )
+                                  : Icon(Icons.style_rounded,
+                                      color: grad.first, size: 28),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                            Transform.scale(
+                              scale: 0.9,
+                              child: Switch(
+                                value: widget.discount.isEnabled,
+                                onChanged: widget.onToggle,
+                                activeThumbColor: Colors.white,
+                                activeTrackColor: Colors.white.withValues(alpha: 0.3),
+                                inactiveThumbColor: Colors.white.withValues(alpha: 0.8),
+                                inactiveTrackColor: Colors.black.withValues(alpha: 0.2),
+                              ),
+                            ),
+                          ],
                         ),
+                        const Spacer(),
                         Text(
-                          amountText,
+                          widget.discount.title.toUpperCase(),
                           style: const TextStyle(
+                            fontFamily: 'monospace',
                             color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w900,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 2.0,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                widget.discount.rules.isNotEmpty
+                                    ? widget.discount.rules
+                                        .where((r) => r.target != null && !r.target!.startsWith('_'))
+                                        .map((r) => r.value ?? '')
+                                        .where((v) => v.isNotEmpty)
+                                        .join(', ')
+                                        .toUpperCase()
+                                    : 'TODAS LAS GASOLINERAS',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.7),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.0,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Text(
+                              amountText,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -505,11 +582,11 @@ class _MinistryTicket extends StatelessWidget {
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha:0.5),
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha:0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -550,7 +627,7 @@ class _MinistryTicket extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.secondary.withValues(alpha:0.15),
+                            color: AppColors.secondary.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
