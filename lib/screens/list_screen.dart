@@ -10,6 +10,8 @@ import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
 import '../services/place_suggestions_service.dart';
+import '../models/discount_applier.dart';
+import '../providers/user_discounts_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 import '../widgets/filter_sheet.dart';
@@ -844,6 +846,9 @@ class _StationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final price = station.getPrice(fuelType);
+    final userProvider = context.watch<UserDiscountsProvider>();
+    final discountedPrice = DiscountApplier.applyDiscounts(station, price, userProvider.discounts);
+    final isDiscounted = price != null && discountedPrice != null && discountedPrice < price;
     final logoUrl = BrandService().getLogoUrl(station.name);
 
     return BouncingWidget(
@@ -969,38 +974,74 @@ class _StationCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Price badge
-                Container(
+                // Compact price badge
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 6,
+                    vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: priceColor.withAlpha(26),
+                    color: isDiscounted
+                        ? const Color(0xFFB3D4F5).withAlpha(80)
+                        : priceColor.withAlpha(26),
                     borderRadius: BorderRadius.circular(10),
+                    border: isDiscounted
+                        ? Border.all(
+                            color: const Color(0xFF90C0ED).withAlpha(120),
+                            width: 1,
+                          )
+                        : null,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
-                        price?.toStringAsFixed(3) ?? '-',
-                        style: TextStyle(
-                          color: priceColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                      // Price row: strikethrough (if discounted) + current price
+                      if (isDiscounted)
+                        Text(
+                          price!.toStringAsFixed(3),
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant
+                                .withAlpha(120),
+                            fontWeight: FontWeight.w400,
+                            fontSize: 10,
+                            decoration: TextDecoration.lineThrough,
+                            decorationColor: theme.colorScheme.onSurfaceVariant
+                                .withAlpha(120),
+                          ),
                         ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Text(
+                            (isDiscounted ? discountedPrice : price)
+                                    ?.toStringAsFixed(3) ??
+                                '-',
+                            style: TextStyle(
+                              color: isDiscounted
+                                  ? const Color(0xFF2C72B8)
+                                  : priceColor,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ],
                       ),
                       Text(
                         '€/L',
                         style: TextStyle(
-                          color: priceColor.withAlpha(179),
-                          fontSize: 10,
+                          color: isDiscounted
+                              ? const Color(0xFF2C72B8).withAlpha(160)
+                              : priceColor.withAlpha(179),
+                          fontSize: 9,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 // Heart + chevron row
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1020,7 +1061,7 @@ class _StationCard extends StatelessWidget {
                               color: isFav
                                   ? Colors.red
                                   : theme.colorScheme.onSurfaceVariant,
-                              size: 20,
+                              size: 18,
                             ),
                           ),
                         );
@@ -1029,7 +1070,7 @@ class _StationCard extends StatelessWidget {
                     Icon(
                       Icons.chevron_right_rounded,
                       color: theme.colorScheme.outline,
-                      size: 20,
+                      size: 18,
                     ),
                   ],
                 ),

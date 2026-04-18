@@ -19,6 +19,8 @@ import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
 import '../services/place_suggestions_service.dart';
+import '../models/discount_applier.dart';
+import '../providers/user_discounts_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 import '../widgets/filter_sheet.dart';
@@ -232,6 +234,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     }
 
                     // Add price category to each station for sorting
+                    final userDiscounts = context.watch<UserDiscountsProvider>().discounts;
                     final stationsWithCategory = stations.map((station) {
                       final priceCategory = provider.getCategoryForStation(
                         station,
@@ -294,6 +297,8 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                             category: item.category,
                             isSelected: _selectedStation?.id == item.station.id,
                             stationName: item.station.name,
+                            isDiscounted: DiscountApplier.applyDiscounts(item.station, item.station.getPrice(provider.selectedFuelType), userDiscounts) != item.station.getPrice(provider.selectedFuelType),
+                            discountedPrice: DiscountApplier.applyDiscounts(item.station, item.station.getPrice(provider.selectedFuelType), userDiscounts),
                           ),
                         ),
                       );
@@ -704,15 +709,21 @@ class _PriceMarker extends StatelessWidget {
   final PriceCategory category;
   final bool isSelected;
   final String stationName;
+  final bool isDiscounted;
+  final double? discountedPrice;
 
   const _PriceMarker({
     required this.price,
     required this.category,
     required this.isSelected,
     required this.stationName,
+    this.isDiscounted = false,
+    this.discountedPrice,
   });
 
   Color get color {
+    if (isDiscounted) return const Color(0xFF1976D2); // Blue for discount
+
     switch (category) {
       case PriceCategory.excellent:
         return AppColors.priceExcellent;
@@ -785,7 +796,7 @@ class _PriceMarker extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 5),
                     child: Text(
-                      price != null ? price!.toStringAsFixed(3) : '-',
+                      (isDiscounted ? discountedPrice : price) != null ? (isDiscounted ? discountedPrice : price)!.toStringAsFixed(3) : '-',
                       style: TextStyle(
                         color: color == AppColors.textLight
                             ? Colors.black54
@@ -845,6 +856,9 @@ class _StationSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final price = station.getPrice(provider.selectedFuelType);
+    final userProvider = context.watch<UserDiscountsProvider>();
+    final discountedPrice = DiscountApplier.applyDiscounts(station, price, userProvider.discounts);
+    final isDiscounted = price != null && discountedPrice != null && discountedPrice < price;
     final priceCategory = provider.getCategoryForStation(station);
 
     final Color priceColor = switch (priceCategory) {
@@ -912,10 +926,20 @@ class _StationSheet extends StatelessWidget {
                         ),
                         child: Column(
                           children: [
+                            if (isDiscounted)
+                              Text(
+                                price.toStringAsFixed(3),
+                                style: TextStyle(
+                                  color: priceColor.withAlpha(150),
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 14,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
                             Text(
-                              price?.toStringAsFixed(3) ?? '-',
+                              (isDiscounted ? discountedPrice : price)?.toStringAsFixed(3) ?? '-',
                               style: TextStyle(
-                                color: priceColor,
+                                color: isDiscounted ? theme.colorScheme.primary : priceColor,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 22,
                               ),

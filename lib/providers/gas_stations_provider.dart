@@ -21,6 +21,8 @@ import '../services/database_service.dart';
 import '../services/province_lookup_service.dart';
 import '../services/geocoding_service.dart';
 import '../services/brand_service.dart';
+import '../models/discount_applier.dart';
+import '../models/user_discount.dart';
 
 enum SortMode { price, distance, combined }
 
@@ -142,6 +144,25 @@ class GasStationsProvider extends ChangeNotifier {
 
   // Brand filter state
   final Set<String> _selectedBrands = {};
+  List<UserDiscount> _userDiscounts = [];
+
+  void updateUserDiscounts(List<UserDiscount> discounts) {
+    _userDiscounts = discounts;
+    _sortListStationsAsync();
+  }
+
+  List<Map<String, dynamic>> get _serializedDiscounts {
+    return _userDiscounts.map((d) => {
+      'isEnabled': d.isEnabled,
+      'isPercentage': d.isPercentage,
+      'amount': d.amount,
+      'rules': d.rules.map((r) => {
+        'target': r.target,
+        'value': r.value,
+        'logicalOperator': r.logicalOperator,
+      }).toList(),
+    }).toList();
+  }
 
   // Stable List Data (Buffered) - Used by List View
   List<GasStation> _listStations = [];
@@ -1102,6 +1123,7 @@ class GasStationsProvider extends ChangeNotifier {
       // Use compute to run in background isolate
       // We pass listToSort (snapshot) to sort.
       final sorted = await compute(_sortStationsWorker, {
+        'discounts': _serializedDiscounts,
         'stations': listToSort,
         'mode': _sortMode,
         'fuelType': _selectedFuelType,
@@ -1129,6 +1151,7 @@ class GasStationsProvider extends ChangeNotifier {
     final List<GasStation> stations = List<GasStation>.from(args['stations']);
     final SortMode mode = args['mode'];
     final FuelType fuelType = args['fuelType'];
+    final List<Map<String, dynamic>> discountsData = args['discounts'] ?? [];
 
     if (stations.isEmpty) return stations;
 
@@ -1136,7 +1159,7 @@ class GasStationsProvider extends ChangeNotifier {
       case SortMode.price:
         final wrapped = List<_SortItem>.generate(stations.length, (i) {
           final s = stations[i];
-          return _SortItem(s, s.getPrice(fuelType) ?? double.infinity);
+          return _SortItem(s, DiscountApplier.applyDiscountsRaw(s, s.getPrice(fuelType), discountsData) ?? double.infinity);
         }, growable: false);
         wrapped.sort((a, b) => a.score.compareTo(b.score));
         for (int i = 0; i < wrapped.length; i++) {
@@ -1172,7 +1195,7 @@ class GasStationsProvider extends ChangeNotifier {
 
         for (int i = 0; i < stations.length; i++) {
           final s = stations[i];
-          final price = s.getPrice(fuelType);
+          final price = DiscountApplier.applyDiscountsRaw(s, s.getPrice(fuelType), discountsData);
           prices[i] = price;
 
           if (price != null) {
@@ -1418,7 +1441,7 @@ class GasStationsProvider extends ChangeNotifier {
       // Find top 5 cheapest using a running array (O(N) instead of O(N log N))
       final List<double> lowestPrices = [];
       for (final s in list) {
-        final price = s.getPrice(_selectedFuelType)!;
+        final price = DiscountApplier.applyDiscountsRaw(s, s.getPrice(_selectedFuelType), _serializedDiscounts)!;
         if (lowestPrices.length < 5) {
           lowestPrices.add(price);
           lowestPrices.sort();
@@ -1431,7 +1454,7 @@ class GasStationsProvider extends ChangeNotifier {
       double thresholdPrice = lowestPrices.last;
 
       for (final s in list) {
-        if (s.getPrice(_selectedFuelType)! <= thresholdPrice) {
+        if (DiscountApplier.applyDiscountsRaw(s, s.getPrice(_selectedFuelType), _serializedDiscounts)! <= thresholdPrice) {
           _excellentStationIds.add(s.id);
         }
       }
@@ -1446,7 +1469,7 @@ class GasStationsProvider extends ChangeNotifier {
 
     final prices =
         _listStations // Use _listStations
-            .map((s) => s.getPrice(_selectedFuelType))
+            .map((s) => DiscountApplier.applyDiscountsRaw(s, s.getPrice(_selectedFuelType), _serializedDiscounts))
             .whereType<double>()
             .toList();
 
@@ -1481,7 +1504,7 @@ class GasStationsProvider extends ChangeNotifier {
       return PriceCategory.excellent;
     }
 
-    return getCategoryForPrice(station.getPrice(_selectedFuelType));
+    return getCategoryForPrice(DiscountApplier.applyDiscountsRaw(station, station.getPrice(_selectedFuelType), _serializedDiscounts));
   }
 }
 

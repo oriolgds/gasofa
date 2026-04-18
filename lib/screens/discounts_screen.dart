@@ -1,8 +1,19 @@
+import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/discounts_provider.dart';
-import '../providers/gas_stations_provider.dart'; // For LoadingState enum
 import 'package:easy_localization/easy_localization.dart';
+import 'package:sensors_plus/sensors_plus.dart';
+import '../providers/discounts_provider.dart';
+import '../providers/user_discounts_provider.dart';
+import '../models/user_discount.dart';
+import '../models/discount_plan.dart';
+import '../providers/gas_stations_provider.dart';
+import '../screens/add_discount_screen.dart';
+import '../widgets/bouncing_widget.dart';
+import '../services/brand_service.dart';
+import '../config/constants.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class DiscountsScreen extends StatefulWidget {
   const DiscountsScreen({super.key});
@@ -11,14 +22,47 @@ class DiscountsScreen extends StatefulWidget {
   State<DiscountsScreen> createState() => _DiscountsScreenState();
 }
 
-class _DiscountsScreenState extends State<DiscountsScreen> {
+class _DiscountsScreenState extends State<DiscountsScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _listAnim;
+
   @override
   void initState() {
     super.initState();
-    // Fetch discounts when the screen is opened
+    _listAnim = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 1000));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<DiscountsProvider>().fetchDiscounts();
+      Future.delayed(const Duration(milliseconds: 150), () {
+        if (mounted) _listAnim.forward();
+      });
     });
+  }
+
+  @override
+  void dispose() {
+    _listAnim.dispose();
+    super.dispose();
+  }
+
+  void _openAddDiscount([UserDiscount? existing]) {
+    Navigator.push(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (_, anim, __) => AddDiscountScreen(existing: existing),
+        transitionsBuilder: (_, anim, __, child) {
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 1),
+              end: Offset.zero,
+            ).animate(CurvedAnimation(
+                parent: anim, curve: Curves.easeOutCubic)),
+            child: child,
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 400),
+      ),
+    );
   }
 
   @override
@@ -27,209 +71,673 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: Text('discount_plans'.tr()),
-        backgroundColor: theme.scaffoldBackgroundColor,
-        elevation: 0,
-        centerTitle: true,
-        iconTheme: IconThemeData(color: theme.colorScheme.onSurface),
-        titleTextStyle: TextStyle(
-          color: theme.colorScheme.onSurface,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openAddDiscount(),
+        backgroundColor: theme.colorScheme.primary,
+        elevation: 4,
+        icon: const Icon(Icons.add_rounded, color: Colors.white),
+        label: const Text(
+          'Nueva Tarjeta',
+          style: TextStyle(
+              color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
         ),
       ),
-      body: Consumer<DiscountsProvider>(
-        builder: (context, provider, child) {
-          if (provider.loadingState == LoadingState.loading) {
+      body: Consumer2<DiscountsProvider, UserDiscountsProvider>(
+        builder: (context, provider, userProvider, _) {
+          if (provider.loadingState == LoadingState.loading &&
+              provider.plans.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
+          if (provider.loadingState == LoadingState.error &&
+              provider.plans.isEmpty) {
+            return _buildErrorState(context, provider);
+          }
 
-          if (provider.loadingState == LoadingState.error) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      size: 48,
-                      color: theme.colorScheme.error,
+          return CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              // HEADER
+              SliverAppBar(
+                pinned: true,
+                expandedHeight: 140,
+                backgroundColor: theme.scaffoldBackgroundColor,
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                flexibleSpace: FlexibleSpaceBar(
+                  titlePadding: const EdgeInsets.fromLTRB(64, 0, 24, 16),
+                  title: Text(
+                    'Mi Cartera',
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      provider.errorMessage ?? 'unknown_error'.tr(),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurface,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: () => provider.fetchDiscounts(),
-                      child: Text('retry'.tr()),
-                    ),
-                  ],
+                  ),
+                  background: Container(color: theme.scaffoldBackgroundColor),
                 ),
               ),
-            );
-          }
 
-          if (provider.plans.isEmpty) {
-            return Center(child: Text('no_discount_plans_found'.tr()));
-          }
+              // USER DISCOUNTS (Wallet Cards)
+              if (userProvider.discounts.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary.withValues(alpha:0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.account_balance_wallet_rounded,
+                              size: 48, color: theme.colorScheme.primary),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'Cartera vacía',
+                          style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: theme.colorScheme.onSurface),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Añade tus tarjetas de fidelización para que se apliquen los descuentos automáticamente.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 15,
+                              color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final discount = userProvider.discounts[index];
+                        return AnimatedBuilder(
+                          animation: _listAnim,
+                          builder: (context, child) {
+                            final delay = (index * 0.1).clamp(0.0, 0.6);
+                            final end = (delay + 0.4).clamp(0.0, 1.0);
+                            final curved = CurvedAnimation(
+                                parent: _listAnim,
+                                curve: Interval(delay, end, curve: Curves.easeOutBack));
+                            return Transform.translate(
+                              offset: Offset(0, 50 * (1 - curved.value)),
+                              child: Transform.scale(
+                                scale: 0.95 + (0.05 * curved.value),
+                                child: Opacity(opacity: curved.value.clamp(0.0, 1.0), child: child),
+                              ),
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: _WalletCard(
+                              discount: discount,
+                              onTap: () => _openAddDiscount(discount),
+                              onToggle: (val) {
+                                discount.isEnabled = val;
+                                userProvider.updateDiscount(discount.id, discount);
+                              },
+                              onDelete: () => userProvider.removeDiscount(discount.id),
+                            ),
+                          ),
+                        );
+                      },
+                      childCount: userProvider.discounts.length,
+                    ),
+                  ),
+                ),
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: provider.plans.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final plan = provider.plans[index];
-              return _buildDiscountCard(context, plan);
-            },
+              // MINISTRY SECTION
+              if (provider.plans.isNotEmpty) ...[
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      'Planes Oficiales',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurface,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(child: const SizedBox(height: 16)),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        return _MinistryTicket(plan: provider.plans[index]);
+                      },
+                      childCount: provider.plans.length,
+                    ),
+                  ),
+                ),
+              ],
+
+              const SliverToBoxAdapter(child: SizedBox(height: 140)),
+            ],
           );
         },
       ),
     );
   }
 
-  Widget _buildDiscountCard(BuildContext context, discountPlan) {
+  Widget _buildErrorState(BuildContext context, DiscountsProvider provider) {
     final theme = Theme.of(context);
-    final String amountText = discountPlan.discountAmount > 0
-        ? '${discountPlan.discountAmount}${discountPlan.discountType.contains('Porcentaje') ? '%' : '€'}'
-        : 'consult'.tr();
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.error_outline_rounded,
+              size: 56, color: theme.colorScheme.error),
+          const SizedBox(height: 16),
+          Text(provider.errorMessage ?? 'unknown_error'.tr()),
+          const SizedBox(height: 24),
+          FilledButton(
+              onPressed: () => provider.fetchDiscounts(),
+              child: Text('retry'.tr())),
+        ],
+      ),
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// Wallet Card Design
+// ════════════════════════════════════════════════════════════════════════════
+
+class _WalletCard extends StatefulWidget {
+  final UserDiscount discount;
+  final VoidCallback onTap;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onDelete;
+
+  const _WalletCard({
+    required this.discount,
+    required this.onTap,
+    required this.onToggle,
+    required this.onDelete,
+  });
+
+  @override
+  State<_WalletCard> createState() => _WalletCardState();
+}
+
+class _WalletCardState extends State<_WalletCard> with SingleTickerProviderStateMixin {
+  static const List<List<Color>> _walletGradients = [
+    [Color(0xFF1E3C72), Color(0xFF2A5298)], // Deep Blue
+    [Color(0xFFFF512F), Color(0xFFDD2476)], // Sunset
+    [Color(0xFF00B4DB), Color(0xFF0083B0)], // Ocean
+    [Color(0xFF11998E), Color(0xFF38EF7D)], // Emerald
+    [Color(0xFF8E2DE2), Color(0xFF4A00E0)], // Purple
+    [Color(0xFF232526), Color(0xFF414345)], // Carbon
+    [Color(0xFFF2994A), Color(0xFFF2C94C)], // Gold
+  ];
+
+  List<Color> _getGradient() {
+    if (widget.discount.colorIndex != null && 
+        widget.discount.colorIndex! >= 0 && 
+        widget.discount.colorIndex! < _walletGradients.length) {
+      return _walletGradients[widget.discount.colorIndex!];
+    }
+    
+    // Assign a random color if not set and trigger a save
+    final newIndex = Random().nextInt(_walletGradients.length);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        widget.discount.colorIndex = newIndex;
+        context.read<UserDiscountsProvider>().updateDiscount(widget.discount.id, widget.discount);
+      }
+    });
+    return _walletGradients[newIndex];
+  }
+
+  double _pitch = 0.0;
+  double _roll = 0.0;
+  StreamSubscription<AccelerometerEvent>? _accelSub;
+  late AnimationController _circleAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _circleAnim = AnimationController(
+       vsync: this,
+       duration: const Duration(seconds: 5),
+    )..repeat(reverse: true);
+
+    try {
+      _accelSub = accelerometerEventStream().listen((AccelerometerEvent event) {
+        if (!mounted) return;
+        setState(() {
+          // Flatten standard raw events to subtle tilt ranges
+          _pitch = (event.y / 9.8).clamp(-1.0, 1.0);
+          _roll = (event.x / 9.8).clamp(-1.0, 1.0);
+        });
+      });
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _accelSub?.cancel();
+    _circleAnim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
+    // Parse combined discounts specifically avoiding displaying internal rule string
+    double c = widget.discount.isPercentage ? 0.0 : widget.discount.amount;
+    double p = widget.discount.isPercentage ? widget.discount.amount : 0.0;
+
+    for (var r in widget.discount.rules) {
+      if (r.target == '_percent') p += double.tryParse(r.value ?? '0') ?? 0;
+      if (r.target == '_cents') c += double.tryParse(r.value ?? '0') ?? 0;
+    }
+
+    String amountText = '';
+    if (c > 0 && p > 0) {
+      amountText = '${c.toStringAsFixed(0)}cts + ${p.toStringAsFixed(p.truncateToDouble() == p ? 0 : 1)}%';
+    } else if (c > 0) {
+      amountText = '${c.toStringAsFixed(0)} cts/L';
+    } else if (p > 0) {
+      amountText = '${p.toStringAsFixed(p.truncateToDouble() == p ? 0 : 1)}%';
+    } else {
+      amountText = '0';
+    }
+
+    final logoUrl = widget.discount.rules.isNotEmpty &&
+            widget.discount.rules.first.target == 'brand' &&
+            widget.discount.rules.first.value != null
+        ? BrandService().getLogoUrl(widget.discount.rules.first.value!.toUpperCase())
+        : null;
+
+    final grad = _getGradient();
+    final disabledOpacity = widget.discount.isEnabled ? 1.0 : 0.4;
+
+    // Build the 3D perspective mapping
+    final transform = Matrix4.identity()
+      ..setEntry(3, 2, 0.001) // perspective depth
+      ..rotateX(_pitch * 0.3)
+      ..rotateY(_roll * 0.3);
+
+    return Dismissible(
+      key: ValueKey(widget.discount.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.error,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: const Icon(Icons.delete_rounded, color: Colors.white, size: 32),
+      ),
+      onDismissed: (_) => widget.onDelete(),
+      child: Transform(
+        transform: transform,
+        alignment: FractionalOffset.center,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 300),
+          opacity: disabledOpacity,
+          child: BouncingWidget(
+            scaleFactor: 0.95,
+            onTap: widget.onTap,
+            child: Container(
+              height: 200,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: LinearGradient(
+                  colors: grad,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: widget.discount.isEnabled
+                    ? [
+                        BoxShadow(
+                          color: grad.last.withValues(alpha: 0.4),
+                          blurRadius: 16,
+                          offset: const Offset(0, 8),
+                        )
+                      ]
+                    : [],
+              ),
+              child: Stack(
+                children: [
+                  AnimatedBuilder(
+                    animation: _circleAnim,
+                    builder: (context, child) {
+                      final move1 = sin(_circleAnim.value * pi) * 15;
+                      final move2 = cos(_circleAnim.value * pi) * 10;
+                      
+                      return Stack(
+                        children: [
+                          Positioned(
+                            right: -50 + move1,
+                            top: -50 + move2,
+                            child: Container(
+                              width: 150,
+                              height: 150,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(alpha: 0.1),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: -30 - move2,
+                            bottom: -30 - move1,
+                            child: Container(
+                              width: 120,
+                              height: 120,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(alpha: 0.05),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  // Glassmorphism Flare matched to inverse tilt
+                  Positioned.fill(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 100),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        gradient: LinearGradient(
+                          begin: Alignment(-_roll * 3, -_pitch * 3),
+                          end: Alignment(_roll * 3, _pitch * 3),
+                          colors: [
+                            Colors.white.withValues(alpha: 0.25),
+                            Colors.transparent,
+                            Colors.transparent,
+                            Colors.white.withValues(alpha: 0.1),
+                          ],
+                          stops: const [0.0, 0.4, 0.8, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 56,
+                              height: 56,
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.1),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: logoUrl != null
+                                  ? CachedNetworkImage(
+                                      imageUrl: logoUrl,
+                                      fit: BoxFit.contain,
+                                      errorWidget: (_, __, ___) => Icon(
+                                        Icons.credit_card_rounded,
+                                        color: grad.first,
+                                        size: 24,
+                                      ),
+                                    )
+                                  : Icon(Icons.style_rounded,
+                                      color: grad.first, size: 28),
+                            ),
+                            Transform.scale(
+                              scale: 0.9,
+                              child: Switch(
+                                value: widget.discount.isEnabled,
+                                onChanged: widget.onToggle,
+                                activeThumbColor: Colors.white,
+                                activeTrackColor: Colors.white.withValues(alpha: 0.3),
+                                inactiveThumbColor: Colors.white.withValues(alpha: 0.8),
+                                inactiveTrackColor: Colors.black.withValues(alpha: 0.2),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Text(
+                          widget.discount.title.toUpperCase(),
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 2.0,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                widget.discount.rules.isNotEmpty
+                                    ? widget.discount.rules
+                                        .where((r) => r.target != null && !r.target!.startsWith('_'))
+                                        .map((r) => r.value ?? '')
+                                        .where((v) => v.isNotEmpty)
+                                        .join(', ')
+                                        .toUpperCase()
+                                    : 'TODAS LAS GASOLINERAS',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.7),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.0,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Text(
+                              amountText,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// Ministry Ticket Design
+// ════════════════════════════════════════════════════════════════════════════
+
+class _MinistryTicket extends StatefulWidget {
+  final DiscountPlan plan;
+
+  const _MinistryTicket({required this.plan});
+
+  @override
+  State<_MinistryTicket> createState() => _MinistryTicketState();
+}
+
+class _MinistryTicketState extends State<_MinistryTicket> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final String amountText = widget.plan.discountAmount > 0
+        ? '${widget.plan.discountAmount}${widget.plan.discountType.contains('Porcentaje') ? '%' : 'cts'}'
+        : 'Info';
 
     return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.primary.withAlpha(30)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha(5),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header with Operator and Amount
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withAlpha(15),
-              border: Border(
-                bottom: BorderSide(
-                  color: theme.colorScheme.primary.withAlpha(20),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Left Accent Strip
+              Container(
+                width: 6,
+                color: AppColors.secondary,
+              ),
+              Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      setState(() {
+                        _isExpanded = !_isExpanded;
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.plan.operatorName,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: AppColors.secondary.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  amountText,
+                                  style: TextStyle(
+                                    color: AppColors.secondary,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.plan.planName,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Icon(
+                                _isExpanded
+                                    ? Icons.keyboard_arrow_up_rounded
+                                    : Icons.keyboard_arrow_down_rounded,
+                                size: 20,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 8.0),
+                              child: Text(
+                                widget.plan.description,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: theme.colorScheme.outline,
+                                  height: 1.4,
+                                ),
+                                maxLines: _isExpanded ? null : 2,
+                                overflow: _isExpanded ? null : TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.local_gas_station_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          discountPlan.operatorName.toUpperCase(),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.primary,
-                            fontSize: 14,
-                            letterSpacing: 0.5,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    amountText,
-                    style: TextStyle(
-                      color: theme.colorScheme.onPrimary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
-
-          // Body with Plan Details
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  discountPlan.planName,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  discountPlan.description,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: theme.colorScheme.onSurfaceVariant,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Footer info: Date and Audience
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.group_rounded,
-                      size: 16,
-                      color: theme.colorScheme.secondary,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        discountPlan.targetAudience,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

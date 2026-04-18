@@ -16,7 +16,6 @@ subprojects {
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
 subprojects {
-    project.evaluationDependsOn(":app")
 
     if (project.path != ":app") {
         project.pluginManager.withPlugin("com.android.library") {
