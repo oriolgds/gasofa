@@ -712,17 +712,13 @@ class _WalletCardState extends State<_WalletCard> {
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        child: Container(
-          margin: const EdgeInsets.only(left: 16),
-          width: 80,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.error,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: const Center(
-            child: Icon(Icons.delete_rounded, color: Colors.white, size: 32),
-          ),
+        margin: const EdgeInsets.only(top: 24, bottom: 24, left: 16),
+        padding: const EdgeInsets.only(right: 28),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.error,
+          borderRadius: BorderRadius.circular(24),
         ),
+        child: const Icon(Icons.delete_rounded, color: Colors.white, size: 36),
       ),
       onDismissed: (_) => widget.onDelete(),
       child: RepaintBoundary(
