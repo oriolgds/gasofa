@@ -173,6 +173,7 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
     if (_isEditing) {
       discount.id = widget.existing!.id;
       discount.isEnabled = widget.existing!.isEnabled;
+      discount.colorIndex = widget.existing!.colorIndex;
       provider.updateDiscount(widget.existing!.id, discount);
     } else {
       provider.addDiscount(discount);
