@@ -23,7 +23,7 @@ class DatabaseService {
 
   DatabaseService._internal() {
     // Eagerly start DB initialization
-    db;
+    db.catchError((_) => Isar.getInstance()!);
   }
 
   Future<Isar> _initDB() async {
