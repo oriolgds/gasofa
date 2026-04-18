@@ -1,5 +1,5 @@
-/// Full-page Add / Edit Discount screen with brand selector, animated steps,
-/// and an inline map for picking specific gas stations.
+/// Full-page Add / Edit Discount screen with rule builder, animated steps,
+/// and an inline map with brand icons for picking specific gas stations.
 library;
 
 import 'dart:async';
@@ -22,6 +22,7 @@ import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
 import '../services/database_service.dart';
 import '../widgets/bouncing_widget.dart';
+import '../config/constants.dart';
 
 // ────────────────────────────────────────────────────────────────────────────
 
@@ -39,20 +40,24 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
     with TickerProviderStateMixin {
   // ── Controllers ────────────────────────────────────────────────────────────
   final _titleController = TextEditingController();
-  final _amountController = TextEditingController();
+  final _amountController = TextEditingController(); // Centavos
+  final _amountPercentController = TextEditingController(); // Porcentaje
   final _scrollController = ScrollController();
+
+  // ── Rules ──────────────────────────────────────────────────────────────────
+  final List<DiscountRule> _rules = [];
+  final List<TextEditingController> _ruleControllers = [];
+  String _logicalOperator = 'AND';
 
   // ── Animation ──────────────────────────────────────────────────────────────
   late AnimationController _headerController;
   late Animation<double> _headerFade;
 
   // ── State ──────────────────────────────────────────────────────────────────
-  bool _isPercentage = false;
-  BrandEntity? _selectedBrand; // null = custom / no brand
   List<String> _selectedStationIds = [];
   bool _pickSpecificStations = false;
 
-  // Brands from BrandService
+  // Brands for modal
   List<BrandEntity> _brands = [];
   bool _brandsLoading = true;
 
@@ -77,10 +82,38 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
     if (_isEditing) {
       final e = widget.existing!;
       _titleController.text = e.title;
-      _amountController.text = e.amount.toString();
-      _isPercentage = e.isPercentage;
+
+      double c = 0.0;
+      double p = 0.0;
+      
+      if (e.isPercentage) {
+        p = e.amount;
+      } else {
+        c = e.amount;
+      }
+
+      for (var r in e.rules) {
+        if (r.target == '_percent') {
+          p += double.tryParse(r.value ?? '') ?? 0.0;
+        } else if (r.target == '_cents') {
+          c += double.tryParse(r.value ?? '') ?? 0.0;
+        }
+      }
+
+      if (c > 0) _amountController.text = c.toString();
+      if (p > 0) _amountPercentController.text = p.toString();
+
       _selectedStationIds = List.from(e.stationIds);
       _pickSpecificStations = e.stationIds.isNotEmpty;
+
+      final visibleRules = e.rules.where((r) => r.target != null && !r.target!.startsWith('_')).toList();
+      for (var r in visibleRules) {
+        _addRule(DiscountRule(target: r.target, value: r.value, logicalOperator: r.logicalOperator));
+      }
+
+      if (_rules.isNotEmpty) {
+        _logicalOperator = _rules.first.logicalOperator ?? 'AND';
+      }
     }
 
     _headerController.forward();
@@ -104,21 +137,36 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
       setState(() {
         _brands = brands;
         _brandsLoading = false;
-
-        // Restore brand selection in edit mode
-        if (_isEditing && widget.existing!.brandId != null) {
-          _selectedBrand = brands
-              .where((b) => b.brandId == widget.existing!.brandId)
-              .firstOrNull;
-        }
       });
     }
+  }
+
+  String _capitalize(String s) {
+    if (s.isEmpty) return s;
+    return s[0].toUpperCase() + s.substring(1);
+  }
+
+  void _addRule(DiscountRule rule) {
+    _rules.add(rule);
+    _ruleControllers.add(TextEditingController(text: rule.value));
+  }
+
+  void _removeRule(int index) {
+    setState(() {
+      _rules.removeAt(index);
+      _ruleControllers[index].dispose();
+      _ruleControllers.removeAt(index);
+    });
   }
 
   @override
   void dispose() {
     _titleController.dispose();
     _amountController.dispose();
+    _amountPercentController.dispose();
+    for (var c in _ruleControllers) {
+      c.dispose();
+    }
     _scrollController.dispose();
     _headerController.dispose();
     _cacheStore?.close();
@@ -128,38 +176,37 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
   // ── Save ───────────────────────────────────────────────────────────────────
   void _save() {
     final title = _titleController.text.trim();
-    final amount =
+    final cents =
         double.tryParse(_amountController.text.replaceAll(',', '.')) ?? 0.0;
+    final percent =
+        double.tryParse(_amountPercentController.text.replaceAll(',', '.')) ?? 0.0;
 
     if (title.isEmpty) {
       _showError('Introduce un nombre para el descuento');
       return;
     }
-    if (amount <= 0) {
-      _showError('El importe debe ser mayor que 0');
+    if (cents <= 0 && percent <= 0) {
+      _showError('Debe introducir un descuento (céntimos o porcentaje)');
       return;
     }
 
-    final rules = _selectedBrand != null
-        ? [
-            DiscountRule(
-              target: 'brand',
-              // Use the first keyword of the brand for matching
-              value: _selectedBrand!.keywords.isNotEmpty
-                  ? _selectedBrand!.keywords.first.toLowerCase()
-                  : _selectedBrand!.brandId.toLowerCase(),
-              logicalOperator: 'OR',
-            ),
-          ]
-        : <DiscountRule>[];
+    // Capture text controller values into rules
+    for (int i = 0; i < _rules.length; i++) {
+      _rules[i].value = _ruleControllers[i].text.trim();
+    }
+
+    final savedRules = List<DiscountRule>.from(_rules);
+    if (percent > 0 && cents > 0) {
+      // Both exist: we set cents as base, and add a hidden rule for percent
+      savedRules.add(DiscountRule(target: '_percent', value: percent.toString(), logicalOperator: 'AND'));
+    }
 
     final discount = UserDiscount(
       title: title,
-      amount: amount,
-      isPercentage: _isPercentage,
-      rules: rules,
+      amount: cents > 0 ? cents : percent,
+      isPercentage: cents <= 0 && percent > 0,
+      rules: savedRules,
       stationIds: _pickSpecificStations ? _selectedStationIds : [],
-      brandId: _selectedBrand?.brandId,
     );
 
     final provider = context.read<UserDiscountsProvider>();
@@ -200,11 +247,11 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
-                const SizedBox(height: 8),
-                _buildBrandSection(theme),
-                const SizedBox(height: 28),
+                const SizedBox(height: 12),
                 _buildDetailsSection(theme),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
+                _buildCriteriaSection(theme),
+                const SizedBox(height: 24),
                 _buildStationScopeSection(theme),
                 const SizedBox(height: 36),
                 _buildSaveButton(theme),
@@ -266,7 +313,7 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
               Text(
                 _isEditing
                     ? 'Modifica los detalles de tu descuento'
-                    : 'Configura tu descuento personalizado',
+                    : 'Configura un descuento a tu medida',
                 style: TextStyle(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontSize: 12,
@@ -276,67 +323,6 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
             ],
           ),
         ),
-        background: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                theme.colorScheme.primaryContainer.withAlpha(60),
-                theme.colorScheme.secondaryContainer.withAlpha(30),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ── Brand Selector ─────────────────────────────────────────────────────────
-  Widget _buildBrandSection(ThemeData theme) {
-    return _Section(
-      icon: Icons.local_gas_station_rounded,
-      iconColor: const Color(0xFF1976D2),
-      title: 'Marca de gasolinera',
-      subtitle: 'Selecciona la cadena a la que aplica el descuento',
-      child: SizedBox(
-        height: 96,
-        child: _brandsLoading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                itemCount: _brands.length + 1, // +1 for "Todas"
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  if (index == 0) {
-                    // "Todas las marcas" chip
-                    final isSelected = _selectedBrand == null;
-                    return _BrandChip(
-                      label: 'Todas',
-                      logoUrl: null,
-                      isSelected: isSelected,
-                      onTap: () => setState(() => _selectedBrand = null),
-                    );
-                  }
-                  final brand = _brands[index - 1];
-                  final isSelected = _selectedBrand?.brandId == brand.brandId;
-                  return _BrandChip(
-                    label: brand.brandId,
-                    logoUrl: brand.logoUrl,
-                    isSelected: isSelected,
-                    onTap: () {
-                      setState(() {
-                        _selectedBrand = isSelected ? null : brand;
-                        // Auto-fill title if empty
-                        if (!isSelected && _titleController.text.isEmpty) {
-                          _titleController.text = brand.brandId;
-                        }
-                      });
-                    },
-                  );
-                },
-              ),
       ),
     );
   }
@@ -345,27 +331,26 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
   Widget _buildDetailsSection(ThemeData theme) {
     return _Section(
       icon: Icons.percent_rounded,
-      iconColor: const Color(0xFF388E3C),
+      iconColor: AppColors.primary,
       title: 'Importe del descuento',
-      subtitle: 'Indica cuánto descuento aplica',
+      subtitle: 'Configura descuento en céntimos, porcentaje o ambos',
       child: Column(
         children: [
           // Name field
           _StyledTextField(
             controller: _titleController,
-            label: 'Nombre (ej. Repsol Waylet)',
+            label: 'Nombre de la promoción (ej. Waylet, Bono...)',
             icon: Icons.label_outline_rounded,
           ),
           const SizedBox(height: 16),
 
-          // Amount + type row
+          // Two Amount rows
           Row(
             children: [
               Expanded(
-                flex: 3,
                 child: _StyledTextField(
                   controller: _amountController,
-                  label: 'Importe',
+                  label: 'Céntimos/Litro',
                   icon: Icons.euro_rounded,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
@@ -378,36 +363,331 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
               ),
               const SizedBox(width: 12),
               Expanded(
-                flex: 2,
-                child: _TypeToggle(
-                  isPercentage: _isPercentage,
-                  onChanged: (v) => setState(() => _isPercentage = v),
+                child: _StyledTextField(
+                  controller: _amountPercentController,
+                  label: 'Porcentaje (%)',
+                  icon: Icons.percent_rounded,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(
+                      RegExp(r'^\d*[,.]?\d*'),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
 
-          // Preview pill
-          AnimatedSize(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOutCubic,
-            child: _amountController.text.isNotEmpty
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: _DiscountPreview(
-                      amount:
-                          double.tryParse(
-                            _amountController.text.replaceAll(',', '.'),
-                          ) ??
-                          0,
-                      isPercentage: _isPercentage,
-                      brandName: _selectedBrand?.brandId,
+  // ── Rules (Criteria) ───────────────────────────────────────────────────────
+  Widget _buildCriteriaSection(ThemeData theme) {
+    return _Section(
+      icon: Icons.filter_alt_rounded,
+      iconColor: AppColors.secondary,
+      title: 'Criterios de gasolineras',
+      subtitle: 'Elige a qué gasolineras se debe aplicar automáticamente',
+      child: Column(
+        children: [
+          if (_rules.isNotEmpty)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Operador lógico:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                DropdownButton<String>(
+                  value: _logicalOperator,
+                  underline: const SizedBox(),
+                  icon: Icon(Icons.keyboard_arrow_down, color: AppColors.secondary, size: 20),
+                  onChanged: (val) {
+                    if (val != null) {
+                      setState(() {
+                        _logicalOperator = val;
+                        for (var r in _rules) {
+                          r.logicalOperator = val;
+                        }
+                      });
+                    }
+                  },
+                  items: const [
+                    DropdownMenuItem(value: 'AND', child: Text('Cumplir TODAS (AND)', style: TextStyle(fontSize: 13))),
+                    DropdownMenuItem(value: 'OR', child: Text('Cumplir CUALQUIERA (OR)', style: TextStyle(fontSize: 13))),
+                  ],
+                ),
+              ],
+            ),
+          const SizedBox(height: 8),
+
+          ..._rules.asMap().entries.map((e) {
+            final i = e.key;
+            final rule = e.value;
+            final cont = _ruleControllers[i];
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12.0),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          isExpanded: true,
+                          value: rule.target,
+                          icon: Icon(Icons.arrow_drop_down, color: AppColors.secondary),
+                          onChanged: (val) {
+                            if (val != null) setState(() => rule.target = val);
+                          },
+                          items: const [
+                            DropdownMenuItem(value: 'brand', child: Text('Marca', style: TextStyle(fontSize: 12))),
+                            DropdownMenuItem(value: 'name', child: Text('Nombre', style: TextStyle(fontSize: 12))),
+                            DropdownMenuItem(value: 'location', child: Text('Localidad', style: TextStyle(fontSize: 12))),
+                          ],
+                        ),
+                      ),
                     ),
-                  )
-                : const SizedBox.shrink(),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 5,
+                    child: rule.target == 'brand'
+                        ? BouncingWidget(
+                            onTap: () => _showBrandPickerModal(i, theme),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surfaceContainerHighest.withAlpha(80),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                children: [
+                                  if (cont.text.isNotEmpty) ...[
+                                    // Try to find the logo
+                                    Builder(
+                                      builder: (ctx) {
+                                        final logoUrl = BrandService().getLogoUrl(cont.text);
+                                        if (logoUrl != null) {
+                                          return Padding(
+                                            padding: const EdgeInsets.only(right: 8.0),
+                                            child: SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CachedNetworkImage(
+                                                imageUrl: logoUrl,
+                                                fit: BoxFit.contain,
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                        return const SizedBox.shrink();
+                                      },
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        _capitalize(cont.text),
+                                        style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ] else ...[
+                                    Expanded(
+                                      child: Text(
+                                        'Toca para elegir...',
+                                        style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                  Icon(Icons.unfold_more_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                                ],
+                              ),
+                            ),
+                          )
+                        : TextField(
+                            controller: cont,
+                            style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurface),
+                            decoration: InputDecoration(
+                              hintText: 'Valor',
+                              hintStyle: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              filled: true,
+                              fillColor: theme.colorScheme.surfaceContainerHighest.withAlpha(80),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                          ),
+                  ),
+                  const SizedBox(width: 4),
+                  BouncingWidget(
+                    onTap: () => _removeRule(i),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(Icons.remove_circle_outline, color: theme.colorScheme.error, size: 20),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+
+          const SizedBox(height: 8),
+          
+          Center(
+            child: BouncingWidget(
+              onTap: () {
+                setState(() {
+                  _addRule(DiscountRule(target: 'brand', value: '', logicalOperator: _logicalOperator));
+                });
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.secondary.withAlpha(40),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add_rounded, size: 16, color: AppColors.secondary),
+                    const SizedBox(width: 6),
+                    Text('Añadir Criterio', style: TextStyle(color: AppColors.secondary, fontWeight: FontWeight.w700, fontSize: 13)),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  void _showBrandPickerModal(int ruleIndex, ThemeData theme) {
+    if (_brandsLoading) return; // Optional: show loading indicator
+    
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: theme.scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Selecciona una marca',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Flexible(
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  physics: const BouncingScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    childAspectRatio: 1.0,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: _brands.length,
+                  itemBuilder: (context, index) {
+                    final brand = _brands[index];
+                    return BouncingWidget(
+                      onTap: () {
+                        // Apply selected brand ID (e.g. rep, cep...)
+                        // Using the first keyword if available, since that matches best
+                        // Or just the brandId itself
+                        String value = brand.keywords.isNotEmpty
+                            ? brand.keywords.first.toLowerCase()
+                            : brand.brandId.toLowerCase();
+                        
+                        setState(() {
+                          _ruleControllers[ruleIndex].text = value;
+                          // If discount name is empty, auto-fill it to be nice
+                          if (_titleController.text.isEmpty) {
+                            _titleController.text = _capitalize(brand.brandId);
+                          }
+                        });
+                        Navigator.pop(ctx);
+                      },
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant.withAlpha(80),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(theme.brightness == Brightness.dark ? 20 : 5),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (brand.logoUrl != null)
+                              SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: CachedNetworkImage(
+                                  imageUrl: brand.logoUrl!,
+                                  fit: BoxFit.contain,
+                                  errorWidget: (_, __, ___) => Icon(
+                                    Icons.local_gas_station_rounded,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    size: 32,
+                                  ),
+                                ),
+                              )
+                            else
+                              Icon(
+                                Icons.all_inclusive_rounded,
+                                color: theme.colorScheme.onSurfaceVariant,
+                                size: 32,
+                              ),
+                            const SizedBox(height: 8),
+                            Text(
+                              _capitalize(brand.brandId),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -415,9 +695,9 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
   Widget _buildStationScopeSection(ThemeData theme) {
     return _Section(
       icon: Icons.map_rounded,
-      iconColor: const Color(0xFF7B1FA2),
-      title: 'Gasolineras',
-      subtitle: 'Elige si el descuento aplica a todas o a unas específicas',
+      iconColor: AppColors.primary,
+      title: 'Gasolineras específicas',
+      subtitle: 'Si eliges específicas, las reglas de arriba se ignoran',
       child: Column(
         children: [
           // Toggle
@@ -426,11 +706,10 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
               Expanded(
                 child: _ScopeToggleCard(
                   icon: Icons.public_rounded,
-                  label: 'Todas las gasolineras',
+                  label: 'Según criterios',
                   isSelected: !_pickSpecificStations,
                   onTap: () => setState(() {
                     _pickSpecificStations = false;
-                    _selectedStationIds.clear();
                   }),
                 ),
               ),
@@ -438,7 +717,7 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
               Expanded(
                 child: _ScopeToggleCard(
                   icon: Icons.pin_drop_rounded,
-                  label: 'Gasolineras específicas',
+                  label: 'Específicas',
                   isSelected: _pickSpecificStations,
                   onTap: () =>
                       setState(() => _pickSpecificStations = true),
@@ -476,15 +755,13 @@ class _AddDiscountScreenState extends State<AddDiscountScreen>
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF1565C0), Color(0xFF42A5F5)],
-          ),
+          color: AppColors.primary,
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF1565C0).withAlpha(80),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
+              color: AppColors.primary.withAlpha(60),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
@@ -574,112 +851,24 @@ class _Section extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: iconColor.withAlpha(30)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withAlpha(theme.brightness == Brightness.dark ? 20 : 6),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
+                color: Colors.black.withAlpha(theme.brightness == Brightness.dark ? 20 : 4),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
           child: child,
         ),
       ],
-    );
-  }
-}
-
-/// Brand chip with logo and selection state.
-class _BrandChip extends StatelessWidget {
-  final String label;
-  final String? logoUrl;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _BrandChip({
-    required this.label,
-    required this.logoUrl,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return BouncingWidget(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        width: 76,
-        decoration: BoxDecoration(
-          color: isSelected
-              ? theme.colorScheme.primaryContainer
-              : theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected
-                ? theme.colorScheme.primary
-                : theme.colorScheme.outlineVariant.withAlpha(100),
-            width: isSelected ? 2 : 1,
-          ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: theme.colorScheme.primary.withAlpha(40),
-                    blurRadius: 8,
-                  ),
-                ]
-              : [],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (logoUrl != null)
-              SizedBox(
-                width: 40,
-                height: 40,
-                child: CachedNetworkImage(
-                  imageUrl: logoUrl!,
-                  fit: BoxFit.contain,
-                  errorWidget: (_, _, _) => Icon(
-                    Icons.local_gas_station_rounded,
-                    color: theme.colorScheme.onSurfaceVariant,
-                    size: 28,
-                  ),
-                ),
-              )
-            else
-              Icon(
-                Icons.all_inclusive_rounded,
-                color: isSelected
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurfaceVariant,
-                size: 28,
-              ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight:
-                    isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected
-                    ? theme.colorScheme.onPrimaryContainer
-                    : theme.colorScheme.onSurfaceVariant,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -710,10 +899,12 @@ class _StyledTextField extends StatelessWidget {
       style: TextStyle(
         color: theme.colorScheme.onSurface,
         fontWeight: FontWeight.w500,
+        fontSize: 14,
       ),
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, size: 18, color: theme.colorScheme.primary),
+        labelStyle: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
+        prefixIcon: Icon(icon, size: 18, color: AppColors.primary),
         filled: true,
         fillColor: theme.colorScheme.surfaceContainerHighest.withAlpha(80),
         border: OutlineInputBorder(
@@ -728,8 +919,8 @@ class _StyledTextField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: theme.colorScheme.primary,
+          borderSide: const BorderSide(
+            color: AppColors.primary,
             width: 2,
           ),
         ),
@@ -737,141 +928,6 @@ class _StyledTextField extends StatelessWidget {
           horizontal: 16,
           vertical: 14,
         ),
-      ),
-    );
-  }
-}
-
-/// Toggle between cents/L and percentage.
-class _TypeToggle extends StatelessWidget {
-  final bool isPercentage;
-  final ValueChanged<bool> onChanged;
-
-  const _TypeToggle({required this.isPercentage, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color:
-            theme.colorScheme.surfaceContainerHighest.withAlpha(80),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withAlpha(80),
-        ),
-      ),
-      child: Column(
-        children: [
-          _ToggleOption(
-            label: 'Cts/L',
-            isSelected: !isPercentage,
-            onTap: () => onChanged(false),
-            roundTop: true,
-          ),
-          Container(
-            height: 1,
-            color: theme.colorScheme.outlineVariant.withAlpha(60),
-          ),
-          _ToggleOption(
-            label: '%',
-            isSelected: isPercentage,
-            onTap: () => onChanged(true),
-            roundTop: false,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ToggleOption extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final bool roundTop;
-
-  const _ToggleOption({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-    required this.roundTop,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: isSelected ? theme.colorScheme.primary : Colors.transparent,
-          borderRadius: BorderRadius.vertical(
-            top: roundTop ? const Radius.circular(11) : Radius.zero,
-            bottom: roundTop ? Radius.zero : const Radius.circular(11),
-          ),
-        ),
-        child: Center(
-          child: Text(
-            label,
-            style: TextStyle(
-              color: isSelected
-                  ? theme.colorScheme.onPrimary
-                  : theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Preview pill showing what the discount looks like.
-class _DiscountPreview extends StatelessWidget {
-  final double amount;
-  final bool isPercentage;
-  final String? brandName;
-
-  const _DiscountPreview({
-    required this.amount,
-    required this.isPercentage,
-    this.brandName,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final amountStr = isPercentage
-        ? '${amount.toStringAsFixed(1)}%'
-        : '${amount.toStringAsFixed(0)} cts/L';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1565C0), Color(0xFF42A5F5)],
-        ),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.local_offer_rounded, color: Colors.white, size: 16),
-          const SizedBox(width: 8),
-          Text(
-            brandName != null
-                ? 'Descuento de $amountStr en $brandName'
-                : 'Descuento de $amountStr',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -901,12 +957,12 @@ class _ScopeToggleCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
         decoration: BoxDecoration(
           color: isSelected
-              ? theme.colorScheme.primaryContainer
+              ? AppColors.primary.withAlpha(20)
               : theme.colorScheme.surfaceContainerHighest.withAlpha(60),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected
-                ? theme.colorScheme.primary
+                ? AppColors.primary
                 : theme.colorScheme.outlineVariant.withAlpha(80),
             width: isSelected ? 2 : 1,
           ),
@@ -916,7 +972,7 @@ class _ScopeToggleCard extends StatelessWidget {
             Icon(
               icon,
               color: isSelected
-                  ? theme.colorScheme.primary
+                  ? AppColors.primary
                   : theme.colorScheme.onSurfaceVariant,
               size: 22,
             ),
@@ -926,7 +982,7 @@ class _ScopeToggleCard extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: isSelected
-                    ? theme.colorScheme.onPrimaryContainer
+                    ? AppColors.primary
                     : theme.colorScheme.onSurfaceVariant,
                 fontSize: 11,
                 fontWeight:
@@ -998,14 +1054,13 @@ class _StationMapPickerState extends State<_StationMapPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Counter badge
         if (_ids.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
+                color: AppColors.primary.withAlpha(20),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -1014,13 +1069,13 @@ class _StationMapPickerState extends State<_StationMapPicker> {
                   Icon(
                     Icons.pin_drop_rounded,
                     size: 16,
-                    color: theme.colorScheme.primary,
+                    color: AppColors.primary,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     '${_ids.length} gasolinera${_ids.length == 1 ? '' : 's'} seleccionada${_ids.length == 1 ? '' : 's'}',
                     style: TextStyle(
-                      color: theme.colorScheme.onPrimaryContainer,
+                      color: AppColors.primary,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
@@ -1034,7 +1089,7 @@ class _StationMapPickerState extends State<_StationMapPicker> {
         ClipRRect(
           borderRadius: BorderRadius.circular(14),
           child: SizedBox(
-            height: 320,
+            height: 340,
             child: FlutterMap(
               mapController: _mapController,
               options: MapOptions(
@@ -1057,37 +1112,53 @@ class _StationMapPickerState extends State<_StationMapPicker> {
                 MarkerLayer(
                   markers: stations.map((station) {
                     final isSelected = _ids.contains(station.id);
+                    final logoUrl = BrandService().getLogoUrl(station.name);
+                    
                     return Marker(
                       point: LatLng(station.latitude, station.longitude),
-                      width: 36,
-                      height: 36,
+                      width: 44,
+                      height: 44,
                       child: GestureDetector(
                         onTap: () => _toggle(station.id),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
+                          padding: EdgeInsets.all(isSelected ? 3 : 5),
                           decoration: BoxDecoration(
-                            color: isSelected
-                                ? theme.colorScheme.primary
-                                : Colors.white,
+                            color: isSelected ? AppColors.primary : Colors.white,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: theme.colorScheme.primary,
-                              width: isSelected ? 0 : 2,
+                              color: AppColors.primary,
+                              width: isSelected ? 0 : 1.5,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: theme.colorScheme.primary
+                                color: AppColors.primary
                                     .withAlpha(isSelected ? 100 : 40),
-                                blurRadius: isSelected ? 10 : 4,
+                                blurRadius: isSelected ? 8 : 4,
                               ),
                             ],
                           ),
-                          child: Icon(
-                            Icons.local_gas_station_rounded,
-                            size: 18,
-                            color: isSelected
-                                ? Colors.white
-                                : theme.colorScheme.primary,
+                          child: Container(
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle, 
+                              color: Colors.white,
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: logoUrl != null
+                                ? CachedNetworkImage(
+                                    imageUrl: logoUrl,
+                                    fit: BoxFit.contain,
+                                    errorWidget: (_, _, _) => Icon(
+                                      Icons.local_gas_station_rounded,
+                                      size: 18,
+                                      color: isSelected ? Colors.white : AppColors.primary,
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.local_gas_station_rounded,
+                                    size: 18,
+                                    color: isSelected ? Colors.white : AppColors.primary,
+                                  ),
                           ),
                         ),
                       ),
@@ -1101,7 +1172,7 @@ class _StationMapPickerState extends State<_StationMapPicker> {
 
         const SizedBox(height: 10),
         Text(
-          'Toca las gasolineras para seleccionarlas',
+          'Toca las gasolineras para seleccionarlas / desmarcarlas',
           style: TextStyle(
             color: theme.colorScheme.onSurfaceVariant,
             fontSize: 12,
@@ -1141,7 +1212,7 @@ class _SelectedStationRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer.withAlpha(80),
+        color: AppColors.primary.withAlpha(15),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -1153,18 +1224,18 @@ class _SelectedStationRow extends StatelessWidget {
               child: CachedNetworkImage(
                 imageUrl: logoUrl,
                 fit: BoxFit.contain,
-                errorWidget: (_, _, _) => Icon(
+                errorWidget: (_, _, _) => const Icon(
                   Icons.local_gas_station_rounded,
                   size: 18,
-                  color: theme.colorScheme.primary,
+                  color: AppColors.primary,
                 ),
               ),
             )
           else
-            Icon(
+            const Icon(
               Icons.local_gas_station_rounded,
               size: 18,
-              color: theme.colorScheme.primary,
+              color: AppColors.primary,
             ),
           const SizedBox(width: 10),
           Expanded(
@@ -1194,7 +1265,7 @@ class _SelectedStationRow extends StatelessWidget {
             onTap: onRemove,
             child: Icon(
               Icons.close_rounded,
-              size: 18,
+              size: 20,
               color: theme.colorScheme.error,
             ),
           ),

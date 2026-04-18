@@ -15,10 +15,27 @@ class DiscountApplier {
     for (var discount in discounts) {
       if (_isEligible(station, discount)) {
         double currentDiscountAmount = 0.0;
+        
+        // Base amount from standard properties
         if (discount.isPercentage) {
-          currentDiscountAmount = originalPrice * (discount.amount / 100);
+          currentDiscountAmount += originalPrice * (discount.amount / 100.0);
         } else {
-          currentDiscountAmount = discount.amount / 100.0;
+          currentDiscountAmount += discount.amount / 100.0;
+        }
+
+        // Additional amounts from hidden rules
+        for (var rule in discount.rules) {
+          if (rule.target == '_percent') {
+            double? extraPct = double.tryParse(rule.value ?? '');
+            if (extraPct != null) {
+              currentDiscountAmount += originalPrice * (extraPct / 100.0);
+            }
+          } else if (rule.target == '_cents') {
+            double? extraCts = double.tryParse(rule.value ?? '');
+            if (extraCts != null) {
+              currentDiscountAmount += extraCts / 100.0;
+            }
+          }
         }
 
         if (currentDiscountAmount > maxDiscountAmount) {
@@ -46,10 +63,27 @@ class DiscountApplier {
         bool isPercentage = discount['isPercentage'] ?? false;
         double amount = discount['amount'] ?? 0.0;
 
+        // Base amount
         if (isPercentage) {
-          currentDiscountAmount = originalPrice * (amount / 100);
+          currentDiscountAmount += originalPrice * (amount / 100.0);
         } else {
-          currentDiscountAmount = amount / 100.0;
+          currentDiscountAmount += amount / 100.0;
+        }
+
+        // Additional amounts from hidden rules
+        List rules = discount['rules'] ?? [];
+        for (var rule in rules) {
+          if (rule['target'] == '_percent') {
+            double? extraPct = double.tryParse(rule['value']?.toString() ?? '');
+            if (extraPct != null) {
+              currentDiscountAmount += originalPrice * (extraPct / 100.0);
+            }
+          } else if (rule['target'] == '_cents') {
+            double? extraCts = double.tryParse(rule['value']?.toString() ?? '');
+            if (extraCts != null) {
+              currentDiscountAmount += extraCts / 100.0;
+            }
+          }
         }
 
         if (currentDiscountAmount > maxDiscountAmount) {
@@ -70,15 +104,18 @@ class DiscountApplier {
 
     if (discount.rules.isEmpty) return true;
 
-    final operator = discount.rules.first.logicalOperator ?? 'AND';
+    final operator = discount.rules.firstWhere((r) => !r.target!.startsWith('_'), orElse: () => DiscountRule(logicalOperator: 'AND')).logicalOperator ?? 'AND';
+
+    final visibleRules = discount.rules.where((r) => r.target != null && !r.target!.startsWith('_')).toList();
+    if (visibleRules.isEmpty) return true;
 
     if (operator == 'AND') {
-      for (var rule in discount.rules) {
+      for (var rule in visibleRules) {
         if (!_matchesRule(station, rule.target, rule.value)) return false;
       }
       return true;
     } else {
-      for (var rule in discount.rules) {
+      for (var rule in visibleRules) {
         if (_matchesRule(station, rule.target, rule.value)) return true;
       }
       return false;
@@ -98,15 +135,18 @@ class DiscountApplier {
     List rules = discount['rules'] ?? [];
     if (rules.isEmpty) return true;
 
-    final operator = rules.first['logicalOperator'] ?? 'AND';
+    final visibleRules = rules.where((r) => r['target'] != null && !(r['target'] as String).startsWith('_')).toList();
+    if (visibleRules.isEmpty) return true;
+
+    final operator = visibleRules.first['logicalOperator'] ?? 'AND';
 
     if (operator == 'AND') {
-      for (var rule in rules) {
+      for (var rule in visibleRules) {
         if (!_matchesRule(station, rule['target'], rule['value'])) return false;
       }
       return true;
     } else {
-      for (var rule in rules) {
+      for (var rule in visibleRules) {
         if (_matchesRule(station, rule['target'], rule['value'])) return true;
       }
       return false;
