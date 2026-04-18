@@ -104,7 +104,7 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                 surfaceTintColor: Colors.transparent,
                 elevation: 0,
                 flexibleSpace: FlexibleSpaceBar(
-                  titlePadding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                  titlePadding: const EdgeInsets.fromLTRB(64, 0, 24, 16),
                   title: Text(
                     'Mi Cartera',
                     style: TextStyle(
@@ -215,17 +215,14 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                   ),
                 ),
                 SliverToBoxAdapter(child: const SizedBox(height: 16)),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 160,
-                    child: ListView.builder(
-                      physics: const BouncingScrollPhysics(),
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: provider.plans.length,
-                      itemBuilder: (context, index) {
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
                         return _MinistryTicket(plan: provider.plans[index]);
                       },
+                      childCount: provider.plans.length,
                     ),
                   ),
                 ),
@@ -280,7 +277,7 @@ class _WalletCard extends StatefulWidget {
   State<_WalletCard> createState() => _WalletCardState();
 }
 
-class _WalletCardState extends State<_WalletCard> {
+class _WalletCardState extends State<_WalletCard> with SingleTickerProviderStateMixin {
   static const List<List<Color>> _walletGradients = [
     [Color(0xFF1E3C72), Color(0xFF2A5298)], // Deep Blue
     [Color(0xFFFF512F), Color(0xFFDD2476)], // Sunset
@@ -291,19 +288,37 @@ class _WalletCardState extends State<_WalletCard> {
     [Color(0xFFF2994A), Color(0xFFF2C94C)], // Gold
   ];
 
-  List<Color> _getGradient(String title) {
-    if (title.isEmpty) return _walletGradients[0];
-    final index = title.codeUnits.fold(0, (a, b) => a + b) % _walletGradients.length;
-    return _walletGradients[index];
+  List<Color> _getGradient() {
+    if (widget.discount.colorIndex != null && 
+        widget.discount.colorIndex! >= 0 && 
+        widget.discount.colorIndex! < _walletGradients.length) {
+      return _walletGradients[widget.discount.colorIndex!];
+    }
+    
+    // Assign a random color if not set and trigger a save
+    final newIndex = Random().nextInt(_walletGradients.length);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        widget.discount.colorIndex = newIndex;
+        context.read<UserDiscountsProvider>().updateDiscount(widget.discount.id, widget.discount);
+      }
+    });
+    return _walletGradients[newIndex];
   }
 
   double _pitch = 0.0;
   double _roll = 0.0;
   StreamSubscription<AccelerometerEvent>? _accelSub;
+  late AnimationController _circleAnim;
 
   @override
   void initState() {
     super.initState();
+    _circleAnim = AnimationController(
+       vsync: this,
+       duration: const Duration(seconds: 5),
+    )..repeat(reverse: true);
+
     try {
       _accelSub = accelerometerEventStream().listen((AccelerometerEvent event) {
         if (!mounted) return;
@@ -319,6 +334,7 @@ class _WalletCardState extends State<_WalletCard> {
   @override
   void dispose() {
     _accelSub?.cancel();
+    _circleAnim.dispose();
     super.dispose();
   }
 
@@ -352,7 +368,7 @@ class _WalletCardState extends State<_WalletCard> {
         ? BrandService().getLogoUrl(widget.discount.rules.first.value!.toUpperCase())
         : null;
 
-    final grad = _getGradient(widget.discount.title);
+    final grad = _getGradient();
     final disabledOpacity = widget.discount.isEnabled ? 1.0 : 0.4;
 
     // Build the 3D perspective mapping
@@ -404,29 +420,41 @@ class _WalletCardState extends State<_WalletCard> {
               ),
               child: Stack(
                 children: [
-                  Positioned(
-                    right: -50,
-                    top: -50,
-                    child: Container(
-                      width: 150,
-                      height: 150,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.1),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: -30,
-                    bottom: -30,
-                    child: Container(
-                      width: 120,
-                      height: 120,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.05),
-                      ),
-                    ),
+                  AnimatedBuilder(
+                    animation: _circleAnim,
+                    builder: (context, child) {
+                      final move1 = sin(_circleAnim.value * pi) * 15;
+                      final move2 = cos(_circleAnim.value * pi) * 10;
+                      
+                      return Stack(
+                        children: [
+                          Positioned(
+                            right: -50 + move1,
+                            top: -50 + move2,
+                            child: Container(
+                              width: 150,
+                              height: 150,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(alpha: 0.1),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: -30 - move2,
+                            bottom: -30 - move1,
+                            child: Container(
+                              width: 120,
+                              height: 120,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(alpha: 0.05),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   // Glassmorphism Flare matched to inverse tilt
                   Positioned.fill(
@@ -563,21 +591,28 @@ class _WalletCardState extends State<_WalletCard> {
 // Ministry Ticket Design
 // ════════════════════════════════════════════════════════════════════════════
 
-class _MinistryTicket extends StatelessWidget {
+class _MinistryTicket extends StatefulWidget {
   final DiscountPlan plan;
 
   const _MinistryTicket({required this.plan});
 
   @override
+  State<_MinistryTicket> createState() => _MinistryTicketState();
+}
+
+class _MinistryTicketState extends State<_MinistryTicket> {
+  bool _isExpanded = false;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final String amountText = plan.discountAmount > 0
-        ? '${plan.discountAmount}${plan.discountType.contains('Porcentaje') ? '%' : 'cts'}'
+    final String amountText = widget.plan.discountAmount > 0
+        ? '${widget.plan.discountAmount}${widget.plan.discountType.contains('Porcentaje') ? '%' : 'cts'}'
         : 'Info';
 
     return Container(
-      width: 260,
-      margin: const EdgeInsets.only(right: 16),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
@@ -594,82 +629,114 @@ class _MinistryTicket extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
-        child: Row(
-          children: [
-            // Left Accent Strip
-            Container(
-              width: 6,
-              color: AppColors.secondary,
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            plan.operatorName,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
-                              color: theme.colorScheme.onSurface,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Left Accent Strip
+              Container(
+                width: 6,
+                color: AppColors.secondary,
+              ),
+              Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      setState(() {
+                        _isExpanded = !_isExpanded;
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.plan.operatorName,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: AppColors.secondary.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  amountText,
+                                  style: TextStyle(
+                                    color: AppColors.secondary,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.plan.planName,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Icon(
+                                _isExpanded
+                                    ? Icons.keyboard_arrow_up_rounded
+                                    : Icons.keyboard_arrow_down_rounded,
+                                size: 20,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 8.0),
+                              child: Text(
+                                widget.plan.description,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: theme.colorScheme.outline,
+                                  height: 1.4,
+                                ),
+                                maxLines: _isExpanded ? null : 2,
+                                overflow: _isExpanded ? null : TextOverflow.ellipsis,
+                              ),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppColors.secondary.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            amountText,
-                            style: TextStyle(
-                              color: AppColors.secondary,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      plan.planName,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Expanded(
-                      child: Text(
-                        plan.description,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.outline,
-                          height: 1.4,
-                        ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

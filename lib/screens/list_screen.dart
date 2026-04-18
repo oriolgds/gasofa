@@ -974,21 +974,21 @@ class _StationCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Price badge
+                // Compact price badge
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 6,
+                    vertical: 5,
                   ),
                   decoration: BoxDecoration(
                     color: isDiscounted
-                        ? const Color(0xFF1565C0).withAlpha(18)
+                        ? const Color(0xFFB3D4F5).withAlpha(80)
                         : priceColor.withAlpha(26),
                     borderRadius: BorderRadius.circular(10),
                     border: isDiscounted
                         ? Border.all(
-                            color: const Color(0xFF1565C0).withAlpha(60),
+                            color: const Color(0xFF90C0ED).withAlpha(120),
                             width: 1,
                           )
                         : null,
@@ -997,78 +997,51 @@ class _StationCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      if (isDiscounted) ...[
-                        // Discount tag
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [
-                                Color(0xFF1565C0),
-                                Color(0xFF42A5F5),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            '% DTO',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 8,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        // Old price crossed out
+                      // Price row: strikethrough (if discounted) + current price
+                      if (isDiscounted)
                         Text(
                           price!.toStringAsFixed(3),
                           style: TextStyle(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant
-                                .withAlpha(140),
-                            fontWeight: FontWeight.w500,
-                            fontSize: 11,
+                            color: theme.colorScheme.onSurfaceVariant
+                                .withAlpha(120),
+                            fontWeight: FontWeight.w400,
+                            fontSize: 10,
                             decoration: TextDecoration.lineThrough,
-                            decorationColor: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant
-                                .withAlpha(140),
-                            decorationThickness: 2,
+                            decorationColor: theme.colorScheme.onSurfaceVariant
+                                .withAlpha(120),
                           ),
                         ),
-                      ],
-                      // Current / discounted price
-                      Text(
-                        (isDiscounted ? discountedPrice : price)
-                                ?.toStringAsFixed(3) ??
-                            '-',
-                        style: TextStyle(
-                          color: isDiscounted
-                              ? const Color(0xFF1565C0)
-                              : priceColor,
-                          fontWeight: FontWeight.w800,
-                          fontSize: isDiscounted ? 16 : 15,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Text(
+                            (isDiscounted ? discountedPrice : price)
+                                    ?.toStringAsFixed(3) ??
+                                '-',
+                            style: TextStyle(
+                              color: isDiscounted
+                                  ? const Color(0xFF2C72B8)
+                                  : priceColor,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ],
                       ),
                       Text(
                         '€/L',
                         style: TextStyle(
                           color: isDiscounted
-                              ? const Color(0xFF1565C0).withAlpha(180)
+                              ? const Color(0xFF2C72B8).withAlpha(160)
                               : priceColor.withAlpha(179),
-                          fontSize: 10,
+                          fontSize: 9,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 // Heart + chevron row
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1088,7 +1061,7 @@ class _StationCard extends StatelessWidget {
                               color: isFav
                                   ? Colors.red
                                   : theme.colorScheme.onSurfaceVariant,
-                              size: 20,
+                              size: 18,
                             ),
                           ),
                         );
@@ -1097,7 +1070,7 @@ class _StationCard extends StatelessWidget {
                     Icon(
                       Icons.chevron_right_rounded,
                       color: theme.colorScheme.outline,
-                      size: 20,
+                      size: 18,
                     ),
                   ],
                 ),

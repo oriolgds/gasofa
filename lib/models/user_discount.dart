@@ -22,6 +22,8 @@ class UserDiscount {
 
   bool isEnabled;
 
+  int? colorIndex;
+
   UserDiscount({
     this.title = '',
     this.isPercentage = false,
@@ -30,6 +32,7 @@ class UserDiscount {
     this.stationIds = const [],
     this.brandId,
     this.isEnabled = true,
+    this.colorIndex,
   });
 }
 

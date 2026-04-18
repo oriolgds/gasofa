@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 import 'package:geolocator/geolocator.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
+import '../models/discount_applier.dart';
 import '../providers/gas_stations_provider.dart';
+import '../providers/user_discounts_provider.dart';
 import '../services/brand_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
@@ -346,12 +348,17 @@ class _FavoriteStationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final price = station.getPrice(fuelType);
+    final userProvider = context.watch<UserDiscountsProvider>();
+    final discountedPrice =
+        DiscountApplier.applyDiscounts(station, price, userProvider.discounts);
+    final isDiscounted =
+        price != null && discountedPrice != null && discountedPrice < price;
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
@@ -367,72 +374,37 @@ class _FavoriteStationCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // Price badge
-            Container(
-              width: 65,
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: priceColor.withAlpha(26),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    price?.toStringAsFixed(3) ?? '-',
-                    style: TextStyle(
-                      color: priceColor,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                  Text(
-                    '€/L',
-                    style: TextStyle(
-                      color: priceColor.withAlpha(179),
-                      fontSize: 10,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 14),
-
             // Brand logo
             Builder(
               builder: (context) {
                 final logoUrl = BrandService().getLogoUrl(station.name);
-                return Padding(
-                  padding: const EdgeInsets.only(right: 14),
-                  child: SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
-                      child: logoUrl != null
-                          ? CachedNetworkImage(
-                              imageUrl: logoUrl,
-                              fit: BoxFit.contain,
-                              errorWidget: (_, _, _) => Icon(
-                                Icons.local_gas_station_rounded,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant.withAlpha(100),
-                                size: 28,
-                              ),
-                            )
-                          : Icon(
+                return SizedBox(
+                  width: 42,
+                  height: 42,
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: logoUrl != null
+                        ? CachedNetworkImage(
+                            imageUrl: logoUrl,
+                            fit: BoxFit.contain,
+                            errorWidget: (_, _, _) => Icon(
                               Icons.local_gas_station_rounded,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant.withAlpha(100),
+                              color: theme.colorScheme.onSurfaceVariant
+                                  .withAlpha(100),
                               size: 28,
                             ),
-                    ),
+                          )
+                        : Icon(
+                            Icons.local_gas_station_rounded,
+                            color: theme.colorScheme.onSurfaceVariant
+                                .withAlpha(100),
+                            size: 28,
+                          ),
                   ),
                 );
               },
             ),
+            const SizedBox(width: 12),
 
             // Info
             Expanded(
@@ -450,7 +422,6 @@ class _FavoriteStationCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
-                  // City — most important for disambiguation
                   Text(
                     station.locality.isNotEmpty ? station.locality : ' ',
                     style: TextStyle(
@@ -461,37 +432,37 @@ class _FavoriteStationCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 4),
                   Row(
                     children: [
                       if (station.distanceKm != null) ...[
                         Icon(
                           Icons.near_me_rounded,
-                          size: 14,
+                          size: 13,
                           color: theme.colorScheme.outline,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 3),
                         Text(
                           station.distanceFormatted,
                           style: TextStyle(
                             color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 12,
+                            fontSize: 11,
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 10),
                       ],
                       Icon(
                         Icons.schedule_rounded,
-                        size: 14,
+                        size: 13,
                         color: theme.colorScheme.outline,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 3),
                       Expanded(
                         child: Text(
                           station.schedule,
                           style: TextStyle(
                             color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 12,
+                            fontSize: 11,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -502,6 +473,71 @@ class _FavoriteStationCard extends StatelessWidget {
                 ],
               ),
             ),
+
+            // Compact price badge
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: isDiscounted
+                    ? const Color(0xFFB3D4F5).withAlpha(80)
+                    : priceColor.withAlpha(26),
+                borderRadius: BorderRadius.circular(10),
+                border: isDiscounted
+                    ? Border.all(
+                        color: const Color(0xFF90C0ED).withAlpha(120),
+                        width: 1,
+                      )
+                    : null,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (isDiscounted)
+                    Text(
+                      price!.toStringAsFixed(3),
+                      style: TextStyle(
+                        color:
+                            theme.colorScheme.onSurfaceVariant.withAlpha(120),
+                        fontWeight: FontWeight.w400,
+                        fontSize: 10,
+                        decoration: TextDecoration.lineThrough,
+                        decorationColor:
+                            theme.colorScheme.onSurfaceVariant.withAlpha(120),
+                      ),
+                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        (isDiscounted ? discountedPrice : price)
+                                ?.toStringAsFixed(3) ??
+                            '-',
+                        style: TextStyle(
+                          color: isDiscounted
+                              ? const Color(0xFF2C72B8)
+                              : priceColor,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    '€/L',
+                    style: TextStyle(
+                      color: isDiscounted
+                          ? const Color(0xFF2C72B8).withAlpha(160)
+                          : priceColor.withAlpha(179),
+                      fontSize: 9,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
 
             // Favorite action
             Consumer<GasStationsProvider>(
@@ -514,7 +550,7 @@ class _FavoriteStationCard extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8.0,
+                      horizontal: 6.0,
                       vertical: 8.0,
                     ),
                     child: Icon(
@@ -524,13 +560,14 @@ class _FavoriteStationCard extends StatelessWidget {
                       color: isFav
                           ? Colors.red
                           : theme.colorScheme.onSurfaceVariant,
-                      size: 24,
+                      size: 20,
                     ),
                   ),
                 );
               },
             ),
-            Icon(Icons.chevron_right_rounded, color: theme.colorScheme.outline),
+            Icon(Icons.chevron_right_rounded,
+                color: theme.colorScheme.outline, size: 18),
           ],
         ),
       ),

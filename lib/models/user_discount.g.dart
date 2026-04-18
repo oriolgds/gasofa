@@ -19,29 +19,34 @@ const UserDiscountSchema = CollectionSchema(
   properties: {
     r'amount': PropertySchema(id: 0, name: r'amount', type: IsarType.double),
     r'brandId': PropertySchema(id: 1, name: r'brandId', type: IsarType.string),
-    r'isEnabled': PropertySchema(
+    r'colorIndex': PropertySchema(
       id: 2,
+      name: r'colorIndex',
+      type: IsarType.long,
+    ),
+    r'isEnabled': PropertySchema(
+      id: 3,
       name: r'isEnabled',
       type: IsarType.bool,
     ),
     r'isPercentage': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'isPercentage',
       type: IsarType.bool,
     ),
     r'rules': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'rules',
       type: IsarType.objectList,
 
       target: r'DiscountRule',
     ),
     r'stationIds': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'stationIds',
       type: IsarType.stringList,
     ),
-    r'title': PropertySchema(id: 6, name: r'title', type: IsarType.string),
+    r'title': PropertySchema(id: 7, name: r'title', type: IsarType.string),
   },
 
   estimateSize: _userDiscountEstimateSize,
@@ -98,16 +103,17 @@ void _userDiscountSerialize(
 ) {
   writer.writeDouble(offsets[0], object.amount);
   writer.writeString(offsets[1], object.brandId);
-  writer.writeBool(offsets[2], object.isEnabled);
-  writer.writeBool(offsets[3], object.isPercentage);
+  writer.writeLong(offsets[2], object.colorIndex);
+  writer.writeBool(offsets[3], object.isEnabled);
+  writer.writeBool(offsets[4], object.isPercentage);
   writer.writeObjectList<DiscountRule>(
-    offsets[4],
+    offsets[5],
     allOffsets,
     DiscountRuleSchema.serialize,
     object.rules,
   );
-  writer.writeStringList(offsets[5], object.stationIds);
-  writer.writeString(offsets[6], object.title);
+  writer.writeStringList(offsets[6], object.stationIds);
+  writer.writeString(offsets[7], object.title);
 }
 
 UserDiscount _userDiscountDeserialize(
@@ -119,18 +125,19 @@ UserDiscount _userDiscountDeserialize(
   final object = UserDiscount(
     amount: reader.readDoubleOrNull(offsets[0]) ?? 0.0,
     brandId: reader.readStringOrNull(offsets[1]),
-    isEnabled: reader.readBoolOrNull(offsets[2]) ?? true,
-    isPercentage: reader.readBoolOrNull(offsets[3]) ?? false,
+    colorIndex: reader.readLongOrNull(offsets[2]),
+    isEnabled: reader.readBoolOrNull(offsets[3]) ?? true,
+    isPercentage: reader.readBoolOrNull(offsets[4]) ?? false,
     rules:
         reader.readObjectList<DiscountRule>(
-          offsets[4],
+          offsets[5],
           DiscountRuleSchema.deserialize,
           allOffsets,
           DiscountRule(),
         ) ??
         const [],
-    stationIds: reader.readStringList(offsets[5]) ?? const [],
-    title: reader.readStringOrNull(offsets[6]) ?? '',
+    stationIds: reader.readStringList(offsets[6]) ?? const [],
+    title: reader.readStringOrNull(offsets[7]) ?? '',
   );
   object.id = id;
   return object;
@@ -148,10 +155,12 @@ P _userDiscountDeserializeProp<P>(
     case 1:
       return (reader.readStringOrNull(offset)) as P;
     case 2:
-      return (reader.readBoolOrNull(offset) ?? true) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 3:
-      return (reader.readBoolOrNull(offset) ?? false) as P;
+      return (reader.readBoolOrNull(offset) ?? true) as P;
     case 4:
+      return (reader.readBoolOrNull(offset) ?? false) as P;
+    case 5:
       return (reader.readObjectList<DiscountRule>(
                 offset,
                 DiscountRuleSchema.deserialize,
@@ -160,9 +169,9 @@ P _userDiscountDeserializeProp<P>(
               ) ??
               const [])
           as P;
-    case 5:
-      return (reader.readStringList(offset) ?? const []) as P;
     case 6:
+      return (reader.readStringList(offset) ?? const []) as P;
+    case 7:
       return (reader.readStringOrNull(offset) ?? '') as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -500,6 +509,79 @@ extension UserDiscountQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'brandId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  colorIndexIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'colorIndex'),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  colorIndexIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'colorIndex'),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  colorIndexEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'colorIndex', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  colorIndexGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'colorIndex',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  colorIndexLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'colorIndex',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterFilterCondition>
+  colorIndexBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'colorIndex',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
       );
     });
   }
@@ -1016,6 +1098,19 @@ extension UserDiscountQuerySortBy
     });
   }
 
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> sortByColorIndex() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'colorIndex', Sort.asc);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy>
+  sortByColorIndexDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'colorIndex', Sort.desc);
+    });
+  }
+
   QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> sortByIsEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isEnabled', Sort.asc);
@@ -1077,6 +1172,19 @@ extension UserDiscountQuerySortThenBy
   QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> thenByBrandIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'brandId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy> thenByColorIndex() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'colorIndex', Sort.asc);
+    });
+  }
+
+  QueryBuilder<UserDiscount, UserDiscount, QAfterSortBy>
+  thenByColorIndexDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'colorIndex', Sort.desc);
     });
   }
 
@@ -1146,6 +1254,12 @@ extension UserDiscountQueryWhereDistinct
     });
   }
 
+  QueryBuilder<UserDiscount, UserDiscount, QDistinct> distinctByColorIndex() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'colorIndex');
+    });
+  }
+
   QueryBuilder<UserDiscount, UserDiscount, QDistinct> distinctByIsEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isEnabled');
@@ -1190,6 +1304,12 @@ extension UserDiscountQueryProperty
   QueryBuilder<UserDiscount, String?, QQueryOperations> brandIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'brandId');
+    });
+  }
+
+  QueryBuilder<UserDiscount, int?, QQueryOperations> colorIndexProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'colorIndex');
     });
   }
 
