@@ -1345,7 +1345,8 @@ class GasStationsProvider extends ChangeNotifier {
         final List<double> topPrices = [];
 
         for (final s in stationsInCell) {
-          final pS = s.getPrice(_selectedFuelType) ?? double.infinity;
+          final basePrice = s.getPrice(_selectedFuelType);
+          final pS = DiscountApplier.applyDiscounts(s, basePrice, _userDiscounts) ?? double.infinity;
 
           if (topStations.length < maxPerCell) {
             // Insert into sorted position
