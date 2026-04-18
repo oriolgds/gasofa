@@ -258,10 +258,18 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       if (catComp != 0) return catComp;
 
                       // Secondary sort: Price descending
-                      final priceA =
-                          a.station.getPrice(provider.selectedFuelType) ?? 0.0;
-                      final priceB =
-                          b.station.getPrice(provider.selectedFuelType) ?? 0.0;
+                      final priceA = DiscountApplier.applyDiscounts(
+                            a.station,
+                            a.station.getPrice(provider.selectedFuelType),
+                            userDiscounts,
+                          ) ??
+                          0.0;
+                      final priceB = DiscountApplier.applyDiscounts(
+                            b.station,
+                            b.station.getPrice(provider.selectedFuelType),
+                            userDiscounts,
+                          ) ??
+                          0.0;
                       return priceB.compareTo(priceA);
                     });
 
