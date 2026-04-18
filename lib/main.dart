@@ -29,22 +29,23 @@ void main() async {
     } else {
       await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
 
-      bool isNetworkError(dynamic error) {
+      bool isIgnoredError(dynamic error) {
         final errorStr = error.toString();
         return errorStr.contains('SocketException') ||
             errorStr.contains('ClientException') ||
             errorStr.contains('HandshakeException') ||
-            errorStr.contains('TlsException');
+            errorStr.contains('TlsException') ||
+            errorStr.contains('MdbxError (11)');
       }
 
       FlutterError.onError = (details) {
-        if (!isNetworkError(details.exception)) {
+        if (!isIgnoredError(details.exception)) {
           FirebaseCrashlytics.instance.recordFlutterFatalError(details);
         }
       };
 
       PlatformDispatcher.instance.onError = (error, stack) {
-        if (!isNetworkError(error)) {
+        if (!isIgnoredError(error)) {
           FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
         }
         return true;
