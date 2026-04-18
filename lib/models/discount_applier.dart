@@ -13,6 +13,8 @@ class DiscountApplier {
 
     // Apply the highest eligible discount
     for (var discount in discounts) {
+      if (!discount.isEnabled) continue;
+
       if (_isEligible(station, discount)) {
         double currentDiscountAmount = 0.0;
         
@@ -58,6 +60,9 @@ class DiscountApplier {
     double maxDiscountAmount = 0.0;
 
     for (var discount in discounts) {
+      bool isEnabled = discount['isEnabled'] ?? true;
+      if (!isEnabled) continue;
+
       if (_isEligibleRaw(station, discount)) {
         double currentDiscountAmount = 0.0;
         bool isPercentage = discount['isPercentage'] ?? false;

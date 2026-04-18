@@ -153,6 +153,7 @@ class GasStationsProvider extends ChangeNotifier {
 
   List<Map<String, dynamic>> get _serializedDiscounts {
     return _userDiscounts.map((d) => {
+      'isEnabled': d.isEnabled,
       'isPercentage': d.isPercentage,
       'amount': d.amount,
       'rules': d.rules.map((r) => {
