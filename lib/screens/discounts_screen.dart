@@ -640,14 +640,19 @@ class _WalletCardState extends State<_WalletCard> {
                           value: widget.discount.isEnabled,
                           onChanged: widget.onToggle,
                           activeThumbColor: Colors.white,
-                          activeTrackColor: Colors.white.withValues(
-                            alpha: 0.3,
+                          activeTrackColor: Colors.black.withValues(
+                            alpha: 0.25,
                           ),
                           inactiveThumbColor: Colors.white.withValues(
                             alpha: 0.8,
                           ),
                           inactiveTrackColor: Colors.black.withValues(
                             alpha: 0.5,
+                          ),
+                          trackOutlineColor: WidgetStateProperty.resolveWith(
+                            (states) => states.contains(WidgetState.selected)
+                                ? Colors.white.withValues(alpha: 0.7)
+                                : Colors.black.withValues(alpha: 0.2),
                           ),
                         ),
                       ),
@@ -707,12 +712,17 @@ class _WalletCardState extends State<_WalletCard> {
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 48),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.error,
-          borderRadius: BorderRadius.circular(24),
+        child: Container(
+          margin: const EdgeInsets.only(left: 16),
+          width: 80,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.error,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: const Center(
+            child: Icon(Icons.delete_rounded, color: Colors.white, size: 32),
+          ),
         ),
-        child: const Icon(Icons.delete_rounded, color: Colors.white, size: 32),
       ),
       onDismissed: (_) => widget.onDelete(),
       child: RepaintBoundary(
