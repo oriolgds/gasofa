@@ -23,6 +23,7 @@ import 'announcements_screen.dart';
 import '../widgets/announcement_modal.dart';
 import '../widgets/announcement_overlay.dart';
 import '../models/announcement.dart';
+import 'discounts_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -452,37 +453,53 @@ class _MainShellState extends State<MainShell> {
     return Consumer<AnnouncementsProvider>(
       builder: (context, provider, _) {
         final hasUnseen = provider.unseenAnnouncements.isNotEmpty;
-        return Stack(
-          alignment: Alignment.center,
+        return Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: const Icon(CupertinoIcons.gift),
+              icon: const Icon(Icons.account_balance_wallet_outlined),
               color: theme.colorScheme.onSurfaceVariant,
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (context) => const AnnouncementsScreen(),
+                    builder: (context) => const DiscountsScreen(),
                   ),
                 );
               },
             ),
-            if (hasUnseen)
-              Positioned(
-                right: 8,
-                top: 8,
-                child: Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.error,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: theme.colorScheme.surface,
-                      width: 1.5,
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                IconButton(
+                  icon: const Icon(CupertinoIcons.gift),
+                  color: theme.colorScheme.onSurfaceVariant,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const AnnouncementsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                if (hasUnseen)
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.error,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: theme.colorScheme.surface,
+                          width: 1.5,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
+              ],
+            ),
           ],
         );
       },
