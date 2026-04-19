@@ -332,13 +332,21 @@ class _TiltController extends ValueNotifier<_TiltData> {
   _TiltController._internal() : super(const _TiltData(0.0, 0.0)) {
     try {
       _sub = accelerometerEventStream(
-        samplingPeriod: const Duration(milliseconds: 50), // cap at 20Hz
+        samplingPeriod: const Duration(milliseconds: 16), // 60Hz for fluid updates
       ).listen((event) {
         final old = value;
-        final targetPitch = (event.y / 9.8).clamp(-1.0, 1.0);
-        final targetRoll = (event.x / 9.8).clamp(-1.0, 1.0);
-        final newPitch = ui.lerpDouble(old.pitch, targetPitch, 0.2) ?? old.pitch;
-        final newRoll = ui.lerpDouble(old.roll, targetRoll, 0.2) ?? old.roll;
+        // Normalize to [-1,1] and apply a dead-zone to ignore small trembles
+        var rawPitch = (event.y / 9.8).clamp(-1.0, 1.0);
+        var rawRoll = (event.x / 9.8).clamp(-1.0, 1.0);
+        const deadZone = 0.08;
+        if (rawPitch.abs() < deadZone) rawPitch = 0.0;
+        if (rawRoll.abs() < deadZone) rawRoll = 0.0;
+        // Clamp to a smaller range so extreme tilts stay subtle
+        final targetPitch = rawPitch.clamp(-0.5, 0.5);
+        final targetRoll = rawRoll.clamp(-0.5, 0.5);
+        // Heavy smoothing (low lerp) so movement feels buttery, not jittery
+        final newPitch = ui.lerpDouble(old.pitch, targetPitch, 0.06) ?? old.pitch;
+        final newRoll = ui.lerpDouble(old.roll, targetRoll, 0.06) ?? old.roll;
         value = _TiltData(newPitch, newRoll);
       });
     } catch (_) {}
@@ -369,16 +377,22 @@ class _ShimmerFlarePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Fade shimmer out as tilt increases — prevents harsh line at near-horizontal
+    final tiltMagnitude = sqrt(roll * roll + pitch * pitch);
+    final opacity = (1.0 - (tiltMagnitude / 0.35).clamp(0.0, 1.0));
+    if (opacity <= 0.01) return; // skip painting entirely at extreme tilts
+
+    final alpha = (0x40 * opacity).round();
     final rect = Offset.zero & size;
     final paint = Paint()
       ..shader = LinearGradient(
-        begin: Alignment(-roll * 3, -pitch * 3),
-        end: Alignment(roll * 3, pitch * 3),
-        colors: const [
-          Color(0x00FFFFFF),
-          Color(0x80FFFFFF),
-          Color(0x80FFFFFF),
-          Color(0x00FFFFFF),
+        begin: Alignment(-roll * 2, -pitch * 2),
+        end: Alignment(roll * 2, pitch * 2),
+        colors: [
+          const Color(0x00FFFFFF),
+          Color.fromARGB(alpha, 255, 255, 255),
+          Color.fromARGB(alpha, 255, 255, 255),
+          const Color(0x00FFFFFF),
         ],
         stops: const [0.0, 0.45, 0.55, 1.0],
       ).createShader(rect);
@@ -728,8 +742,8 @@ class _WalletCardState extends State<_WalletCard> {
           builder: (_, tilt, child) {
             final transform = Matrix4.identity()
               ..setEntry(3, 2, 0.001)
-              ..rotateX(tilt.pitch * 0.6)
-              ..rotateY(tilt.roll * 0.6);
+              ..rotateX(tilt.pitch * 0.15)
+              ..rotateY(tilt.roll * 0.15);
             return Transform(
               transform: transform,
               alignment: FractionalOffset.center,
