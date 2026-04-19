@@ -332,21 +332,13 @@ class _TiltController extends ValueNotifier<_TiltData> {
   _TiltController._internal() : super(const _TiltData(0.0, 0.0)) {
     try {
       _sub = accelerometerEventStream(
-        samplingPeriod: const Duration(milliseconds: 16), // cap at ~60Hz
+        samplingPeriod: const Duration(milliseconds: 50), // cap at 20Hz
       ).listen((event) {
         final old = value;
-
-        // Apply deadzone to ignore small hand trembles
-        double rawY = event.y.abs() < 0.5 ? 0.0 : event.y;
-        double rawX = event.x.abs() < 0.5 ? 0.0 : event.x;
-
-        // Less sensitive rotation
-        final targetPitch = (rawY / 20.0).clamp(-1.0, 1.0);
-        final targetRoll = (rawX / 20.0).clamp(-1.0, 1.0);
-
-        // Smoother lerp for 60Hz
-        final newPitch = ui.lerpDouble(old.pitch, targetPitch, 0.05) ?? old.pitch;
-        final newRoll = ui.lerpDouble(old.roll, targetRoll, 0.05) ?? old.roll;
+        final targetPitch = (event.y / 9.8).clamp(-1.0, 1.0);
+        final targetRoll = (event.x / 9.8).clamp(-1.0, 1.0);
+        final newPitch = ui.lerpDouble(old.pitch, targetPitch, 0.2) ?? old.pitch;
+        final newRoll = ui.lerpDouble(old.roll, targetRoll, 0.2) ?? old.roll;
         value = _TiltData(newPitch, newRoll);
       });
     } catch (_) {}
