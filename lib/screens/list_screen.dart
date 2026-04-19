@@ -16,6 +16,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 import '../widgets/filter_sheet.dart';
 import '../widgets/bouncing_widget.dart';
+import '../widgets/loading_shimmer.dart';
 
 class ListScreenRedesigned extends StatefulWidget {
   final GlobalKey? firstStationCardKey;
@@ -423,7 +424,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             _buildRadiusSlider(context, provider),
           ],
 
-          // Sort options
+          // Sort options — or shimmer placeholders while loading
           if (provider.stations.isNotEmpty) ...[
             const SizedBox(height: 16),
             SingleChildScrollView(
@@ -466,6 +467,10 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                 ],
               ),
             ),
+          ] else if (provider.loadingState == LoadingState.loading ||
+              provider.loadingState == LoadingState.syncing) ...[
+            const SizedBox(height: 16),
+            const ShimmerChipRow(),
           ],
         ],
       ),
@@ -638,22 +643,9 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
   Widget _buildSkeletonList(BuildContext context) {
     return ListView.builder(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       itemCount: 6,
-      itemBuilder: (context, index) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 16.0),
-          child: Container(
-            height: 120,
-            decoration: BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerHighest.withAlpha(100),
-              borderRadius: BorderRadius.circular(20),
-            ),
-          ),
-        );
-      },
+      itemBuilder: (context, index) => ShimmerCard(index: index),
     );
   }
 

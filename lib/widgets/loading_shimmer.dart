@@ -4,6 +4,24 @@ library;
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
+// ─── Shared shimmer colours ──────────────────────────────────────────────────
+
+Color _baseColor(BuildContext context) {
+  final brightness = Theme.of(context).brightness;
+  return brightness == Brightness.dark
+      ? const Color(0xFF2A2A2A)
+      : const Color(0xFFE8E8E8);
+}
+
+Color _highlightColor(BuildContext context) {
+  final brightness = Theme.of(context).brightness;
+  return brightness == Brightness.dark
+      ? const Color(0xFF3D3D3D)
+      : const Color(0xFFF5F5F5);
+}
+
+// ─── Station card skeleton ────────────────────────────────────────────────────
+
 class LoadingShimmer extends StatelessWidget {
   final int itemCount;
 
@@ -12,70 +30,187 @@ class LoadingShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
+      physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: itemCount,
-      itemBuilder: (context, index) => const ShimmerCard(),
+      itemBuilder: (context, index) => ShimmerCard(index: index),
     );
   }
 }
 
 class ShimmerCard extends StatelessWidget {
-  const ShimmerCard({super.key});
+  final int index;
+  const ShimmerCard({super.key, this.index = 0});
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
+    final theme = Theme.of(context);
+
+    return Shimmer.fromColors(
+      baseColor: _baseColor(context),
+      highlightColor: _highlightColor(context),
+      // Stagger the period slightly per card for a wave feel
+      period: Duration(milliseconds: 1200 + index * 80),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         padding: const EdgeInsets.all(16),
-        child: Shimmer.fromColors(
-          baseColor: Colors.grey[300]!,
-          highlightColor: Colors.grey[100]!,
-          child: Row(
-            children: [
-              // Icon placeholder
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                ),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(
+                theme.brightness == Brightness.dark ? 25 : 8,
               ),
-              const SizedBox(width: 12),
-
-              // Text placeholders
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(height: 16, width: 120, color: Colors.white),
-                    const SizedBox(height: 8),
-                    Container(
-                      height: 12,
-                      width: double.infinity,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(height: 8),
-                    Container(height: 12, width: 80, color: Colors.white),
-                  ],
-                ),
-              ),
-
-              // Price placeholder
-              Container(
-                width: 60,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ],
-          ),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
+        child: Row(
+          children: [
+            // Logo placeholder
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            const SizedBox(width: 14),
+
+            // Text placeholders (middle, matches real card columns)
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Station name
+                  Container(
+                    height: 14,
+                    width: 130,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  // Locality / city
+                  Container(
+                    height: 11,
+                    width: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  // Distance + schedule row
+                  Row(
+                    children: [
+                      Container(
+                        height: 10,
+                        width: 50,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        height: 10,
+                        width: 90,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            // Price badge placeholder (right)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 56,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                // Heart + chevron row placeholder
+                Container(
+                  width: 42,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Filter / sort chip skeleton ─────────────────────────────────────────────
+
+/// A row of shimmer pill placeholders that mimics the filter + sort chip bar.
+class ShimmerChipRow extends StatelessWidget {
+  const ShimmerChipRow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // Widths that roughly match: Filters | │ | Price | Distance | Combined
+    const chipWidths = [80.0, 68.0, 88.0, 92.0];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const NeverScrollableScrollPhysics(),
+      child: Shimmer.fromColors(
+        baseColor: _baseColor(context),
+        highlightColor: _highlightColor(context),
+        child: Row(
+          children: [
+            for (int i = 0; i < chipWidths.length; i++) ...[
+              if (i == 1) ...[
+                // Separator placeholder
+                const SizedBox(width: 8),
+                Container(width: 1, height: 24, color: Colors.white),
+                const SizedBox(width: 8),
+              ] else
+                const SizedBox(width: 8),
+              _ShimmerChip(width: chipWidths[i]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ShimmerChip extends StatelessWidget {
+  final double width;
+  const _ShimmerChip({required this.width});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: 34,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
       ),
     );
   }
