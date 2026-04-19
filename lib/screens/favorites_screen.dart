@@ -349,8 +349,11 @@ class _FavoriteStationCard extends StatelessWidget {
     final theme = Theme.of(context);
     final price = station.getPrice(fuelType);
     final userProvider = context.watch<UserDiscountsProvider>();
-    final discountedPrice =
-        DiscountApplier.applyDiscounts(station, price, userProvider.discounts);
+    final discountedPrice = DiscountApplier.applyDiscounts(
+      station,
+      price,
+      userProvider.discounts,
+    );
     final isDiscounted =
         price != null && discountedPrice != null && discountedPrice < price;
 
@@ -396,8 +399,9 @@ class _FavoriteStationCard extends StatelessWidget {
                           )
                         : Icon(
                             Icons.local_gas_station_rounded,
-                            color: theme.colorScheme.onSurfaceVariant
-                                .withAlpha(100),
+                            color: theme.colorScheme.onSurfaceVariant.withAlpha(
+                              100,
+                            ),
                             size: 28,
                           ),
                   ),
@@ -480,12 +484,16 @@ class _FavoriteStationCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
               decoration: BoxDecoration(
                 color: isDiscounted
-                    ? const Color(0xFFB3D4F5).withAlpha(80)
+                    ? const Color(
+                        0xFFB3D4F5,
+                      ).withAlpha(theme.brightness == Brightness.dark ? 40 : 80)
                     : priceColor.withAlpha(26),
                 borderRadius: BorderRadius.circular(10),
                 border: isDiscounted
                     ? Border.all(
-                        color: const Color(0xFF90C0ED).withAlpha(120),
+                        color: const Color(0xFF90C0ED).withAlpha(
+                          theme.brightness == Brightness.dark ? 60 : 120,
+                        ),
                         width: 1,
                       )
                     : null,
@@ -498,13 +506,14 @@ class _FavoriteStationCard extends StatelessWidget {
                     Text(
                       price!.toStringAsFixed(3),
                       style: TextStyle(
-                        color:
-                            theme.colorScheme.onSurfaceVariant.withAlpha(120),
+                        color: theme.colorScheme.onSurfaceVariant.withAlpha(
+                          120,
+                        ),
                         fontWeight: FontWeight.w400,
                         fontSize: 10,
                         decoration: TextDecoration.lineThrough,
-                        decorationColor:
-                            theme.colorScheme.onSurfaceVariant.withAlpha(120),
+                        decorationColor: theme.colorScheme.onSurfaceVariant
+                            .withAlpha(120),
                       ),
                     ),
                   Row(
@@ -517,7 +526,9 @@ class _FavoriteStationCard extends StatelessWidget {
                             '-',
                         style: TextStyle(
                           color: isDiscounted
-                              ? const Color(0xFF2C72B8)
+                              ? (theme.brightness == Brightness.dark
+                                    ? const Color(0xFF90C0ED)
+                                    : const Color(0xFF2C72B8))
                               : priceColor,
                           fontWeight: FontWeight.w800,
                           fontSize: 15,
@@ -529,7 +540,9 @@ class _FavoriteStationCard extends StatelessWidget {
                     '€/L',
                     style: TextStyle(
                       color: isDiscounted
-                          ? const Color(0xFF2C72B8).withAlpha(160)
+                          ? (theme.brightness == Brightness.dark
+                                ? const Color(0xFF90C0ED).withAlpha(160)
+                                : const Color(0xFF2C72B8).withAlpha(160))
                           : priceColor.withAlpha(179),
                       fontSize: 9,
                     ),
@@ -566,8 +579,11 @@ class _FavoriteStationCard extends StatelessWidget {
                 );
               },
             ),
-            Icon(Icons.chevron_right_rounded,
-                color: theme.colorScheme.outline, size: 18),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: theme.colorScheme.outline,
+              size: 18,
+            ),
           ],
         ),
       ),
