@@ -324,6 +324,7 @@ class GasStationsProvider extends ChangeNotifier {
       'stations': favList,
       'mode': _sortMode,
       'fuelType': _selectedFuelType,
+      'discounts': _serializedDiscounts,
     });
   }
 
@@ -486,6 +487,7 @@ class GasStationsProvider extends ChangeNotifier {
         'stations': filtered,
         'mode': _sortMode,
         'fuelType': _selectedFuelType,
+        'discounts': _serializedDiscounts,
       });
     }
 
