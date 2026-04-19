@@ -89,15 +89,6 @@ class _DiscountsScreenState extends State<DiscountsScreen>
       ),
       body: Consumer2<DiscountsProvider, UserDiscountsProvider>(
         builder: (context, provider, userProvider, _) {
-          if (provider.loadingState == LoadingState.loading &&
-              provider.plans.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (provider.loadingState == LoadingState.error &&
-              provider.plans.isEmpty) {
-            return _buildErrorState(context, provider);
-          }
-
           return CustomScrollView(
             clipBehavior: Clip.none,
             physics: const BouncingScrollPhysics(),
@@ -250,7 +241,14 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                 ),
 
               // MINISTRY SECTION
-              if (provider.plans.isNotEmpty) ...[
+              if (provider.loadingState == LoadingState.loading && provider.plans.isEmpty)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32.0),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                )
+              else if (provider.plans.isNotEmpty) ...[
                 const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 SliverToBoxAdapter(
                   child: Padding(
@@ -266,7 +264,7 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                     ),
                   ),
                 ),
-                SliverToBoxAdapter(child: const SizedBox(height: 16)),
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverList(
@@ -281,29 +279,6 @@ class _DiscountsScreenState extends State<DiscountsScreen>
             ],
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildErrorState(BuildContext context, DiscountsProvider provider) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.error_outline_rounded,
-            size: 56,
-            color: theme.colorScheme.error,
-          ),
-          const SizedBox(height: 16),
-          Text(provider.errorMessage ?? 'unknown_error'.tr()),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: () => provider.fetchDiscounts(),
-            child: Text('retry'.tr()),
-          ),
-        ],
       ),
     );
   }
