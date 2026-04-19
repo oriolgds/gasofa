@@ -99,6 +99,7 @@ class _DiscountsScreenState extends State<DiscountsScreen>
           }
 
           return CustomScrollView(
+            clipBehavior: Clip.none,
             physics: const BouncingScrollPhysics(),
             slivers: [
               // HEADER
@@ -341,12 +342,12 @@ class _TiltController extends ValueNotifier<_TiltData> {
         const deadZone = 0.08;
         if (rawPitch.abs() < deadZone) rawPitch = 0.0;
         if (rawRoll.abs() < deadZone) rawRoll = 0.0;
-        // Clamp to a smaller range so extreme tilts stay subtle
-        final targetPitch = rawPitch.clamp(-0.5, 0.5);
-        final targetRoll = rawRoll.clamp(-0.5, 0.5);
-        // Heavy smoothing (low lerp) so movement feels buttery, not jittery
-        final newPitch = ui.lerpDouble(old.pitch, targetPitch, 0.06) ?? old.pitch;
-        final newRoll = ui.lerpDouble(old.roll, targetRoll, 0.06) ?? old.roll;
+        // Clamp range — allows noticeable tilt but caps extremes
+        final targetPitch = rawPitch.clamp(-0.8, 0.8);
+        final targetRoll = rawRoll.clamp(-0.8, 0.8);
+        // Smooth interpolation — responsive but not jittery
+        final newPitch = ui.lerpDouble(old.pitch, targetPitch, 0.15) ?? old.pitch;
+        final newRoll = ui.lerpDouble(old.roll, targetRoll, 0.15) ?? old.roll;
         value = _TiltData(newPitch, newRoll);
       });
     } catch (_) {}
@@ -377,27 +378,30 @@ class _ShimmerFlarePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Fade shimmer out as tilt increases — prevents harsh line at near-horizontal
-    final tiltMagnitude = sqrt(roll * roll + pitch * pitch);
-    final opacity = (1.0 - (tiltMagnitude / 0.35).clamp(0.0, 1.0));
-    if (opacity <= 0.01) return; // skip painting entirely at extreme tilts
+    // Soft radial glow that follows the tilt — no line artifacts
+    final cx = size.width * (0.5 + roll * 0.8);
+    final cy = size.height * (0.5 - pitch * 0.8);
+    final radius = size.width * 0.7;
 
-    final alpha = (0x40 * opacity).round();
-    final rect = Offset.zero & size;
     final paint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment(-roll * 2, -pitch * 2),
-        end: Alignment(roll * 2, pitch * 2),
-        colors: [
-          const Color(0x00FFFFFF),
-          Color.fromARGB(alpha, 255, 255, 255),
-          Color.fromARGB(alpha, 255, 255, 255),
-          const Color(0x00FFFFFF),
+      ..shader = RadialGradient(
+        center: Alignment(
+          (cx / size.width) * 2 - 1,
+          (cy / size.height) * 2 - 1,
+        ),
+        radius: 0.8,
+        colors: const [
+          Color(0x30FFFFFF),
+          Color(0x10FFFFFF),
+          Color(0x00FFFFFF),
         ],
-        stops: const [0.0, 0.45, 0.55, 1.0],
-      ).createShader(rect);
+        stops: const [0.0, 0.5, 1.0],
+      ).createShader(Offset.zero & size);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(24)),
+      RRect.fromRectAndRadius(
+        Offset.zero & size,
+        const Radius.circular(24),
+      ),
       paint,
     );
   }
@@ -570,41 +574,47 @@ class _WalletCardState extends State<_WalletCard> {
         borderRadius: BorderRadius.circular(24),
         child: Stack(
           children: [
-            // Static decorative circles (no animation controller needed)
-            Positioned(
-              right: -50,
-              top: -50,
-              child: Container(
-                width: 150,
-                height: 150,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0x1AFFFFFF), // white @ 10%
-                ),
-              ),
-            ),
-            Positioned(
-              left: -30,
-              bottom: -30,
-              child: Container(
-                width: 120,
-                height: 120,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0x0DFFFFFF), // white @ 5%
-                ),
-              ),
-            ),
-            // Tilt-reactive shimmer flare — only this CustomPaint repaints
+            // Parallax decorative circles + shimmer — all move with tilt
             ValueListenableBuilder<_TiltData>(
               valueListenable: _tilt,
               builder: (_, tilt, __) {
-                return CustomPaint(
-                  size: Size.infinite,
-                  painter: _ShimmerFlarePainter(
-                    roll: tilt.roll,
-                    pitch: tilt.pitch,
-                  ),
+                return Stack(
+                  children: [
+                    // Big circle — moves opposite to tilt (background parallax)
+                    Positioned(
+                      right: -50 + tilt.roll * 20,
+                      top: -50 + tilt.pitch * 20,
+                      child: Container(
+                        width: 150,
+                        height: 150,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0x1AFFFFFF),
+                        ),
+                      ),
+                    ),
+                    // Small circle — moves more (foreground parallax)
+                    Positioned(
+                      left: -30 - tilt.roll * 30,
+                      bottom: -30 - tilt.pitch * 30,
+                      child: Container(
+                        width: 120,
+                        height: 120,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0x0DFFFFFF),
+                        ),
+                      ),
+                    ),
+                    // Radial glow shimmer
+                    CustomPaint(
+                      size: Size.infinite,
+                      painter: _ShimmerFlarePainter(
+                        roll: tilt.roll,
+                        pitch: tilt.pitch,
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -742,8 +752,8 @@ class _WalletCardState extends State<_WalletCard> {
           builder: (_, tilt, child) {
             final transform = Matrix4.identity()
               ..setEntry(3, 2, 0.001)
-              ..rotateX(tilt.pitch * 0.15)
-              ..rotateY(tilt.roll * 0.15);
+              ..rotateX(tilt.pitch * 0.4)
+              ..rotateY(tilt.roll * 0.4);
             return Transform(
               transform: transform,
               alignment: FractionalOffset.center,
