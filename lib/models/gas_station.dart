@@ -62,7 +62,9 @@ class GasStation {
 
   static double _parseCoordinate(String? value) {
     if (value == null || value.isEmpty) return 0.0;
-    return double.tryParse(value.replaceAll(',', '.')) ?? 0.0;
+    final parsed = double.tryParse(value.replaceAll(',', '.'));
+    if (parsed == null || parsed.isNaN) return 0.0;
+    return parsed;
   }
 
   static Map<FuelType, double?> _parsePrices(Map<String, dynamic> json) {
