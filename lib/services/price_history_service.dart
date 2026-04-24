@@ -99,11 +99,31 @@ class PriceHistoryService {
     DateTime startDate,
     DateTime endDate,
   ) async {
-    List<HistoricalPriceEntity> result = [];
-    await for (final r in watchPrices(station, startDate, endDate)) {
-      result = r.data;
-      if (r.isComplete) break;
-    }
+    final completer = Completer<List<HistoricalPriceEntity>>();
+    List<HistoricalPriceEntity> latestData = [];
+
+    final subscription = watchPrices(station, startDate, endDate).listen(
+      (r) {
+        latestData = r.data;
+        if (r.isComplete && !completer.isCompleted) {
+          completer.complete(latestData);
+        }
+      },
+      onDone: () {
+        if (!completer.isCompleted) {
+          completer.complete(latestData);
+        }
+      },
+      onError: (e) {
+        if (!completer.isCompleted) {
+          completer.completeError(e);
+        }
+      },
+      cancelOnError: true,
+    );
+
+    final result = await completer.future;
+    await subscription.cancel();
     return result;
   }
 

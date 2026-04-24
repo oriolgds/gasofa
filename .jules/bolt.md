@@ -1,0 +1,3 @@
+## 2024-05-24 - Optimize getPrices stream consumption
+**Learning:** `await for` iteration overhead over streams can cause significant bottlenecks (micro-suspensions per element), while `Stream.firstWhere` drops partial data and only returns exact matches or defaults. Using a `.listen()` with a `Completer` efficiently gathers stream elements, allows early termination, and safely retains partial results when a stream completes prematurely.
+**Action:** When migrating away from `await for` for performance on chunked progressive streams where partial final results are acceptable, use the `Completer` + `listen` pattern with `!completer.isCompleted` safety checks instead of standard stream transformers.
