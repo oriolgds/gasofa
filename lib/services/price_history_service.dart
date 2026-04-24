@@ -99,12 +99,15 @@ class PriceHistoryService {
     DateTime startDate,
     DateTime endDate,
   ) async {
-    List<HistoricalPriceEntity> result = [];
-    await for (final r in watchPrices(station, startDate, endDate)) {
-      result = r.data;
-      if (r.isComplete) break;
-    }
-    return result;
+    final result = await watchPrices(
+      station,
+      startDate,
+      endDate,
+    ).firstWhere(
+      (r) => r.isComplete,
+      orElse: () => const HistoricalPriceResult([], isComplete: true),
+    );
+    return result.data;
   }
 
   /// Fetch up to 5 years of history.
