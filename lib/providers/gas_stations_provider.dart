@@ -921,8 +921,11 @@ class GasStationsProvider extends ChangeNotifier {
 
     final results = await Future.wait(fetchFutures);
 
-    // 3. Save successful fetches to the database sequentially
+    // 3. Save successful fetches to the database in a single transaction
     bool hasUpdates = false;
+    final Map<String, List<StationEntity>> stationsByProvince = {};
+    final List<String> loadedCodes = [];
+
     for (final result in results) {
       if (result['error'] != null) {
         continue; // Swallow errors gracefully as before
@@ -932,9 +935,14 @@ class GasStationsProvider extends ChangeNotifier {
       final provinceName = result['name'] as String;
       final provinceCode = result['code'] as String;
 
-      await _databaseService.saveStationsForProvince(entities, provinceName);
-      _loadedProvinceCodes.add(provinceCode);
+      stationsByProvince[provinceName] = entities;
+      loadedCodes.add(provinceCode);
       hasUpdates = true;
+    }
+
+    if (hasUpdates) {
+      await _databaseService.saveStationsForProvinces(stationsByProvince);
+      _loadedProvinceCodes.addAll(loadedCodes);
     }
 
     // 4. Update in-memory list and recalculate distances exactly once (if any updates occurred)
