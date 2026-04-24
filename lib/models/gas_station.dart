@@ -26,6 +26,7 @@ class GasStation {
   late final bool isCooperative = name.toUpperCase().contains('COOP');
   late final bool isOpen24H = schedule.toUpperCase().contains('24H');
   late final String searchName = name.toLowerCase();
+  late final String brand = _computeBrand();
 
   GasStation({
     required this.id,
@@ -101,8 +102,8 @@ class GasStation {
     return '${distanceKm!.toStringAsFixed(1)} km';
   }
 
-  /// Get simplified brand name for filtering
-  String get brand {
+  /// Compute simplified brand name for filtering
+  String _computeBrand() {
     final n = name.toUpperCase();
     if (n.contains('REPSOL')) return 'Repsol';
     if (n.contains('CEPSA')) return 'Cepsa';

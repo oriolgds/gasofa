@@ -1,0 +1,3 @@
+## 2026-04-24 - Pre-compute invariant string properties used in list filtering
+**Learning:** Dart getters are evaluated synchronously on every access. In UI filtering operations (like `GasStationsProvider` iterating over thousands of items multiple times), placing expensive string manipulations (`toUpperCase`, `contains`) inside a dynamic getter causes significant CPU overhead and garbage collection churn.
+**Action:** When filtering lists using calculated string properties that don't change after object creation, use `late final` properties to pre-compute and cache the result during the first access.
