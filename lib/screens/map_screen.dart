@@ -578,68 +578,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                   const SizedBox(height: 12),
 
                   // Zoom controls
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(
-                            theme.brightness == Brightness.dark ? 25 : 20,
-                          ),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        GestureDetector(
-                          onTap: () {
-                            final currentZoom = _mapController.camera.zoom;
-                            if (currentZoom < 18.0) {
-                              _mapController.move(
-                                _mapController.camera.center,
-                                currentZoom + 1.0,
-                              );
-                            }
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Icon(
-                              Icons.add_rounded,
-                              color: theme.colorScheme.primary,
-                              size: 22,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          height: 1,
-                          width: 24,
-                          color: theme.colorScheme.outlineVariant,
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            final currentZoom = _mapController.camera.zoom;
-                            if (currentZoom > 3.0) {
-                              _mapController.move(
-                                _mapController.camera.center,
-                                currentZoom - 1.0,
-                              );
-                            }
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Icon(
-                              Icons.remove_rounded,
-                              color: theme.colorScheme.primary,
-                              size: 22,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  _ZoomControls(mapController: _mapController),
 
                   // Re-center button
                   if (provider.userPosition != null) ...[
@@ -1293,6 +1232,140 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ZoomControls extends StatefulWidget {
+  final MapController mapController;
+
+  const _ZoomControls({required this.mapController});
+
+  @override
+  State<_ZoomControls> createState() => _ZoomControlsState();
+}
+
+class _ZoomControlsState extends State<_ZoomControls> {
+  bool _isExpanded = false;
+  Timer? _collapseTimer;
+
+  void _handleInteraction(VoidCallback action) {
+    setState(() {
+      _isExpanded = true;
+    });
+    action();
+
+    _collapseTimer?.cancel();
+    _collapseTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) {
+        setState(() {
+          _isExpanded = false;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _collapseTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final double padding = _isExpanded ? 16.0 : 12.0;
+    final double iconSize = _isExpanded ? 28.0 : 22.0;
+    final double dividerWidth = _isExpanded ? 32.0 : 24.0;
+    final double borderRadius = _isExpanded ? 24.0 : 20.0;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(borderRadius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(
+              theme.brightness == Brightness.dark ? 25 : 20,
+            ),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          GestureDetector(
+            onTap: () {
+              _handleInteraction(() {
+                final currentZoom = widget.mapController.camera.zoom;
+                if (currentZoom < 18.0) {
+                  widget.mapController.move(
+                    widget.mapController.camera.center,
+                    currentZoom + 1.0,
+                  );
+                }
+              });
+            },
+            child: AnimatedPadding(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
+              padding: EdgeInsets.all(padding),
+              child: TweenAnimationBuilder<double>(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutCubic,
+                tween: Tween<double>(begin: 22.0, end: iconSize),
+                builder: (context, size, child) {
+                  return Icon(
+                    Icons.add_rounded,
+                    color: theme.colorScheme.primary,
+                    size: size,
+                  );
+                },
+              ),
+            ),
+          ),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            height: 1,
+            width: dividerWidth,
+            color: theme.colorScheme.outlineVariant,
+          ),
+          GestureDetector(
+            onTap: () {
+              _handleInteraction(() {
+                final currentZoom = widget.mapController.camera.zoom;
+                if (currentZoom > 3.0) {
+                  widget.mapController.move(
+                    widget.mapController.camera.center,
+                    currentZoom - 1.0,
+                  );
+                }
+              });
+            },
+            child: AnimatedPadding(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
+              padding: EdgeInsets.all(padding),
+              child: TweenAnimationBuilder<double>(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutCubic,
+                tween: Tween<double>(begin: 22.0, end: iconSize),
+                builder: (context, size, child) {
+                  return Icon(
+                    Icons.remove_rounded,
+                    color: theme.colorScheme.primary,
+                    size: size,
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
