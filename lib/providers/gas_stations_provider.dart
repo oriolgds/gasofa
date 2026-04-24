@@ -732,10 +732,8 @@ class GasStationsProvider extends ChangeNotifier {
       _selectedCountry = detectedCountry;
       await prefs.setString(_prefsKeyCountry, detectedCountry.code);
 
-      // Load primary country's stations from DB
-      final entities = await _databaseService.getStationsByCountry(
-        _selectedCountry.code,
-      );
+      // Load all cached stations from DB (across all countries)
+      final entities = await _databaseService.getAllStations();
       _stations = entities.map((e) => e.toGasStation()).toList();
 
       if (_stations.isNotEmpty) {
@@ -774,9 +772,14 @@ class GasStationsProvider extends ChangeNotifier {
         }
 
         if (!restoredFromCache) {
-          // Fallback to province filter logic
-          _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
-          await _updateListStationsAndSort();
+          // Fallback to province filter logic or bulk list logic depending on country type
+          if (_selectedCountry.usesRegionalLoading) {
+            _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
+            await _updateListStationsAndSort();
+          } else {
+            _listStations = _stations.where((s) => s.country == _selectedCountry).toList();
+            await _sortListStationsAsync();
+          }
         }
 
         _loadingState = LoadingState.loaded;

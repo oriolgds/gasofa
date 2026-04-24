@@ -71,8 +71,10 @@ class FranceAdapter implements FuelApiAdapter {
     final id = json['id']?.toString() ?? '';
     if (id.isEmpty) return null;
 
-    final lat = _parseDouble(json['latitude']) ?? 0.0;
-    final lng = _parseDouble(json['longitude']) ?? 0.0;
+    double lat = _parseDouble(json['latitude']) ?? 0.0;
+    double lng = _parseDouble(json['longitude']) ?? 0.0;
+    if (lat > 90.0 || lat < -90.0) lat /= 100000.0;
+    if (lng > 180.0 || lng < -180.0) lng /= 100000.0;
     if (lat == 0.0 || lng == 0.0) return null;
 
     final prices = <FuelType, double?>{

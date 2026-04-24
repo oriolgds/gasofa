@@ -61,12 +61,9 @@ class PortugalAdapter implements FuelApiAdapter {
       }
 
       // Check pagination
-      final totalRecords =
-          data['totalRegistos'] ?? data['TotalRegistos'] ?? 0;
-      final pageSize =
-          data['qtdPorPagina'] ?? data['QtdPorPagina'] ?? 500;
+      final pageSize = 500;
 
-      if (page * (pageSize as int) >= (totalRecords as int)) {
+      if (results.length < pageSize) {
         hasMore = false;
       } else {
         page++;
@@ -183,7 +180,8 @@ class PortugalAdapter implements FuelApiAdapter {
   static double? _parseDouble(dynamic value) {
     if (value == null) return null;
     if (value is num) return value.toDouble();
-    final s = value.toString().replaceAll(',', '.');
+    String s = value.toString().replaceAll('€', '').trim();
+    s = s.replaceAll(',', '.');
     return double.tryParse(s);
   }
 }
