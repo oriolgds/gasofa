@@ -1275,14 +1275,13 @@ class _ZoomControlsState extends State<_ZoomControls> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final double padding = _isExpanded ? 16.0 : 12.0;
-    final double iconSize = _isExpanded ? 28.0 : 22.0;
-    final double dividerWidth = _isExpanded ? 32.0 : 24.0;
-    final double borderRadius = _isExpanded ? 24.0 : 20.0;
+    const double padding = 12.0;
+    const double iconSize = 22.0;
+    const double dividerWidth = 24.0;
+    const double borderRadius = 20.0;
+    final double iconScale = _isExpanded ? 1.3 : 1.0;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
+    return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(borderRadius),
@@ -1310,27 +1309,21 @@ class _ZoomControlsState extends State<_ZoomControls> {
                 }
               });
             },
-            child: AnimatedPadding(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
-              padding: EdgeInsets.all(padding),
-              child: TweenAnimationBuilder<double>(
+            child: Padding(
+              padding: const EdgeInsets.all(padding),
+              child: AnimatedScale(
+                scale: iconScale,
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOutCubic,
-                tween: Tween<double>(begin: 22.0, end: iconSize),
-                builder: (context, size, child) {
-                  return Icon(
-                    Icons.add_rounded,
-                    color: theme.colorScheme.primary,
-                    size: size,
-                  );
-                },
+                child: Icon(
+                  Icons.add_rounded,
+                  color: theme.colorScheme.primary,
+                  size: iconSize,
+                ),
               ),
             ),
           ),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic,
+          Container(
             height: 1,
             width: dividerWidth,
             color: theme.colorScheme.outlineVariant,
@@ -1347,21 +1340,17 @@ class _ZoomControlsState extends State<_ZoomControls> {
                 }
               });
             },
-            child: AnimatedPadding(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
-              padding: EdgeInsets.all(padding),
-              child: TweenAnimationBuilder<double>(
+            child: Padding(
+              padding: const EdgeInsets.all(padding),
+              child: AnimatedScale(
+                scale: iconScale,
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOutCubic,
-                tween: Tween<double>(begin: 22.0, end: iconSize),
-                builder: (context, size, child) {
-                  return Icon(
-                    Icons.remove_rounded,
-                    color: theme.colorScheme.primary,
-                    size: size,
-                  );
-                },
+                child: Icon(
+                  Icons.remove_rounded,
+                  color: theme.colorScheme.primary,
+                  size: iconSize,
+                ),
               ),
             ),
           ),
