@@ -1,6 +1,7 @@
 import 'package:isar_community/isar.dart';
 import 'gas_station.dart';
 import 'fuel_type.dart';
+import 'country.dart';
 
 part 'station_entity.g.dart';
 
@@ -26,6 +27,10 @@ class StationEntity {
   late double latitude;
   late double longitude;
   late String schedule;
+
+  /// ISO country code (ES, PT, FR, GB, IT)
+  @Index()
+  late String countryCode;
 
   // Prices
   @Index()
@@ -53,6 +58,7 @@ class StationEntity {
       ..latitude = station.latitude
       ..longitude = station.longitude
       ..schedule = station.schedule
+      ..countryCode = station.country.code
       ..priceGasolina95 = station.prices[FuelType.gasolina95]
       ..priceGasolina98 = station.prices[FuelType.gasolina98]
       ..priceDieselA = station.prices[FuelType.dieselA]
@@ -75,6 +81,7 @@ class StationEntity {
       latitude: latitude,
       longitude: longitude,
       schedule: schedule,
+      country: Country.fromCode(countryCode) ?? Country.spain,
       prices: {
         FuelType.gasolina95: priceGasolina95,
         FuelType.gasolina98: priceGasolina98,
@@ -87,3 +94,4 @@ class StationEntity {
     );
   }
 }
+

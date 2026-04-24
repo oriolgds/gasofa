@@ -185,5 +185,13 @@
   "google_form_subtitle": "Obre un formulari ràpid al navegador",
   "email": "Correu electrònic",
   "telegram_bot": "Bot de Telegram",
-  "telegram_bot_subtitle": "Descobreix el nostre bot! Programa alertes i resums diaris de preus."
+  "telegram_bot_subtitle": "Descobreix el nostre bot! Programa alertes i resums diaris de preus.",
+  "country_spain": "Espanya",
+  "country_portugal": "Portugal",
+  "country_france": "França",
+  "country_uk": "Regne Unit",
+  "country_italy": "Itàlia",
+  "select_country": "El Teu País",
+  "select_country_desc": "Selecciona el país on vols veure els preus del combustible. Pots canviar-lo més tard a la configuració.",
+  "country_setting": "País"
 }

@@ -18,75 +18,80 @@ const StationEntitySchema = CollectionSchema(
   id: -8340744117668150026,
   properties: {
     r'address': PropertySchema(id: 0, name: r'address', type: IsarType.string),
-    r'ideess': PropertySchema(id: 1, name: r'ideess', type: IsarType.string),
+    r'countryCode': PropertySchema(
+      id: 1,
+      name: r'countryCode',
+      type: IsarType.string,
+    ),
+    r'ideess': PropertySchema(id: 2, name: r'ideess', type: IsarType.string),
     r'latitude': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'latitude',
       type: IsarType.double,
     ),
     r'locality': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'locality',
       type: IsarType.string,
     ),
     r'longitude': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'longitude',
       type: IsarType.double,
     ),
     r'municipality': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'municipality',
       type: IsarType.string,
     ),
     r'municipioId': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'municipioId',
       type: IsarType.string,
     ),
-    r'name': PropertySchema(id: 7, name: r'name', type: IsarType.string),
+    r'name': PropertySchema(id: 8, name: r'name', type: IsarType.string),
     r'postalCode': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'postalCode',
       type: IsarType.string,
     ),
     r'priceDieselA': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'priceDieselA',
       type: IsarType.double,
     ),
     r'priceDieselB': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'priceDieselB',
       type: IsarType.double,
     ),
     r'priceDieselPremium': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'priceDieselPremium',
       type: IsarType.double,
     ),
     r'priceGasolina95': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'priceGasolina95',
       type: IsarType.double,
     ),
     r'priceGasolina98': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'priceGasolina98',
       type: IsarType.double,
     ),
     r'priceGlp': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'priceGlp',
       type: IsarType.double,
     ),
     r'province': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'province',
       type: IsarType.string,
     ),
     r'schedule': PropertySchema(
-      id: 16,
+      id: 17,
       name: r'schedule',
       type: IsarType.string,
     ),
@@ -119,6 +124,19 @@ const StationEntitySchema = CollectionSchema(
       properties: [
         IndexPropertySchema(
           name: r'province',
+          type: IndexType.hash,
+          caseSensitive: true,
+        ),
+      ],
+    ),
+    r'countryCode': IndexSchema(
+      id: -6124957146481819559,
+      name: r'countryCode',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'countryCode',
           type: IndexType.hash,
           caseSensitive: true,
         ),
@@ -167,6 +185,7 @@ int _stationEntityEstimateSize(
 ) {
   var bytesCount = offsets.last;
   bytesCount += 3 + object.address.length * 3;
+  bytesCount += 3 + object.countryCode.length * 3;
   bytesCount += 3 + object.ideess.length * 3;
   bytesCount += 3 + object.locality.length * 3;
   bytesCount += 3 + object.municipality.length * 3;
@@ -185,22 +204,23 @@ void _stationEntitySerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeString(offsets[0], object.address);
-  writer.writeString(offsets[1], object.ideess);
-  writer.writeDouble(offsets[2], object.latitude);
-  writer.writeString(offsets[3], object.locality);
-  writer.writeDouble(offsets[4], object.longitude);
-  writer.writeString(offsets[5], object.municipality);
-  writer.writeString(offsets[6], object.municipioId);
-  writer.writeString(offsets[7], object.name);
-  writer.writeString(offsets[8], object.postalCode);
-  writer.writeDouble(offsets[9], object.priceDieselA);
-  writer.writeDouble(offsets[10], object.priceDieselB);
-  writer.writeDouble(offsets[11], object.priceDieselPremium);
-  writer.writeDouble(offsets[12], object.priceGasolina95);
-  writer.writeDouble(offsets[13], object.priceGasolina98);
-  writer.writeDouble(offsets[14], object.priceGlp);
-  writer.writeString(offsets[15], object.province);
-  writer.writeString(offsets[16], object.schedule);
+  writer.writeString(offsets[1], object.countryCode);
+  writer.writeString(offsets[2], object.ideess);
+  writer.writeDouble(offsets[3], object.latitude);
+  writer.writeString(offsets[4], object.locality);
+  writer.writeDouble(offsets[5], object.longitude);
+  writer.writeString(offsets[6], object.municipality);
+  writer.writeString(offsets[7], object.municipioId);
+  writer.writeString(offsets[8], object.name);
+  writer.writeString(offsets[9], object.postalCode);
+  writer.writeDouble(offsets[10], object.priceDieselA);
+  writer.writeDouble(offsets[11], object.priceDieselB);
+  writer.writeDouble(offsets[12], object.priceDieselPremium);
+  writer.writeDouble(offsets[13], object.priceGasolina95);
+  writer.writeDouble(offsets[14], object.priceGasolina98);
+  writer.writeDouble(offsets[15], object.priceGlp);
+  writer.writeString(offsets[16], object.province);
+  writer.writeString(offsets[17], object.schedule);
 }
 
 StationEntity _stationEntityDeserialize(
@@ -211,23 +231,24 @@ StationEntity _stationEntityDeserialize(
 ) {
   final object = StationEntity();
   object.address = reader.readString(offsets[0]);
+  object.countryCode = reader.readString(offsets[1]);
   object.id = id;
-  object.ideess = reader.readString(offsets[1]);
-  object.latitude = reader.readDouble(offsets[2]);
-  object.locality = reader.readString(offsets[3]);
-  object.longitude = reader.readDouble(offsets[4]);
-  object.municipality = reader.readString(offsets[5]);
-  object.municipioId = reader.readString(offsets[6]);
-  object.name = reader.readString(offsets[7]);
-  object.postalCode = reader.readString(offsets[8]);
-  object.priceDieselA = reader.readDoubleOrNull(offsets[9]);
-  object.priceDieselB = reader.readDoubleOrNull(offsets[10]);
-  object.priceDieselPremium = reader.readDoubleOrNull(offsets[11]);
-  object.priceGasolina95 = reader.readDoubleOrNull(offsets[12]);
-  object.priceGasolina98 = reader.readDoubleOrNull(offsets[13]);
-  object.priceGlp = reader.readDoubleOrNull(offsets[14]);
-  object.province = reader.readString(offsets[15]);
-  object.schedule = reader.readString(offsets[16]);
+  object.ideess = reader.readString(offsets[2]);
+  object.latitude = reader.readDouble(offsets[3]);
+  object.locality = reader.readString(offsets[4]);
+  object.longitude = reader.readDouble(offsets[5]);
+  object.municipality = reader.readString(offsets[6]);
+  object.municipioId = reader.readString(offsets[7]);
+  object.name = reader.readString(offsets[8]);
+  object.postalCode = reader.readString(offsets[9]);
+  object.priceDieselA = reader.readDoubleOrNull(offsets[10]);
+  object.priceDieselB = reader.readDoubleOrNull(offsets[11]);
+  object.priceDieselPremium = reader.readDoubleOrNull(offsets[12]);
+  object.priceGasolina95 = reader.readDoubleOrNull(offsets[13]);
+  object.priceGasolina98 = reader.readDoubleOrNull(offsets[14]);
+  object.priceGlp = reader.readDoubleOrNull(offsets[15]);
+  object.province = reader.readString(offsets[16]);
+  object.schedule = reader.readString(offsets[17]);
   return object;
 }
 
@@ -243,13 +264,13 @@ P _stationEntityDeserializeProp<P>(
     case 1:
       return (reader.readString(offset)) as P;
     case 2:
-      return (reader.readDouble(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 3:
-      return (reader.readString(offset)) as P;
-    case 4:
       return (reader.readDouble(offset)) as P;
-    case 5:
+    case 4:
       return (reader.readString(offset)) as P;
+    case 5:
+      return (reader.readDouble(offset)) as P;
     case 6:
       return (reader.readString(offset)) as P;
     case 7:
@@ -257,7 +278,7 @@ P _stationEntityDeserializeProp<P>(
     case 8:
       return (reader.readString(offset)) as P;
     case 9:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 10:
       return (reader.readDoubleOrNull(offset)) as P;
     case 11:
@@ -269,8 +290,10 @@ P _stationEntityDeserializeProp<P>(
     case 14:
       return (reader.readDoubleOrNull(offset)) as P;
     case 15:
-      return (reader.readString(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 16:
+      return (reader.readString(offset)) as P;
+    case 17:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -548,6 +571,61 @@ extension StationEntityQueryWhere
                 indexName: r'province',
                 lower: [],
                 upper: [province],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
+  countryCodeEqualTo(String countryCode) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(
+          indexName: r'countryCode',
+          value: [countryCode],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
+  countryCodeNotEqualTo(String countryCode) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'countryCode',
+                lower: [],
+                upper: [countryCode],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'countryCode',
+                lower: [countryCode],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'countryCode',
+                lower: [countryCode],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'countryCode',
+                lower: [],
+                upper: [countryCode],
                 includeUpper: false,
               ),
             );
@@ -947,6 +1025,147 @@ extension StationEntityQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'address', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'countryCode',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'countryCode',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'countryCode',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'countryCode',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'countryCode',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'countryCode',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'countryCode',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'countryCode',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'countryCode', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'countryCode', value: ''),
       );
     });
   }
@@ -2868,6 +3087,19 @@ extension StationEntityQuerySortBy
     });
   }
 
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByCountryCode() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'countryCode', Sort.asc);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
+  sortByCountryCodeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'countryCode', Sort.desc);
+    });
+  }
+
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByIdeess() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ideess', Sort.asc);
@@ -3092,6 +3324,19 @@ extension StationEntityQuerySortThenBy
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByAddressDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'address', Sort.desc);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByCountryCode() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'countryCode', Sort.asc);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
+  thenByCountryCodeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'countryCode', Sort.desc);
     });
   }
 
@@ -3330,6 +3575,14 @@ extension StationEntityQueryWhereDistinct
     });
   }
 
+  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByCountryCode({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'countryCode', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByIdeess({
     bool caseSensitive = true,
   }) {
@@ -3459,6 +3712,12 @@ extension StationEntityQueryProperty
   QueryBuilder<StationEntity, String, QQueryOperations> addressProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'address');
+    });
+  }
+
+  QueryBuilder<StationEntity, String, QQueryOperations> countryCodeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'countryCode');
     });
   }
 

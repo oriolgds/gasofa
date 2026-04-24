@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class PreferencesService {
   static const String _keyFirstLaunch = 'first_launch_completed';
   static const String _keyDefaultProvince = 'default_province';
+  static const String _keySelectedCountry = 'selected_country';
 
   // Review keys
   static const String _keyAppLaunchCount = 'app_launch_count';
@@ -39,6 +40,13 @@ class PreferencesService {
     } else {
       await _prefs.remove(_keyDefaultProvince);
     }
+  }
+
+  /// Selected country code (ES, PT, FR, GB, IT). Null means not set yet.
+  String? get selectedCountry => _prefs.getString(_keySelectedCountry);
+
+  Future<void> setSelectedCountry(String countryCode) async {
+    await _prefs.setString(_keySelectedCountry, countryCode);
   }
 
   // --- Review Settings ---

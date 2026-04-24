@@ -185,5 +185,13 @@
   "google_form_subtitle": "Inprimaki azkar bat irekitzen du nabigatzailean",
   "email": "Posta elektronikoa",
   "telegram_bot": "Telegram Bot",
-  "telegram_bot_subtitle": "Ezagutu gure bota! Programatu alertak eta eguneroko prezioen laburpenak."
+  "telegram_bot_subtitle": "Ezagutu gure bota! Programatu alertak eta eguneroko prezioen laburpenak.",
+  "country_spain": "Espainia",
+  "country_portugal": "Portugal",
+  "country_france": "Frantzia",
+  "country_uk": "Erresuma Batua",
+  "country_italy": "Italia",
+  "select_country": "Zure Herrialdea",
+  "select_country_desc": "Aukeratu erregaiaren prezioak ikusi nahi dituzun herrialdea. Gero ezarpenetan alda dezakezu.",
+  "country_setting": "Herrialdea"
 }

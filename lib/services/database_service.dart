@@ -134,6 +134,43 @@ class DatabaseService {
     return await isar.stationEntitys.where().findAll();
   }
 
+  /// Get stations by country code (ES, PT, FR, GB, IT)
+  Future<List<StationEntity>> getStationsByCountry(String countryCode) async {
+    final isar = await db;
+    return await isar.stationEntitys
+        .filter()
+        .countryCodeEqualTo(countryCode)
+        .findAll();
+  }
+
+  /// Replace all stations for a specific country
+  Future<void> saveStationsForCountry(
+    String countryCode,
+    List<StationEntity> stations,
+  ) async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      // Delete old stations for this country
+      await isar.stationEntitys
+          .filter()
+          .countryCodeEqualTo(countryCode)
+          .deleteAll();
+      // Insert new stations
+      await isar.stationEntitys.putAll(stations);
+    });
+  }
+
+  /// Clear all stations for a specific country
+  Future<void> clearStationsForCountry(String countryCode) async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      await isar.stationEntitys
+          .filter()
+          .countryCodeEqualTo(countryCode)
+          .deleteAll();
+    });
+  }
+
   /// Get stations by province
   Future<List<StationEntity>> getStationsByProvince(String provinceCode) async {
     // Note: The API returns province names or IDs. We store what the API gives us.
