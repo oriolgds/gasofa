@@ -8,8 +8,6 @@ import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../services/update_service.dart';
 import '../providers/tutorial_provider.dart';
-import '../providers/gas_stations_provider.dart';
-import '../models/country.dart';
 import 'eu_stats_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -79,20 +77,6 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                     color: Colors.teal,
                     onTap: () {
                       _showLanguageDialog(context);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Consumer<GasStationsProvider>(
-                    builder: (context, provider, _) {
-                      final c = provider.selectedCountry;
-                      return _buildMenuCard(
-                        context,
-                        title: 'country_setting'.tr(),
-                        subtitle: '${c.flag} ${c.displayNameKey.tr()}',
-                        icon: Icons.public_rounded,
-                        color: Colors.indigo,
-                        onTap: () => _showCountryDialog(context),
-                      );
                     },
                   ),
                   const SizedBox(height: 16),
@@ -554,38 +538,6 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
       default:
         return 'Español';
     }
-  }
-
-  void _showCountryDialog(BuildContext context) {
-    final provider = context.read<GasStationsProvider>();
-    showDialog(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: Text('country_setting'.tr()),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: Country.values.map((c) {
-              final isSelected = provider.selectedCountry == c;
-              return ListTile(
-                leading: Text(c.flag, style: const TextStyle(fontSize: 24)),
-                title: Text(c.displayNameKey.tr()),
-                trailing: isSelected
-                    ? const Icon(Icons.check, color: Colors.teal)
-                    : null,
-                onTap: () {
-                  Navigator.pop(dialogContext);
-                  provider.setCountry(c);
-                },
-              );
-            }).toList(),
-          ),
-        );
-      },
-    );
   }
 
   void _showLanguageDialog(BuildContext context) {

@@ -1,9 +1,8 @@
-/// Onboarding screen for first launch with country selection and location permission
+/// Onboarding screen for first launch with location permission
 library;
 
 import 'package:flutter/material.dart';
 import '../config/constants.dart';
-import '../models/country.dart';
 import '../services/location_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../services/preferences_service.dart';
@@ -21,7 +20,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
   bool _isLoading = false;
-  Country _selectedCountry = Country.spain;
 
   @override
   void dispose() {
@@ -37,7 +35,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     final prefs = await PreferencesService.getInstance();
     await prefs.completeFirstLaunch();
-    await prefs.setSelectedCountry(_selectedCountry.code);
 
     widget.onComplete();
   }
@@ -45,7 +42,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _skipAndContinue() async {
     final prefs = await PreferencesService.getInstance();
     await prefs.completeFirstLaunch();
-    await prefs.setSelectedCountry(_selectedCountry.code);
     widget.onComplete();
   }
 
@@ -62,7 +58,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPageChanged: (index) => setState(() => _currentPage = index),
                 children: [
                   _buildWelcomePage(),
-                  _buildCountryPage(),
                   _buildLocationPage(),
                 ],
               ),
@@ -128,98 +123,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _buildCountryPage() {
-    return Padding(
-      padding: const EdgeInsets.all(40),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withAlpha(30),
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: const Center(
-              child: Text('🌍', style: TextStyle(fontSize: 50)),
-            ),
-          ),
-          const SizedBox(height: 40),
-          Text(
-            'select_country'.tr(),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              color: AppColors.text,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'select_country_desc'.tr(),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 15,
-              color: AppColors.textSecondary,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 32),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            alignment: WrapAlignment.center,
-            children: Country.values.map((c) {
-              final isSelected = _selectedCountry == c;
-              return GestureDetector(
-                onTap: () => setState(() => _selectedCountry = c),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.primary.withAlpha(25)
-                        : AppColors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.primary
-                          : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(c.flag, style: const TextStyle(fontSize: 24)),
-                      const SizedBox(width: 10),
-                      Text(
-                        c.displayNameKey.tr(),
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: isSelected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.primary
-                              : AppColors.text,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildLocationPage() {
     return Padding(
       padding: const EdgeInsets.all(40),
@@ -267,7 +170,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildBottomSection() {
-    final totalPages = 3;
+    const totalPages = 2;
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -293,7 +196,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: 32),
 
           // Buttons
-          if (_currentPage < totalPages - 1)
+          if (_currentPage == 0)
             SizedBox(
               width: double.infinity,
               child: FilledButton(
