@@ -27,6 +27,13 @@ class PlaceSuggestionsService {
 
   static const String _baseUrl = 'https://nominatim.openstreetmap.org/search';
 
+  static double _parseCoordinate(String? value) {
+    if (value == null || value.isEmpty) return 0.0;
+    final parsed = double.tryParse(value.replaceAll(',', '.'));
+    if (parsed == null || parsed.isNaN) return 0.0;
+    return parsed;
+  }
+
   /// Return up to [limit] place suggestions for [query] in Spain.
   Future<List<PlaceSuggestion>> getSuggestions(
     String query, {
@@ -91,8 +98,8 @@ class PlaceSuggestionsService {
             return PlaceSuggestion(
               displayName: displayName.isNotEmpty ? displayName : fullName,
               fullName: fullName,
-              lat: double.tryParse(item['lat'] as String? ?? '') ?? 0.0,
-              lng: double.tryParse(item['lon'] as String? ?? '') ?? 0.0,
+              lat: _parseCoordinate(item['lat'] as String?),
+              lng: _parseCoordinate(item['lon'] as String?),
             );
           })
           .where((s) => s.lat != 0.0 && s.lng != 0.0)
