@@ -689,11 +689,20 @@ class _StationMapPicker extends StatefulWidget {
 class _StationMapPickerState extends State<_StationMapPicker> {
   final _mapController = MapController();
   late List<String> _ids;
+  Timer? _debounce;
+  LatLngBounds? _currentBounds;
+  double _currentZoom = 6.0;
 
   @override
   void initState() {
     super.initState();
     _ids = List.from(widget.selectedIds);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
   }
 
   void _toggle(String id) {
@@ -707,19 +716,40 @@ class _StationMapPickerState extends State<_StationMapPicker> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final provider = context.watch<GasStationsProvider>();
-    final stations = provider.filteredStations;
 
-    double cLat = 40.4168, cLng = -3.7038, zoom = 6.0;
+    double cLat = 40.4168, cLng = -3.7038, initialZoom = 6.0;
     if (provider.userPosition != null) {
       cLat = provider.userPosition!.latitude;
       cLng = provider.userPosition!.longitude;
-      zoom = 12.0;
+      initialZoom = 12.0;
     }
 
     if (cLat.isNaN || cLng.isNaN) {
       cLat = 40.4168;
       cLng = -3.7038;
-      zoom = 6.0;
+      initialZoom = 6.0;
+    }
+
+    List stations;
+    if (_currentBounds != null) {
+      stations = List.from(provider.getStationsForMap(
+        bounds: _currentBounds!,
+        zoom: _currentZoom,
+      ));
+    } else {
+      if (provider.allFilteredStations.length < 50) {
+        stations = List.from(provider.allFilteredStations);
+      } else {
+        stations = [];
+      }
+    }
+
+    // Always include selected stations so they are visible even if out of bounds or clustered
+    final selectedStations = provider.filteredStations.where((s) => _ids.contains(s.id)).toList();
+    for (var s in selectedStations) {
+      if (!stations.any((st) => st.id == s.id)) {
+        stations.add(s);
+      }
     }
 
     return Column(
@@ -733,9 +763,28 @@ class _StationMapPickerState extends State<_StationMapPicker> {
               mapController: _mapController,
               options: MapOptions(
                 initialCenter: LatLng(cLat, cLng),
-                initialZoom: zoom,
+                initialZoom: initialZoom,
                 maxZoom: 18.0,
                 interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+                onMapReady: () {
+                  if (mounted) {
+                    setState(() {
+                      _currentBounds = _mapController.camera.visibleBounds;
+                      _currentZoom = _mapController.camera.zoom;
+                    });
+                  }
+                },
+                onPositionChanged: (position, hasGesture) {
+                  if (_debounce?.isActive ?? false) _debounce!.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 200), () {
+                    if (mounted) {
+                      setState(() {
+                        _currentBounds = position.visibleBounds;
+                        _currentZoom = position.zoom;
+                      });
+                    }
+                  });
+                },
               ),
               children: [
                 TileLayer(
@@ -778,7 +827,7 @@ class _StationMapPickerState extends State<_StationMapPicker> {
         ),
         if (_ids.isNotEmpty) ...[
           const SizedBox(height: 24),
-          ...stations.where((s) => _ids.contains(s.id)).map(
+          ...selectedStations.map(
                 (s) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Container(
