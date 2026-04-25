@@ -1,6 +1,7 @@
 /// Tutorial state management
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import '../services/preferences_service.dart';
@@ -65,7 +66,9 @@ class TutorialProvider extends ChangeNotifier {
       } else {
         await FirebaseAnalytics.instance.logEvent(name: 'tutorial_completed');
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Error logging tutorial analytics: $e');
+    }
   }
 
   /// Skip the tutorial (same as complete but called from skip button).
