@@ -716,6 +716,12 @@ class _StationMapPickerState extends State<_StationMapPicker> {
       zoom = 12.0;
     }
 
+    if (cLat.isNaN || cLng.isNaN) {
+      cLat = 40.4168;
+      cLng = -3.7038;
+      zoom = 6.0;
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
