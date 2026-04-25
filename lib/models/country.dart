@@ -121,12 +121,20 @@ enum Country {
   }
 
   /// Detect country from GPS coordinates.
-  /// Uses Spain's province lookup first for precision, then falls back
-  /// to bounding box checks for other countries.
+  /// Non-Spain countries are checked first because Spain's bounding box
+  /// is very large (covers Atlantic islands) and would incorrectly match
+  /// coordinates that belong to Portugal, France, or the UK.
   static Country? fromCoordinates(double lat, double lng) {
-    // Check all countries by bounding box
-    // Spain is checked via ProvinceLookupService in the provider for precision
-    for (final country in Country.values) {
+    // Check specific (smaller) countries first to avoid Spain's large
+    // bounding box swallowing their coordinates.
+    const priority = [
+      Country.portugal,
+      Country.uk,
+      Country.france,
+      Country.italy,
+      Country.spain, // checked last — largest / most overlapping bbox
+    ];
+    for (final country in priority) {
       if (country.containsPoint(lat, lng)) {
         return country;
       }

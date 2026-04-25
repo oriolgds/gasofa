@@ -926,7 +926,7 @@ class _StationSheet extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '€/L',
+                              station.country.priceUnit,
                               style: TextStyle(
                                 color: priceColor.withAlpha(179),
                                 fontSize: 11,

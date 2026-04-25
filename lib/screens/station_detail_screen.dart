@@ -490,7 +490,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                   child: Material(
                     type: MaterialType.transparency,
                     child: Text(
-                      price != null ? '${price.toStringAsFixed(3)} €/L' : '-',
+                      price != null ? '${price.toStringAsFixed(3)} ${widget.station.country.priceUnit}' : '-',
                       style: TextStyle(
                         color: price != null
                             ? (isSelected

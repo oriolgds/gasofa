@@ -648,6 +648,24 @@ class GasStationsProvider extends ChangeNotifier {
       _useLocation = true;
       _saveUserLocation(); // Cache location
 
+      // Re-detect country from real GPS — the cached/restored location may
+      // have been from a previous session in a different country.
+      final detectedCountry =
+          Country.fromCoordinates(
+            _userPosition!.latitude,
+            _userPosition!.longitude,
+          ) ??
+          Country.spain;
+
+      if (detectedCountry != _selectedCountry) {
+        _selectedCountry = detectedCountry;
+        // Rebuild _listStations from whichever stations we already have
+        // for the newly detected country (may be empty until fetch completes).
+        _listStations = _stations
+            .where((s) => s.country == _selectedCountry)
+            .toList();
+      }
+
       if (_stations.isNotEmpty) {
         _distanceService.calculateDistances(
           _stations,
@@ -752,9 +770,19 @@ class GasStationsProvider extends ChangeNotifier {
         bool restoredFromCache = false;
         if (cachedListIds != null && cachedListIds.isNotEmpty) {
           final cachedSetIds = cachedListIds.toSet();
-          final cachedStations = _stations
+          var cachedStations = _stations
               .where((s) => cachedSetIds.contains(s.id))
               .toList();
+
+          // For non-regional countries, filter cached stations to match
+          // the detected country so stale IDs from a previous country
+          // don't prevent foreign stations from appearing.
+          if (!_selectedCountry.usesRegionalLoading) {
+            cachedStations = cachedStations
+                .where((s) => s.country == _selectedCountry)
+                .toList();
+          }
+
           if (cachedStations.isNotEmpty) {
             _listStations = cachedStations;
             _listVisibleProvinceNames = _listStations
@@ -799,6 +827,24 @@ class GasStationsProvider extends ChangeNotifier {
   /// Fetch stations — dispatches to Spain's province-based flow
   /// or bulk loading for other countries.
   Future<void> fetchStations() async {
+    // Re-detect country from live GPS in case fetchUserLocation() updated the
+    // position (e.g. mock location changed since last session).
+    if (_userPosition != null) {
+      final liveCountry =
+          Country.fromCoordinates(
+            _userPosition!.latitude,
+            _userPosition!.longitude,
+          ) ??
+          Country.spain;
+      if (liveCountry != _selectedCountry) {
+        _selectedCountry = liveCountry;
+        // Rebuild list from cached stations for the new country
+        _listStations = _stations
+            .where((s) => s.country == _selectedCountry)
+            .toList();
+      }
+    }
+
     if (_selectedCountry.usesRegionalLoading) {
       await _fetchSpainStations();
     } else {
@@ -844,7 +890,7 @@ class GasStationsProvider extends ChangeNotifier {
       }
 
       if (isPrimary) {
-        _listStations = List.from(_stations);
+        _listStations = _stations.where((s) => s.country == adapter!.country).toList();
         await _sortListStationsAsync();
         _loadingState = LoadingState.loaded;
         notifyListeners();
