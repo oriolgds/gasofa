@@ -130,6 +130,12 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
           zoom = 11.0;
         }
 
+        if (centerLat.isNaN || centerLng.isNaN) {
+          centerLat = 40.4168;
+          centerLng = -3.7038;
+          zoom = 6.0;
+        }
+
         return Stack(
           children: [
             // Map
