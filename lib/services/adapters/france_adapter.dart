@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 import '../../models/country.dart';
 import '../../models/fuel_type.dart';
 import '../../models/gas_station.dart';
+import '../../models/french_name_entity.dart';
+import '../database_service.dart';
 import 'fuel_api_adapter.dart';
 
 class FranceAdapter implements FuelApiAdapter {
@@ -19,7 +21,37 @@ class FranceAdapter implements FuelApiAdapter {
 
   @override
   Future<List<GasStation>> fetchAllStations() async {
-    // Use paginated records endpoint for reliability
+    // 1. Ensure French names are cached
+    final dbService = DatabaseService();
+    final lastUpdated = await dbService.getFrenchNamesLastUpdated();
+    
+    // Refresh cache if older than 1 week or empty
+    if (lastUpdated == null || DateTime.now().difference(lastUpdated).inDays >= 7) {
+      try {
+        final namesResponse = await http.get(Uri.parse('https://gasofas.pages.dev/v1/names_fr.json'));
+        if (namesResponse.statusCode == 200) {
+          final data = json.decode(namesResponse.body) as Map<String, dynamic>;
+          final entities = <FrenchNameEntity>[];
+          data.forEach((id, info) {
+            if (info is Map<String, dynamic>) {
+              entities.add(
+                FrenchNameEntity()
+                  ..stationId = id
+                  ..name = info['name']?.toString() ?? ''
+                  ..brand = info['brand']?.toString() ?? '',
+              );
+            }
+          });
+          await dbService.saveFrenchNames(entities);
+        }
+      } catch (e) {
+        if (kDebugMode) debugPrint('Failed to fetch French names: $e');
+      }
+    }
+
+    final namesMap = await dbService.getFrenchNames();
+
+    // 2. Use paginated records endpoint for reliability
     final List<GasStation> allStations = [];
     int offset = 0;
     const limit = 100;
@@ -50,7 +82,7 @@ class FranceAdapter implements FuelApiAdapter {
       }
 
       for (final record in results) {
-        final station = _parseStation(record);
+        final station = _parseStation(record, namesMap);
         if (station != null) allStations.add(station);
       }
 
@@ -67,7 +99,7 @@ class FranceAdapter implements FuelApiAdapter {
     return allStations;
   }
 
-  GasStation? _parseStation(Map<String, dynamic> json) {
+  GasStation? _parseStation(Map<String, dynamic> json, Map<String, FrenchNameEntity> namesMap) {
     final id = json['id']?.toString() ?? '';
     if (id.isEmpty) return null;
 
@@ -101,9 +133,15 @@ class FranceAdapter implements FuelApiAdapter {
 
     final is24h = json['horaires_automate_24_24']?.toString() == 'Oui';
 
+    // Apply mapped brand if available, otherwise fallback to ville
+    final mappedData = namesMap[id];
+    final title = mappedData != null && mappedData.brand.isNotEmpty 
+        ? mappedData.brand 
+        : (ville.isNotEmpty ? ville : 'Station');
+
     return GasStation(
       id: 'FR-$id',
-      name: ville.isNotEmpty ? ville : 'Station',
+      name: title,
       address: adresse,
       postalCode: cp,
       locality: ville,

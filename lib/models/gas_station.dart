@@ -135,6 +135,8 @@ class GasStation {
 
       case Country.france:
         if (n.contains('LECLERC')) return 'Leclerc';
+        if (n.contains('CARREFOUR MARKET')) return 'Carrefour Market';
+        if (n.contains('CARREFOUR CONTACT')) return 'Carrefour Contact';
         if (n.contains('CARREFOUR')) return 'Carrefour';
         if (n.contains('INTERMARCHÉ') || n.contains('INTERMARCHE')) {
           return 'Intermarché';
@@ -142,6 +144,13 @@ class GasStation {
         if (n.contains('AUCHAN')) return 'Auchan';
         if (n.contains('ESSO')) return 'Esso';
         if (n.contains('AVIA')) return 'Avia';
+        if (n.contains('SYSTÈME U') || n.contains('SYSTEME U') || n.contains('SUPER U') || n.contains('HYPER U') || n.contains('U EXPRESS')) {
+          return 'Système U';
+        }
+        if (n.contains('NETTO')) return 'Netto';
+        if (n.contains('ELAN')) return 'Elan';
+        if (n.contains('MIGROS')) return 'MIGROS';
+        if (n.contains('AGIP')) return 'Agip';
 
       case Country.portugal:
         if (n.contains('GALP')) return 'Galp';
