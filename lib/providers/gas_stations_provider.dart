@@ -156,6 +156,7 @@ class GasStationsProvider extends ChangeNotifier {
       'isEnabled': d.isEnabled,
       'isPercentage': d.isPercentage,
       'amount': d.amount,
+      'stationIds': d.stationIds,
       'rules': d.rules.map((r) => {
         'target': r.target,
         'value': r.value,
