@@ -1198,8 +1198,11 @@ class GasStationsProvider extends ChangeNotifier {
         .toList();
 
     // Fetch in background slowly to avoid locking UI
-    for (final code in remainingCodes) {
-      await _fetchAndSaveProvincesBatch([code], allProvinces);
+    const int batchSize = 4;
+    for (int i = 0; i < remainingCodes.length; i += batchSize) {
+      final end = (i + batchSize < remainingCodes.length) ? i + batchSize : remainingCodes.length;
+      final batchCodes = remainingCodes.sublist(i, end);
+      await _fetchAndSaveProvincesBatch(batchCodes, allProvinces);
       await Future.delayed(
         const Duration(milliseconds: 500),
       ); // Rate limit breathing room
