@@ -121,25 +121,36 @@ enum Country {
   }
 
   /// Detect country from GPS coordinates.
-  /// Non-Spain countries are checked first because Spain's bounding box
-  /// is very large (covers Atlantic islands) and would incorrectly match
-  /// coordinates that belong to Portugal, France, or the UK.
+  ///
+  /// Finds all countries whose bounding box contains the point, then picks
+  /// the one whose geographic center is closest (great-circle distance proxy).
+  /// This disambiguates border regions where multiple bboxes overlap, e.g.
+  /// Barcelona sits inside both Spain's and France's rectangles — but Spain's
+  /// center is much closer.
   static Country? fromCoordinates(double lat, double lng) {
-    // Check specific (smaller) countries first to avoid Spain's large
-    // bounding box swallowing their coordinates.
-    const priority = [
-      Country.portugal,
-      Country.uk,
-      Country.france,
-      Country.italy,
-      Country.spain, // checked last — largest / most overlapping bbox
-    ];
-    for (final country in priority) {
-      if (country.containsPoint(lat, lng)) {
-        return country;
+    Country? best;
+    double bestDist = double.infinity;
+
+    for (final country in Country.values) {
+      if (!country.containsPoint(lat, lng)) continue;
+      final dist = _centerDistanceSq(lat, lng, country.centerLat, country.centerLng);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = country;
       }
     }
-    return null;
+    return best;
+  }
+
+  /// Squared approximate great-circle distance to a center point.
+  /// Uses a simple equirectangular projection — fast enough for country selection.
+  static double _centerDistanceSq(double lat1, double lng1, double lat2, double lng2) {
+    const deg2rad = 3.14159265358979 / 180.0;
+    final dLat = (lat1 - lat2) * deg2rad;
+    final avgLat = (lat1 + lat2) / 2 * deg2rad;
+    final cosLat = avgLat < 1.5708 ? (1.0 - avgLat * avgLat / 2) : 0.0; // fast cos approx
+    final dLng = (lng1 - lng2) * deg2rad * cosLat;
+    return dLat * dLat + dLng * dLng;
   }
 
   /// Format a price according to the country's convention

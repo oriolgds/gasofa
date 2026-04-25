@@ -425,12 +425,35 @@ class GasStationsProvider extends ChangeNotifier {
     }).toList();
   }
 
-  /// Get stations filtered by search, fuel AND province (for List)
+   /// Get stations filtered by search, fuel AND province (for List)
   /// When a city geo-filter is active it overrides province and instead shows
   /// all stations within _cityFilterRadiusKm of the geocoded point.
   List<GasStation> get filteredStations {
-    // When city filter is active, source is the full station list (not province-limited)
-    final sourceList = hasCityFilter ? _stations : _listStations;
+    List<GasStation> sourceList;
+
+    if (hasCityFilter) {
+      // City filter: scan all stations, radius applied below
+      sourceList = _stations;
+    } else if (_userPosition != null && _listStations.isNotEmpty) {
+      // Normal GPS mode: start with the primary list (province-filtered for
+      // Spain, country-filtered for others), then append any already-loaded
+      // stations from OTHER countries that are within the search radius.
+      // This lets border users see stations on both sides without a full scan.
+      final primaryIds = {for (final s in _listStations) s.id};
+      final foreignNearby = _stations.where((s) {
+        if (primaryIds.contains(s.id)) return false;
+        return _haversineKm(
+              _userPosition!.latitude,
+              _userPosition!.longitude,
+              s.latitude,
+              s.longitude,
+            ) <=
+            _searchRadiusKm;
+      });
+      sourceList = [..._listStations, ...foreignNearby];
+    } else {
+      sourceList = _listStations;
+    }
 
     final bool hasSearchQuery = _searchQuery.isNotEmpty;
     final String lowerSearchQuery = hasSearchQuery
@@ -658,11 +681,18 @@ class GasStationsProvider extends ChangeNotifier {
           Country.spain;
 
       if (detectedCountry != _selectedCountry) {
+        // Country changed: seed _listStations with whatever we already have
+        // cached for the new country; fetchStations() will refresh it.
         _selectedCountry = detectedCountry;
-        // Rebuild _listStations from whichever stations we already have
-        // for the newly detected country (may be empty until fetch completes).
         _listStations = _stations
             .where((s) => s.country == _selectedCountry)
+            .toList();
+      } else if (_selectedCountry.usesRegionalLoading) {
+        // Still Spain — recalculate which provinces are near the new position.
+        // _fetchSpainStations uses _visibleProvinceNames, which the map updates;
+        // here we just ensure the list is refreshed with what is already loaded.
+        _listStations = _stations
+            .where((s) => s.country == Country.spain)
             .toList();
       }
 
