@@ -102,9 +102,8 @@ class DiscountApplier {
 
   static bool _isEligible(GasStation station, UserDiscount discount) {
     // Check station-specific targeting first
-    if (discount.stationIds.isNotEmpty &&
-        !discount.stationIds.contains(station.id)) {
-      return false;
+    if (discount.stationIds.isNotEmpty) {
+      return discount.stationIds.contains(station.id);
     }
 
     if (discount.rules.isEmpty) return true;
@@ -133,8 +132,8 @@ class DiscountApplier {
   ) {
     // Check station-specific targeting
     final stationIds = List<String>.from(discount['stationIds'] ?? []);
-    if (stationIds.isNotEmpty && !stationIds.contains(station.id)) {
-      return false;
+    if (stationIds.isNotEmpty) {
+      return stationIds.contains(station.id);
     }
 
     List rules = discount['rules'] ?? [];
