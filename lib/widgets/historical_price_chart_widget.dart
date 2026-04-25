@@ -262,7 +262,7 @@ class _HistoricalPriceChartWidgetState
     if (_chartData == null) return const _ChartShimmer();
     return Stack(
       children: [
-        _buildChart(_chartData!, _selectedFuels, theme, _selectedInterval),
+        _buildChart(_chartData!, _selectedFuels, theme, _selectedInterval, widget.station.country.priceUnit),
         if (_isLoading)
           Positioned(
             top: 0,
@@ -421,6 +421,7 @@ Widget _buildChart(
   Set<FuelType> selectedFuels,
   ThemeData theme,
   ChartInterval selectedInterval,
+  String priceUnit,
 ) {
   if (selectedFuels.isEmpty) {
     return Center(child: Text('select_fuel_to_view_chart'.tr()));
@@ -610,7 +611,7 @@ Widget _buildChart(
                 touchedSpot.x.toInt(),
               );
               return LineTooltipItem(
-                '${date.day}/${date.month}/${date.year}\n${touchedSpot.y.toStringAsFixed(3)} €/L',
+                '${date.day}/${date.month}/${date.year}\n${touchedSpot.y.toStringAsFixed(3)} $priceUnit',
                 TextStyle(
                   color:
                       touchedSpot.bar.color ??
@@ -780,6 +781,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
             _selectedFuels,
             theme,
             _selectedInterval,
+            widget.station.country.priceUnit,
           ),
         ),
         if (_isLoading)

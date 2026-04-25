@@ -185,5 +185,13 @@
   "google_form_subtitle": "Abre en el navegador un formulario rápido",
   "email": "Correo electrónico",
   "telegram_bot": "Bot de Telegram",
-  "telegram_bot_subtitle": "¡Descubre nuestro bot! Programa alertas y resúmenes diarios."
+  "telegram_bot_subtitle": "¡Descubre nuestro bot! Programa alertas y resúmenes diarios.",
+  "country_spain": "España",
+  "country_portugal": "Portugal",
+  "country_france": "Francia",
+  "country_uk": "Reino Unido",
+  "country_italy": "Italia",
+  "select_country": "Tu País",
+  "select_country_desc": "Selecciona el país donde quieres ver los precios del combustible. Puedes cambiarlo después en ajustes.",
+  "country_setting": "País"
 }

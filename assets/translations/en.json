@@ -185,5 +185,13 @@
   "google_form_subtitle": "Open a quick form in the browser",
   "email": "Email",
   "telegram_bot": "Telegram Bot",
-  "telegram_bot_subtitle": "Discover our bot! Schedule alerts and daily price summaries."
+  "telegram_bot_subtitle": "Discover our bot! Schedule alerts and daily price summaries.",
+  "country_spain": "Spain",
+  "country_portugal": "Portugal",
+  "country_france": "France",
+  "country_uk": "United Kingdom",
+  "country_italy": "Italy",
+  "select_country": "Your Country",
+  "select_country_desc": "Select the country where you want to see fuel prices. You can change it later in settings.",
+  "country_setting": "Country"
 }

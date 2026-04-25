@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 import '../models/fuel_type.dart';
 import '../models/gas_station.dart';
+import '../models/country.dart';
 import '../models/station_entity.dart';
 import '../services/api_service.dart';
 import '../services/location_service.dart';
@@ -21,6 +22,11 @@ import '../services/database_service.dart';
 import '../services/province_lookup_service.dart';
 import '../services/geocoding_service.dart';
 import '../services/brand_service.dart';
+import '../services/adapters/fuel_api_adapter.dart';
+import '../services/adapters/france_adapter.dart';
+import '../services/adapters/portugal_adapter.dart';
+import '../services/adapters/italy_adapter.dart';
+import '../services/adapters/uk_adapter.dart';
 import '../models/discount_applier.dart';
 import '../models/user_discount.dart';
 
@@ -111,12 +117,22 @@ class GasStationsProvider extends ChangeNotifier {
   static const String _prefsKeySearchRadiusKm = 'search_radius_km';
   static const String _prefsKeySelectedBrands = 'selected_brands';
   static const String _prefsKeySortMode = 'sort_mode';
+  static const String _prefsKeyCountry = 'selected_country';
+
+  // Country-specific adapters (lazy-initialized)
+  static final Map<Country, FuelApiAdapter> _adapters = {
+    Country.france: FranceAdapter(),
+    Country.portugal: PortugalAdapter(),
+    Country.italy: ItalyAdapter(),
+    Country.uk: UkAdapter(),
+  };
 
   // State
   List<GasStation> _stations = [];
   LoadingState _loadingState = LoadingState.idle;
   String? _errorMessage;
   FuelType _selectedFuelType = FuelType.gasolina95;
+  Country _selectedCountry = Country.spain;
   String? _selectedProvinceCode;
   SortMode _sortMode = SortMode.combined;
   Position? _userPosition;
@@ -186,6 +202,7 @@ class GasStationsProvider extends ChangeNotifier {
   LoadingState get loadingState => _loadingState;
   String? get errorMessage => _errorMessage;
   FuelType get selectedFuelType => _selectedFuelType;
+  Country get selectedCountry => _selectedCountry;
   String? get selectedProvinceCode => _selectedProvinceCode;
   SortMode get sortMode => _sortMode;
   Position? get userPosition => _userPosition;
@@ -408,12 +425,35 @@ class GasStationsProvider extends ChangeNotifier {
     }).toList();
   }
 
-  /// Get stations filtered by search, fuel AND province (for List)
+   /// Get stations filtered by search, fuel AND province (for List)
   /// When a city geo-filter is active it overrides province and instead shows
   /// all stations within _cityFilterRadiusKm of the geocoded point.
   List<GasStation> get filteredStations {
-    // When city filter is active, source is the full station list (not province-limited)
-    final sourceList = hasCityFilter ? _stations : _listStations;
+    List<GasStation> sourceList;
+
+    if (hasCityFilter) {
+      // City filter: scan all stations, radius applied below
+      sourceList = _stations;
+    } else if (_userPosition != null && _listStations.isNotEmpty) {
+      // Normal GPS mode: start with the primary list (province-filtered for
+      // Spain, country-filtered for others), then append any already-loaded
+      // stations from OTHER countries that are within the search radius.
+      // This lets border users see stations on both sides without a full scan.
+      final primaryIds = {for (final s in _listStations) s.id};
+      final foreignNearby = _stations.where((s) {
+        if (primaryIds.contains(s.id)) return false;
+        return _haversineKm(
+              _userPosition!.latitude,
+              _userPosition!.longitude,
+              s.latitude,
+              s.longitude,
+            ) <=
+            _searchRadiusKm;
+      });
+      sourceList = [..._listStations, ...foreignNearby];
+    } else {
+      sourceList = _listStations;
+    }
 
     final bool hasSearchQuery = _searchQuery.isNotEmpty;
     final String lowerSearchQuery = hasSearchQuery
@@ -631,6 +671,31 @@ class GasStationsProvider extends ChangeNotifier {
       _useLocation = true;
       _saveUserLocation(); // Cache location
 
+      // Re-detect country from real GPS — the cached/restored location may
+      // have been from a previous session in a different country.
+      final detectedCountry =
+          Country.fromCoordinates(
+            _userPosition!.latitude,
+            _userPosition!.longitude,
+          ) ??
+          Country.spain;
+
+      if (detectedCountry != _selectedCountry) {
+        // Country changed: seed _listStations with whatever we already have
+        // cached for the new country; fetchStations() will refresh it.
+        _selectedCountry = detectedCountry;
+        _listStations = _stations
+            .where((s) => s.country == _selectedCountry)
+            .toList();
+      } else if (_selectedCountry.usesRegionalLoading) {
+        // Still Spain — recalculate which provinces are near the new position.
+        // _fetchSpainStations uses _visibleProvinceNames, which the map updates;
+        // here we just ensure the list is refreshed with what is already loaded.
+        _listStations = _stations
+            .where((s) => s.country == Country.spain)
+            .toList();
+      }
+
       if (_stations.isNotEmpty) {
         _distanceService.calculateDistances(
           _stations,
@@ -698,6 +763,25 @@ class GasStationsProvider extends ChangeNotifier {
         } catch (_) {}
       }
 
+      // Auto-detect country from GPS; fall back to saved/Spain
+      Country detectedCountry = Country.spain;
+      if (_userPosition != null) {
+        detectedCountry =
+            Country.fromCoordinates(
+              _userPosition!.latitude,
+              _userPosition!.longitude,
+            ) ??
+            Country.spain;
+      } else {
+        final savedCountry = prefs.getString(_prefsKeyCountry);
+        if (savedCountry != null) {
+          detectedCountry = Country.fromCode(savedCountry) ?? Country.spain;
+        }
+      }
+      _selectedCountry = detectedCountry;
+      await prefs.setString(_prefsKeyCountry, detectedCountry.code);
+
+      // Load all cached stations from DB (across all countries)
       final entities = await _databaseService.getAllStations();
       _stations = entities.map((e) => e.toGasStation()).toList();
 
@@ -716,9 +800,19 @@ class GasStationsProvider extends ChangeNotifier {
         bool restoredFromCache = false;
         if (cachedListIds != null && cachedListIds.isNotEmpty) {
           final cachedSetIds = cachedListIds.toSet();
-          final cachedStations = _stations
+          var cachedStations = _stations
               .where((s) => cachedSetIds.contains(s.id))
               .toList();
+
+          // For non-regional countries, filter cached stations to match
+          // the detected country so stale IDs from a previous country
+          // don't prevent foreign stations from appearing.
+          if (!_selectedCountry.usesRegionalLoading) {
+            cachedStations = cachedStations
+                .where((s) => s.country == _selectedCountry)
+                .toList();
+          }
+
           if (cachedStations.isNotEmpty) {
             _listStations = cachedStations;
             _listVisibleProvinceNames = _listStations
@@ -737,9 +831,14 @@ class GasStationsProvider extends ChangeNotifier {
         }
 
         if (!restoredFromCache) {
-          // Fallback to province filter logic
-          _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
-          await _updateListStationsAndSort();
+          // Fallback to province filter logic or bulk list logic depending on country type
+          if (_selectedCountry.usesRegionalLoading) {
+            _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
+            await _updateListStationsAndSort();
+          } else {
+            _listStations = _stations.where((s) => s.country == _selectedCountry).toList();
+            await _sortListStationsAsync();
+          }
         }
 
         _loadingState = LoadingState.loaded;
@@ -754,13 +853,105 @@ class GasStationsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Fetch stations - optimized async strategy:
-  ///   1. Start with cached location (or no location) and determine nearby provinces.
-  ///   2. Fetch nearby provinces immediately, gracefully falling back on errors.
-  ///   3. Wait for real GPS: if the new GPS position indicates a different province,
-  ///      abort the current run and restart with the new correct nearby provinces.
-  ///   4. Finally, trigger a background task to load all remaining provinces for the map.
+
+  /// Fetch stations — dispatches to Spain's province-based flow
+  /// or bulk loading for other countries.
   Future<void> fetchStations() async {
+    // Re-detect country from live GPS in case fetchUserLocation() updated the
+    // position (e.g. mock location changed since last session).
+    if (_userPosition != null) {
+      final liveCountry =
+          Country.fromCoordinates(
+            _userPosition!.latitude,
+            _userPosition!.longitude,
+          ) ??
+          Country.spain;
+      if (liveCountry != _selectedCountry) {
+        _selectedCountry = liveCountry;
+        // Rebuild list from cached stations for the new country
+        _listStations = _stations
+            .where((s) => s.country == _selectedCountry)
+            .toList();
+      }
+    }
+
+    if (_selectedCountry.usesRegionalLoading) {
+      await _fetchSpainStations();
+    } else {
+      await _fetchBulkStations();
+    }
+  }
+
+  /// Bulk fetch for a single country adapter.
+  /// Updates the shared station list and DB cache, then re-sorts.
+  Future<void> _fetchBulkStations({FuelApiAdapter? adapter}) async {
+    adapter ??= _adapters[_selectedCountry];
+    if (adapter == null) return;
+
+    final isPrimary = adapter.country == _selectedCountry;
+
+    if (isPrimary) {
+      if (_stations.isEmpty) {
+        _loadingState = LoadingState.loading;
+      } else {
+        _loadingState = LoadingState.syncing;
+      }
+      _errorMessage = null;
+      notifyListeners();
+    }
+
+    try {
+      final stations = await adapter.fetchAllStations();
+
+      // Persist to DB
+      final entities = stations.map((s) => StationEntity.fromGasStation(s)).toList();
+      await _databaseService.saveStationsForCountry(adapter.country.code, entities);
+
+      // Merge into shared station list (remove old entries for this country, add new)
+      _stations.removeWhere((s) => s.country == adapter!.country);
+      _stations.addAll(stations);
+
+      if (_userPosition != null) {
+        _distanceService.calculateDistances(
+          _stations,
+          _userPosition!.latitude,
+          _userPosition!.longitude,
+        );
+      }
+
+      if (isPrimary) {
+        _listStations = _stations.where((s) => s.country == adapter!.country).toList();
+        await _sortListStationsAsync();
+        _loadingState = LoadingState.loaded;
+        notifyListeners();
+        // Now background-load all other countries
+        _backgroundLoadOtherCountries();
+      } else {
+        // Background update: refresh sort without blocking UI
+        _sortListStationsAsync();
+        notifyListeners();
+      }
+    } catch (e, stack) {
+      _logError('Bulk fetch error (${adapter.country.code})', e, stack);
+      if (isPrimary) {
+        _errorMessage = _friendlyError(e);
+        _loadingState = LoadingState.error;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Silently fetch all countries that are NOT the primary in the background.
+  void _backgroundLoadOtherCountries() {
+    for (final entry in _adapters.entries) {
+      if (entry.key == _selectedCountry) continue;
+      // Fire-and-forget: errors are swallowed per-country
+      _fetchBulkStations(adapter: entry.value).catchError((_) {});
+    }
+  }
+
+  /// Spain-specific fetch: province-by-province optimized strategy.
+  Future<void> _fetchSpainStations() async {
     if (_stations.isEmpty) {
       _loadingState = LoadingState.loading;
     } else {
@@ -868,6 +1059,8 @@ class GasStationsProvider extends ChangeNotifier {
 
       // --- 5. Background Fetch: Favorites, then everything else for the map ---
       _scheduleFullBackgroundFetch(allProvinces, nearbyProvinceCodes);
+      // Also background-load all other countries (PT, FR, IT, UK)
+      _backgroundLoadOtherCountries();
     } catch (e, stack) {
       _logError('Fetch error', e, stack);
       _errorMessage = _friendlyError(e);

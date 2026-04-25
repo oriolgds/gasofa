@@ -8,8 +8,9 @@ import '../providers/gas_stations_provider.dart';
 class PriceBadge extends StatelessWidget {
   final double? price;
   final PriceCategory category;
+  final String priceUnit;
 
-  const PriceBadge({super.key, required this.price, required this.category});
+  const PriceBadge({super.key, required this.price, required this.category, this.priceUnit = '€/L'});
 
   Color get backgroundColor {
     switch (category) {
@@ -61,7 +62,7 @@ class PriceBadge extends StatelessWidget {
             ),
           ),
           Text(
-            '€/L',
+            priceUnit,
             style: TextStyle(color: textColor.withOpacity(0.8), fontSize: 11),
           ),
         ],

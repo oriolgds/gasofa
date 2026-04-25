@@ -185,5 +185,13 @@
   "google_form_subtitle": "Abra um formulário rápido no navegador",
   "email": "E-mail",
   "telegram_bot": "Bot do Telegram",
-  "telegram_bot_subtitle": "Descubra o nosso bot! Agende alertas e resumos diários de preços."
+  "telegram_bot_subtitle": "Descubra o nosso bot! Agende alertas e resumos diários de preços.",
+  "country_spain": "Espanha",
+  "country_portugal": "Portugal",
+  "country_france": "França",
+  "country_uk": "Reino Unido",
+  "country_italy": "Itália",
+  "select_country": "O Seu País",
+  "select_country_desc": "Selecione o país onde pretende ver os preços dos combustíveis. Pode alterá-lo mais tarde nas definições.",
+  "country_setting": "País"
 }

@@ -6,6 +6,7 @@ import '../models/discount_plan.dart';
 import '../models/eu_stat.dart';
 import '../models/historical_price_entity.dart';
 import '../models/user_discount.dart';
+import '../models/french_name_entity.dart';
 import 'package:flutter/foundation.dart';
 
 class DatabaseService {
@@ -46,6 +47,8 @@ class DatabaseService {
               BrandEntitySchema,
               UserDiscountSchema,
               HistoricalPriceEntitySchema,
+              FrenchNameEntitySchema,
+              FrenchNameMetadataEntitySchema,
             ],
             directory: dirPath,
             inspector: kDebugMode,
@@ -62,6 +65,33 @@ class DatabaseService {
       }
     }
     return Future.value(Isar.getInstance());
+  }
+
+  // ── French Names Cache ─────────────────────────────────────────────────────
+
+  Future<DateTime?> getFrenchNamesLastUpdated() async {
+    final isar = await db;
+    final meta = await isar.frenchNameMetadataEntitys.where().findFirst();
+    return meta?.lastUpdated;
+  }
+
+  Future<Map<String, FrenchNameEntity>> getFrenchNames() async {
+    final isar = await db;
+    final list = await isar.frenchNameEntitys.where().findAll();
+    return {for (var e in list) e.stationId: e};
+  }
+
+  Future<void> saveFrenchNames(List<FrenchNameEntity> names) async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      await isar.frenchNameEntitys.clear();
+      await isar.frenchNameEntitys.putAll(names);
+      
+      await isar.frenchNameMetadataEntitys.clear();
+      await isar.frenchNameMetadataEntitys.put(
+        FrenchNameMetadataEntity()..lastUpdated = DateTime.now()
+      );
+    });
   }
 
   // ── Brand cache ────────────────────────────────────────────────────────────
@@ -132,6 +162,43 @@ class DatabaseService {
   Future<List<StationEntity>> getAllStations() async {
     final isar = await db;
     return await isar.stationEntitys.where().findAll();
+  }
+
+  /// Get stations by country code (ES, PT, FR, GB, IT)
+  Future<List<StationEntity>> getStationsByCountry(String countryCode) async {
+    final isar = await db;
+    return await isar.stationEntitys
+        .filter()
+        .countryCodeEqualTo(countryCode)
+        .findAll();
+  }
+
+  /// Replace all stations for a specific country
+  Future<void> saveStationsForCountry(
+    String countryCode,
+    List<StationEntity> stations,
+  ) async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      // Delete old stations for this country
+      await isar.stationEntitys
+          .filter()
+          .countryCodeEqualTo(countryCode)
+          .deleteAll();
+      // Insert new stations
+      await isar.stationEntitys.putAll(stations);
+    });
+  }
+
+  /// Clear all stations for a specific country
+  Future<void> clearStationsForCountry(String countryCode) async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      await isar.stationEntitys
+          .filter()
+          .countryCodeEqualTo(countryCode)
+          .deleteAll();
+    });
   }
 
   /// Get stations by province

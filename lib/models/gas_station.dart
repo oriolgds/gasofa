@@ -2,6 +2,7 @@
 library;
 
 import 'fuel_type.dart';
+import 'country.dart';
 
 class GasStation {
   final String id;
@@ -20,6 +21,7 @@ class GasStation {
   final double longitude;
   final String schedule;
   final Map<FuelType, double?> prices;
+  final Country country;
   double? distanceKm;
 
   // Pre-computed fields for performance optimization during filtering
@@ -40,6 +42,7 @@ class GasStation {
     required this.longitude,
     required this.schedule,
     required this.prices,
+    this.country = Country.spain,
     this.distanceKm,
   });
 
@@ -57,6 +60,7 @@ class GasStation {
       longitude: _parseCoordinate(json['Longitud (WGS84)']),
       schedule: json['Horario'] ?? '',
       prices: _parsePrices(json),
+      country: Country.spain,
     );
   }
 
@@ -85,11 +89,11 @@ class GasStation {
   /// Check if station has price for a specific fuel type
   bool hasPrice(FuelType fuelType) => prices[fuelType] != null;
 
-  /// Get formatted price string
+  /// Get formatted price string using the country's currency
   String getPriceFormatted(FuelType fuelType) {
     final price = prices[fuelType];
     if (price == null) return '-';
-    return '${price.toStringAsFixed(3)} €/L';
+    return '${price.toStringAsFixed(3)} ${country.priceUnit}';
   }
 
   /// Get formatted distance string
@@ -104,23 +108,71 @@ class GasStation {
   /// Get simplified brand name for filtering
   String get brand {
     final n = name.toUpperCase();
-    if (n.contains('REPSOL')) return 'Repsol';
-    if (n.contains('CEPSA')) return 'Cepsa';
+
+    // International brands (all countries)
     if (n.contains('BP') || n.contains('B.P.')) return 'BP';
     if (n.contains('SHELL')) return 'Shell';
-    if (n.contains('GALP')) return 'Galp';
-    if (n.contains('PLENOIL')) return 'Plenoil';
-    if (n.contains('BALLENOIL')) return 'Ballenoil';
-    if (n.contains('PETROPRIX')) return 'Petroprix';
-    if (n.contains('PETRONOR')) return 'Petronor';
-    if (n.contains('CARREFOUR')) return 'Carrefour';
-    if (n.contains('ALCAMPO')) return 'Alcampo';
-    if (n.contains('EROSKI')) return 'Eroski';
-    if (n.contains('BONAREA') ||
-        n.contains('BONÀREA') ||
-        n.contains('BON AREA') ||
-        n.contains('BON ÀREA')) {
-      return 'BonÀrea';
+    if (n.contains('TOTAL') || n.contains('TOTALENERGIES')) return 'TotalEnergies';
+
+    switch (country) {
+      case Country.spain:
+        if (n.contains('REPSOL')) return 'Repsol';
+        if (n.contains('CEPSA')) return 'Cepsa';
+        if (n.contains('GALP')) return 'Galp';
+        if (n.contains('PLENOIL')) return 'Plenoil';
+        if (n.contains('BALLENOIL')) return 'Ballenoil';
+        if (n.contains('PETROPRIX')) return 'Petroprix';
+        if (n.contains('PETRONOR')) return 'Petronor';
+        if (n.contains('CARREFOUR')) return 'Carrefour';
+        if (n.contains('ALCAMPO')) return 'Alcampo';
+        if (n.contains('EROSKI')) return 'Eroski';
+        if (n.contains('BONAREA') ||
+            n.contains('BONÀREA') ||
+            n.contains('BON AREA') ||
+            n.contains('BON ÀREA')) {
+          return 'BonÀrea';
+        }
+
+      case Country.france:
+        if (n.contains('LECLERC')) return 'Leclerc';
+        if (n.contains('CARREFOUR MARKET')) return 'Carrefour Market';
+        if (n.contains('CARREFOUR CONTACT')) return 'Carrefour Contact';
+        if (n.contains('CARREFOUR')) return 'Carrefour';
+        if (n.contains('INTERMARCHÉ') || n.contains('INTERMARCHE')) {
+          return 'Intermarché';
+        }
+        if (n.contains('AUCHAN')) return 'Auchan';
+        if (n.contains('ESSO')) return 'Esso';
+        if (n.contains('AVIA')) return 'Avia';
+        if (n.contains('SYSTÈME U') || n.contains('SYSTEME U') || n.contains('SUPER U') || n.contains('HYPER U') || n.contains('U EXPRESS')) {
+          return 'Système U';
+        }
+        if (n.contains('NETTO')) return 'Netto';
+        if (n.contains('ELAN')) return 'Elan';
+        if (n.contains('MIGROS')) return 'MIGROS';
+        if (n.contains('AGIP')) return 'Agip';
+
+      case Country.portugal:
+        if (n.contains('GALP')) return 'Galp';
+        if (n.contains('REPSOL')) return 'Repsol';
+        if (n.contains('CEPSA')) return 'Cepsa';
+        if (n.contains('PRIO')) return 'Prio';
+
+      case Country.italy:
+        if (n.contains('ENI')) return 'ENI';
+        if (n.contains('IP') || n == 'IP') return 'IP';
+        if (n.contains('Q8')) return 'Q8';
+        if (n.contains('TAMOIL')) return 'Tamoil';
+        if (n.contains('ESSO')) return 'Esso';
+        if (n.contains('AGIP')) return 'Agip';
+
+      case Country.uk:
+        if (n.contains('TESCO')) return 'Tesco';
+        if (n.contains('SAINSBURY')) return 'Sainsbury\'s';
+        if (n.contains('ASDA')) return 'Asda';
+        if (n.contains('MORRISONS')) return 'Morrisons';
+        if (n.contains('ESSO')) return 'Esso';
+        if (n.contains('JET')) return 'Jet';
     }
     return 'Otros';
   }

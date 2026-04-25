@@ -56,7 +56,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: PageView(
                 controller: _pageController,
                 onPageChanged: (index) => setState(() => _currentPage = index),
-                children: [_buildWelcomePage(), _buildLocationPage()],
+                children: [
+                  _buildWelcomePage(),
+                  _buildLocationPage(),
+                ],
               ),
             ),
             _buildBottomSection(),
@@ -167,6 +170,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildBottomSection() {
+    const totalPages = 2;
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -174,7 +178,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           // Page indicators
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(2, (index) {
+            children: List.generate(totalPages, (index) {
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 margin: const EdgeInsets.symmetric(horizontal: 4),

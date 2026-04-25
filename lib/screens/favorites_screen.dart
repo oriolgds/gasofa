@@ -537,7 +537,7 @@ class _FavoriteStationCard extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    '€/L',
+                    station.country.priceUnit,
                     style: TextStyle(
                       color: isDiscounted
                           ? (theme.brightness == Brightness.dark
