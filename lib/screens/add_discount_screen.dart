@@ -780,7 +780,7 @@ class _StationMapPickerState extends State<_StationMapPicker> {
       initialZoom = 12.0;
     }
 
-    if (cLat.isNaN || cLng.isNaN) {
+    if (!cLat.isFinite || !cLng.isFinite) {
       cLat = 40.4168;
       cLng = -3.7038;
       initialZoom = 6.0;

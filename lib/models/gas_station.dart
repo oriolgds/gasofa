@@ -67,7 +67,7 @@ class GasStation {
   static double _parseCoordinate(String? value) {
     if (value == null || value.isEmpty) return 0.0;
     final parsed = double.tryParse(value.replaceAll(',', '.'));
-    if (parsed == null || parsed.isNaN) return 0.0;
+    if (parsed == null || !parsed.isFinite) return 0.0;
     return parsed;
   }
 

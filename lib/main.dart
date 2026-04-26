@@ -42,12 +42,14 @@ void main() async {
 
       FlutterError.onError = (details) {
         if (!isIgnoredError(details.exception)) {
+          FirebaseCrashlytics.instance.setCustomKey('error_type', 'FlutterError');
           FirebaseCrashlytics.instance.recordFlutterFatalError(details);
         }
       };
 
       PlatformDispatcher.instance.onError = (error, stack) {
         if (!isIgnoredError(error)) {
+          FirebaseCrashlytics.instance.setCustomKey('error_type', 'PlatformError');
           FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
         }
         return true;
