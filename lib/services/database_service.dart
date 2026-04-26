@@ -125,18 +125,17 @@ class DatabaseService {
   ) async {
     final isar = await db;
     await isar.writeTxn(() async {
-      for (final entry in stationsByProvince.entries) {
-        final provinceName = entry.key;
-        final stations = entry.value;
+      final provinceNames = stationsByProvince.keys.toList();
+      final allStations = stationsByProvince.values.expand((e) => e).toList();
 
-        // Delete old stations for this province
-        await isar.stationEntitys
-            .filter()
-            .provinceEqualTo(provinceName, caseSensitive: false)
-            .deleteAll();
-        // Insert new stations
-        await isar.stationEntitys.putAll(stations);
-      }
+      // Delete old stations for all these provinces at once
+      await isar.stationEntitys
+          .filter()
+          .anyOf(provinceNames, (q, String name) => q.provinceEqualTo(name, caseSensitive: false))
+          .deleteAll();
+
+      // Insert all new stations at once
+      await isar.stationEntitys.putAll(allStations);
     });
   }
 
