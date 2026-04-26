@@ -27,6 +27,16 @@ class AppColors {
   // Gradient colors
   static const gradientStart = Color(0xFFE8F4F8); // Very light blue
   static const gradientEnd = Color(0xFFFCE4EC); // Very light pink
+
+  static const List<List<Color>> walletGradients = [
+    [Color(0xFF1E3C72), Color(0xFF2A5298)], // Deep Blue
+    [Color(0xFFFF512F), Color(0xFFDD2476)], // Sunset
+    [Color(0xFF00B4DB), Color(0xFF0083B0)], // Ocean
+    [Color(0xFF11998E), Color(0xFF38EF7D)], // Emerald
+    [Color(0xFF8E2DE2), Color(0xFF4A00E0)], // Purple
+    [Color(0xFF232526), Color(0xFF414345)], // Carbon
+    [Color(0xFFF2994A), Color(0xFFF2C94C)], // Gold
+  ];
 }
 
 class ApiConstants {
