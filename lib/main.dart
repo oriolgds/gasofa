@@ -58,6 +58,7 @@ void main() async {
   }
   // Pre-load preferences
   final prefs = await PreferencesService.getInstance();
+  prefs.isFirstSession = prefs.isFirstLaunch;
 
   await dotenv.load(fileName: ".env");
 

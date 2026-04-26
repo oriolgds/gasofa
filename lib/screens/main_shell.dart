@@ -71,10 +71,14 @@ class _MainShellState extends State<MainShell> {
     });
   }
 
-  void _onAnnouncementsChanged() {
+  void _onAnnouncementsChanged() async {
     if (!mounted) return;
     final provider = context.read<AnnouncementsProvider>();
     if (provider.isLoading) return;
+
+    final prefs = await PreferencesService.getInstance();
+    if (!mounted) return;
+    if (prefs.isFirstSession) return;
 
     // Show modal if any
     final modal = provider.getNewestUnseenModal();

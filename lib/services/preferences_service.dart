@@ -16,6 +16,8 @@ class PreferencesService {
   static PreferencesService? _instance;
   late SharedPreferences _prefs;
 
+  bool isFirstSession = false;
+
   PreferencesService._();
 
   static Future<PreferencesService> getInstance() async {
