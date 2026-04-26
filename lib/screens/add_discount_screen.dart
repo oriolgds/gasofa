@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -45,6 +46,9 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
   bool _brandsLoading = true;
   CacheStore? _cacheStore;
 
+  int? _colorIndex;
+  late List<int> _availableColorIndices;
+
   bool get _isEditing => widget.existing != null;
 
   @override
@@ -53,6 +57,15 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
 
     if (_isEditing) {
       final e = widget.existing!;
+      _colorIndex = e.colorIndex;
+      _availableColorIndices = List.generate(AppColors.walletGradients.length, (index) => index);
+      if (_colorIndex != null && _colorIndex! >= 0 && _colorIndex! < AppColors.walletGradients.length) {
+        _availableColorIndices.remove(_colorIndex);
+      } else {
+        _colorIndex = Random().nextInt(AppColors.walletGradients.length);
+        _availableColorIndices.remove(_colorIndex);
+      }
+
       _titleController.text = e.title;
 
       double c = 0.0;
@@ -86,6 +99,11 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
       if (_rules.isNotEmpty) {
         _logicalOperator = _rules.first.logicalOperator ?? 'AND';
       }
+    } else {
+      _availableColorIndices = List.generate(AppColors.walletGradients.length, (index) => index);
+      _colorIndex = Random().nextInt(AppColors.walletGradients.length);
+      _availableColorIndices.remove(_colorIndex);
+      // widget.existing is null, we randomly picked one
     }
 
     _loadBrands();
@@ -124,6 +142,22 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
       _rules.removeAt(index);
       _ruleControllers[index].dispose();
       _ruleControllers.removeAt(index);
+    });
+  }
+
+  void _changeColor() {
+    setState(() {
+      if (_availableColorIndices.isEmpty) {
+        _availableColorIndices = List.generate(AppColors.walletGradients.length, (index) => index);
+        if (_colorIndex != null) {
+          _availableColorIndices.remove(_colorIndex);
+        }
+      }
+      if (_availableColorIndices.isNotEmpty) {
+        final randomPos = _availableColorIndices.length == 1 ? 0 : (DateTime.now().millisecondsSinceEpoch % _availableColorIndices.length);
+        _colorIndex = _availableColorIndices[randomPos];
+        _availableColorIndices.removeAt(randomPos);
+      }
     });
   }
 
@@ -167,13 +201,13 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
       isPercentage: cents <= 0 && percent > 0,
       rules: savedRules,
       stationIds: _pickSpecificStations ? _selectedStationIds : [],
+      colorIndex: _colorIndex,
     );
 
     final provider = context.read<UserDiscountsProvider>();
     if (_isEditing) {
       discount.id = widget.existing!.id;
       discount.isEnabled = widget.existing!.isEnabled;
-      discount.colorIndex = widget.existing!.colorIndex;
       provider.updateDiscount(widget.existing!.id, discount);
     } else {
       provider.addDiscount(discount);
@@ -219,15 +253,37 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 10),
-                  Text(
-                    _isEditing ? 'Configurar\nTarjeta' : 'Añadir\nTarjeta',
-                    style: TextStyle(
-                      fontSize: 42,
-                      height: 1.1,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -1.5,
-                      color: theme.colorScheme.onSurface,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _isEditing ? 'Configurar\nTarjeta' : 'Añadir\nTarjeta',
+                          style: TextStyle(
+                            fontSize: 42,
+                            height: 1.1,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -1.5,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      BouncingWidget(
+                        onTap: _changeColor,
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: AppColors.walletGradients[_colorIndex ?? 0],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 32),
 
