@@ -3,7 +3,6 @@ import 'dart:math';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import '../providers/discounts_provider.dart';
 import '../providers/user_discounts_provider.dart';
@@ -408,16 +407,6 @@ class _WalletCard extends StatefulWidget {
 }
 
 class _WalletCardState extends State<_WalletCard> {
-  static const List<List<Color>> _walletGradients = [
-    [Color(0xFF1E3C72), Color(0xFF2A5298)], // Deep Blue
-    [Color(0xFFFF512F), Color(0xFFDD2476)], // Sunset
-    [Color(0xFF00B4DB), Color(0xFF0083B0)], // Ocean
-    [Color(0xFF11998E), Color(0xFF38EF7D)], // Emerald
-    [Color(0xFF8E2DE2), Color(0xFF4A00E0)], // Purple
-    [Color(0xFF232526), Color(0xFF414345)], // Carbon
-    [Color(0xFFF2994A), Color(0xFFF2C94C)], // Gold
-  ];
-
   late _TiltController _tilt;
 
   // Cached computed values — only recomputed on widget update
@@ -457,10 +446,10 @@ class _WalletCardState extends State<_WalletCard> {
   List<Color> _resolveGradient() {
     if (widget.discount.colorIndex != null &&
         widget.discount.colorIndex! >= 0 &&
-        widget.discount.colorIndex! < _walletGradients.length) {
-      return _walletGradients[widget.discount.colorIndex!];
+        widget.discount.colorIndex! < AppColors.walletGradients.length) {
+      return AppColors.walletGradients[widget.discount.colorIndex!];
     }
-    final newIndex = Random().nextInt(_walletGradients.length);
+    final newIndex = Random().nextInt(AppColors.walletGradients.length);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         widget.discount.colorIndex = newIndex;
@@ -470,7 +459,7 @@ class _WalletCardState extends State<_WalletCard> {
         );
       }
     });
-    return _walletGradients[newIndex];
+    return AppColors.walletGradients[newIndex];
   }
 
   String _buildAmountText() {

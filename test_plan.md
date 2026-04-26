@@ -1,12 +1,9 @@
-1. **Fix bottom app bar for horizontal screens**:
-   - In `lib/screens/main_shell.dart`, modify `AnimatedPositioned` holding `_buildFloatingBottomNav` to respect the `SafeArea` on the bottom, but we also want it to look good on landscape screens by ensuring it has constrained width and/or is centered properly or adapts its padding for landscape screens.
-2. **Fix List View for horizontal screens**:
-   - In `lib/screens/list_screen.dart`, modify the layout inside the list view or custom scroll view to center its content or wrap it so that it's comfortable to read on wide screens. Currently it might be stretching horizontally.
-3. **Fix Favorites Screen for horizontal screens**:
-   - In `lib/screens/favorites_screen.dart`, similarly modify the layout inside the list view to respect horizontal spacing on wide screens.
-4. **Fix More Screen for horizontal screens**:
-   - In `lib/screens/more_menu_screen.dart`, make the list items narrower or centered on horizontal screens.
-5. **Complete pre-commit steps to ensure proper testing, verification, review, and reflection are done.**
-   - Call `pre_commit_instructions` tool to get instructions for testing.
-6. **Submit changes**
-   - Use the `submit` tool to finalize the code changes.
+Plan:
+1. Move `_walletGradients` from `lib/screens/discounts_screen.dart` to `lib/config/constants.dart` as `AppColors.walletGradients`.
+2. Update `lib/screens/discounts_screen.dart` to use `AppColors.walletGradients`.
+3. In `lib/screens/add_discount_screen.dart`:
+   - Initialize `_colorIndex` in `initState` to `widget.existing?.colorIndex` or pick a random one.
+   - Maintain a list of `_unusedColors` to ensure random picking without repetition until all colors have been picked.
+   - Add a button in the top right, inline with the header (`Configurar Tarjeta` / `Añadir Tarjeta`). We will wrap the `Text` in a `Row` and put an `IconButton` (or `BouncingWidget` with a colored container) on the right side.
+   - When tapped, pick a random index from `_unusedColors` and update `_colorIndex`.
+   - On `_save()`, assign `discount.colorIndex = _colorIndex`.
