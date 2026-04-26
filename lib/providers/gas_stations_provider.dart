@@ -730,7 +730,9 @@ class GasStationsProvider extends ChangeNotifier {
             (e) => e.name == savedFuelType,
             orElse: () => FuelType.gasolina95,
           );
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('Error parsing saved fuel type: $e');
+        }
       }
 
       // Restore last known location to enable distance calcs immediately
@@ -759,8 +761,13 @@ class GasStationsProvider extends ChangeNotifier {
       final savedSortMode = prefs.getString(_prefsKeySortMode);
       if (savedSortMode != null) {
         try {
-          _sortMode = SortMode.values.firstWhere((e) => e.name == savedSortMode);
-        } catch (_) {}
+          _sortMode = SortMode.values.firstWhere(
+            (e) => e.name == savedSortMode,
+            orElse: () => SortMode.combined,
+          );
+        } catch (e) {
+          debugPrint('Error parsing saved sort mode: $e');
+        }
       }
 
       // Auto-detect country from GPS; fall back to saved/Spain
@@ -946,7 +953,9 @@ class GasStationsProvider extends ChangeNotifier {
     for (final entry in _adapters.entries) {
       if (entry.key == _selectedCountry) continue;
       // Fire-and-forget: errors are swallowed per-country
-      _fetchBulkStations(adapter: entry.value).catchError((_) {});
+      _fetchBulkStations(adapter: entry.value).catchError((e) {
+        debugPrint('Background load error for ${entry.key.code}: $e');
+      });
     }
   }
 
