@@ -186,8 +186,6 @@ class GasStationsProvider extends ChangeNotifier {
   Set<String> _listVisibleProvinceNames = {};
 
   // Caching and Optimization
-  final Map<FuelType, List<GasStation>> _sortedStationsCache =
-      {}; // Cache for Global Price sort (optional use)
   String? _processingStatus;
   Timer? _searchDebounce;
 
@@ -375,14 +373,8 @@ class GasStationsProvider extends ChangeNotifier {
     // 1. Select source list
     List<GasStation> sourceList;
 
-    // If sorting by Price, use the cache if available
-    if (_sortMode == SortMode.price &&
-        _sortedStationsCache.containsKey(_selectedFuelType)) {
-      sourceList = _sortedStationsCache[_selectedFuelType]!;
-    } else {
-      // Otherwise use the main list (which is sorted by current mode)
-      sourceList = _stations;
-    }
+    // Map needs to consider ALL stations, unconditionally.
+    sourceList = _stations;
 
     // 2. Filter by search query and price availability
     // Optimization: If no search query, return list directly (assuming all have price? No, still need to check)
