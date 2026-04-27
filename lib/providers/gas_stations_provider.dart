@@ -1198,16 +1198,28 @@ class GasStationsProvider extends ChangeNotifier {
         )
         .toList();
 
-    // Fetch in background slowly to avoid locking UI
-    const int batchSize = 4;
-    for (int i = 0; i < remainingCodes.length; i += batchSize) {
-      final end = (i + batchSize < remainingCodes.length) ? i + batchSize : remainingCodes.length;
-      final batchCodes = remainingCodes.sublist(i, end);
-      await _fetchAndSaveProvincesBatch(batchCodes, allProvinces);
-      await Future.delayed(
-        const Duration(milliseconds: 500),
-      ); // Rate limit breathing room
+    // Fetch in background using a concurrency pool to avoid locking UI
+    const int maxConcurrent = 4;
+    int currentIndex = 0;
+
+    Future<void> worker() async {
+      while (true) {
+        int index = currentIndex++;
+        if (index >= remainingCodes.length) break;
+
+        final code = remainingCodes[index];
+        await _fetchAndSaveProvincesBatch([code], allProvinces);
+
+        // Rate limit breathing room per fetch
+        await Future.delayed(const Duration(milliseconds: 100));
+      }
     }
+
+    final workers = List.generate(
+      remainingCodes.length < maxConcurrent ? remainingCodes.length : maxConcurrent,
+      (_) => worker(),
+    );
+    await Future.wait(workers);
   }
 
   /// Update _listStations by filtering _stations using _listVisibleProvinceNames
