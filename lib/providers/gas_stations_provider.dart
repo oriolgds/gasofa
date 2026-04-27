@@ -1636,10 +1636,15 @@ class GasStationsProvider extends ChangeNotifier {
   void _calculatePriceThresholds() {
     _excellentStationIds.clear();
 
+    final serializedDiscounts = _serializedDiscounts;
+    final Map<String, double> cachedPrices = {};
+
     // Group stations by province to find the top 5 cheapest globally across loaded stations
     final Map<String, List<GasStation>> provinceGroups = {};
     for (final s in _stations) {
       if (s.hasPrice(_selectedFuelType)) {
+        final double discountedPrice = DiscountApplier.applyDiscountsRaw(s, s.getPrice(_selectedFuelType), serializedDiscounts)!;
+        cachedPrices[s.id] = discountedPrice;
         provinceGroups.putIfAbsent(s.province, () => []).add(s);
       }
     }
@@ -1650,7 +1655,7 @@ class GasStationsProvider extends ChangeNotifier {
       // Find top 5 cheapest using a running array (O(N) instead of O(N log N))
       final List<double> lowestPrices = [];
       for (final s in list) {
-        final price = DiscountApplier.applyDiscountsRaw(s, s.getPrice(_selectedFuelType), _serializedDiscounts)!;
+        final price = cachedPrices[s.id]!;
         if (lowestPrices.length < 5) {
           lowestPrices.add(price);
           lowestPrices.sort();
@@ -1663,7 +1668,7 @@ class GasStationsProvider extends ChangeNotifier {
       double thresholdPrice = lowestPrices.last;
 
       for (final s in list) {
-        if (DiscountApplier.applyDiscountsRaw(s, s.getPrice(_selectedFuelType), _serializedDiscounts)! <= thresholdPrice) {
+        if (cachedPrices[s.id]! <= thresholdPrice) {
           _excellentStationIds.add(s.id);
         }
       }
@@ -1678,7 +1683,7 @@ class GasStationsProvider extends ChangeNotifier {
 
     final prices =
         _listStations // Use _listStations
-            .map((s) => DiscountApplier.applyDiscountsRaw(s, s.getPrice(_selectedFuelType), _serializedDiscounts))
+            .map((s) => cachedPrices[s.id])
             .whereType<double>()
             .toList();
 
