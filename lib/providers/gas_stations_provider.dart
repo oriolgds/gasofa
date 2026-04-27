@@ -1560,41 +1560,20 @@ class GasStationsProvider extends ChangeNotifier {
       if (stationsInCell.length <= maxPerCell) {
         result.addAll(stationsInCell);
       } else {
-        // Optimized Top-K using bounded insertion
-        final List<GasStation> topStations = [];
-        final List<double> topPrices = [];
+        final List<(GasStation, double)> stationPrices = [];
 
         for (final s in stationsInCell) {
           final basePrice = s.getPrice(_selectedFuelType);
           final pS = DiscountApplier.applyDiscounts(s, basePrice, _userDiscounts) ?? double.infinity;
-
-          if (topStations.length < maxPerCell) {
-            // Insert into sorted position
-            int insertIndex = topStations.length;
-            for (int j = 0; j < topStations.length; j++) {
-              if (pS < topPrices[j]) {
-                insertIndex = j;
-                break;
-              }
-            }
-            topStations.insert(insertIndex, s);
-            topPrices.insert(insertIndex, pS);
-          } else if (pS < topPrices.last) {
-            // Replace last and re-insert in sorted position
-            topStations.removeLast();
-            topPrices.removeLast();
-            int insertIndex = topStations.length;
-            for (int j = 0; j < topStations.length; j++) {
-              if (pS < topPrices[j]) {
-                insertIndex = j;
-                break;
-              }
-            }
-            topStations.insert(insertIndex, s);
-            topPrices.insert(insertIndex, pS);
-          }
+          stationPrices.add((s, pS));
         }
-        result.addAll(topStations);
+
+        stationPrices.sort((a, b) => a.$2.compareTo(b.$2));
+
+        final limit = stationPrices.length < maxPerCell ? stationPrices.length : maxPerCell;
+        for (int i = 0; i < limit; i++) {
+          result.add(stationPrices[i].$1);
+        }
       }
     });
 
