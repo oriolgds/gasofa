@@ -1,5 +1,5 @@
 /// Service that fetches city/place autocomplete suggestions via the
-/// free Nominatim (OpenStreetMap) API — no API key required.
+/// free Photon API (based on OpenStreetMap) — no API key required.
 library;
 
 import 'dart:convert';
@@ -25,16 +25,9 @@ class PlaceSuggestionsService {
   factory PlaceSuggestionsService() => _instance;
   PlaceSuggestionsService._internal();
 
-  static const String _baseUrl = 'https://nominatim.openstreetmap.org/search';
+  static const String _baseUrl = 'https://photon.komoot.io/api/';
 
-  static double _parseCoordinate(String? value) {
-    if (value == null || value.isEmpty) return 0.0;
-    final parsed = double.tryParse(value.replaceAll(',', '.'));
-    if (parsed == null || parsed.isNaN) return 0.0;
-    return parsed;
-  }
-
-  /// Return up to [limit] place suggestions for [query] in Spain.
+  /// Return up to [limit] place suggestions for [query] across Spain, Portugal, and France.
   Future<List<PlaceSuggestion>> getSuggestions(
     String query, {
     int limit = 5,
@@ -45,12 +38,9 @@ class PlaceSuggestionsService {
       final uri = Uri.parse(_baseUrl).replace(
         queryParameters: {
           'q': query,
-          'format': 'json',
-          'countrycodes': 'es',
           'limit': '$limit',
-          'addressdetails': '1',
-          'featuretype': 'city',
-          'dedupe': '1',
+          'bbox': '-10.0,35.0,10.0,52.0', // Approx bbox for ES, PT, FR
+          'osm_tag': ['place:city', 'place:town', 'place:village'],
         },
       );
 
@@ -58,7 +48,6 @@ class PlaceSuggestionsService {
           .get(
             uri,
             headers: {
-              // Nominatim requires a descriptive User-Agent
               'User-Agent': 'Gasofa/1.0 (gasofa.es)',
             },
           )
@@ -66,43 +55,45 @@ class PlaceSuggestionsService {
 
       if (response.statusCode != 200) return [];
 
-      final List<dynamic> data = json.decode(response.body);
+      final data = json.decode(response.body);
+      final features = data['features'] as List<dynamic>? ?? [];
 
-      return data
+      return features
           .map((item) {
-            final address = item['address'] as Map<String, dynamic>? ?? {};
+            final properties = item['properties'] as Map<String, dynamic>? ?? {};
+            final geometry = item['geometry'] as Map<String, dynamic>? ?? {};
 
-            // Build a short, human-readable display name
-            final city =
-                address['city'] as String? ??
-                address['town'] as String? ??
-                address['village'] as String? ??
-                address['municipality'] as String? ??
-                address['county'] as String? ??
-                item['name'] as String? ??
-                '';
-
-            final province =
-                address['state'] as String? ??
-                address['province'] as String? ??
-                '';
+            final city = properties['name'] as String? ?? '';
+            final state = properties['state'] as String? ?? '';
+            final country = properties['country'] as String? ?? '';
 
             final displayName = [
               city,
-              province,
+              state,
             ].where((s) => s.isNotEmpty).join(', ');
 
-            // Full name as secondary text
-            final fullName = (item['display_name'] as String?) ?? displayName;
+            final fullName = [
+              city,
+              state,
+              country,
+            ].where((s) => s.isNotEmpty).join(', ');
+
+            double lat = 0.0;
+            double lng = 0.0;
+            final coords = geometry['coordinates'] as List<dynamic>?;
+            if (coords != null && coords.length == 2) {
+              lng = (coords[0] as num).toDouble();
+              lat = (coords[1] as num).toDouble();
+            }
 
             return PlaceSuggestion(
               displayName: displayName.isNotEmpty ? displayName : fullName,
               fullName: fullName,
-              lat: _parseCoordinate(item['lat'] as String?),
-              lng: _parseCoordinate(item['lon'] as String?),
+              lat: lat,
+              lng: lng,
             );
           })
-          .where((s) => s.lat != 0.0 && s.lng != 0.0)
+          .where((s) => s.lat != 0.0 && s.lng != 0.0 && s.lat.isFinite && s.lng.isFinite)
           .toList();
     } catch (_) {
       return [];

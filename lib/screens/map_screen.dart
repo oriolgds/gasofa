@@ -24,6 +24,7 @@ import '../providers/user_discounts_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 import '../widgets/filter_sheet.dart';
+import '../widgets/bouncing_widget.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
   final ValueChanged<bool>? onStationSelected;
@@ -898,8 +899,19 @@ class _StationSheet extends StatelessWidget {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: priceColor.withAlpha(26),
-                          borderRadius: BorderRadius.circular(12),
+                          gradient: LinearGradient(
+                            colors: [
+                              priceColor.withAlpha(50),
+                              priceColor.withAlpha(20),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          border: Border.all(
+                            color: priceColor.withAlpha(40),
+                            width: 1,
+                          ),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         child: Column(
                           children: [
@@ -921,21 +933,22 @@ class _StationSheet extends StatelessWidget {
                                 color: isDiscounted
                                     ? theme.colorScheme.primary
                                     : priceColor,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 24,
                               ),
                             ),
                             Text(
                               station.country.priceUnit,
                               style: TextStyle(
-                                color: priceColor.withAlpha(179),
-                                fontSize: 11,
+                                color: priceColor.withAlpha(200),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -944,15 +957,49 @@ class _StationSheet extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
-                                  child: Text(
-                                    station.name,
-                                    style: TextStyle(
-                                      color: theme.colorScheme.onSurface,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 18,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          if (BrandService().getLogoUrl(station.name) != null)
+                                            Padding(
+                                              padding: const EdgeInsets.only(right: 8.0),
+                                              child: CachedNetworkImage(
+                                                imageUrl: BrandService().getLogoUrl(station.name)!,
+                                                height: 20,
+                                                width: 20,
+                                                fit: BoxFit.contain,
+                                                errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                                              ),
+                                            ),
+                                          Expanded(
+                                            child: Text(
+                                              station.name,
+                                              style: TextStyle(
+                                                color: theme.colorScheme.onSurface,
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 18,
+                                                letterSpacing: -0.3,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        station.address,
+                                        style: TextStyle(
+                                          color: theme.colorScheme.onSurfaceVariant,
+                                          fontSize: 13,
+                                          height: 1.2,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -965,7 +1012,7 @@ class _StationSheet extends StatelessWidget {
                                         final isFav = provider.isFavorite(
                                           station.id,
                                         );
-                                        return GestureDetector(
+                                        return BouncingWidget(
                                           onTap: () => provider.toggleFavorite(
                                             station.id,
                                           ),
@@ -996,7 +1043,7 @@ class _StationSheet extends StatelessWidget {
                                       },
                                     ),
                                     const SizedBox(width: 8),
-                                    GestureDetector(
+                                    BouncingWidget(
                                       onTap: onClose,
                                       child: Container(
                                         padding: const EdgeInsets.all(8),
@@ -1019,30 +1066,20 @@ class _StationSheet extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              station.address,
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontSize: 13,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
                           ],
                         ),
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
 
                   // Actions (Compact Row)
                   Row(
                     children: [
                       Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () {
+                        child: BouncingWidget(
+                          onTap: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -1051,26 +1088,38 @@ class _StationSheet extends StatelessWidget {
                               ),
                             );
                           },
-                          icon: const Icon(
-                            Icons.info_outline_rounded,
-                            size: 20,
-                          ),
-                          label: Text('details'.tr()),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: theme.colorScheme.primaryContainer,
-                            foregroundColor:
-                                theme.colorScheme.onPrimaryContainer,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
+                          child: Container(
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primaryContainer,
                               borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 20,
+                                  color: theme.colorScheme.onPrimaryContainer,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'details'.tr(),
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onPrimaryContainer,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () async {
+                        child: BouncingWidget(
+                          onTap: () async {
                             final url = Uri.parse(
                               'https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}',
                             );
@@ -1081,14 +1130,37 @@ class _StationSheet extends StatelessWidget {
                               );
                             }
                           },
-                          icon: const Icon(Icons.directions_rounded, size: 20),
-                          label: Text('route'.tr()),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: theme.colorScheme.primary,
-                            foregroundColor: theme.colorScheme.onPrimary,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
+                          child: Container(
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
                               borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: theme.colorScheme.primary.withAlpha(60),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.directions_rounded,
+                                  size: 20,
+                                  color: theme.colorScheme.onPrimary,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'route'.tr(),
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
