@@ -37,19 +37,23 @@ class DatabaseService {
 
     if (Isar.instanceNames.isEmpty) {
       int maxRetries = 20; // Increased retries
+      final schemas = [
+        StationEntitySchema,
+        DiscountPlanSchema,
+        EuStatSchema,
+        BrandEntitySchema,
+        UserDiscountSchema,
+        HistoricalPriceEntitySchema,
+        FrenchNameEntitySchema,
+        FrenchNameMetadataEntitySchema,
+      ];
+
       for (int i = 0; i < maxRetries; i++) {
+        // Yield to the event loop before attempting to open the DB to prevent UI hangs during tight retry loops
+        await Future.delayed(Duration.zero);
         try {
           return await Isar.open(
-            [
-              StationEntitySchema,
-              DiscountPlanSchema,
-              EuStatSchema,
-              BrandEntitySchema,
-              UserDiscountSchema,
-              HistoricalPriceEntitySchema,
-              FrenchNameEntitySchema,
-              FrenchNameMetadataEntitySchema,
-            ],
+            schemas,
             directory: dirPath,
             inspector: kDebugMode,
           );
