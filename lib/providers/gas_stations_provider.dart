@@ -1261,8 +1261,10 @@ class GasStationsProvider extends ChangeNotifier {
     if (_userPosition == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setDouble(_prefsKeyLastLat, _userPosition!.latitude);
-      await prefs.setDouble(_prefsKeyLastLng, _userPosition!.longitude);
+      await Future.wait([
+        prefs.setDouble(_prefsKeyLastLat, _userPosition!.latitude),
+        prefs.setDouble(_prefsKeyLastLng, _userPosition!.longitude),
+      ]);
     } catch (e, stack) {
       _logError('Error saving location', e, stack);
     }
@@ -1272,21 +1274,19 @@ class GasStationsProvider extends ChangeNotifier {
   Future<void> _saveFiltersState() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_prefsKeyHideCooperatives, _hideCooperatives);
-      await prefs.setBool(_prefsKeyIsOpen24h, _isOpen24h);
-      if (_minPriceFilter != null) {
-        await prefs.setDouble(_prefsKeyMinPriceFilter, _minPriceFilter!);
-      } else {
-        await prefs.remove(_prefsKeyMinPriceFilter);
-      }
-      if (_maxPriceFilter != null) {
-        await prefs.setDouble(_prefsKeyMaxPriceFilter, _maxPriceFilter!);
-      } else {
-        await prefs.remove(_prefsKeyMaxPriceFilter);
-      }
-      await prefs.setDouble(_prefsKeySearchRadiusKm, _searchRadiusKm);
-      await prefs.setStringList(_prefsKeySelectedBrands, _selectedBrands.toList());
-      await prefs.setString(_prefsKeySortMode, _sortMode.name);
+      await Future.wait([
+        prefs.setBool(_prefsKeyHideCooperatives, _hideCooperatives),
+        prefs.setBool(_prefsKeyIsOpen24h, _isOpen24h),
+        _minPriceFilter != null
+            ? prefs.setDouble(_prefsKeyMinPriceFilter, _minPriceFilter!)
+            : prefs.remove(_prefsKeyMinPriceFilter),
+        _maxPriceFilter != null
+            ? prefs.setDouble(_prefsKeyMaxPriceFilter, _maxPriceFilter!)
+            : prefs.remove(_prefsKeyMaxPriceFilter),
+        prefs.setDouble(_prefsKeySearchRadiusKm, _searchRadiusKm),
+        prefs.setStringList(_prefsKeySelectedBrands, _selectedBrands.toList()),
+        prefs.setString(_prefsKeySortMode, _sortMode.name),
+      ]);
     } catch (e, stack) {
       _logError('Error saving filters state', e, stack);
     }
