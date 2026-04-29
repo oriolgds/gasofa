@@ -92,10 +92,32 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   }
 
   void _showSearchDialog(BuildContext context) {
-    showDialog(
+    showGeneralDialog(
       context: context,
-      builder: (context) {
+      barrierDismissible: true,
+      barrierLabel: 'Close Search',
+      barrierColor: Colors.black.withAlpha(70),
+      transitionDuration: const Duration(milliseconds: 350),
+      pageBuilder: (context, animation, secondaryAnimation) {
         return const _CitySearchDialog();
+      },
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        return BackdropFilter(
+          filter: ui.ImageFilter.blur(
+            sigmaX: 8 * animation.value,
+            sigmaY: 8 * animation.value,
+          ),
+          child: ScaleTransition(
+            scale: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            ),
+            child: FadeTransition(
+              opacity: animation,
+              child: child,
+            ),
+          ),
+        );
       },
     ).then((result) {
       if (result != null && result is LatLng) {
@@ -1239,127 +1261,249 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
     final theme = Theme.of(context);
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Container(
-        constraints: const BoxConstraints(maxHeight: 400),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withAlpha(150),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(
-                        theme.brightness == Brightness.dark ? 25 : 8,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(maxHeight: 500),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface.withAlpha(220), // Semi-transparent
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: theme.colorScheme.outlineVariant.withAlpha(100),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(theme.brightness == Brightness.dark ? 80 : 30),
+                  blurRadius: 30,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Search Bar Header
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest.withAlpha(150),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: theme.colorScheme.primary.withAlpha(30),
+                            width: 1,
+                          ),
+                        ),
+                        child: TextField(
+                          controller: _searchController,
+                          focusNode: _focusNode,
+                          autofocus: true,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'search_hint'.tr(),
+                            hintStyle: TextStyle(
+                              color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
+                              fontSize: 15,
+                            ),
+                            border: InputBorder.none,
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              child: Icon(
+                                Icons.search_rounded,
+                                color: theme.colorScheme.primary,
+                                size: 24,
+                              ),
+                            ),
+                            prefixIconConstraints: const BoxConstraints(
+                              minWidth: 44,
+                              minHeight: 44,
+                            ),
+                            suffixIcon: _isLoading
+                                ? Padding(
+                                    padding: const EdgeInsets.all(12.0),
+                                    child: SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                    ),
+                                  )
+                                : _searchController.text.isNotEmpty
+                                    ? IconButton(
+                                        icon: Icon(
+                                          Icons.cancel_rounded,
+                                          color: theme.colorScheme.onSurfaceVariant.withAlpha(180),
+                                          size: 22,
+                                        ),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                        },
+                                      )
+                                    : null,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                        ),
                       ),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+                    ),
+
+                    // No Results or Error state
+                    if (_suggestions.isEmpty && !_isLoading && _searchController.text.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(32.0),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.location_off_rounded,
+                              size: 48,
+                              color: theme.colorScheme.onSurfaceVariant.withAlpha(100),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'No results found.', // Ideally tr() but keeping it as is
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                    // Results List (Animated Size)
+                    Flexible(
+                      child: AnimatedSize(
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeOutCubic,
+                        child: _suggestions.isNotEmpty
+                            ? ListView.separated(
+                                shrinkWrap: true,
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                itemCount: _suggestions.length,
+                                separatorBuilder: (context, index) => Divider(
+                                  height: 1,
+                                  indent: 64,
+                                  endIndent: 24,
+                                  color: theme.colorScheme.outlineVariant.withAlpha(80),
+                                ),
+                                itemBuilder: (context, index) {
+                                  final suggestion = _suggestions[index];
+                                  return _AnimatedSearchResult(
+                                    index: index,
+                                    suggestion: suggestion,
+                                    onTap: () {
+                                      FocusScope.of(context).unfocus();
+                                      Navigator.pop(
+                                        context,
+                                        LatLng(suggestion.lat, suggestion.lng),
+                                      );
+                                    },
+                                  );
+                                },
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                     ),
                   ],
                 ),
-                child: TextField(
-                  controller: _searchController,
-                  focusNode: _focusNode,
-                  autofocus: true,
-                  style: TextStyle(color: theme.colorScheme.onSurface),
-                  decoration: InputDecoration(
-                    hintText: 'search_hint'.tr(),
-                    hintStyle: TextStyle(
-                      color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
-                      fontSize: 14,
-                    ),
-                    border: InputBorder.none,
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Icon(
-                        Icons.search_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 24,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AnimatedSearchResult extends StatelessWidget {
+  final int index;
+  final PlaceSuggestion suggestion;
+  final VoidCallback onTap;
+
+  const _AnimatedSearchResult({
+    required this.index,
+    required this.suggestion,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 300 + (index * 50).clamp(0, 300)),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Transform.translate(
+          offset: Offset(0, 20 * (1 - value)),
+          child: Opacity(
+            opacity: value,
+            child: child,
+          ),
+        );
+      },
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          splashColor: theme.colorScheme.primary.withAlpha(30),
+          highlightColor: theme.colorScheme.primary.withAlpha(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Row(
+              children: [
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        suggestion.displayName,
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
-                    prefixIconConstraints: const BoxConstraints(
-                      minWidth: 40,
-                      minHeight: 40,
-                    ),
-                    suffixIcon: _isLoading
-                        ? const Padding(
-                            padding: EdgeInsets.all(12.0),
-                            child: SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        : _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                  size: 20,
-                                ),
-                                onPressed: () {
-                                  _searchController.clear();
-                                },
-                              )
-                            : null,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      const SizedBox(height: 2),
+                      Text(
+                        suggestion.fullName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ),
-            if (_suggestions.isEmpty &&
-                !_isLoading &&
-                _searchController.text.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  'No results found.',
-                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 14,
+                  color: theme.colorScheme.onSurfaceVariant.withAlpha(100),
                 ),
-              ),
-            Expanded(
-              child: ListView.builder(
-                itemCount: _suggestions.length,
-                itemBuilder: (context, index) {
-                  final suggestion = _suggestions[index];
-                  return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 8,
-                    ),
-                    leading: Icon(
-                      Icons.location_on_outlined,
-                      color: theme.colorScheme.primary,
-                    ),
-                    title: Text(
-                      suggestion.displayName,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                    ),
-                    subtitle: Text(
-                      suggestion.fullName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 13,
-                      ),
-                    ),
-                    onTap: () {
-                      FocusScope.of(context).unfocus();
-                      Navigator.pop(
-                        context,
-                        LatLng(suggestion.lat, suggestion.lng),
-                      );
-                    },
-                  );
-                },
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
