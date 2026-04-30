@@ -140,6 +140,7 @@ class GasStationsProvider extends ChangeNotifier {
   String _searchQuery = '';
   final Set<String> _loadedProvinceCodes =
       {}; // Track which provinces we've loaded
+  final Set<Country> _loadedCountries = {}; // Track which non-regional countries we've loaded
   Set<String> _visibleProvinceCodes =
       {}; // Track current + nearby provinces (Live/Temp)
 
@@ -909,6 +910,7 @@ class GasStationsProvider extends ChangeNotifier {
       // Merge into shared station list (remove old entries for this country, add new)
       _stations.removeWhere((s) => s.country == adapter!.country);
       _stations.addAll(stations);
+      _loadedCountries.add(adapter.country);
 
       if (_userPosition != null) {
         _distanceService.calculateDistances(
@@ -923,8 +925,6 @@ class GasStationsProvider extends ChangeNotifier {
         await _sortListStationsAsync();
         _loadingState = LoadingState.loaded;
         notifyListeners();
-        // Now background-load all other countries
-        _backgroundLoadOtherCountries();
       } else {
         // Background update: refresh sort without blocking UI
         _sortListStationsAsync();
@@ -940,16 +940,7 @@ class GasStationsProvider extends ChangeNotifier {
     }
   }
 
-  /// Silently fetch all countries that are NOT the primary in the background.
-  void _backgroundLoadOtherCountries() {
-    for (final entry in _adapters.entries) {
-      if (entry.key == _selectedCountry) continue;
-      // Fire-and-forget: errors are swallowed per-country
-      _fetchBulkStations(adapter: entry.value).catchError((e) {
-        debugPrint('Background load error for ${entry.key.code}: $e');
-      });
-    }
-  }
+
 
   /// Spain-specific fetch: province-by-province optimized strategy.
   Future<void> _fetchSpainStations() async {
@@ -1060,8 +1051,6 @@ class GasStationsProvider extends ChangeNotifier {
 
       // --- 5. Background Fetch: Favorites, then everything else for the map ---
       _scheduleFullBackgroundFetch(allProvinces, nearbyProvinceCodes);
-      // Also background-load all other countries (PT, FR, IT, UK)
-      _backgroundLoadOtherCountries();
     } catch (e, stack) {
       _logError('Fetch error', e, stack);
       _errorMessage = _friendlyError(e);
@@ -1606,16 +1595,37 @@ class GasStationsProvider extends ChangeNotifier {
         .where((code) => !_loadedProvinceCodes.contains(code))
         .toList();
 
-    if (missingProvinces.isEmpty) return;
+    // Check if we need to load any bulk countries
+    final visibleCountries = Country.values.where((c) {
+      if (c.usesRegionalLoading) return false;
+      return c.intersectsBounds(bounds.south, bounds.north, bounds.west, bounds.east);
+    }).toList();
+
+    final missingCountries = visibleCountries
+        .where((c) => !_loadedCountries.contains(c))
+        .toList();
+
+    if (missingProvinces.isEmpty && missingCountries.isEmpty) return;
 
     _isBackgroundLoading = true;
     notifyListeners(); // Optionally notify to show a small loader?
 
     try {
-      final allProvinces = await _apiService.fetchProvinces();
-      await _fetchAndSaveProvincesBatch(missingProvinces, allProvinces);
+      if (missingCountries.isNotEmpty) {
+        _loadedCountries.addAll(missingCountries);
+        for (final c in missingCountries) {
+          _fetchBulkStations(adapter: _adapters[c]).catchError((e) {
+            debugPrint('Background load error for ${c.code}: $e');
+          });
+        }
+      }
+
+      if (missingProvinces.isNotEmpty) {
+        final allProvinces = await _apiService.fetchProvinces();
+        await _fetchAndSaveProvincesBatch(missingProvinces, allProvinces);
+      }
     } catch (e, stack) {
-      _logError('Error checking and loading provinces in background', e, stack);
+      _logError('Error checking and loading regions in background', e, stack);
     } finally {
       _isBackgroundLoading = false;
       notifyListeners();
