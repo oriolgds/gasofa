@@ -1,9 +1,13 @@
-/// Isar entity for caching historical price data fetched from the Lambda API.
-/// 
-/// We cache per (stationId, interval) so that:
-/// - Short intervals (week1, month3) are refreshed after 24h
-/// - Long intervals (year1, year5) are refreshed after 7 days
-/// 
+/// Isar entity for tracking cache freshness of historical price data.
+///
+/// This is a lightweight TTL metadata record — the actual price data points
+/// live in [HistoricalPriceRecord]. We keep one entry per (stationId, interval)
+/// to track when data was last fetched from the API.
+///
+/// Cache strategy:
+/// - Short intervals (week1, month3) → refresh after 24h
+/// - Long intervals (year1, year5) → refresh after 7 days
+///
 /// Historical data is immutable (past prices never change), so this cache
 /// is highly effective at eliminating redundant API calls.
 library;
@@ -25,8 +29,4 @@ class HistoryCacheEntity {
 
   /// When this cache entry was fetched from the API
   late DateTime cachedAt;
-
-  /// JSON-encoded list of price entries from the API response.
-  /// Format: '[{"date":"2024-01-01","g95":1.629,...},...]'
-  late String itemsJson;
 }

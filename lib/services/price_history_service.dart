@@ -8,13 +8,19 @@
 /// Historical data is immutable (past prices never change), so cached
 /// data for long intervals is almost never invalidated. Only the most
 /// recent days in short intervals need periodic re-fetching.
+///
+/// Transmission optimisation:
+/// - Requests MessagePack (binary) from the Lambda for ~60-70% smaller payloads.
+/// - Falls back to JSON transparently if the server doesn't support it yet.
 library;
 
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
+import 'package:msgpack_dart/msgpack_dart.dart' as msgpack;
 import '../models/historical_price_entry.dart';
+import '../models/historical_price_record.dart';
 import '../models/history_cache_entity.dart';
 import 'database_service.dart';
 
@@ -53,32 +59,30 @@ class PriceHistoryService {
   ) async {
     if (stationId.isEmpty) return [];
 
-    // 1. Check Isar cache
-    final cached = await _db.getHistoryCache(stationId, interval);
-    if (cached != null && _isFresh(cached, interval)) {
+    // 1. Check Isar TTL metadata
+    final meta = await _db.getHistoryCacheMeta(stationId, interval);
+    if (meta != null && _isFresh(meta, interval)) {
       if (kDebugMode) {
         print('[PriceHistoryService] Cache hit for $stationId/$interval '
-            '(cached ${_age(cached.cachedAt)} ago)');
+            '(cached ${_age(meta.cachedAt)} ago)');
       }
-      return _decode(cached.itemsJson);
+      // Read structured records from Isar — no JSON decode needed
+      final records = await _db.getHistoryRecords(stationId, interval);
+      return records.map(_recordToEntry).toList();
     }
 
-    // 2. Fetch from Lambda API
+    // 2. Fetch from Lambda API (binary when possible)
     if (kDebugMode) {
       print('[PriceHistoryService] Fetching $stationId/$interval from API...');
     }
     final entries = await _fetchFromApi(stationId, interval);
 
-    // 3. Cache result in Isar (even on empty response, to avoid hammering the API)
+    // 3. Cache result in Isar as structured records
     if (entries.isNotEmpty) {
-      await _db.saveHistoryCache(
-        HistoryCacheEntity()
-          ..cacheKey = '${stationId}_$interval'
-          ..stationId = stationId
-          ..interval = interval
-          ..cachedAt = DateTime.now()
-          ..itemsJson = _encode(entries),
-      );
+      final records = entries
+          .map((e) => _entryToRecord(e, stationId, interval))
+          .toList();
+      await _db.saveHistoryRecords(stationId, interval, records);
     }
 
     return entries;
@@ -107,6 +111,8 @@ class PriceHistoryService {
     return '${diff.inDays}d';
   }
 
+  // ── API fetch (MessagePack with JSON fallback) ────────────────────────────
+
   Future<List<HistoricalPriceEntry>> _fetchFromApi(
     String stationId,
     String interval,
@@ -115,17 +121,40 @@ class PriceHistoryService {
       '$_apiBaseUrl?stationId=$stationId&interval=$interval',
     );
     try {
-      final response = await http.get(uri).timeout(const Duration(seconds: 15));
+      final response = await http.get(uri, headers: {
+        'Accept': 'application/x-msgpack',
+      }).timeout(const Duration(seconds: 15));
+
       if (response.statusCode != 200) {
         if (kDebugMode) {
           print('[PriceHistoryService] HTTP ${response.statusCode} → $uri');
         }
         return [];
       }
-      final body = json.decode(response.body) as Map<String, dynamic>;
-      final items = body['items'] as List<dynamic>? ?? [];
+
+      final contentType = response.headers['content-type'] ?? '';
+      final List<dynamic> items;
+
+      if (contentType.contains('application/x-msgpack')) {
+        // Binary response — decode MessagePack
+        if (kDebugMode) {
+          print('[PriceHistoryService] Decoding msgpack '
+              '(${response.bodyBytes.length} bytes)');
+        }
+        final body = msgpack.deserialize(
+          Uint8List.fromList(response.bodyBytes),
+        ) as Map;
+        items = (body['items'] as List?) ?? [];
+      } else {
+        // JSON fallback
+        final body = json.decode(response.body) as Map<String, dynamic>;
+        items = body['items'] as List<dynamic>? ?? [];
+      }
+
       return items
-          .map((e) => HistoricalPriceEntry.fromJson(e as Map<String, dynamic>))
+          .map((e) => HistoricalPriceEntry.fromJson(
+                _toStringDynamicMap(e),
+              ))
           .where((e) => !e.isEmpty)
           .toList();
     } catch (e) {
@@ -134,31 +163,47 @@ class PriceHistoryService {
     }
   }
 
-  /// Encode entries to JSON string for Isar storage.
-  String _encode(List<HistoricalPriceEntry> entries) {
-    return json.encode(entries.map((e) {
-      final m = <String, dynamic>{'date': e.date.toIso8601String().split('T')[0]};
-      if (e.g95 != null) m['g95'] = e.g95;
-      if (e.g98 != null) m['g98'] = e.g98;
-      if (e.diesel != null) m['diesel'] = e.diesel;
-      if (e.dieselB != null) m['diesel_b'] = e.dieselB;
-      if (e.dieselPremium != null) m['diesel_premium'] = e.dieselPremium;
-      if (e.glp != null) m['glp'] = e.glp;
-      if (e.gnc != null) m['gnc'] = e.gnc;
-      return m;
-    }).toList());
+  /// MessagePack maps may have non-String keys; normalise to `Map<String, dynamic>`.
+  static Map<String, dynamic> _toStringDynamicMap(dynamic raw) {
+    if (raw is Map<String, dynamic>) return raw;
+    if (raw is Map) {
+      return raw.map((k, v) => MapEntry(k.toString(), v));
+    }
+    return <String, dynamic>{};
   }
 
-  /// Decode JSON string from Isar back to entries.
-  List<HistoricalPriceEntry> _decode(String itemsJson) {
-    try {
-      final list = json.decode(itemsJson) as List<dynamic>;
-      return list
-          .map((e) => HistoricalPriceEntry.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } catch (e) {
-      if (kDebugMode) print('[PriceHistoryService] Cache decode error: $e');
-      return [];
-    }
+  // ── Isar ↔ HistoricalPriceEntry conversion ────────────────────────────────
+
+  /// Convert an Isar record to the in-memory entry used by the UI.
+  HistoricalPriceEntry _recordToEntry(HistoricalPriceRecord r) {
+    return HistoricalPriceEntry(
+      date: r.date,
+      g95: r.g95,
+      g98: r.g98,
+      diesel: r.diesel,
+      dieselB: r.dieselB,
+      dieselPremium: r.dieselPremium,
+      glp: r.glp,
+      gnc: r.gnc,
+    );
+  }
+
+  /// Convert an API entry to an Isar record for structured caching.
+  HistoricalPriceRecord _entryToRecord(
+    HistoricalPriceEntry e,
+    String stationId,
+    String interval,
+  ) {
+    return HistoricalPriceRecord()
+      ..stationId = stationId
+      ..interval = interval
+      ..date = e.date
+      ..g95 = e.g95
+      ..g98 = e.g98
+      ..diesel = e.diesel
+      ..dieselB = e.dieselB
+      ..dieselPremium = e.dieselPremium
+      ..glp = e.glp
+      ..gnc = e.gnc;
   }
 }

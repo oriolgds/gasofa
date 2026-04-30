@@ -33,13 +33,8 @@ const HistoryCacheEntitySchema = CollectionSchema(
       name: r'interval',
       type: IsarType.string,
     ),
-    r'itemsJson': PropertySchema(
-      id: 3,
-      name: r'itemsJson',
-      type: IsarType.string,
-    ),
     r'stationId': PropertySchema(
-      id: 4,
+      id: 3,
       name: r'stationId',
       type: IsarType.string,
     ),
@@ -82,7 +77,6 @@ int _historyCacheEntityEstimateSize(
   var bytesCount = offsets.last;
   bytesCount += 3 + object.cacheKey.length * 3;
   bytesCount += 3 + object.interval.length * 3;
-  bytesCount += 3 + object.itemsJson.length * 3;
   bytesCount += 3 + object.stationId.length * 3;
   return bytesCount;
 }
@@ -96,8 +90,7 @@ void _historyCacheEntitySerialize(
   writer.writeString(offsets[0], object.cacheKey);
   writer.writeDateTime(offsets[1], object.cachedAt);
   writer.writeString(offsets[2], object.interval);
-  writer.writeString(offsets[3], object.itemsJson);
-  writer.writeString(offsets[4], object.stationId);
+  writer.writeString(offsets[3], object.stationId);
 }
 
 HistoryCacheEntity _historyCacheEntityDeserialize(
@@ -111,8 +104,7 @@ HistoryCacheEntity _historyCacheEntityDeserialize(
   object.cachedAt = reader.readDateTime(offsets[1]);
   object.id = id;
   object.interval = reader.readString(offsets[2]);
-  object.itemsJson = reader.readString(offsets[3]);
-  object.stationId = reader.readString(offsets[4]);
+  object.stationId = reader.readString(offsets[3]);
   return object;
 }
 
@@ -130,8 +122,6 @@ P _historyCacheEntityDeserializeProp<P>(
     case 2:
       return (reader.readString(offset)) as P;
     case 3:
-      return (reader.readString(offset)) as P;
-    case 4:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -741,147 +731,6 @@ extension HistoryCacheEntityQueryFilter
   }
 
   QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterFilterCondition>
-  itemsJsonEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'itemsJson',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterFilterCondition>
-  itemsJsonGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'itemsJson',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterFilterCondition>
-  itemsJsonLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'itemsJson',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterFilterCondition>
-  itemsJsonBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'itemsJson',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterFilterCondition>
-  itemsJsonStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'itemsJson',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterFilterCondition>
-  itemsJsonEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'itemsJson',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterFilterCondition>
-  itemsJsonContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'itemsJson',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterFilterCondition>
-  itemsJsonMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'itemsJson',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterFilterCondition>
-  itemsJsonIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'itemsJson', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterFilterCondition>
-  itemsJsonIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'itemsJson', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterFilterCondition>
   stationIdEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1074,20 +923,6 @@ extension HistoryCacheEntityQuerySortBy
   }
 
   QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterSortBy>
-  sortByItemsJson() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'itemsJson', Sort.asc);
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterSortBy>
-  sortByItemsJsonDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'itemsJson', Sort.desc);
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterSortBy>
   sortByStationId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationId', Sort.asc);
@@ -1161,20 +996,6 @@ extension HistoryCacheEntityQuerySortThenBy
   }
 
   QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterSortBy>
-  thenByItemsJson() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'itemsJson', Sort.asc);
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterSortBy>
-  thenByItemsJsonDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'itemsJson', Sort.desc);
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QAfterSortBy>
   thenByStationId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'stationId', Sort.asc);
@@ -1213,13 +1034,6 @@ extension HistoryCacheEntityQueryWhereDistinct
   }
 
   QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QDistinct>
-  distinctByItemsJson({bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'itemsJson', caseSensitive: caseSensitive);
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, HistoryCacheEntity, QDistinct>
   distinctByStationId({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'stationId', caseSensitive: caseSensitive);
@@ -1253,13 +1067,6 @@ extension HistoryCacheEntityQueryProperty
   intervalProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'interval');
-    });
-  }
-
-  QueryBuilder<HistoryCacheEntity, String, QQueryOperations>
-  itemsJsonProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'itemsJson');
     });
   }
 

@@ -4,7 +4,7 @@ import '../models/station_entity.dart';
 import '../models/brand_entity.dart';
 import '../models/discount_plan.dart';
 import '../models/eu_stat.dart';
-
+import '../models/historical_price_record.dart';
 import '../models/history_cache_entity.dart';
 import '../models/user_discount.dart';
 import '../models/french_name_entity.dart';
@@ -45,6 +45,7 @@ class DatabaseService {
         BrandEntitySchema,
         UserDiscountSchema,
         HistoryCacheEntitySchema,
+        HistoricalPriceRecordSchema,
         FrenchNameEntitySchema,
         FrenchNameMetadataEntitySchema,
       ];
@@ -291,8 +292,8 @@ class DatabaseService {
 
   // ── History Cache ──────────────────────────────────────────────────────────
 
-  /// Get a cached history entry for [stationId] + [interval], or null if absent.
-  Future<HistoryCacheEntity?> getHistoryCache(
+  /// Get TTL metadata for [stationId] + [interval], or null if absent.
+  Future<HistoryCacheEntity?> getHistoryCacheMeta(
     String stationId,
     String interval,
   ) async {
@@ -304,19 +305,56 @@ class DatabaseService {
         .findFirstSync();
   }
 
-  /// Save (upsert) a history cache entry.
-  Future<void> saveHistoryCache(HistoryCacheEntity entry) async {
+  /// Get cached price records for [stationId] + [interval], sorted by date.
+  Future<List<HistoricalPriceRecord>> getHistoryRecords(
+    String stationId,
+    String interval,
+  ) async {
+    final isar = await db;
+    return isar.historicalPriceRecords
+        .where()
+        .stationIdIntervalEqualTo(stationId, interval)
+        .sortByDate()
+        .findAll();
+  }
+
+  /// Save (upsert) a batch of price records + TTL metadata in one transaction.
+  Future<void> saveHistoryRecords(
+    String stationId,
+    String interval,
+    List<HistoricalPriceRecord> records,
+  ) async {
     final isar = await db;
     await isar.writeTxn(() async {
-      await isar.historyCacheEntitys.put(entry);
+      // Delete old records for this station+interval
+      await isar.historicalPriceRecords
+          .where()
+          .stationIdIntervalEqualTo(stationId, interval)
+          .deleteAll();
+
+      // Insert new records
+      await isar.historicalPriceRecords.putAll(records);
+
+      // Upsert TTL metadata
+      await isar.historyCacheEntitys.put(
+        HistoryCacheEntity()
+          ..cacheKey = '${stationId}_$interval'
+          ..stationId = stationId
+          ..interval = interval
+          ..cachedAt = DateTime.now(),
+      );
     });
   }
 
-  /// Clear all cached history entries for a station (e.g., on user refresh).
+  /// Clear all cached history entries + records for a station.
   Future<void> clearHistoryCache(String stationId) async {
     final isar = await db;
     await isar.writeTxn(() async {
       await isar.historyCacheEntitys
+          .filter()
+          .stationIdEqualTo(stationId)
+          .deleteAll();
+      await isar.historicalPriceRecords
           .filter()
           .stationIdEqualTo(stationId)
           .deleteAll();
