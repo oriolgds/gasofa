@@ -69,6 +69,16 @@ class UkAdapter implements FuelApiAdapter {
     final results = await Future.wait(futures);
     client.close();
 
+    final stations = await compute(_parseAllJson, results);
+
+    if (kDebugMode) {
+      debugPrint('UkAdapter: loaded ${stations.length} stations');
+    }
+
+    return stations;
+  }
+
+  static List<GasStation> _parseAllJson(List<String?> results) {
     final stations = <GasStation>[];
     for (final jsonStr in results) {
       if (jsonStr == null || jsonStr.isEmpty) continue;
@@ -80,15 +90,10 @@ class UkAdapter implements FuelApiAdapter {
         }
       }
     }
-
-    if (kDebugMode) {
-      debugPrint('UkAdapter: loaded ${stations.length} stations');
-    }
-
     return stations;
   }
 
-  List<GasStation> _parseJson(String jsonStr) {
+  static List<GasStation> _parseJson(String jsonStr) {
     // some endpoints might return HTML/garbage if failing, check if it starts with {
     if (!jsonStr.trimLeft().startsWith('{')) return [];
 

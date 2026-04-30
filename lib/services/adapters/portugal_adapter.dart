@@ -70,6 +70,19 @@ class PortugalAdapter implements FuelApiAdapter {
       }
     }
 
+    final stations = await compute(_parseWorker, {'prices': stationPrices, 'info': stationInfo});
+
+    if (kDebugMode) {
+      debugPrint('PortugalAdapter: loaded ${stations.length} stations');
+    }
+
+    return stations;
+  }
+
+  static List<GasStation> _parseWorker(Map<String, dynamic> args) {
+    final stationPrices = args['prices'] as Map<String, List<_PriceRecord>>;
+    final stationInfo = args['info'] as Map<String, Map<String, dynamic>>;
+
     // Build GasStation objects by grouping prices per station
     final List<GasStation> stations = [];
     for (final entry in stationInfo.entries) {
@@ -114,14 +127,10 @@ class PortugalAdapter implements FuelApiAdapter {
       ));
     }
 
-    if (kDebugMode) {
-      debugPrint('PortugalAdapter: loaded ${stations.length} stations');
-    }
-
     return stations;
   }
 
-  void _processRecord(
+  static void _processRecord(
     Map<String, dynamic> record,
     Map<String, List<_PriceRecord>> stationPrices,
     Map<String, Map<String, dynamic>> stationInfo,

@@ -72,6 +72,21 @@ class ItalyAdapter implements FuelApiAdapter {
     await Future.delayed(const Duration(seconds: 3));
     final prezziCsv = await _fetchCsv(_prezziUrl, headers);
 
+    final stations = await compute(_parseWorker, {
+      'anagraficaCsv': anagraficaCsv,
+      'prezziCsv': prezziCsv,
+    });
+
+    if (kDebugMode) {
+      debugPrint('ItalyAdapter: loaded ${stations.length} stations');
+    }
+    return stations;
+  }
+
+  static List<GasStation> _parseWorker(Map<String, String> data) {
+    final anagraficaCsv = data['anagraficaCsv']!;
+    final prezziCsv = data['prezziCsv']!;
+    
     final stationMap = _parseAnagrafica(anagraficaCsv);
     _parsePrezzi(prezziCsv, stationMap);
 
@@ -97,14 +112,10 @@ class ItalyAdapter implements FuelApiAdapter {
         country: Country.italy,
       ));
     }
-
-    if (kDebugMode) {
-      debugPrint('ItalyAdapter: loaded ${stations.length} stations');
-    }
     return stations;
   }
 
-  Map<String, _ItalyStation> _parseAnagrafica(String csv) {
+  static Map<String, _ItalyStation> _parseAnagrafica(String csv) {
     final map = <String, _ItalyStation>{};
     final lines = csv.split('\n');
     if (lines.isEmpty) return map;
@@ -131,7 +142,7 @@ class ItalyAdapter implements FuelApiAdapter {
     return map;
   }
 
-  void _parsePrezzi(String csv, Map<String, _ItalyStation> stationMap) {
+  static void _parsePrezzi(String csv, Map<String, _ItalyStation> stationMap) {
     final lines = csv.split('\n');
     if (lines.isEmpty) return;
     final delimiter = lines.first.contains('|') ? '|' : ';';

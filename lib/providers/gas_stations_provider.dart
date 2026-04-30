@@ -123,7 +123,7 @@ class GasStationsProvider extends ChangeNotifier {
   static final Map<Country, FuelApiAdapter> _adapters = {
     Country.france: FranceAdapter(),
     Country.portugal: PortugalAdapter(),
-    Country.italy: ItalyAdapter(),
+    // Country.italy: ItalyAdapter(), // Temporarily disabled
     Country.uk: UkAdapter(),
   };
 
@@ -690,7 +690,7 @@ class GasStationsProvider extends ChangeNotifier {
       }
 
       if (_stations.isNotEmpty) {
-        _distanceService.calculateDistances(
+        await _distanceService.calculateDistances(
           _stations,
           _userPosition!.latitude,
           _userPosition!.longitude,
@@ -787,7 +787,7 @@ class GasStationsProvider extends ChangeNotifier {
 
       if (_stations.isNotEmpty) {
         if (_userPosition != null) {
-          _distanceService.calculateDistances(
+          await _distanceService.calculateDistances(
             _stations,
             _userPosition!.latitude,
             _userPosition!.longitude,
@@ -914,7 +914,7 @@ class GasStationsProvider extends ChangeNotifier {
       _stations.addAll(stations);
 
       if (_userPosition != null) {
-        _distanceService.calculateDistances(
+        await _distanceService.calculateDistances(
           _stations,
           _userPosition!.latitude,
           _userPosition!.longitude,
@@ -1037,7 +1037,7 @@ class GasStationsProvider extends ChangeNotifier {
 
       // Final sort of immediate nearby stations
       if (_userPosition != null) {
-        _distanceService.calculateDistances(
+        await _distanceService.calculateDistances(
           _stations,
           _userPosition!.latitude,
           _userPosition!.longitude,
@@ -1134,7 +1134,7 @@ class GasStationsProvider extends ChangeNotifier {
       _stations = allEntities.map((e) => e.toGasStation()).toList();
 
       if (_userPosition != null) {
-        _distanceService.calculateDistances(
+        await _distanceService.calculateDistances(
           _stations,
           _userPosition!.latitude,
           _userPosition!.longitude,
