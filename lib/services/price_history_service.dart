@@ -16,9 +16,9 @@ library;
 
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:msgpack_dart/msgpack_dart.dart' as msgpack;
+import 'package:firebase_remote_config/firebase_remote_config.dart';
 import '../models/historical_price_entry.dart';
 import '../models/historical_price_record.dart';
 import '../models/history_cache_entity.dart';
@@ -43,7 +43,7 @@ class PriceHistoryService {
   // ── API ────────────────────────────────────────────────────────────────────
 
   String get _apiBaseUrl {
-    final url = dotenv.env['AWS_API_URL'] ?? '';
+    final url = FirebaseRemoteConfig.instance.getString('history_url');
     return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
   }
 

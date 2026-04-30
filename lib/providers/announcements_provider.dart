@@ -20,6 +20,10 @@ class AnnouncementsProvider extends ChangeNotifier {
 
   Future<void> _init() async {
     try {
+      await _remoteConfig.setDefaults({
+        'history_url': 'https://jif5weqh2zuxgm2oaouhhwjwx40opxqg.lambda-url.eu-west-3.on.aws/',
+      });
+
       await _remoteConfig.setConfigSettings(RemoteConfigSettings(
         fetchTimeout: const Duration(minutes: 1),
         minimumFetchInterval: kDebugMode
