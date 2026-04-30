@@ -14,7 +14,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:dio_cache_interceptor_file_store/dio_cache_interceptor_file_store.dart';
 import 'package:flutter_map_cache/flutter_map_cache.dart';
-import 'package:shimmer/shimmer.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
@@ -362,11 +361,11 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
               ],
             ),
 
-            // Sync Indicator (when data exists but syncing in background)
+            // Loading Indicator - completely hide syncStatus explicitly
             if (provider.processingStatus != null ||
                 ((provider.loadingState == LoadingState.loading ||
                         provider.loadingState == LoadingState.syncing) &&
-                    provider.allFilteredStations.isNotEmpty))
+                    provider.allFilteredStations.isEmpty))
               Positioned(
                 top:
                     MediaQuery.of(context).padding.top +
@@ -414,83 +413,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ),
-
-            // Glowing map placeholder (when empty and loading)
-            if ((provider.loadingState == LoadingState.loading ||
-                    provider.loadingState == LoadingState.syncing) &&
-                provider.allFilteredStations.isEmpty)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Container(
-                    color: theme.scaffoldBackgroundColor.withAlpha(200),
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          top: MediaQuery.of(context).size.height * 0.4,
-                          left: MediaQuery.of(context).size.width * 0.3,
-                          child: const _ShimmerMapMarker(),
-                        ),
-                        Positioned(
-                          top: MediaQuery.of(context).size.height * 0.6,
-                          left: MediaQuery.of(context).size.width * 0.7,
-                          child: const _ShimmerMapMarker(delay: 200),
-                        ),
-                        Positioned(
-                          top: MediaQuery.of(context).size.height * 0.3,
-                          left: MediaQuery.of(context).size.width * 0.6,
-                          child: const _ShimmerMapMarker(delay: 400),
-                        ),
-                        Positioned(
-                          top: MediaQuery.of(context).size.height * 0.7,
-                          left: MediaQuery.of(context).size.width * 0.2,
-                          child: const _ShimmerMapMarker(delay: 600),
-                        ),
-                        Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surface,
-                              borderRadius: BorderRadius.circular(30),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: theme.colorScheme.primary.withAlpha(40),
-                                  blurRadius: 20,
-                                  spreadRadius: 5,
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                Shimmer.fromColors(
-                                  baseColor: theme.colorScheme.primary,
-                                  highlightColor: theme.colorScheme.primary.withAlpha(100),
-                                  child: Text(
-                                    provider.processingStatus ?? 'loading'.tr(),
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
               ),
@@ -1710,28 +1632,3 @@ class _ZoomControlsState extends State<_ZoomControls> {
     );
   }
 }
-
-class _ShimmerMapMarker extends StatelessWidget {
-  final int delay;
-  const _ShimmerMapMarker({this.delay = 0});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Shimmer.fromColors(
-      baseColor: theme.colorScheme.primary.withAlpha(60),
-      highlightColor: theme.colorScheme.primary.withAlpha(150),
-      period: Duration(milliseconds: 1500 + delay),
-      child: Container(
-        width: 60,
-        height: 36,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.white, width: 2),
-        ),
-      ),
-    );
-  }
-}
-

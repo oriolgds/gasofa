@@ -107,11 +107,9 @@ enum Country {
     return lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng;
   }
 
-  /// Check if the map bounds intersect with this country's bounding box
+  /// Check if a bounding box intersects with this country's bounding box
   bool intersectsBounds(double south, double north, double west, double east) {
-    if (maxLat < south || minLat > north) return false;
-    if (maxLng < west || minLng > east) return false;
-    return true;
+    return minLng <= east && maxLng >= west && minLat <= north && maxLat >= south;
   }
 
   /// Whether this country uses province-by-province loading (Spain)

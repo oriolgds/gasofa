@@ -140,9 +140,9 @@ class GasStationsProvider extends ChangeNotifier {
   String _searchQuery = '';
   final Set<String> _loadedProvinceCodes =
       {}; // Track which provinces we've loaded
-  final Set<Country> _loadedCountries = {}; // Track which non-regional countries we've loaded
   Set<String> _visibleProvinceCodes =
       {}; // Track current + nearby provinces (Live/Temp)
+  final Set<Country> _sessionFetchedCountries = {};
 
   // City geocoding filter state
   double? _cityFilterLat;
@@ -888,6 +888,8 @@ class GasStationsProvider extends ChangeNotifier {
     adapter ??= _adapters[_selectedCountry];
     if (adapter == null) return;
 
+    _sessionFetchedCountries.add(adapter.country);
+
     final isPrimary = adapter.country == _selectedCountry;
 
     if (isPrimary) {
@@ -910,7 +912,6 @@ class GasStationsProvider extends ChangeNotifier {
       // Merge into shared station list (remove old entries for this country, add new)
       _stations.removeWhere((s) => s.country == adapter!.country);
       _stations.addAll(stations);
-      _loadedCountries.add(adapter.country);
 
       if (_userPosition != null) {
         _distanceService.calculateDistances(
@@ -939,8 +940,6 @@ class GasStationsProvider extends ChangeNotifier {
       }
     }
   }
-
-
 
   /// Spain-specific fetch: province-by-province optimized strategy.
   Future<void> _fetchSpainStations() async {
@@ -1526,8 +1525,8 @@ class GasStationsProvider extends ChangeNotifier {
     // clamped to at least 1
     final int maxPerCell = max(1, ((zoom - 5) / 3).floor() + 1);
 
-    // Trigger background load for visible provinces
-    _scheduleProvinceCheck(bounds);
+    // Trigger background load for visible map areas
+    _scheduleMapDataCheck(bounds);
 
     final Map<String, List<GasStation>> grid = {};
 
@@ -1572,16 +1571,16 @@ class GasStationsProvider extends ChangeNotifier {
   Timer? _bgLoadTimer;
   bool _isBackgroundLoading = false;
 
-  void _scheduleProvinceCheck(LatLngBounds bounds) {
+  void _scheduleMapDataCheck(LatLngBounds bounds) {
     if (_bgLoadTimer?.isActive ?? false) return;
 
     // Debounce to avoid checking on every frame/pan
     _bgLoadTimer = Timer(const Duration(seconds: 1), () {
-      _checkAndLoadProvinces(bounds);
+      _checkAndLoadMapData(bounds);
     });
   }
 
-  Future<void> _checkAndLoadProvinces(LatLngBounds bounds) async {
+  Future<void> _checkAndLoadMapData(LatLngBounds bounds) async {
     if (_isBackgroundLoading) return;
 
     final visibleProvinces = _provinceLookupService.getProvincesInBounds(
@@ -1595,15 +1594,14 @@ class GasStationsProvider extends ChangeNotifier {
         .where((code) => !_loadedProvinceCodes.contains(code))
         .toList();
 
-    // Check if we need to load any bulk countries
-    final visibleCountries = Country.values.where((c) {
-      if (c.usesRegionalLoading) return false;
-      return c.intersectsBounds(bounds.south, bounds.north, bounds.west, bounds.east);
-    }).toList();
-
-    final missingCountries = visibleCountries
-        .where((c) => !_loadedCountries.contains(c))
-        .toList();
+    final List<Country> missingCountries = [];
+    for (final c in Country.values) {
+      if (c.usesRegionalLoading) continue; // Spain handles provinces
+      if (!_sessionFetchedCountries.contains(c) && 
+          c.intersectsBounds(bounds.south, bounds.north, bounds.west, bounds.east)) {
+        missingCountries.add(c);
+      }
+    }
 
     if (missingProvinces.isEmpty && missingCountries.isEmpty) return;
 
@@ -1611,21 +1609,22 @@ class GasStationsProvider extends ChangeNotifier {
     notifyListeners(); // Optionally notify to show a small loader?
 
     try {
-      if (missingCountries.isNotEmpty) {
-        _loadedCountries.addAll(missingCountries);
-        for (final c in missingCountries) {
-          _fetchBulkStations(adapter: _adapters[c]).catchError((e) {
-            debugPrint('Background load error for ${c.code}: $e');
-          });
-        }
-      }
-
       if (missingProvinces.isNotEmpty) {
         final allProvinces = await _apiService.fetchProvinces();
         await _fetchAndSaveProvincesBatch(missingProvinces, allProvinces);
       }
+      
+      for (final c in missingCountries) {
+        final adapter = _adapters[c];
+        if (adapter != null) {
+          // Fire-and-forget for countries so we don't block
+          _fetchBulkStations(adapter: adapter).catchError((e) {
+            debugPrint('Dynamic map load error for ${c.code}: $e');
+          });
+        }
+      }
     } catch (e, stack) {
-      _logError('Error checking and loading regions in background', e, stack);
+      _logError('Error checking and loading map data in background', e, stack);
     } finally {
       _isBackgroundLoading = false;
       notifyListeners();
