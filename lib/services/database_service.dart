@@ -4,7 +4,8 @@ import '../models/station_entity.dart';
 import '../models/brand_entity.dart';
 import '../models/discount_plan.dart';
 import '../models/eu_stat.dart';
-import '../models/historical_price_entity.dart';
+
+import '../models/history_cache_entity.dart';
 import '../models/user_discount.dart';
 import '../models/french_name_entity.dart';
 import 'package:flutter/foundation.dart';
@@ -43,7 +44,7 @@ class DatabaseService {
         EuStatSchema,
         BrandEntitySchema,
         UserDiscountSchema,
-        HistoricalPriceEntitySchema,
+        HistoryCacheEntitySchema,
         FrenchNameEntitySchema,
         FrenchNameMetadataEntitySchema,
       ];
@@ -287,41 +288,38 @@ class DatabaseService {
         .findAll();
   }
 
-  // ── Historical Prices ──────────────────────────────────────────────────────
 
-  /// Save historical prices
-  Future<void> saveHistoricalPrices(List<HistoricalPriceEntity> prices) async {
+  // ── History Cache ──────────────────────────────────────────────────────────
+
+  /// Get a cached history entry for [stationId] + [interval], or null if absent.
+  Future<HistoryCacheEntity?> getHistoryCache(
+    String stationId,
+    String interval,
+  ) async {
+    final isar = await db;
+    final key = '${stationId}_$interval';
+    return isar.historyCacheEntitys
+        .where()
+        .cacheKeyEqualTo(key)
+        .findFirstSync();
+  }
+
+  /// Save (upsert) a history cache entry.
+  Future<void> saveHistoryCache(HistoryCacheEntity entry) async {
     final isar = await db;
     await isar.writeTxn(() async {
-      await isar.historicalPriceEntitys.putAll(prices);
+      await isar.historyCacheEntitys.put(entry);
     });
   }
 
-  /// Get historical prices for a station between two dates
-  Future<List<HistoricalPriceEntity>> getHistoricalPrices(
-    String stationId,
-    DateTime startDate,
-    DateTime endDate,
-  ) async {
+  /// Clear all cached history entries for a station (e.g., on user refresh).
+  Future<void> clearHistoryCache(String stationId) async {
     final isar = await db;
-    return await isar.historicalPriceEntitys
-        .filter()
-        .stationIdEqualTo(stationId)
-        .and()
-        .dateBetween(startDate, endDate)
-        .sortByDate()
-        .findAll();
-  }
-
-  /// Get the earliest cached historical price for a station
-  Future<HistoricalPriceEntity?> getEarliestHistoricalPrice(
-    String stationId,
-  ) async {
-    final isar = await db;
-    return await isar.historicalPriceEntitys
-        .filter()
-        .stationIdEqualTo(stationId)
-        .sortByDate()
-        .findFirst();
+    await isar.writeTxn(() async {
+      await isar.historyCacheEntitys
+          .filter()
+          .stationIdEqualTo(stationId)
+          .deleteAll();
+    });
   }
 }
