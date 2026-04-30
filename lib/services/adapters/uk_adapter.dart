@@ -2,8 +2,10 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import '../../models/country.dart';
 import '../../models/fuel_type.dart';
 import '../../models/gas_station.dart';
@@ -13,32 +15,71 @@ class UkAdapter implements FuelApiAdapter {
   @override
   Country get country => Country.uk;
 
-  // Public CSV endpoint (updated twice daily, no auth required)
-  // Direct CSV download URL from the Fuel Finder service
-  static const _directCsvUrl =
-      'https://assets.publishing.service.gov.uk/media/fuel-finder/fuel-prices.csv';
+  // Static list of Open Data JSON URLs for UK fuel prices
+  static const _ukRetailerUrls = [
+    'https://fuelprices.asconagroup.co.uk/newfuel.json',
+    'https://storelocator.asda.com/fuel_prices_data.json',
+    'https://www.bp.com/en_gb/united-kingdom/home/fuelprices/fuel_prices_data.json',
+    'https://fuelprices.esso.co.uk/latestdata.json',
+    'https://jetlocal.co.uk/fuel_prices_data.json',
+    'https://devapi.krlpos.com/integration/live_price/krl',
+    'https://www.morrisons.com/fuel-prices/fuel.json',
+    'https://fuel.motorfuelgroup.com/fuel_prices_data.json',
+    'https://www.rontec-servicestations.co.uk/fuel-prices/data/fuel_prices_data.json',
+    'https://api.sainsburys.co.uk/v1/exports/latest/fuel_prices_data.json',
+    'https://www.sgnretail.uk/files/data/SGN_daily_fuel_prices.json',
+    'https://www.shell.co.uk/fuel-prices-data.html',
+    'https://www.tesco.com/fuel_prices/fuel_prices_data.json',
+  ];
 
   @override
   Future<List<GasStation>> fetchAllStations() async {
-    // Try the direct CSV URL first, fall back to the guidance page
-    http.Response response;
-    try {
-      response = await http.get(Uri.parse(_directCsvUrl));
-      if (response.statusCode != 200) {
-        throw Exception('Status ${response.statusCode}');
+    final headers = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+      'Accept-Language': 'en-GB,en-US;q=0.9,en;q=0.8',
+      'Connection': 'keep-alive',
+    };
+
+    final ioClient = HttpClient()
+      ..badCertificateCallback = ((X509Certificate cert, String host, int port) => true);
+    final client = IOClient(ioClient);
+
+    final futures = _ukRetailerUrls.map((url) async {
+      try {
+        final response = await client
+            .get(Uri.parse(url), headers: headers)
+            .timeout(const Duration(seconds: 30));
+        if (response.statusCode == 200) {
+          return utf8.decode(response.bodyBytes);
+        } else {
+          if (kDebugMode) {
+            debugPrint(
+                'UkAdapter: Error fetching $url - Status ${response.statusCode}');
+          }
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('UkAdapter: Exception fetching $url - $e');
+        }
       }
-    } catch (_) {
-      // Fallback: try alternative known URL patterns
-      response = await http.get(Uri.parse(
-        'https://www.gov.uk/fuel-finder/download',
-      ));
-      if (response.statusCode != 200) {
-        throw Exception('UK Fuel Finder CSV error: ${response.statusCode}');
+      return null;
+    });
+
+    final results = await Future.wait(futures);
+    client.close();
+
+    final stations = <GasStation>[];
+    for (final jsonStr in results) {
+      if (jsonStr == null || jsonStr.isEmpty) continue;
+      try {
+        stations.addAll(_parseJson(jsonStr));
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('UkAdapter: Exception parsing JSON - $e');
+        }
       }
     }
-
-    final csv = utf8.decode(response.bodyBytes);
-    final stations = _parseCsv(csv);
 
     if (kDebugMode) {
       debugPrint('UkAdapter: loaded ${stations.length} stations');
@@ -47,151 +88,87 @@ class UkAdapter implements FuelApiAdapter {
     return stations;
   }
 
-  List<GasStation> _parseCsv(String csv) {
-    final lines = csv.split('\n');
-    if (lines.length < 2) return [];
+  List<GasStation> _parseJson(String jsonStr) {
+    // some endpoints might return HTML/garbage if failing, check if it starts with {
+    if (!jsonStr.trimLeft().startsWith('{')) return [];
 
-    // Parse header to find column indices dynamically
-    final header = lines.first.toLowerCase().split(',');
-    final colMap = <String, int>{};
-    for (int i = 0; i < header.length; i++) {
-      colMap[header[i].trim()] = i;
-    }
+    final data = json.decode(jsonStr) as Map<String, dynamic>;
+    final stationsData = data['stations'] as List<dynamic>? ?? [];
 
-    // Map of accumulated prices per station
-    final Map<String, _UkStation> stationMap = {};
+    return stationsData
+        .map((s) {
+          try {
+            final loc = s['location'] as Map<String, dynamic>?;
+            if (loc == null) return null;
 
-    for (int i = 1; i < lines.length; i++) {
-      final line = lines[i].trim();
-      if (line.isEmpty) continue;
+            final lat = _parseDouble(loc['latitude'] ?? loc['lat']);
+            final lng = _parseDouble(loc['longitude'] ?? loc['lng'] ?? loc['lon']);
+            if (lat == 0.0 || lng == 0.0) return null;
 
-      final fields = _splitCsvLine(line);
-      if (fields.length < 5) continue;
+            final pricesData = s['prices'] as Map<String, dynamic>?;
+            if (pricesData == null) return null;
 
-      // Try to identify fields from header
-      final id = _field(fields, colMap, ['site_id', 'id', 'forecourt_id']) ?? '';
-      if (id.isEmpty) continue;
+            final prices = <FuelType, double>{};
+            pricesData.forEach((key, value) {
+              final pricePence = _parseDouble(value);
+              if (pricePence > 0) {
+                final ft = _mapFuel(key);
+                if (ft != null) {
+                  prices[ft] = pricePence / 100.0;
+                }
+              }
+            });
 
-      final station = stationMap.putIfAbsent(id, () => _UkStation(
-        id: id,
-        name: _field(fields, colMap, ['name', 'site_name', 'forecourt_name']) ?? '',
-        brand: _field(fields, colMap, ['brand', 'operator']) ?? '',
-        address: _field(fields, colMap, ['address', 'street']) ?? '',
-        postcode: _field(fields, colMap, ['postcode', 'post_code', 'cp']) ?? '',
-        latitude: _parseDouble(
-            _field(fields, colMap, ['latitude', 'lat'])),
-        longitude: _parseDouble(
-            _field(fields, colMap, ['longitude', 'lng', 'lon'])),
-      ));
+            if (prices.isEmpty) return null;
 
-      // Parse fuel price
-      final fuelTypeStr =
-          _field(fields, colMap, ['fuel_type', 'fuel', 'grade']) ?? '';
-      final priceStr =
-          _field(fields, colMap, ['price', 'price_pence_per_litre', 'pence_per_litre']) ?? '';
+            final id = s['site_id']?.toString() ?? '';
+            if (id.isEmpty) return null;
 
-      final fuelType = _mapFuel(fuelTypeStr);
-      if (fuelType == null) continue;
+            final brand = s['brand']?.toString() ?? '';
+            final address = s['address']?.toString() ?? '';
+            final postcode = s['postcode']?.toString() ?? '';
 
-      final pricePence = double.tryParse(priceStr);
-      if (pricePence == null || pricePence <= 0) continue;
-
-      // Convert pence to pounds
-      final pricePounds = pricePence / 100.0;
-
-      final existing = station.prices[fuelType];
-      if (existing == null || pricePounds < existing) {
-        station.prices[fuelType] = pricePounds;
-      }
-    }
-
-    return stationMap.values
-        .where((s) => s.latitude != 0.0 && s.longitude != 0.0)
-        .where((s) => s.prices.values.any((p) => p != null))
-        .map((s) => GasStation(
-              id: 'GB-${s.id}',
-              name: s.name.isNotEmpty ? s.name : s.brand,
-              address: s.address,
-              postalCode: s.postcode,
+            return GasStation(
+              id: 'GB-$id',
+              name: brand,
+              address: address,
+              postalCode: postcode,
               locality: '',
               municipality: '',
-              province: s.postcode.length >= 2
-                  ? s.postcode.substring(0, 2).toUpperCase()
+              province: postcode.length >= 2
+                  ? postcode.substring(0, 2).toUpperCase()
                   : '',
               municipioId: '',
-              latitude: s.latitude,
-              longitude: s.longitude,
+              latitude: lat,
+              longitude: lng,
               schedule: '',
               prices: {
-                for (final ft in FuelType.values)
-                  ft: s.prices[ft],
+                for (final ft in FuelType.values) ft: prices[ft],
               },
               country: Country.uk,
-            ))
+            );
+          } catch (_) {
+            return null;
+          }
+        })
+        .whereType<GasStation>()
         .toList();
   }
 
-  String? _field(
-      List<String> fields, Map<String, int> colMap, List<String> keys) {
-    for (final key in keys) {
-      final idx = colMap[key];
-      if (idx != null && idx < fields.length) {
-        final val = fields[idx].trim();
-        if (val.isNotEmpty) return val;
-      }
-    }
-    return null;
-  }
-
-  List<String> _splitCsvLine(String line) {
-    if (!line.contains('"')) return line.split(',');
-    final result = <String>[];
-    bool inQuotes = false;
-    int start = 0;
-    for (int i = 0; i < line.length; i++) {
-      if (line.codeUnitAt(i) == 34) {
-        inQuotes = !inQuotes;
-      } else if (line.codeUnitAt(i) == 44 && !inQuotes) {
-        result.add(line.substring(start, i).replaceAll('"', '').trim());
-        start = i + 1;
-      }
-    }
-    result.add(line.substring(start).replaceAll('"', '').trim());
-    return result;
+  static double _parseDouble(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? 0.0;
+    return 0.0;
   }
 
   static FuelType? _mapFuel(String name) {
-    final l = name.toLowerCase();
-    if (l.contains('e10') || l.contains('unleaded')) return FuelType.gasolina95;
-    if (l.contains('e5') || l.contains('super')) return FuelType.gasolina98;
-    if (l.contains('b7') || l.contains('diesel')) return FuelType.dieselA;
-    if (l.contains('lpg')) return FuelType.glp;
+    final l = name.toUpperCase();
+    if (l == 'E10') return FuelType.gasolina95;
+    if (l == 'E5') return FuelType.gasolina98;
+    if (l == 'B7') return FuelType.dieselA;
+    if (l == 'SDV') return FuelType.dieselPremium;
+    if (l == 'LPG') return FuelType.glp;
     return null;
   }
-
-  static double _parseDouble(String? s) {
-    if (s == null || s.isEmpty) return 0.0;
-    return double.tryParse(s) ?? 0.0;
-  }
-}
-
-class _UkStation {
-  final String id;
-  final String name;
-  final String brand;
-  final String address;
-  final String postcode;
-  final double latitude;
-  final double longitude;
-  final Map<FuelType, double?> prices = {};
-
-  _UkStation({
-    required this.id,
-    required this.name,
-    required this.brand,
-    required this.address,
-    required this.postcode,
-    required this.latitude,
-    required this.longitude,
-  });
 }

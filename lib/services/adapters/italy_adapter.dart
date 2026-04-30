@@ -2,8 +2,8 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import '../../models/country.dart';
 import '../../models/fuel_type.dart';
 import '../../models/gas_station.dart';
@@ -18,22 +18,62 @@ class ItalyAdapter implements FuelApiAdapter {
   static const _prezziUrl =
       'https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv';
 
+  Future<String> _fetchCsv(String url, Map<String, String> headers) async {
+    int attempts = 0;
+    while (attempts < 3) {
+      final httpClient = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 30)
+        ..idleTimeout = const Duration(seconds: 30);
+      try {
+        final request = await httpClient.getUrl(Uri.parse(url));
+        headers.forEach((key, value) {
+          request.headers.set(key, value);
+        });
+
+        final response = await request.close().timeout(const Duration(seconds: 60));
+        
+        if (response.statusCode != 200) {
+          throw Exception('HTTP Error: ${response.statusCode}');
+        }
+
+        final bytes = <int>[];
+        await for (var chunk in response) {
+          bytes.addAll(chunk);
+        }
+        return utf8.decode(bytes);
+      } catch (e) {
+        attempts++;
+        if (kDebugMode) {
+          debugPrint('ItalyAdapter: Attempt $attempts failed for $url - $e');
+        }
+        if (attempts >= 3) {
+          rethrow;
+        }
+        await Future.delayed(Duration(seconds: 2 * attempts));
+      } finally {
+        httpClient.close();
+      }
+    }
+    throw Exception('Failed after 3 attempts');
+  }
+
   @override
   Future<List<GasStation>> fetchAllStations() async {
-    final results = await Future.wait([
-      http.get(Uri.parse(_anagraficaUrl)),
-      http.get(Uri.parse(_prezziUrl)),
-    ]);
+    final headers = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+      'Accept-Language': 'it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7',
+      'Accept-Encoding': 'identity', // Disable gzip/deflate: prevents mid-stream decompression errors
+      'Connection': 'close',
+    };
 
-    if (results[0].statusCode != 200) {
-      throw Exception('Italy anagrafica CSV error: ${results[0].statusCode}');
-    }
-    if (results[1].statusCode != 200) {
-      throw Exception('Italy prezzi CSV error: ${results[1].statusCode}');
-    }
+    final anagraficaCsv = await _fetchCsv(_anagraficaUrl, headers);
+    // Wait between requests: MIMIT server drops connections on rapid sequential hits
+    await Future.delayed(const Duration(seconds: 3));
+    final prezziCsv = await _fetchCsv(_prezziUrl, headers);
 
-    final stationMap = _parseAnagrafica(utf8.decode(results[0].bodyBytes));
-    _parsePrezzi(utf8.decode(results[1].bodyBytes), stationMap);
+    final stationMap = _parseAnagrafica(anagraficaCsv);
+    _parsePrezzi(prezziCsv, stationMap);
 
     final stations = <GasStation>[];
     for (final entry in stationMap.entries) {

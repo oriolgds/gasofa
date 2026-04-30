@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:math' as math;
@@ -8,7 +7,7 @@ import 'package:shimmer/shimmer.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
-import '../models/historical_price_entity.dart';
+import '../models/historical_price_entry.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/price_history_service.dart';
 
@@ -170,9 +169,9 @@ class _HistoricalPriceChartWidgetState
     extends State<HistoricalPriceChartWidget> {
   ChartInterval _selectedInterval = ChartInterval.month1;
   late Set<FuelType> _selectedFuels;
-  StreamSubscription<HistoricalPriceResult>? _pricesSubscription;
-  List<HistoricalPriceEntity>? _chartData;
+  List<HistoricalPriceEntry>? _chartData;
   bool _isLoading = false;
+  String? _error;
   final PriceHistoryService _service = PriceHistoryService();
 
   @override
@@ -184,58 +183,31 @@ class _HistoricalPriceChartWidgetState
     _fetchData();
   }
 
-  @override
-  void dispose() {
-    _pricesSubscription?.cancel();
-    super.dispose();
-  }
+  Future<void> _fetchData() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
 
-  void _fetchData() {
-    final today = DateTime.now();
-    DateTime start;
-    switch (_selectedInterval) {
-      case ChartInterval.week1:
-        start = today.subtract(const Duration(days: 7));
-        break;
-      case ChartInterval.month1:
-        start = today.subtract(const Duration(days: 30));
-        break;
-      case ChartInterval.month3:
-        start = today.subtract(const Duration(days: 90));
-        break;
-      case ChartInterval.month9:
-        start = today.subtract(const Duration(days: 270));
-        break;
-      case ChartInterval.year1:
-        start = today.subtract(const Duration(days: 365));
-        break;
-      case ChartInterval.year2:
-        start = today.subtract(const Duration(days: 730));
-        break;
-      case ChartInterval.year5:
-        start = today.subtract(const Duration(days: 1825));
-        break;
+    try {
+      final data = await _service.getHistory(
+        widget.station.id,
+        _selectedInterval.name,
+      );
+      if (mounted) {
+        setState(() {
+          _chartData = data;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _error = e.toString();
+        });
+      }
     }
-    _pricesSubscription?.cancel();
-    setState(() => _isLoading = true);
-    _pricesSubscription = _service
-        .watchPrices(widget.station, start, today)
-        .listen(
-          (result) {
-            if (mounted) {
-              setState(() {
-                _chartData = result.data;
-                _isLoading = !result.isComplete;
-              });
-            }
-          },
-          onDone: () {
-            if (mounted) setState(() => _isLoading = false);
-          },
-          onError: (_) {
-            if (mounted) setState(() => _isLoading = false);
-          },
-        );
   }
 
   String _getIntervalLabel(ChartInterval interval) {
@@ -257,12 +229,22 @@ class _HistoricalPriceChartWidgetState
     }
   }
 
-  /// Shows cached data immediately; overlays a progress bar while more loads.
   Widget _buildChartContent(ThemeData theme) {
+    if (_isLoading && _chartData == null) return const _ChartShimmer();
+    if (_error != null && _chartData == null) {
+      return Center(child: Text('error_loading_data'.tr()));
+    }
     if (_chartData == null) return const _ChartShimmer();
+
     return Stack(
       children: [
-        _buildChart(_chartData!, _selectedFuels, theme, _selectedInterval, widget.station.country.priceUnit),
+        _buildChart(
+          _chartData!,
+          _selectedFuels,
+          theme,
+          _selectedInterval,
+          widget.station.country.priceUnit,
+        ),
         if (_isLoading)
           Positioned(
             top: 0,
@@ -313,8 +295,6 @@ class _HistoricalPriceChartWidgetState
                           result['interval'] ?? _selectedInterval;
                       _selectedFuels = result['fuels'] ?? _selectedFuels;
                     }
-                    // Always restart fetch: the full-screen view cancelled our
-                    // historical_price_chart background fetch token.
                     _fetchData();
                   });
                 }
@@ -417,7 +397,7 @@ class _HistoricalPriceChartWidgetState
 }
 
 Widget _buildChart(
-  List<HistoricalPriceEntity> data,
+  List<HistoricalPriceEntry> data,
   Set<FuelType> selectedFuels,
   ThemeData theme,
   ChartInterval selectedInterval,
@@ -428,7 +408,7 @@ Widget _buildChart(
   }
 
   final masterData = data
-      .where((e) => selectedFuels.any((f) => _getPrice(e, f) != null))
+      .where((e) => selectedFuels.any((f) => e.getPrice(f) != null))
       .toList();
 
   if (masterData.isEmpty) {
@@ -446,7 +426,7 @@ Widget _buildChart(
   for (final fuel in selectedFuels) {
     final knownPoints = <FlSpot>[];
     for (final e in masterData) {
-      final price = _getPrice(e, fuel);
+      final price = e.getPrice(fuel);
       if (price != null) {
         knownPoints.add(
           FlSpot(e.date.millisecondsSinceEpoch.toDouble(), price),
@@ -630,25 +610,6 @@ Widget _buildChart(
   );
 }
 
-double? _getPrice(HistoricalPriceEntity entity, FuelType type) {
-  switch (type) {
-    case FuelType.gasolina95:
-      return entity.priceGasolina95;
-    case FuelType.gasolina98:
-      return entity.priceGasolina98;
-    case FuelType.dieselA:
-      return entity.priceDieselA;
-    case FuelType.dieselB:
-      return entity.priceDieselB;
-    case FuelType.dieselPremium:
-      return entity.priceDieselPremium;
-    case FuelType.glp:
-      return entity.priceGlp;
-    case FuelType.gnc:
-      return entity.priceGnc;
-  }
-}
-
 class _FullScreenChartScreen extends StatefulWidget {
   final GasStation station;
   final ChartInterval initialInterval;
@@ -667,8 +628,7 @@ class _FullScreenChartScreen extends StatefulWidget {
 class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
   late ChartInterval _selectedInterval;
   late Set<FuelType> _selectedFuels;
-  StreamSubscription<HistoricalPriceResult>? _pricesSubscription;
-  List<HistoricalPriceEntity>? _chartData;
+  List<HistoricalPriceEntry>? _chartData;
   bool _isLoading = false;
   final PriceHistoryService _service = PriceHistoryService();
 
@@ -690,7 +650,6 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
 
   @override
   void dispose() {
-    _pricesSubscription?.cancel();
     // Restore orientations and status bar
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
@@ -702,52 +661,23 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
     super.dispose();
   }
 
-  void _fetchData() {
-    final today = DateTime.now();
-    DateTime start;
-    switch (_selectedInterval) {
-      case ChartInterval.week1:
-        start = today.subtract(const Duration(days: 7));
-        break;
-      case ChartInterval.month1:
-        start = today.subtract(const Duration(days: 30));
-        break;
-      case ChartInterval.month3:
-        start = today.subtract(const Duration(days: 90));
-        break;
-      case ChartInterval.month9:
-        start = today.subtract(const Duration(days: 270));
-        break;
-      case ChartInterval.year1:
-        start = today.subtract(const Duration(days: 365));
-        break;
-      case ChartInterval.year2:
-        start = today.subtract(const Duration(days: 730));
-        break;
-      case ChartInterval.year5:
-        start = today.subtract(const Duration(days: 1825));
-        break;
-    }
-    _pricesSubscription?.cancel();
+  Future<void> _fetchData() async {
     setState(() => _isLoading = true);
-    _pricesSubscription = _service
-        .watchPrices(widget.station, start, today)
-        .listen(
-          (result) {
-            if (mounted) {
-              setState(() {
-                _chartData = result.data;
-                _isLoading = !result.isComplete;
-              });
-            }
-          },
-          onDone: () {
-            if (mounted) setState(() => _isLoading = false);
-          },
-          onError: (_) {
-            if (mounted) setState(() => _isLoading = false);
-          },
-        );
+
+    try {
+      final data = await _service.getHistory(
+        widget.station.id,
+        _selectedInterval.name,
+      );
+      if (mounted) {
+        setState(() {
+          _chartData = data;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   String _getIntervalLabel(ChartInterval interval) {
