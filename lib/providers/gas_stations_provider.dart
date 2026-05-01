@@ -1363,27 +1363,26 @@ class GasStationsProvider extends ChangeNotifier {
 
     if (stations.isEmpty) return stations;
 
+    // Performance optimization: Using a parallel array sorting strategy with Float64List.
+    // Instead of allocating `stations.length` wrapper objects (_SortItem), we store scores
+    // in an unboxed contiguous array and sort a parallel array of indices.
+    // This provides zero-allocation sorting (avoiding GC overhead) and reduces
+    // synchronous execution time for large lists (e.g., thousands of stations).
+    final length = stations.length;
+    final scores = Float64List(length);
+    final indices = List<int>.generate(length, (i) => i, growable: false);
+
     switch (mode) {
       case SortMode.price:
-        final wrapped = List<_SortItem>.generate(stations.length, (i) {
+        for (int i = 0; i < length; i++) {
           final s = stations[i];
-          return _SortItem(s, DiscountApplier.applyDiscountsRaw(s, s.getPrice(fuelType), discountsData) ?? double.infinity);
-        }, growable: false);
-        wrapped.sort((a, b) => a.score.compareTo(b.score));
-        for (int i = 0; i < wrapped.length; i++) {
-          stations[i] = wrapped[i].station;
+          scores[i] = DiscountApplier.applyDiscountsRaw(s, s.getPrice(fuelType), discountsData) ?? double.infinity;
         }
         break;
 
       case SortMode.distance:
-        // Assume distanceKm is already calculated on the objects
-        final wrapped = List<_SortItem>.generate(stations.length, (i) {
-          final s = stations[i];
-          return _SortItem(s, s.distanceKm ?? double.infinity);
-        }, growable: false);
-        wrapped.sort((a, b) => a.score.compareTo(b.score));
-        for (int i = 0; i < wrapped.length; i++) {
-          stations[i] = wrapped[i].station;
+        for (int i = 0; i < length; i++) {
+          scores[i] = stations[i].distanceKm ?? double.infinity;
         }
         break;
 
@@ -1396,12 +1395,12 @@ class GasStationsProvider extends ChangeNotifier {
         double maxDistFallback = double.negativeInfinity;
 
         final prices = List<double?>.generate(
-          stations.length,
+          length,
           (i) => null,
           growable: false,
         );
 
-        for (int i = 0; i < stations.length; i++) {
+        for (int i = 0; i < length; i++) {
           final s = stations[i];
           final price = DiscountApplier.applyDiscountsRaw(s, s.getPrice(fuelType), discountsData);
           prices[i] = price;
@@ -1427,43 +1426,38 @@ class GasStationsProvider extends ChangeNotifier {
 
         if (!hasPrices || !hasDistances) {
           // Fallback to price sort
-          final wrapped = List<_SortItem>.generate(stations.length, (i) {
-            return _SortItem(stations[i], prices[i] ?? double.infinity);
-          }, growable: false);
-          wrapped.sort((a, b) => a.score.compareTo(b.score));
-          for (int i = 0; i < wrapped.length; i++) {
-            stations[i] = wrapped[i].station;
+          for (int i = 0; i < length; i++) {
+            scores[i] = prices[i] ?? double.infinity;
           }
-          return stations;
-        }
+        } else {
+          // We use a fixed reference distance (e.g. 50km) to ensure local differences
+          // are significant and not compressed by far-away outliers.
+          const referenceMaxDistance = 50.0;
 
-        // We use a fixed reference distance (e.g. 50km) to ensure local differences
-        // are significant and not compressed by far-away outliers.
-        const referenceMaxDistance = 50.0;
+          // Prioritize distance more heavily
+          const priceWeight = 0.50;
+          const distanceWeight = 0.50;
+          final priceRange = maxPrice - minPrice + 0.001;
 
-        // Prioritize distance more heavily
-        const priceWeight = 0.50;
-        const distanceWeight = 0.50;
-        final priceRange = maxPrice - minPrice + 0.001;
+          for (int i = 0; i < length; i++) {
+            final s = stations[i];
+            final price = prices[i] ?? maxPrice;
+            final dist = s.distanceKm ?? maxDistFallback;
 
-        final wrapped = List<_SortItem>.generate(stations.length, (i) {
-          final s = stations[i];
-          final price = prices[i] ?? maxPrice;
-          final dist = s.distanceKm ?? maxDistFallback;
+            final normPrice = (price - minPrice) / priceRange;
+            final normDist = dist / referenceMaxDistance;
 
-          final normPrice = (price - minPrice) / priceRange;
-          final normDist = dist / referenceMaxDistance;
-
-          final score = (normPrice * priceWeight) + (normDist * distanceWeight);
-          return _SortItem(s, score);
-        }, growable: false);
-
-        wrapped.sort((a, b) => a.score.compareTo(b.score));
-
-        for (int i = 0; i < wrapped.length; i++) {
-          stations[i] = wrapped[i].station;
+            scores[i] = (normPrice * priceWeight) + (normDist * distanceWeight);
+          }
         }
         break;
+    }
+
+    indices.sort((a, b) => scores[a].compareTo(scores[b]));
+
+    final sortedStations = List<GasStation>.generate(length, (i) => stations[indices[i]], growable: false);
+    for (int i = 0; i < length; i++) {
+      stations[i] = sortedStations[i];
     }
 
     return stations;
@@ -1723,10 +1717,3 @@ class GasStationsProvider extends ChangeNotifier {
 }
 
 enum PriceCategory { excellent, low, medium, high, unknown }
-
-class _SortItem {
-  final GasStation station;
-  final double score;
-
-  _SortItem(this.station, this.score);
-}
