@@ -169,17 +169,25 @@ class GasStationsProvider extends ChangeNotifier {
   }
 
   List<Map<String, dynamic>> get _serializedDiscounts {
-    return _userDiscounts.map((d) => {
-      'isEnabled': d.isEnabled,
-      'isPercentage': d.isPercentage,
-      'amount': d.amount,
-      'stationIds': d.stationIds,
-      'rules': d.rules.map((r) => {
-        'target': r.target,
-        'value': r.value,
-        'logicalOperator': r.logicalOperator,
-      }).toList(),
-    }).toList();
+    return _userDiscounts
+        .map(
+          (d) => {
+            'isEnabled': d.isEnabled,
+            'isPercentage': d.isPercentage,
+            'amount': d.amount,
+            'stationIds': d.stationIds,
+            'rules': d.rules
+                .map(
+                  (r) => {
+                    'target': r.target,
+                    'value': r.value,
+                    'logicalOperator': r.logicalOperator,
+                  },
+                )
+                .toList(),
+          },
+        )
+        .toList();
   }
 
   // Stable List Data (Buffered) - Used by List View
@@ -418,7 +426,7 @@ class GasStationsProvider extends ChangeNotifier {
     }).toList();
   }
 
-   /// Get stations filtered by search, fuel AND province (for List)
+  /// Get stations filtered by search, fuel AND province (for List)
   /// When a city geo-filter is active it overrides province and instead shows
   /// all stations within _cityFilterRadiusKm of the geocoded point.
   List<GasStation> get filteredStations {
@@ -836,7 +844,9 @@ class GasStationsProvider extends ChangeNotifier {
             _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
             await _updateListStationsAndSort();
           } else {
-            _listStations = _stations.where((s) => s.country == _selectedCountry).toList();
+            _listStations = _stations
+                .where((s) => s.country == _selectedCountry)
+                .toList();
             await _sortListStationsAsync();
           }
         }
@@ -852,7 +862,6 @@ class GasStationsProvider extends ChangeNotifier {
     }
     notifyListeners();
   }
-
 
   /// Fetch stations — dispatches to Spain's province-based flow
   /// or bulk loading for other countries.
@@ -906,8 +915,13 @@ class GasStationsProvider extends ChangeNotifier {
       final stations = await adapter.fetchAllStations();
 
       // Persist to DB
-      final entities = stations.map((s) => StationEntity.fromGasStation(s)).toList();
-      await _databaseService.saveStationsForCountry(adapter.country.code, entities);
+      final entities = stations
+          .map((s) => StationEntity.fromGasStation(s))
+          .toList();
+      await _databaseService.saveStationsForCountry(
+        adapter.country.code,
+        entities,
+      );
 
       // Merge into shared station list (remove old entries for this country, add new)
       _stations.removeWhere((s) => s.country == adapter!.country);
@@ -922,7 +936,9 @@ class GasStationsProvider extends ChangeNotifier {
       }
 
       if (isPrimary) {
-        _listStations = _stations.where((s) => s.country == adapter!.country).toList();
+        _listStations = _stations
+            .where((s) => s.country == adapter!.country)
+            .toList();
         await _sortListStationsAsync();
         _loadingState = LoadingState.loaded;
         notifyListeners();
@@ -1177,13 +1193,16 @@ class GasStationsProvider extends ChangeNotifier {
     // 2. Fetch the rest of Spain for the Map
     final favoriteProvinceSet = favoriteProvinceCodes.toSet();
     final allCodes = allProvinces.map((p) => p.id).toList();
+
+    // Combine sets to avoid multiple separate hash lookups per item
+    final Set<String> excludedCodes = {
+      ...alreadyFetchedSet,
+      ...favoriteProvinceSet,
+      ..._loadedProvinceCodes,
+    };
+
     final remainingCodes = allCodes
-        .where(
-          (code) =>
-              !alreadyFetchedSet.contains(code) &&
-              !favoriteProvinceSet.contains(code) &&
-              !_loadedProvinceCodes.contains(code),
-        )
+        .where((code) => !excludedCodes.contains(code))
         .toList();
 
     // Fetch in background using a concurrency pool to avoid locking UI
@@ -1204,7 +1223,9 @@ class GasStationsProvider extends ChangeNotifier {
     }
 
     final workers = List.generate(
-      remainingCodes.length < maxConcurrent ? remainingCodes.length : maxConcurrent,
+      remainingCodes.length < maxConcurrent
+          ? remainingCodes.length
+          : maxConcurrent,
       (_) => worker(),
     );
     await Future.wait(workers);
@@ -1367,7 +1388,15 @@ class GasStationsProvider extends ChangeNotifier {
       case SortMode.price:
         final wrapped = List<_SortItem>.generate(stations.length, (i) {
           final s = stations[i];
-          return _SortItem(s, DiscountApplier.applyDiscountsRaw(s, s.getPrice(fuelType), discountsData) ?? double.infinity);
+          return _SortItem(
+            s,
+            DiscountApplier.applyDiscountsRaw(
+                  s,
+                  s.getPrice(fuelType),
+                  discountsData,
+                ) ??
+                double.infinity,
+          );
         }, growable: false);
         wrapped.sort((a, b) => a.score.compareTo(b.score));
         for (int i = 0; i < wrapped.length; i++) {
@@ -1403,7 +1432,11 @@ class GasStationsProvider extends ChangeNotifier {
 
         for (int i = 0; i < stations.length; i++) {
           final s = stations[i];
-          final price = DiscountApplier.applyDiscountsRaw(s, s.getPrice(fuelType), discountsData);
+          final price = DiscountApplier.applyDiscountsRaw(
+            s,
+            s.getPrice(fuelType),
+            discountsData,
+          );
           prices[i] = price;
 
           if (price != null) {
@@ -1552,13 +1585,17 @@ class GasStationsProvider extends ChangeNotifier {
 
         for (final s in stationsInCell) {
           final basePrice = s.getPrice(_selectedFuelType);
-          final pS = DiscountApplier.applyDiscounts(s, basePrice, _userDiscounts) ?? double.infinity;
+          final pS =
+              DiscountApplier.applyDiscounts(s, basePrice, _userDiscounts) ??
+              double.infinity;
           stationPrices.add((s, pS));
         }
 
         stationPrices.sort((a, b) => a.$2.compareTo(b.$2));
 
-        final limit = stationPrices.length < maxPerCell ? stationPrices.length : maxPerCell;
+        final limit = stationPrices.length < maxPerCell
+            ? stationPrices.length
+            : maxPerCell;
         for (int i = 0; i < limit; i++) {
           result.add(stationPrices[i].$1);
         }
@@ -1597,8 +1634,13 @@ class GasStationsProvider extends ChangeNotifier {
     final List<Country> missingCountries = [];
     for (final c in Country.values) {
       if (c.usesRegionalLoading) continue; // Spain handles provinces
-      if (!_sessionFetchedCountries.contains(c) && 
-          c.intersectsBounds(bounds.south, bounds.north, bounds.west, bounds.east)) {
+      if (!_sessionFetchedCountries.contains(c) &&
+          c.intersectsBounds(
+            bounds.south,
+            bounds.north,
+            bounds.west,
+            bounds.east,
+          )) {
         missingCountries.add(c);
       }
     }
@@ -1613,7 +1655,7 @@ class GasStationsProvider extends ChangeNotifier {
         final allProvinces = await _apiService.fetchProvinces();
         await _fetchAndSaveProvincesBatch(missingProvinces, allProvinces);
       }
-      
+
       for (final c in missingCountries) {
         final adapter = _adapters[c];
         if (adapter != null) {
@@ -1643,7 +1685,11 @@ class GasStationsProvider extends ChangeNotifier {
     final Map<String, List<GasStation>> provinceGroups = {};
     for (final s in _stations) {
       if (s.hasPrice(_selectedFuelType)) {
-        final double discountedPrice = DiscountApplier.applyDiscountsRaw(s, s.getPrice(_selectedFuelType), serializedDiscounts)!;
+        final double discountedPrice = DiscountApplier.applyDiscountsRaw(
+          s,
+          s.getPrice(_selectedFuelType),
+          serializedDiscounts,
+        )!;
         cachedPrices[s.id] = discountedPrice;
         provinceGroups.putIfAbsent(s.province, () => []).add(s);
       }
@@ -1718,7 +1764,13 @@ class GasStationsProvider extends ChangeNotifier {
       return PriceCategory.excellent;
     }
 
-    return getCategoryForPrice(DiscountApplier.applyDiscountsRaw(station, station.getPrice(_selectedFuelType), _serializedDiscounts));
+    return getCategoryForPrice(
+      DiscountApplier.applyDiscountsRaw(
+        station,
+        station.getPrice(_selectedFuelType),
+        _serializedDiscounts,
+      ),
+    );
   }
 }
 
