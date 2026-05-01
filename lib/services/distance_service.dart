@@ -24,7 +24,7 @@ class DistanceService {
 
   static double _toRad(double deg) => deg * pi / 180.0;
 
-  /// Calculate distances for a list of gas stations from a given position (async via Isolate)
+  /// Calculate distances for a list of gas stations from a given position with chunking
   Future<void> calculateDistances(
     List<GasStation> stations,
     double userLat,
@@ -32,34 +32,21 @@ class DistanceService {
   ) async {
     if (stations.isEmpty) return;
 
-    // We can't easily mutate the objects inside the isolate and have it reflect in main isolate.
-    // Instead, we compute a map of ID -> Distance and apply it in the main isolate.
-    final result = await compute(_calculateWorker, {
-      'stations': stations.map((s) => {'id': s.id, 'lat': s.latitude, 'lng': s.longitude}).toList(),
-      'userLat': userLat,
-      'userLon': userLon,
-    });
-
-    for (var station in stations) {
-      if (result.containsKey(station.id)) {
-        station.distanceKm = result[station.id];
+    const int chunkSize = 1000;
+    for (int i = 0; i < stations.length; i += chunkSize) {
+      final end = (i + chunkSize < stations.length) ? i + chunkSize : stations.length;
+      for (int j = i; j < end; j++) {
+        final station = stations[j];
+        station.distanceKm = calculateDistance(
+          userLat,
+          userLon,
+          station.latitude,
+          station.longitude,
+        );
       }
+      // Yield to event loop to keep UI smooth
+      await Future.delayed(Duration.zero);
     }
-  }
-
-  static Map<String, double> _calculateWorker(Map<String, dynamic> args) {
-    final stations = args['stations'] as List<dynamic>;
-    final userLat = args['userLat'] as double;
-    final userLon = args['userLon'] as double;
-
-    final map = <String, double>{};
-    for (var s in stations) {
-      final id = s['id'] as String;
-      final lat = s['lat'] as double;
-      final lng = s['lng'] as double;
-      map[id] = calculateDistance(userLat, userLon, lat, lng);
-    }
-    return map;
   }
 
   /// Sort stations by distance (closest first)

@@ -783,7 +783,19 @@ class GasStationsProvider extends ChangeNotifier {
 
       // Load all cached stations from DB (across all countries)
       final entities = await _databaseService.getAllStations();
-      _stations = entities.map((e) => e.toGasStation()).toList();
+      
+      // Parse entities in chunks to prevent blocking the UI thread during startup
+      final List<GasStation> loadedStations = [];
+      const int chunkSize = 500;
+      for (int i = 0; i < entities.length; i += chunkSize) {
+        final end = (i + chunkSize < entities.length) ? i + chunkSize : entities.length;
+        for (int j = i; j < end; j++) {
+          loadedStations.add(entities[j].toGasStation());
+        }
+        // Yield to the event loop so the UI doesn't freeze
+        await Future.delayed(Duration.zero);
+      }
+      _stations = loadedStations;
 
       if (_stations.isNotEmpty) {
         if (_userPosition != null) {
@@ -906,7 +918,15 @@ class GasStationsProvider extends ChangeNotifier {
       final stations = await adapter.fetchAllStations();
 
       // Persist to DB
-      final entities = stations.map((s) => StationEntity.fromGasStation(s)).toList();
+      final List<StationEntity> entities = [];
+      const int chunkSize = 500;
+      for (int i = 0; i < stations.length; i += chunkSize) {
+        final end = (i + chunkSize < stations.length) ? i + chunkSize : stations.length;
+        for (int j = i; j < end; j++) {
+          entities.add(StationEntity.fromGasStation(stations[j]));
+        }
+        await Future.delayed(Duration.zero);
+      }
       await _databaseService.saveStationsForCountry(adapter.country.code, entities);
 
       // Merge into shared station list (remove old entries for this country, add new)
@@ -1082,9 +1102,17 @@ class GasStationsProvider extends ChangeNotifier {
         final stations = await _apiService.fetchStationsByProvince(
           provinceCode,
         );
-        final entities = stations
-            .map((s) => StationEntity.fromGasStation(s))
-            .toList();
+        
+        final List<StationEntity> entities = [];
+        const int chunkSize = 500;
+        for (int i = 0; i < stations.length; i += chunkSize) {
+          final end = (i + chunkSize < stations.length) ? i + chunkSize : stations.length;
+          for (int j = i; j < end; j++) {
+            entities.add(StationEntity.fromGasStation(stations[j]));
+          }
+          await Future.delayed(Duration.zero);
+        }
+        
         return {
           'code': provinceCode,
           'name': provinceName,
