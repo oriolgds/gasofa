@@ -52,6 +52,7 @@ class _HomeScreenState extends State<HomeScreen>
               builder: (context, provider, _) => FuelTypeSelector(
                 selectedFuelType: provider.selectedFuelType,
                 onChanged: provider.setFuelType,
+                currentCountry: provider.selectedCountry,
               ),
             ),
 

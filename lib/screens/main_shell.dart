@@ -540,7 +540,7 @@ class _MainShellState extends State<MainShell> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  provider.selectedFuelType.localizedName,
+                  provider.selectedFuelType.getLocalizedName(provider.selectedCountry),
                   style: TextStyle(
                     color: selectorColor,
                     fontWeight: FontWeight.w700,
