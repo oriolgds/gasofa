@@ -25,7 +25,6 @@ import '../services/brand_service.dart';
 import '../services/adapters/fuel_api_adapter.dart';
 import '../services/adapters/france_adapter.dart';
 import '../services/adapters/portugal_adapter.dart';
-import '../services/adapters/italy_adapter.dart';
 import '../services/adapters/uk_adapter.dart';
 import '../models/discount_applier.dart';
 import '../models/user_discount.dart';
@@ -306,7 +305,11 @@ class GasStationsProvider extends ChangeNotifier {
   Set<String> get selectedBrands => _selectedBrands;
 
   List<String> get availableBrands {
-    final brands = _stations.map((s) => s.brand).toSet().toList();
+    final brands = _stations
+        .where((s) => s.country == _selectedCountry)
+        .map((s) => s.brand)
+        .toSet()
+        .toList();
     brands.sort();
     if (brands.remove('Otros')) {
       brands.add('Otros');

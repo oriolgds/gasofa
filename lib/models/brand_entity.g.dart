@@ -18,12 +18,17 @@ const BrandEntitySchema = CollectionSchema(
   id: -5205805474596463913,
   properties: {
     r'brandId': PropertySchema(id: 0, name: r'brandId', type: IsarType.string),
-    r'keywords': PropertySchema(
+    r'countries': PropertySchema(
       id: 1,
+      name: r'countries',
+      type: IsarType.stringList,
+    ),
+    r'keywords': PropertySchema(
+      id: 2,
       name: r'keywords',
       type: IsarType.stringList,
     ),
-    r'logoUrl': PropertySchema(id: 2, name: r'logoUrl', type: IsarType.string),
+    r'logoUrl': PropertySchema(id: 3, name: r'logoUrl', type: IsarType.string),
   },
 
   estimateSize: _brandEntityEstimateSize,
@@ -62,6 +67,13 @@ int _brandEntityEstimateSize(
 ) {
   var bytesCount = offsets.last;
   bytesCount += 3 + object.brandId.length * 3;
+  bytesCount += 3 + object.countries.length * 3;
+  {
+    for (var i = 0; i < object.countries.length; i++) {
+      final value = object.countries[i];
+      bytesCount += value.length * 3;
+    }
+  }
   bytesCount += 3 + object.keywords.length * 3;
   {
     for (var i = 0; i < object.keywords.length; i++) {
@@ -80,8 +92,9 @@ void _brandEntitySerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeString(offsets[0], object.brandId);
-  writer.writeStringList(offsets[1], object.keywords);
-  writer.writeString(offsets[2], object.logoUrl);
+  writer.writeStringList(offsets[1], object.countries);
+  writer.writeStringList(offsets[2], object.keywords);
+  writer.writeString(offsets[3], object.logoUrl);
 }
 
 BrandEntity _brandEntityDeserialize(
@@ -92,9 +105,10 @@ BrandEntity _brandEntityDeserialize(
 ) {
   final object = BrandEntity();
   object.brandId = reader.readString(offsets[0]);
+  object.countries = reader.readStringList(offsets[1]) ?? [];
   object.id = id;
-  object.keywords = reader.readStringList(offsets[1]) ?? [];
-  object.logoUrl = reader.readString(offsets[2]);
+  object.keywords = reader.readStringList(offsets[2]) ?? [];
+  object.logoUrl = reader.readString(offsets[3]);
   return object;
 }
 
@@ -110,6 +124,8 @@ P _brandEntityDeserializeProp<P>(
     case 1:
       return (reader.readStringList(offset) ?? []) as P;
     case 2:
+      return (reader.readStringList(offset) ?? []) as P;
+    case 3:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -470,6 +486,200 @@ extension BrandEntityQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'brandId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesElementEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'countries',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesElementGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'countries',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesElementLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'countries',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesElementBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'countries',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesElementStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'countries',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesElementEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'countries',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesElementContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'countries',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesElementMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'countries',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesElementIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'countries', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesElementIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'countries', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'countries', length, true, length, true);
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'countries', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'countries', 0, false, 999999, true);
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesLengthLessThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'countries', 0, true, length, include);
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesLengthGreaterThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'countries', length, include, 999999, true);
+    });
+  }
+
+  QueryBuilder<BrandEntity, BrandEntity, QAfterFilterCondition>
+  countriesLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'countries',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
       );
     });
   }
@@ -957,6 +1167,12 @@ extension BrandEntityQueryWhereDistinct
     });
   }
 
+  QueryBuilder<BrandEntity, BrandEntity, QDistinct> distinctByCountries() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'countries');
+    });
+  }
+
   QueryBuilder<BrandEntity, BrandEntity, QDistinct> distinctByKeywords() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'keywords');
@@ -983,6 +1199,13 @@ extension BrandEntityQueryProperty
   QueryBuilder<BrandEntity, String, QQueryOperations> brandIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'brandId');
+    });
+  }
+
+  QueryBuilder<BrandEntity, List<String>, QQueryOperations>
+  countriesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'countries');
     });
   }
 

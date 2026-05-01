@@ -325,7 +325,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           tag: 'icon_${widget.station.id}',
           child: Builder(
             builder: (context) {
-              final logoUrl = BrandService().getLogoUrl(widget.station.name);
+              final logoUrl = BrandService().getLogoUrl(
+                widget.station.name,
+                countryCode: widget.station.country.code,
+              );
               return SizedBox(
                 width: 56,
                 height: 56,

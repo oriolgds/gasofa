@@ -851,7 +851,10 @@ class _StationMapPickerState extends State<_StationMapPicker> {
                 MarkerLayer(
                   markers: stations.map((station) {
                     final isSelected = _ids.contains(station.id);
-                    final logoUrl = BrandService().getLogoUrl(station.name);
+                    final logoUrl = BrandService().getLogoUrl(
+                      station.name,
+                      countryCode: station.country.code,
+                    );
                     return Marker(
                       point: LatLng(station.latitude, station.longitude),
                       width: 44, height: 44,

@@ -20,17 +20,17 @@ class BrandService {
   final Map<String, String?> _logoCache = {};
 
   RegExp? _brandRegex;
-  final Map<String, String> _keywordToLogoUrl = {};
+  final Map<String, BrandEntity> _keywordToBrand = {};
 
   final _db = DatabaseService();
 
   void _buildSearchIndex() {
-    _keywordToLogoUrl.clear();
+    _keywordToBrand.clear();
     final allKeywords = <String>[];
 
     for (final brand in _brands) {
       for (final keyword in brand.keywords) {
-        _keywordToLogoUrl[keyword] = brand.logoUrl;
+        _keywordToBrand[keyword] = brand;
         allKeywords.add(keyword);
       }
     }
@@ -79,11 +79,13 @@ class BrandService {
           final id = map['id'] as String;
           final file = map['file'] as String;
           final keywords = List<String>.from(map['keywords'] as List);
+          final countries = List<String>.from(map['country'] as List? ?? []);
 
           return BrandEntity()
             ..brandId = id
             ..logoUrl = '$baseUrl$file'
-            ..keywords = keywords;
+            ..keywords = keywords
+            ..countries = countries;
         }).toList();
 
         // Update RAM and Isar
@@ -99,10 +101,13 @@ class BrandService {
   }
 
   /// Returns the full logo URL for a given station name, or null if unknown.
-  String? getLogoUrl(String stationName) {
+  /// If [countryCode] is provided, only returns the URL if the brand is available in that country.
+  String? getLogoUrl(String stationName, {String? countryCode}) {
     if (_brands.isEmpty) return null;
 
     // Fast path: check cache first
+    // Note: We don't include countryCode in cache key because a stationName
+    // typically belongs to a single country anyway.
     if (_logoCache.containsKey(stationName)) {
       return _logoCache[stationName];
     }
@@ -111,9 +116,20 @@ class BrandService {
       final upper = stationName.toUpperCase();
       final match = _brandRegex!.firstMatch(upper);
       if (match != null) {
-        final logoUrl = _keywordToLogoUrl[match.group(0)!];
-        _logoCache[stationName] = logoUrl;
-        return logoUrl;
+        final brand = _keywordToBrand[match.group(0)!];
+        if (brand != null) {
+          // If countryCode is provided, check if brand is available there
+          if (countryCode != null &&
+              brand.countries.isNotEmpty &&
+              !brand.countries.contains(countryCode.toUpperCase())) {
+            _logoCache[stationName] = null;
+            return null;
+          }
+
+          final logoUrl = brand.logoUrl;
+          _logoCache[stationName] = logoUrl;
+          return logoUrl;
+        }
       }
     }
 
@@ -121,4 +137,16 @@ class BrandService {
     _logoCache[stationName] = null;
     return null;
   }
+
+  /// Returns a list of all brand IDs available in a specific country.
+  List<String> getBrandsForCountry(String countryCode) {
+    final upper = countryCode.toUpperCase();
+    return _brands
+        .where((b) => b.countries.isEmpty || b.countries.contains(upper))
+        .map((b) => b.brandId)
+        .toList();
+  }
+
+  /// Returns all loaded brands.
+  List<BrandEntity> getAllBrands() => _brands;
 }

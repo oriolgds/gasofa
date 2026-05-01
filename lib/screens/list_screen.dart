@@ -849,7 +849,7 @@ class _StationCard extends StatelessWidget {
     );
     final isDiscounted =
         price != null && discountedPrice != null && discountedPrice < price;
-    final logoUrl = BrandService().getLogoUrl(station.name);
+    final logoUrl = BrandService().getLogoUrl(station.name, countryCode: station.country.code);
 
     return BouncingWidget(
       onTap: onTap,

@@ -15,15 +15,15 @@ class PriceBadge extends StatelessWidget {
   Color get backgroundColor {
     switch (category) {
       case PriceCategory.excellent:
-        return AppColors.priceExcellent.withOpacity(0.15);
+        return AppColors.priceExcellent.withValues(alpha: 0.15);
       case PriceCategory.low:
-        return AppColors.priceGood.withOpacity(0.15);
+        return AppColors.priceGood.withValues(alpha: 0.15);
       case PriceCategory.medium:
-        return AppColors.priceMedium.withOpacity(0.15);
+        return AppColors.priceMedium.withValues(alpha: 0.15);
       case PriceCategory.high:
-        return AppColors.priceHigh.withOpacity(0.15);
+        return AppColors.priceHigh.withValues(alpha: 0.15);
       case PriceCategory.unknown:
-        return Colors.grey.withOpacity(0.15);
+        return Colors.grey.withValues(alpha: 0.15);
     }
   }
 
@@ -63,7 +63,7 @@ class PriceBadge extends StatelessWidget {
           ),
           Text(
             priceUnit,
-            style: TextStyle(color: textColor.withOpacity(0.8), fontSize: 11),
+            style: TextStyle(color: textColor.withValues(alpha: 0.8), fontSize: 11),
           ),
         ],
       ),
