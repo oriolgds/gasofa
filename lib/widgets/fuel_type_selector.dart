@@ -3,15 +3,18 @@ library;
 
 import 'package:flutter/material.dart';
 import '../models/fuel_type.dart';
+import '../models/country.dart';
 
 class FuelTypeSelector extends StatelessWidget {
   final FuelType selectedFuelType;
   final ValueChanged<FuelType> onChanged;
+  final Country? currentCountry;
 
   const FuelTypeSelector({
     super.key,
     required this.selectedFuelType,
     required this.onChanged,
+    this.currentCountry,
   });
 
   @override
@@ -39,7 +42,7 @@ class FuelTypeSelector extends StatelessWidget {
                       : Theme.of(context).colorScheme.onSurface,
                 ),
                 const SizedBox(width: 6),
-                Text(fuelType.localizedName),
+                Text(fuelType.getLocalizedName(currentCountry)),
               ],
             ),
             selected: isSelected,

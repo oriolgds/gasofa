@@ -481,7 +481,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    fuelType.localizedName,
+                    fuelType.getLocalizedName(widget.station.country),
                     style: TextStyle(
                       color: isSelected
                           ? theme.colorScheme.primary

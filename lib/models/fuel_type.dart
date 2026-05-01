@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'country.dart';
 
 enum FuelType {
   gasolina95(
@@ -36,6 +37,24 @@ enum FuelType {
   const FuelType(this.displayNameKey, this.icon, this.apiField);
 
   String get localizedName => displayNameKey.tr();
+
+  String getLocalizedName(Country? country) {
+    if (country == Country.uk) {
+      switch (this) {
+        case FuelType.gasolina95:
+          return 'Petrol (E10)';
+        case FuelType.gasolina98:
+          return 'Super (E5)';
+        case FuelType.dieselA:
+          return 'Diesel (B7)';
+        case FuelType.dieselPremium:
+          return 'Premium Diesel';
+        default:
+          return localizedName;
+      }
+    }
+    return localizedName;
+  }
 
   Color get color {
     switch (this) {

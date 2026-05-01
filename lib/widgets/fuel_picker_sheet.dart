@@ -237,7 +237,7 @@ class _FuelPickerSheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    fuel.localizedName,
+                    fuel.getLocalizedName(provider.selectedCountry),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: isSelected
