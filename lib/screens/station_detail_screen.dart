@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/gas_station.dart';
+import '../models/country.dart';
 import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
@@ -40,10 +41,12 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_onScroll);
+    if (widget.station.country == Country.spain) {
+      _scrollController.addListener(_onScroll);
+    }
 
     // If tutorial is active, auto-load the chart and schedule tutorial overlay
-    if (widget.showTutorial) {
+    if (widget.showTutorial && widget.station.country == Country.spain) {
       _loadChart = true;
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         // Scroll to the bottom to reveal the chart
@@ -65,6 +68,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   }
 
   void _onScroll() {
+    if (widget.station.country != Country.spain) return;
     if (!_loadChart &&
         _scrollController.position.pixels >=
             _scrollController.position.maxScrollExtent - 200) {
@@ -164,15 +168,17 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                           const SizedBox(height: 32),
 
                           // Historical Chart
-                          if (_loadChart)
-                            Container(
-                              key: _chartKey,
-                              child: HistoricalPriceChartWidget(
-                                  station: widget.station),
-                            )
-                          else
-                            const SizedBox(height: 300),
-                          const SizedBox(height: 20),
+                          if (widget.station.country == Country.spain) ...[
+                            if (_loadChart)
+                              Container(
+                                key: _chartKey,
+                                child: HistoricalPriceChartWidget(
+                                    station: widget.station),
+                              )
+                            else
+                              const SizedBox(height: 300),
+                            const SizedBox(height: 20),
+                          ],
                         ],
                       ),
                     ),
@@ -184,7 +190,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         ),
 
         // ── Tutorial overlay layer (always in tree, shown/hidden) ──────
-        if (widget.showTutorial)
+        if (widget.showTutorial && widget.station.country == Country.spain)
           Visibility(
             visible: _showTutorialOverlay,
             maintainState: true,
