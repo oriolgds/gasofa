@@ -36,11 +36,7 @@ class ItalyAdapter implements FuelApiAdapter {
           throw Exception('HTTP Error: ${response.statusCode}');
         }
 
-        final bytes = <int>[];
-        await for (var chunk in response) {
-          bytes.addAll(chunk);
-        }
-        return utf8.decode(bytes);
+        return await response.transform(utf8.decoder).join();
       } catch (e) {
         attempts++;
         if (kDebugMode) {
