@@ -355,7 +355,6 @@ class _ShimmerFlarePainter extends CustomPainter {
     // Soft radial glow that follows the tilt — no line artifacts
     final cx = size.width * (0.5 + roll * 0.8);
     final cy = size.height * (0.5 - pitch * 0.8);
-    final radius = size.width * 0.7;
 
     final paint = Paint()
       ..shader = RadialGradient(
@@ -483,8 +482,10 @@ class _WalletCardState extends State<_WalletCard> {
     if (widget.discount.rules.isNotEmpty &&
         widget.discount.rules.first.target == 'brand' &&
         widget.discount.rules.first.value != null) {
+      final countryCode = context.read<GasStationsProvider>().selectedCountry.code;
       return BrandService().getLogoUrl(
         widget.discount.rules.first.value!.toUpperCase(),
+        countryCode: countryCode,
       );
     }
     return null;

@@ -336,6 +336,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                             category: item.category,
                             isSelected: _selectedStation?.id == item.station.id,
                             stationName: item.station.name,
+                            countryCode: item.station.country.code,
                             isDiscounted:
                                 DiscountApplier.applyDiscounts(
                                   item.station,
@@ -701,6 +702,7 @@ class _PriceMarker extends StatelessWidget {
   final PriceCategory category;
   final bool isSelected;
   final String stationName;
+  final String? countryCode;
   final bool isDiscounted;
   final double? discountedPrice;
 
@@ -709,6 +711,7 @@ class _PriceMarker extends StatelessWidget {
     required this.category,
     required this.isSelected,
     required this.stationName,
+    this.countryCode,
     this.isDiscounted = false,
     this.discountedPrice,
   });
@@ -732,7 +735,7 @@ class _PriceMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logoUrl = BrandService().getLogoUrl(stationName);
+    final logoUrl = BrandService().getLogoUrl(stationName, countryCode: countryCode);
     final borderWidth = isSelected ? 2.5 : 1.8;
     final bubbleHeight = 32.0;
     final pointerSize = 6.0;

@@ -44,7 +44,7 @@ class ProvinceDropdown extends StatelessWidget {
               border: Border.all(
                 color: useLocation
                     ? theme.colorScheme.primary
-                    : theme.colorScheme.outline.withOpacity(0.5),
+                    : theme.colorScheme.outline.withValues(alpha: 0.5),
               ),
             ),
             child: Row(
@@ -85,7 +85,7 @@ class ProvinceDropdown extends StatelessWidget {
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: theme.colorScheme.outline.withOpacity(0.5),
+              color: theme.colorScheme.outline.withValues(alpha: 0.5),
             ),
           ),
           child: DropdownButtonHideUnderline(

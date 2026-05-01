@@ -16,4 +16,7 @@ class BrandEntity {
 
   /// A list of uppercase keywords to identify this brand from a station name
   late List<String> keywords;
+
+  /// A list of ISO country codes where this brand is available
+  late List<String> countries;
 }

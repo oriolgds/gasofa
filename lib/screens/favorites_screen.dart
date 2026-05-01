@@ -380,7 +380,10 @@ class _FavoriteStationCard extends StatelessWidget {
             // Brand logo
             Builder(
               builder: (context) {
-                final logoUrl = BrandService().getLogoUrl(station.name);
+                final logoUrl = BrandService().getLogoUrl(
+                  station.name,
+                  countryCode: station.country.code,
+                );
                 return SizedBox(
                   width: 42,
                   height: 42,
