@@ -654,6 +654,10 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     GasStationsProvider provider,
   ) {
     final stations = provider.filteredStations;
+    
+    // Limit the number of rendered items to improve scrolling fluency.
+    // Users rarely scroll past the first 50 items.
+    final itemCount = stations.length > 50 ? 50 : stations.length;
 
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
@@ -667,7 +671,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
           priceCategory: priceCategory,
           onTap: () => _navigateToDetail(context, station),
         );
-      }, childCount: stations.length),
+      }, childCount: itemCount),
     );
   }
 
