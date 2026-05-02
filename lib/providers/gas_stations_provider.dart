@@ -189,6 +189,10 @@ class GasStationsProvider extends ChangeNotifier {
   String? _processingStatus;
   Timer? _searchDebounce;
 
+  // Map Center tracking for dynamic regional loading
+  double? _mapCenterLat;
+  double? _mapCenterLng;
+
   // Pre-calculated thresholds for the current LIST list (not global)
   // ensuring O(1) checks in list rendering instead of O(N)
   final Set<String> _excellentStationIds = {};
@@ -874,21 +878,14 @@ class GasStationsProvider extends ChangeNotifier {
   /// Fetch stations — dispatches to Spain's province-based flow
   /// or bulk loading for other countries.
   Future<void> fetchStations() async {
-    // Detect target country: prioritize active city search result, then fallback to GPS position
+    // Detect target country: prioritize active city search result, then fallback to current selected country
     Country? targetCountry;
 
     if (_cityFilterLat != null && _cityFilterLng != null) {
       targetCountry = Country.fromCoordinates(_cityFilterLat!, _cityFilterLng!);
     }
 
-    if (targetCountry == null && _userPosition != null) {
-      targetCountry = Country.fromCoordinates(
-        _userPosition!.latitude,
-        _userPosition!.longitude,
-      );
-    }
-
-    // Fallback to current selected country if no location info available
+    // Fallback to current selected country
     targetCountry ??= _selectedCountry;
 
     if (targetCountry != _selectedCountry) {
@@ -900,8 +897,6 @@ class GasStationsProvider extends ChangeNotifier {
 
     if (_selectedCountry == Country.spain) {
       await _fetchSpainStations();
-    } else if (_selectedCountry == Country.france) {
-      await _fetchFranceStations();
     } else {
       await _fetchBulkStations();
     }
@@ -910,7 +905,12 @@ class GasStationsProvider extends ChangeNotifier {
   /// Update the active country based on coordinates (e.g. map center).
   /// If the country changes, it triggers a new fetch.
   Future<void> updateCountryFromCoordinates(double lat, double lng) async {
+    _mapCenterLat = lat;
+    _mapCenterLng = lng;
+
     final country = Country.fromCoordinates(lat, lng);
+    bool shouldFetch = false;
+
     if (country != null && country != _selectedCountry) {
       if (kDebugMode) {
         debugPrint('Country change detected from coordinates: ${country.code}');
@@ -918,6 +918,14 @@ class GasStationsProvider extends ChangeNotifier {
       _selectedCountry = country;
       _listStations = _stations.where((s) => s.country == _selectedCountry).toList();
       notifyListeners();
+      shouldFetch = true;
+    } else if (country != null && country.usesRegionalLoading) {
+      // Even if country hasn't changed, trigger a fetch so regional countries 
+      // (Spain/France) can load new provinces/departments if we panned into them
+      shouldFetch = true;
+    }
+
+    if (shouldFetch) {
       await fetchStations();
     }
   }
@@ -1009,21 +1017,25 @@ class GasStationsProvider extends ChangeNotifier {
     try {
       final allProvinces = await _apiService.fetchProvinces();
 
-      // --- 1. Identify Target Provinces based on CACHED / CURRENT position ---
-      String? cachedProvinceCode;
-      if (_userPosition != null) {
-        cachedProvinceCode = _provinceLookupService
-            .getProvinceCodeFromCoordinates(
-              _userPosition!.latitude,
-              _userPosition!.longitude,
-            );
+      // --- 1. Identify Target Provinces based on MAP CENTER / CACHED / CURRENT position ---
+      String? targetProvinceCode;
+
+      if (_cityFilterLat != null && _cityFilterLng != null) {
+        targetProvinceCode = _provinceLookupService.getProvinceCodeFromCoordinates(
+          _cityFilterLat!, _cityFilterLng!);
+      } else if (_mapCenterLat != null && _mapCenterLng != null) {
+        targetProvinceCode = _provinceLookupService.getProvinceCodeFromCoordinates(
+          _mapCenterLat!, _mapCenterLng!);
+      } else if (_userPosition != null) {
+        targetProvinceCode = _provinceLookupService.getProvinceCodeFromCoordinates(
+          _userPosition!.latitude, _userPosition!.longitude);
       }
 
       List<String> nearbyProvinceCodes = [];
-      if (cachedProvinceCode != null) {
+      if (targetProvinceCode != null) {
         nearbyProvinceCodes = [
-          cachedProvinceCode,
-          ..._provinceLookupService.getNearbyProvinceCodes(cachedProvinceCode),
+          targetProvinceCode,
+          ..._provinceLookupService.getNearbyProvinceCodes(targetProvinceCode),
         ];
       } else if (_visibleProvinceCodes.isNotEmpty) {
         nearbyProvinceCodes = _visibleProvinceCodes.toList();
@@ -1042,32 +1054,18 @@ class GasStationsProvider extends ChangeNotifier {
       // --- 4. Await Real GPS and Check if course correction is needed ---
       await locationFuture;
 
-      String? realProvinceCode;
-      if (_userPosition != null) {
-        realProvinceCode = _provinceLookupService
-            .getProvinceCodeFromCoordinates(
-              _userPosition!.latitude,
-              _userPosition!.longitude,
-            );
-      }
-
-      // If the real GPS gives a different main province than the cached one, change course!
-      if (realProvinceCode != null && realProvinceCode != cachedProvinceCode) {
-        final correctNearbyCodes = [
-          realProvinceCode,
-          ..._provinceLookupService.getNearbyProvinceCodes(realProvinceCode),
-        ];
-
-        // Fetch the new correct nearby provinces
-        await _fetchAndSaveProvincesBatch(correctNearbyCodes, allProvinces);
-        nearbyProvinceCodes = correctNearbyCodes;
-      } else if (nearbyProvinceCodes.isEmpty && realProvinceCode != null) {
-        // Edge case: had nothing initially, but now we have GPS
-        nearbyProvinceCodes = [
-          realProvinceCode,
-          ..._provinceLookupService.getNearbyProvinceCodes(realProvinceCode),
-        ];
-        await _fetchAndSaveProvincesBatch(nearbyProvinceCodes, allProvinces);
+      // Only course correct to GPS if we don't have a map center or city filter active
+      if (targetProvinceCode == null && _userPosition != null && _cityFilterLat == null && _mapCenterLat == null) {
+        final realProvinceCode = _provinceLookupService.getProvinceCodeFromCoordinates(
+          _userPosition!.latitude, _userPosition!.longitude);
+        
+        if (realProvinceCode != null) {
+           nearbyProvinceCodes = [
+             realProvinceCode,
+             ..._provinceLookupService.getNearbyProvinceCodes(realProvinceCode),
+           ];
+           await _fetchAndSaveProvincesBatch(nearbyProvinceCodes, allProvinces);
+        }
       }
 
       // Update visible province names for list filtering based on the final nearby codes
@@ -1113,120 +1111,6 @@ class GasStationsProvider extends ChangeNotifier {
     }
   }
 
-  /// France-specific fetch: progressive loading based on current department
-  Future<void> _fetchFranceStations() async {
-    if (kDebugMode) {
-      debugPrint('Fetching stations for France (regional)...');
-    }
-    if (_stations.isEmpty) {
-      _loadingState = LoadingState.loading;
-    } else {
-      _loadingState = LoadingState.syncing;
-    }
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      final adapter = _adapters[Country.france] as RegionalFuelApiAdapter;
-
-      // 1. Start GPS fetch in parallel (Fallback strategy: load location and data at the same time)
-      final locationFuture = (_useLocation && _userPosition == null)
-          ? fetchUserLocation()
-          : Future.value(true);
-
-      // Wait for GPS so we know which department to load first
-      await locationFuture;
-
-      String? targetDeptCode;
-      if (_userPosition != null) {
-        targetDeptCode = await _geocodingService.getDepartmentCodeFromCoordinates(
-          _userPosition!.latitude,
-          _userPosition!.longitude,
-        );
-      }
-
-      // 2. If we found a department, fetch it immediately to show local data fast
-      if (targetDeptCode != null) {
-        try {
-          final localStations = await adapter.fetchStationsByRegion(targetDeptCode);
-          if (localStations.isNotEmpty) {
-            // Remove old stations from this department, add new ones
-            final newIds = localStations.map((s) => s.id).toSet();
-            _stations.removeWhere((s) => s.country == Country.france && newIds.contains(s.id));
-            _stations.addAll(localStations);
-
-            if (_userPosition != null) {
-              await _distanceService.calculateDistances(
-                localStations, // Only need to calculate for the new ones
-                _userPosition!.latitude,
-                _userPosition!.longitude,
-              );
-            }
-
-            _listStations = _stations.where((s) => s.country == Country.france).toList();
-            await _sortListStationsAsync();
-            
-            _loadingState = LoadingState.loaded;
-            notifyListeners();
-          }
-        } catch (e) {
-          if (kDebugMode) debugPrint('Failed to load initial department: $e');
-        }
-      }
-
-      // If we didn't find a department or it failed, just set state so UI can show cached data
-      _loadingState = LoadingState.loaded;
-      notifyListeners();
-
-      // 3. Background Fetch: download the entire country progressively
-      _scheduleFranceBackgroundFetch(adapter);
-    } catch (e, stack) {
-      _logError('Fetch error France', e, stack);
-      _errorMessage = _friendlyError(e);
-      _loadingState = LoadingState.error;
-      notifyListeners();
-    }
-  }
-
-  void _scheduleFranceBackgroundFetch(RegionalFuelApiAdapter adapter) async {
-    try {
-      // Fetch all stations (which runs in Isolate chunks now)
-      final allStations = await adapter.fetchAllStations();
-      
-      // Save to database incrementally to avoid blocking
-      final List<StationEntity> entities = [];
-      const int chunkSize = 500;
-      for (int i = 0; i < allStations.length; i += chunkSize) {
-        final end = (i + chunkSize < allStations.length) ? i + chunkSize : allStations.length;
-        for (int j = i; j < end; j++) {
-          entities.add(StationEntity.fromGasStation(allStations[j]));
-        }
-        await Future.delayed(Duration.zero);
-      }
-      await _databaseService.saveStationsForCountry(Country.france.code, entities);
-
-      // Replace memory cache
-      _stations.removeWhere((s) => s.country == Country.france);
-      _stations.addAll(allStations);
-
-      if (_userPosition != null) {
-        await _distanceService.calculateDistances(
-          allStations,
-          _userPosition!.latitude,
-          _userPosition!.longitude,
-        );
-      }
-
-      // If user is still in France, update the list
-      if (_selectedCountry == Country.france) {
-        _listStations = _stations.where((s) => s.country == Country.france).toList();
-        await _sortListStationsAsync();
-        notifyListeners();
-      }
-    } catch (e, stack) {
-      _logError('Background fetch error France', e, stack);
-    }
-  }
 
   /// Helper to fetch and save a batch of provinces.
   Future<void> _fetchAndSaveProvincesBatch(

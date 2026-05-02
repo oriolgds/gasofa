@@ -113,7 +113,7 @@ enum Country {
   }
 
   /// Whether this country uses progressive regional loading
-  bool get usesRegionalLoading => this == Country.spain || this == Country.france;
+  bool get usesRegionalLoading => this == Country.spain;
 
   /// Find a country by its ISO code
   static Country? fromCode(String code) {
