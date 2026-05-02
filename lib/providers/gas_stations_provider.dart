@@ -967,7 +967,7 @@ class GasStationsProvider extends ChangeNotifier {
 
       if (_userPosition != null) {
         await _distanceService.calculateDistances(
-          _stations,
+          stations,
           _userPosition!.latitude,
           _userPosition!.longitude,
         );
@@ -1211,7 +1211,7 @@ class GasStationsProvider extends ChangeNotifier {
 
       if (_userPosition != null) {
         await _distanceService.calculateDistances(
-          _stations,
+          allStations,
           _userPosition!.latitude,
           _userPosition!.longitude,
         );
@@ -1267,6 +1267,7 @@ class GasStationsProvider extends ChangeNotifier {
           'code': provinceCode,
           'name': provinceName,
           'entities': entities,
+          'stations': stations,
           'error': null,
         };
       } catch (e, stack) {
@@ -1275,6 +1276,7 @@ class GasStationsProvider extends ChangeNotifier {
           'code': provinceCode,
           'name': provinceName,
           'entities': <StationEntity>[],
+          'stations': <GasStation>[],
           'error': e,
         };
       }
@@ -1286,6 +1288,7 @@ class GasStationsProvider extends ChangeNotifier {
     bool hasUpdates = false;
     final Map<String, List<StationEntity>> stationsByProvince = {};
     final List<String> loadedCodes = [];
+    final List<GasStation> newStations = [];
 
     for (final result in results) {
       if (result['error'] != null) {
@@ -1293,10 +1296,12 @@ class GasStationsProvider extends ChangeNotifier {
       }
 
       final entities = result['entities'] as List<StationEntity>;
+      final stations = result['stations'] as List<GasStation>;
       final provinceName = result['name'] as String;
       final provinceCode = result['code'] as String;
 
       stationsByProvince[provinceName] = entities;
+      newStations.addAll(stations);
       loadedCodes.add(provinceCode);
       hasUpdates = true;
     }
@@ -1308,12 +1313,13 @@ class GasStationsProvider extends ChangeNotifier {
 
     // 4. Update in-memory list and recalculate distances exactly once (if any updates occurred)
     if (hasUpdates) {
-      final allEntities = await _databaseService.getAllStations();
-      _stations = allEntities.map((e) => e.toGasStation()).toList();
+      final provinceNames = stationsByProvince.keys.toSet();
+      _stations.removeWhere((s) => provinceNames.contains(s.province));
+      _stations.addAll(newStations);
 
       if (_userPosition != null) {
         await _distanceService.calculateDistances(
-          _stations,
+          newStations,
           _userPosition!.latitude,
           _userPosition!.longitude,
         );
