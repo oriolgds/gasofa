@@ -93,15 +93,25 @@ class ApiService {
   }
 
   List<DiscountPlan> _parseCsv(String csvString) {
-    final lines = csvString.split('\n');
     final plans = <DiscountPlan>[];
 
     // Skip header lines (usually 2 or 3 lines depending on the file format)
     // The actual data seems to start after "Operador,Nombre plan..."
     bool isDataLine = false;
 
-    for (var line in lines) {
-      line = line.trim();
+    // PERFORMANCE OPTIMIZATION: Avoid String.split('\n') which allocates a massive
+    // intermediate list of strings, causing significant memory spikes. Instead,
+    // process the string sequentially using a while loop.
+    int start = 0;
+    while (start < csvString.length) {
+      int end = csvString.indexOf('\n', start);
+      if (end == -1) {
+        end = csvString.length;
+      }
+
+      var line = csvString.substring(start, end).trim();
+      start = end + 1;
+
       if (line.isEmpty) continue;
 
       if (line.startsWith('Operador')) {
