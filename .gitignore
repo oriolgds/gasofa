@@ -52,3 +52,4 @@ planesDescuento.csv
 *.xlsx#
 aws/
 .env
+pubspec.lock

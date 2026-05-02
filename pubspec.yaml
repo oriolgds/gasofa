@@ -43,7 +43,7 @@ dependencies:
   msgpack_dart: ^1.0.1
   firebase_remote_config: ^6.3.0
   flutter_markdown_plus: ^1.0.7
-  sensors_plus: ^6.1.0
+  sensors_plus: ^7.0.0
 
 dev_dependencies:
   flutter_test:
