@@ -201,7 +201,7 @@ class AboutScreen extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: () async {
                       final dbService = DatabaseService();
-                      await dbService.clearAllHistoryCache();
+                      await dbService.clearAll();
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text('cache_deleted'.tr())),
@@ -209,7 +209,7 @@ class AboutScreen extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.delete_sweep_rounded),
-                    label: Text('delete_price_history_cache'.tr()),
+                    label: Text('delete_all_cache'.tr()),
                     style: FilledButton.styleFrom(
                       backgroundColor: theme.colorScheme.error,
                       foregroundColor: theme.colorScheme.onError,

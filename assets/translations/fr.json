@@ -196,5 +196,6 @@
   "country_setting": "Pays",
   "data_management": "Gestion des données",
   "delete_price_history_cache": "Supprimer le cache de l'historique des prix",
+  "delete_all_cache": "Supprimer tout le cache local",
   "cache_deleted": "Cache supprimé"
 }

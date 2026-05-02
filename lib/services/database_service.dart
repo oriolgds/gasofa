@@ -225,12 +225,19 @@ class DatabaseService {
         .findAll();
   }
 
-  /// Clear all data
+  /// Clear all data from all collections
   Future<void> clearAll() async {
     final isar = await db;
     await isar.writeTxn(() async {
       await isar.stationEntitys.clear();
       await isar.discountPlans.clear();
+      await isar.euStats.clear();
+      await isar.brandEntitys.clear();
+      await isar.userDiscounts.clear();
+      await isar.historyCacheEntitys.clear();
+      await isar.historicalPriceRecords.clear();
+      await isar.frenchNameEntitys.clear();
+      await isar.frenchNameMetadataEntitys.clear();
     });
   }
 
