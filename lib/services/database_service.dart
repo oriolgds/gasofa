@@ -346,6 +346,15 @@ class DatabaseService {
     });
   }
 
+  /// Clear all cached history entries + records for all stations.
+  Future<void> clearAllHistoryCache() async {
+    final isar = await db;
+    await isar.writeTxn(() async {
+      await isar.historyCacheEntitys.clear();
+      await isar.historicalPriceRecords.clear();
+    });
+  }
+
   /// Clear all cached history entries + records for a station.
   Future<void> clearHistoryCache(String stationId) async {
     final isar = await db;

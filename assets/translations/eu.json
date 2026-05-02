@@ -193,5 +193,8 @@
   "country_italy": "Italia",
   "select_country": "Zure Herrialdea",
   "select_country_desc": "Aukeratu erregaiaren prezioak ikusi nahi dituzun herrialdea. Gero ezarpenetan alda dezakezu.",
-  "country_setting": "Herrialdea"
+  "country_setting": "Herrialdea",
+  "data_management": "Datuen Kudeaketa",
+  "delete_price_history_cache": "Ezabatu prezioen historiaren katxea",
+  "cache_deleted": "Katxea ezabatu da"
 }

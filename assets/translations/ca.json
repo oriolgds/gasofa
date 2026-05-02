@@ -193,5 +193,8 @@
   "country_italy": "Itàlia",
   "select_country": "El Teu País",
   "select_country_desc": "Selecciona el país on vols veure els preus del combustible. Pots canviar-lo més tard a la configuració.",
-  "country_setting": "País"
+  "country_setting": "País",
+  "data_management": "Gestió de Dades",
+  "delete_price_history_cache": "Eliminar la memòria cau de l'historial de preus",
+  "cache_deleted": "Memòria cau eliminada"
 }

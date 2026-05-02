@@ -1,3 +1,4 @@
+import '../services/database_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -185,6 +186,35 @@ class AboutScreen extends StatelessWidget {
                   Icons.language,
                   'Portfolio',
                   'https://oriol.is-a.dev/',
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 32),
+            _buildSectionTitle(theme, 'data_management'.tr()),
+            const SizedBox(height: 16),
+            _buildInfoCard(
+              theme,
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      final dbService = DatabaseService();
+                      await dbService.clearAllHistoryCache();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('cache_deleted'.tr())),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.delete_sweep_rounded),
+                    label: Text('delete_price_history_cache'.tr()),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: theme.colorScheme.error,
+                      foregroundColor: theme.colorScheme.onError,
+                    ),
+                  ),
                 ),
               ],
             ),
