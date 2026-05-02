@@ -585,10 +585,12 @@ class GasStationsProvider extends ChangeNotifier {
     _cityFilterLat = result.lat;
     _cityFilterLng = result.lng;
     _cityFilterName = result.displayName;
-    // Keep current sort mode; don't force price (distance/combined now valid)
     _isGeocodingLoading = false;
     _geocodingError = null;
     notifyListeners();
+
+    // Automatically trigger fetch to detect country change and load local data
+    await fetchStations();
     return null;
   }
 
@@ -872,28 +874,51 @@ class GasStationsProvider extends ChangeNotifier {
   /// Fetch stations — dispatches to Spain's province-based flow
   /// or bulk loading for other countries.
   Future<void> fetchStations() async {
-    // Re-detect country from live GPS in case fetchUserLocation() updated the
-    // position (e.g. mock location changed since last session).
-    if (_userPosition != null) {
-      final liveCountry =
-          Country.fromCoordinates(
-            _userPosition!.latitude,
-            _userPosition!.longitude,
-          ) ??
-          Country.spain;
-      if (liveCountry != _selectedCountry) {
-        _selectedCountry = liveCountry;
-        // Rebuild list from cached stations for the new country
-        _listStations = _stations
-            .where((s) => s.country == _selectedCountry)
-            .toList();
-      }
+    // Detect target country: prioritize active city search result, then fallback to GPS position
+    Country? targetCountry;
+
+    if (_cityFilterLat != null && _cityFilterLng != null) {
+      targetCountry = Country.fromCoordinates(_cityFilterLat!, _cityFilterLng!);
     }
 
-    if (_selectedCountry.usesRegionalLoading) {
+    if (targetCountry == null && _userPosition != null) {
+      targetCountry = Country.fromCoordinates(
+        _userPosition!.latitude,
+        _userPosition!.longitude,
+      );
+    }
+
+    // Fallback to current selected country if no location info available
+    targetCountry ??= _selectedCountry;
+
+    if (targetCountry != _selectedCountry) {
+      _selectedCountry = targetCountry;
+      // Refresh visible list with already cached stations for the new country
+      _listStations = _stations.where((s) => s.country == _selectedCountry).toList();
+      notifyListeners();
+    }
+
+    if (_selectedCountry == Country.spain) {
       await _fetchSpainStations();
+    } else if (_selectedCountry == Country.france) {
+      await _fetchFranceStations();
     } else {
       await _fetchBulkStations();
+    }
+  }
+
+  /// Update the active country based on coordinates (e.g. map center).
+  /// If the country changes, it triggers a new fetch.
+  Future<void> updateCountryFromCoordinates(double lat, double lng) async {
+    final country = Country.fromCoordinates(lat, lng);
+    if (country != null && country != _selectedCountry) {
+      if (kDebugMode) {
+        debugPrint('Country change detected from coordinates: ${country.code}');
+      }
+      _selectedCountry = country;
+      _listStations = _stations.where((s) => s.country == _selectedCountry).toList();
+      notifyListeners();
+      await fetchStations();
     }
   }
 
@@ -902,6 +927,10 @@ class GasStationsProvider extends ChangeNotifier {
   Future<void> _fetchBulkStations({FuelApiAdapter? adapter}) async {
     adapter ??= _adapters[_selectedCountry];
     if (adapter == null) return;
+
+    if (kDebugMode) {
+      debugPrint('Fetching bulk stations for ${adapter.country.code}...');
+    }
 
     _sessionFetchedCountries.add(adapter.country);
 
@@ -966,6 +995,9 @@ class GasStationsProvider extends ChangeNotifier {
 
   /// Spain-specific fetch: province-by-province optimized strategy.
   Future<void> _fetchSpainStations() async {
+    if (kDebugMode) {
+      debugPrint('Fetching stations for Spain (regional)...');
+    }
     if (_stations.isEmpty) {
       _loadingState = LoadingState.loading;
     } else {
@@ -1078,6 +1110,121 @@ class GasStationsProvider extends ChangeNotifier {
       _errorMessage = _friendlyError(e);
       _loadingState = LoadingState.error;
       notifyListeners();
+    }
+  }
+
+  /// France-specific fetch: progressive loading based on current department
+  Future<void> _fetchFranceStations() async {
+    if (kDebugMode) {
+      debugPrint('Fetching stations for France (regional)...');
+    }
+    if (_stations.isEmpty) {
+      _loadingState = LoadingState.loading;
+    } else {
+      _loadingState = LoadingState.syncing;
+    }
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final adapter = _adapters[Country.france] as RegionalFuelApiAdapter;
+
+      // 1. Start GPS fetch in parallel (Fallback strategy: load location and data at the same time)
+      final locationFuture = (_useLocation && _userPosition == null)
+          ? fetchUserLocation()
+          : Future.value(true);
+
+      // Wait for GPS so we know which department to load first
+      await locationFuture;
+
+      String? targetDeptCode;
+      if (_userPosition != null) {
+        targetDeptCode = await _geocodingService.getDepartmentCodeFromCoordinates(
+          _userPosition!.latitude,
+          _userPosition!.longitude,
+        );
+      }
+
+      // 2. If we found a department, fetch it immediately to show local data fast
+      if (targetDeptCode != null) {
+        try {
+          final localStations = await adapter.fetchStationsByRegion(targetDeptCode);
+          if (localStations.isNotEmpty) {
+            // Remove old stations from this department, add new ones
+            final newIds = localStations.map((s) => s.id).toSet();
+            _stations.removeWhere((s) => s.country == Country.france && newIds.contains(s.id));
+            _stations.addAll(localStations);
+
+            if (_userPosition != null) {
+              await _distanceService.calculateDistances(
+                localStations, // Only need to calculate for the new ones
+                _userPosition!.latitude,
+                _userPosition!.longitude,
+              );
+            }
+
+            _listStations = _stations.where((s) => s.country == Country.france).toList();
+            await _sortListStationsAsync();
+            
+            _loadingState = LoadingState.loaded;
+            notifyListeners();
+          }
+        } catch (e) {
+          if (kDebugMode) debugPrint('Failed to load initial department: $e');
+        }
+      }
+
+      // If we didn't find a department or it failed, just set state so UI can show cached data
+      _loadingState = LoadingState.loaded;
+      notifyListeners();
+
+      // 3. Background Fetch: download the entire country progressively
+      _scheduleFranceBackgroundFetch(adapter);
+    } catch (e, stack) {
+      _logError('Fetch error France', e, stack);
+      _errorMessage = _friendlyError(e);
+      _loadingState = LoadingState.error;
+      notifyListeners();
+    }
+  }
+
+  void _scheduleFranceBackgroundFetch(RegionalFuelApiAdapter adapter) async {
+    try {
+      // Fetch all stations (which runs in Isolate chunks now)
+      final allStations = await adapter.fetchAllStations();
+      
+      // Save to database incrementally to avoid blocking
+      final List<StationEntity> entities = [];
+      const int chunkSize = 500;
+      for (int i = 0; i < allStations.length; i += chunkSize) {
+        final end = (i + chunkSize < allStations.length) ? i + chunkSize : allStations.length;
+        for (int j = i; j < end; j++) {
+          entities.add(StationEntity.fromGasStation(allStations[j]));
+        }
+        await Future.delayed(Duration.zero);
+      }
+      await _databaseService.saveStationsForCountry(Country.france.code, entities);
+
+      // Replace memory cache
+      _stations.removeWhere((s) => s.country == Country.france);
+      _stations.addAll(allStations);
+
+      if (_userPosition != null) {
+        await _distanceService.calculateDistances(
+          _stations,
+          _userPosition!.latitude,
+          _userPosition!.longitude,
+        );
+      }
+
+      // If user is still in France, update the list
+      if (_selectedCountry == Country.france) {
+        _listStations = _stations.where((s) => s.country == Country.france).toList();
+        await _sortListStationsAsync();
+        notifyListeners();
+      }
+    } catch (e, stack) {
+      _logError('Background fetch error France', e, stack);
     }
   }
 

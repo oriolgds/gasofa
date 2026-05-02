@@ -112,9 +112,8 @@ enum Country {
     return minLng <= east && maxLng >= west && minLat <= north && maxLat >= south;
   }
 
-  /// Whether this country uses province-by-province loading (Spain)
-  /// vs bulk loading (all others)
-  bool get usesRegionalLoading => this == Country.spain;
+  /// Whether this country uses progressive regional loading
+  bool get usesRegionalLoading => this == Country.spain || this == Country.france;
 
   /// Find a country by its ISO code
   static Country? fromCode(String code) {

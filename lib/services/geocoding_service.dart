@@ -65,4 +65,19 @@ class GeocodingService {
       return null;
     }
   }
+
+  /// Get the French department code (first two digits of postal code) from coordinates.
+  /// Returns null if not found or not in France.
+  Future<String?> getDepartmentCodeFromCoordinates(double lat, double lng) async {
+    try {
+      final placemarks = await placemarkFromCoordinates(lat, lng);
+      if (placemarks.isNotEmpty) {
+        final cp = placemarks.first.postalCode;
+        if (cp != null && cp.length >= 2) {
+          return cp.substring(0, 2);
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
 }

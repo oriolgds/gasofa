@@ -9,6 +9,12 @@ abstract class FuelApiAdapter {
   Country get country;
 
   /// Fetch all gas stations for this country.
-  /// Used by bulk-loading countries (France, Portugal, Italy, UK).
+  /// Used by bulk-loading countries (Portugal, Italy, UK).
   Future<List<GasStation>> fetchAllStations();
+}
+
+abstract class RegionalFuelApiAdapter extends FuelApiAdapter {
+  /// Fetch gas stations by a region code (e.g., province or department).
+  /// Used by regional-loading countries (France, Spain).
+  Future<List<GasStation>> fetchStationsByRegion(String regionCode);
 }

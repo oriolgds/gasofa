@@ -194,6 +194,14 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         _currentBounds = position.visibleBounds;
                         _currentZoom = position.zoom;
                       });
+
+                      // Detect country change from map center and trigger fetch if needed
+                      if (position.center != null) {
+                        provider.updateCountryFromCoordinates(
+                          position.center.latitude,
+                          position.center.longitude,
+                        );
+                      }
                     }
                   });
                 },

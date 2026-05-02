@@ -11,7 +11,7 @@ import '../../models/french_name_entity.dart';
 import '../database_service.dart';
 import 'fuel_api_adapter.dart';
 
-class FranceAdapter implements FuelApiAdapter {
+class FranceAdapter implements RegionalFuelApiAdapter {
   @override
   Country get country => Country.france;
 
@@ -19,13 +19,10 @@ class FranceAdapter implements FuelApiAdapter {
       'https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/'
       'prix-des-carburants-en-france-flux-instantane-v2';
 
-  @override
-  Future<List<GasStation>> fetchAllStations() async {
-    // 1. Ensure French names are cached
+  Future<Map<String, FrenchNameEntity>> _getNamesMap() async {
     final dbService = DatabaseService();
     final lastUpdated = await dbService.getFrenchNamesLastUpdated();
-    
-    // Refresh cache if older than 1 week or empty
+
     if (lastUpdated == null || DateTime.now().difference(lastUpdated).inDays >= 7) {
       try {
         final namesResponse = await http.get(Uri.parse('https://gasofas.pages.dev/v1/names_fr.json'));
@@ -48,23 +45,39 @@ class FranceAdapter implements FuelApiAdapter {
         if (kDebugMode) debugPrint('Failed to fetch French names: $e');
       }
     }
+    return await dbService.getFrenchNames();
+  }
 
-    final namesMap = await dbService.getFrenchNames();
+  @override
+  Future<List<GasStation>> fetchAllStations() async {
+    return _fetchStationsInternal();
+  }
 
-    // 2. Use paginated records endpoint for reliability
+  @override
+  Future<List<GasStation>> fetchStationsByRegion(String regionCode) async {
+    // API uses 'where' parameter for filtering. e.g., where=cp like "75%"
+    return _fetchStationsInternal(whereClause: 'cp like "$regionCode%"');
+  }
+
+  Future<List<GasStation>> _fetchStationsInternal({String? whereClause}) async {
+    final namesMap = await _getNamesMap();
+
     final List<GasStation> allStations = [];
     int offset = 0;
     const limit = 100;
     bool hasMore = true;
 
     while (hasMore) {
-      final uri = Uri.parse(
-        '$_baseUrl/records?limit=$limit&offset=$offset'
-        '&select=id,adresse,ville,cp,latitude,longitude,'
-        'sp95_prix,sp95_maj,sp98_prix,gazole_prix,e10_prix,e85_prix,gplc_prix,'
-        'horaires_automate_24_24',
-      );
+      String urlStr = '$_baseUrl/records?limit=$limit&offset=$offset'
+          '&select=id,adresse,ville,cp,latitude,longitude,'
+          'sp95_prix,sp95_maj,sp98_prix,gazole_prix,e10_prix,e85_prix,gplc_prix,'
+          'horaires_automate_24_24';
 
+      if (whereClause != null) {
+        urlStr += '&where=${Uri.encodeComponent(whereClause)}';
+      }
+
+      final uri = Uri.parse(urlStr);
       final response = await http.get(uri);
 
       if (response.statusCode != 200) {
@@ -73,23 +86,24 @@ class FranceAdapter implements FuelApiAdapter {
         );
       }
 
-      final data = json.decode(response.body);
-      final results = data['results'] as List<dynamic>? ?? [];
+      // We use 'compute' to parse the JSON off the main thread.
+      // This prevents UI freezing when dealing with large payloads or many stations.
+      final result = await compute(_parsePageWorker, {
+        'responseBody': response.body,
+        'namesMap': namesMap,
+      });
 
-      if (results.isEmpty) {
-        hasMore = false;
-        break;
-      }
+      final stations = result['stations'] as List<GasStation>;
+      allStations.addAll(stations);
 
-      for (final record in results) {
-        final station = _parseStation(record, namesMap);
-        if (station != null) allStations.add(station);
-      }
-
+      final totalCount = result['totalCount'] as int;
       offset += limit;
-      // data.economie.gouv.fr returns total_count
-      final totalCount = data['total_count'] as int? ?? 0;
-      if (offset >= totalCount) hasMore = false;
+      if (offset >= totalCount || stations.isEmpty) {
+        hasMore = false;
+      }
+      
+      // Give the UI thread a tiny breath between pages
+      await Future.delayed(Duration.zero);
     }
 
     if (kDebugMode) {
@@ -99,7 +113,28 @@ class FranceAdapter implements FuelApiAdapter {
     return allStations;
   }
 
-  GasStation? _parseStation(Map<String, dynamic> json, Map<String, FrenchNameEntity> namesMap) {
+  // Top-level / static worker for Isolate
+  static Map<String, dynamic> _parsePageWorker(Map<String, dynamic> args) {
+    final responseBody = args['responseBody'] as String;
+    final namesMap = args['namesMap'] as Map<String, FrenchNameEntity>;
+
+    final data = json.decode(responseBody);
+    final results = data['results'] as List<dynamic>? ?? [];
+    final totalCount = data['total_count'] as int? ?? 0;
+
+    final stations = <GasStation>[];
+    for (final record in results) {
+      final station = _parseStation(record as Map<String, dynamic>, namesMap);
+      if (station != null) stations.add(station);
+    }
+
+    return {
+      'stations': stations,
+      'totalCount': totalCount,
+    };
+  }
+
+  static GasStation? _parseStation(Map<String, dynamic> json, Map<String, FrenchNameEntity> namesMap) {
     final id = json['id']?.toString() ?? '';
     if (id.isEmpty) return null;
 
@@ -119,7 +154,6 @@ class FranceAdapter implements FuelApiAdapter {
       FuelType.gnc: null,
     };
 
-    // Use SP95 as fallback if E10 not available
     if (prices[FuelType.gasolina95] == null) {
       prices[FuelType.gasolina95] = _parseDouble(json['sp95_prix']);
     }
@@ -128,12 +162,9 @@ class FranceAdapter implements FuelApiAdapter {
     final cp = json['cp']?.toString() ?? '';
     final adresse = json['adresse']?.toString() ?? '';
 
-    // Extract département from postal code (first 2 digits)
     final dept = cp.length >= 2 ? cp.substring(0, 2) : '';
-
     final is24h = json['horaires_automate_24_24']?.toString() == 'Oui';
 
-    // Apply mapped brand if available, otherwise fallback to ville
     final mappedData = namesMap[id];
     final title = mappedData != null && mappedData.brand.isNotEmpty 
         ? mappedData.brand 
