@@ -193,5 +193,8 @@
   "country_italy": "Italia",
   "select_country": "Il Tuo Paese",
   "select_country_desc": "Seleziona il paese in cui vuoi vedere i prezzi del carburante. Puoi cambiarlo più tardi nelle impostazioni.",
-  "country_setting": "Paese"
+  "country_setting": "Paese",
+  "data_management": "Gestione Dati",
+  "delete_price_history_cache": "Elimina cache cronologia prezzi",
+  "cache_deleted": "Cache eliminata"
 }

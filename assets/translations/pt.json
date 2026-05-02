@@ -193,5 +193,8 @@
   "country_italy": "Itália",
   "select_country": "O Seu País",
   "select_country_desc": "Selecione o país onde pretende ver os preços dos combustíveis. Pode alterá-lo mais tarde nas definições.",
-  "country_setting": "País"
+  "country_setting": "País",
+  "data_management": "Gestão de Dados",
+  "delete_price_history_cache": "Apagar cache do histórico de preços",
+  "cache_deleted": "Cache apagada"
 }
