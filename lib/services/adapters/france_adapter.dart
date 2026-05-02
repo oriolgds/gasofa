@@ -11,7 +11,7 @@ import '../../models/french_name_entity.dart';
 import '../database_service.dart';
 import 'fuel_api_adapter.dart';
 
-class FranceAdapter implements RegionalFuelApiAdapter {
+class FranceAdapter implements FuelApiAdapter {
   @override
   Country get country => Country.france;
 
@@ -50,77 +50,39 @@ class FranceAdapter implements RegionalFuelApiAdapter {
 
   @override
   Future<List<GasStation>> fetchAllStations() async {
-    return _fetchStationsInternal();
-  }
-
-  @override
-  Future<List<GasStation>> fetchStationsByRegion(String regionCode) async {
-    // API uses 'where' parameter for filtering. e.g., where=cp like "75%"
-    return _fetchStationsInternal(whereClause: 'cp like "$regionCode%"');
-  }
-
-  Future<List<GasStation>> _fetchStationsInternal({String? whereClause}) async {
     final namesMap = await _getNamesMap();
 
-    final List<GasStation> allStations = [];
-    int offset = 0;
-    const limit = 100;
-    bool hasMore = true;
+    final urlStr = '$_baseUrl/exports/json';
+    final uri = Uri.parse(urlStr);
+    final response = await http.get(uri);
 
-    while (hasMore) {
-      String urlStr = '$_baseUrl/records?limit=$limit&offset=$offset'
-          '&select=id,adresse,ville,cp,latitude,longitude,'
-          'sp95_prix,sp95_maj,sp98_prix,gazole_prix,e10_prix,e85_prix,gplc_prix,'
-          'horaires_automate_24_24';
-
-      if (whereClause != null) {
-        urlStr += '&where=${Uri.encodeComponent(whereClause)}';
-      }
-
-      final uri = Uri.parse(urlStr);
-      final response = await http.get(uri);
-
-      if (response.statusCode != 200) {
-        throw Exception(
-          'France API error: ${response.statusCode}',
-        );
-      }
-
-      // We use 'compute' to parse the JSON off the main thread.
-      // This prevents UI freezing when dealing with large payloads or many stations.
-      final result = await compute(_parsePageWorker, {
-        'responseBody': response.body,
-        'namesMap': namesMap,
-      });
-
-      final stations = result['stations'] as List<GasStation>;
-      allStations.addAll(stations);
-
-      final totalCount = result['totalCount'] as int;
-      offset += limit;
-      if (offset >= totalCount || stations.isEmpty) {
-        hasMore = false;
-      }
-      
-      // Give the UI thread a tiny breath between pages
-      await Future.delayed(Duration.zero);
+    if (response.statusCode != 200) {
+      throw Exception('France API error: ${response.statusCode}');
     }
+
+    // We use 'compute' to parse the JSON off the main thread.
+    // This prevents UI freezing when dealing with large payloads.
+    final result = await compute(_parseBulkWorker, {
+      'responseBody': response.body,
+      'namesMap': namesMap,
+    });
+
+    final stations = result['stations'] as List<GasStation>;
 
     if (kDebugMode) {
-      debugPrint('FranceAdapter: loaded ${allStations.length} stations');
+      debugPrint('FranceAdapter: loaded ${stations.length} stations from bulk export');
     }
 
-    return allStations;
+    return stations;
   }
 
   // Top-level / static worker for Isolate
-  static Map<String, dynamic> _parsePageWorker(Map<String, dynamic> args) {
+  static Map<String, dynamic> _parseBulkWorker(Map<String, dynamic> args) {
     final responseBody = args['responseBody'] as String;
     final namesMap = args['namesMap'] as Map<String, FrenchNameEntity>;
 
     final data = json.decode(responseBody);
-    final results = data['results'] as List<dynamic>? ?? [];
-    final totalCount = data['total_count'] as int? ?? 0;
+    final results = data as List<dynamic>? ?? [];
 
     final stations = <GasStation>[];
     for (final record in results) {
@@ -130,7 +92,6 @@ class FranceAdapter implements RegionalFuelApiAdapter {
 
     return {
       'stations': stations,
-      'totalCount': totalCount,
     };
   }
 
