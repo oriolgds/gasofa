@@ -41,183 +41,184 @@ class AboutScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-            // App Logo and Name
-            Center(
-              child: Column(
-                children: [
-                  const SizedBox(height: 20),
-                  // Assuming logo is available as asset, otherwise using icon
-                  Container(
-                    width: 100,
-                    height: 100,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(26),
-                          blurRadius: 10,
+                // App Logo and Name
+                Center(
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 20),
+                      // Assuming logo is available as asset, otherwise using icon
+                      Container(
+                        width: 100,
+                        height: 100,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(26),
+                              blurRadius: 10,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: Image.asset(
-                      'assets/icon/logo.png',
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'GASOFA',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                  FutureBuilder<PackageInfo>(
-                    future: PackageInfo.fromPlatform(),
-                    builder: (context, snapshot) {
-                      if (snapshot.hasData) {
-                        return Text(
-                          'version_build'.tr(
-                            args: [
-                              snapshot.data!.version,
-                              snapshot.data!.buildNumber,
-                            ],
-                          ),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        );
-                      }
-                      return const SizedBox.shrink();
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  const _UpdateCard(),
-                  const SizedBox(height: 32),
-                ],
-              ),
-            ),
-
-            _buildSectionTitle(theme, 'legal_notice_data_source'.tr()),
-            const SizedBox(height: 16),
-
-            _buildInfoCard(
-              theme,
-              children: [
-                Text(
-                  'disclaimer'.tr(),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+                        child: Image.asset(
+                          'assets/icon/logo.png',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'GASOFA',
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      FutureBuilder<PackageInfo>(
+                        future: PackageInfo.fromPlatform(),
+                        builder: (context, snapshot) {
+                          if (snapshot.hasData) {
+                            return Text(
+                              'version_build'.tr(
+                                args: [
+                                  snapshot.data!.version,
+                                  snapshot.data!.buildNumber,
+                                ],
+                              ),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            );
+                          }
+                          return const SizedBox.shrink();
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      const _UpdateCard(),
+                      const SizedBox(height: 32),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text('disclaimer_text'.tr()),
-                const Divider(height: 24),
-                Text(
-                  'info_source'.tr(),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text('info_source_text'.tr()),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: () => _launchUrl('https://geoportalgasolineras.es/'),
-                  child: Text(
-                    'https://geoportalgasolineras.es/',
-                    style: TextStyle(
-                      color: theme.colorScheme.primary,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'app_limitation_text'.tr(),
-                  style: const TextStyle(fontStyle: FontStyle.italic),
-                ),
-              ],
-            ),
 
-            const SizedBox(height: 32),
-            _buildSectionTitle(theme, 'developer'.tr()),
-            const SizedBox(height: 16),
+                _buildSectionTitle(theme, 'legal_notice_data_source'.tr()),
+                const SizedBox(height: 16),
 
-            _buildInfoCard(
-              theme,
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    backgroundColor: theme.colorScheme.secondaryContainer,
-                    child: Text(
-                      'OG',
-                      style: TextStyle(
-                        color: theme.colorScheme.onSecondaryContainer,
+                _buildInfoCard(
+                  theme,
+                  children: [
+                    Text(
+                      'disclaimer'.tr(),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ),
-                  title: const Text('Oriol Giner'),
-                  subtitle: Text('full_stack_developer'.tr()),
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8.0),
-                  child: Divider(),
-                ),
-                _buildLinkRow(
-                  theme,
-                  Icons.email,
-                  'appgasofa@gmail.com',
-                  'mailto:appgasofa@gmail.com',
-                ),
-                const SizedBox(height: 12),
-                _buildLinkRow(
-                  theme,
-                  Icons.link,
-                  'LinkedIn',
-                  'https://www.linkedin.com/in/oriol-giner/',
-                ),
-                const SizedBox(height: 12),
-                _buildLinkRow(
-                  theme,
-                  Icons.language,
-                  'Portfolio',
-                  'https://oriol.is-a.dev/',
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 32),
-            _buildSectionTitle(theme, 'data_management'.tr()),
-            const SizedBox(height: 16),
-            _buildInfoCard(
-              theme,
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () async {
-                      final dbService = DatabaseService();
-                      await dbService.clearAll();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('cache_deleted'.tr())),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.delete_sweep_rounded),
-                    label: Text('delete_all_cache'.tr()),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: theme.colorScheme.error,
-                      foregroundColor: theme.colorScheme.onError,
+                    const SizedBox(height: 8),
+                    Text('disclaimer_text'.tr()),
+                    const Divider(height: 24),
+                    Text(
+                      'info_source'.tr(),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 8),
+                    Text('info_source_text'.tr()),
+                    const SizedBox(height: 12),
+                    InkWell(
+                      onTap: () =>
+                          _launchUrl('https://geoportalgasolineras.es/'),
+                      child: Text(
+                        'https://geoportalgasolineras.es/',
+                        style: TextStyle(
+                          color: theme.colorScheme.primary,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'app_limitation_text'.tr(),
+                      style: const TextStyle(fontStyle: FontStyle.italic),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+
+                const SizedBox(height: 32),
+                _buildSectionTitle(theme, 'developer'.tr()),
+                const SizedBox(height: 16),
+
+                _buildInfoCard(
+                  theme,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        backgroundColor: theme.colorScheme.secondaryContainer,
+                        child: Text(
+                          'OG',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSecondaryContainer,
+                          ),
+                        ),
+                      ),
+                      title: const Text('Oriol Giner'),
+                      subtitle: Text('full_stack_developer'.tr()),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8.0),
+                      child: Divider(),
+                    ),
+                    _buildLinkRow(
+                      theme,
+                      Icons.email,
+                      'appgasofa@gmail.com',
+                      'mailto:appgasofa@gmail.com',
+                    ),
+                    const SizedBox(height: 12),
+                    _buildLinkRow(
+                      theme,
+                      Icons.link,
+                      'LinkedIn',
+                      'https://www.linkedin.com/in/oriol-giner/',
+                    ),
+                    const SizedBox(height: 12),
+                    _buildLinkRow(
+                      theme,
+                      Icons.language,
+                      'Portfolio',
+                      'https://oriol.is-a.dev/',
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 32),
+                _buildSectionTitle(theme, 'data_management'.tr()),
+                const SizedBox(height: 16),
+                _buildInfoCard(
+                  theme,
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () async {
+                          final dbService = DatabaseService();
+                          await dbService.clearAll();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('cache_deleted'.tr())),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.delete_sweep_rounded),
+                        label: Text('delete_all_cache'.tr()),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: theme.colorScheme.error,
+                          foregroundColor: theme.colorScheme.onError,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
 
                 const SizedBox(height: 100),
               ],
