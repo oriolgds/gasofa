@@ -599,7 +599,7 @@ class GasStationsProvider extends ChangeNotifier {
   }
 
   /// Clear the active city geo-filter.
-  void clearCityFilter() {
+  Future<void> clearCityFilter() async {
     _cityFilterLat = null;
     _cityFilterLng = null;
     _cityFilterName = null;
@@ -607,13 +607,18 @@ class GasStationsProvider extends ChangeNotifier {
 
     // Recalculate distances relative to user location when removing city filter
     if (_useLocation && _userPosition != null && _stations.isNotEmpty) {
-      _distanceService.calculateDistances(
+      await _distanceService.calculateDistances(
         _stations,
         _userPosition!.latitude,
         _userPosition!.longitude,
-      ).then((_) {
-        _sortListStationsAsync();
-      });
+      );
+      await _sortListStationsAsync();
+    } else {
+      // If no user location is available, clear distances
+      for (final s in _stations) {
+        s.distanceKm = null;
+      }
+      await _sortListStationsAsync();
     }
 
     notifyListeners();

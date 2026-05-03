@@ -399,8 +399,8 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                         ),
                         const SizedBox(width: 6),
                         BouncingWidget(
-                          onTap: () {
-                            provider.clearCityFilter();
+                          onTap: () async {
+                            await provider.clearCityFilter();
                             _searchController.clear();
                             provider.setSearchQuery('');
                           },
@@ -723,8 +723,8 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             if (isCityFilter) ...[
               const SizedBox(height: 20),
               FilledButton.icon(
-                onPressed: () {
-                  provider.clearCityFilter();
+                onPressed: () async {
+                  await provider.clearCityFilter();
                 },
                 icon: const Icon(Icons.close_rounded, size: 18),
                 label: Text('clear_city_filter'.tr()),
