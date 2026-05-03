@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/update_service.dart';
 import 'package:easy_localization/easy_localization.dart';
+import '../providers/gas_stations_provider.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -324,6 +325,9 @@ class _DeleteCacheButtonState extends State<_DeleteCacheButton>
     await Future.delayed(const Duration(milliseconds: 500));
 
     if (mounted) {
+      // Trigger a re-fetch of the stations since the cache was deleted
+      context.read<GasStationsProvider>().fetchStations();
+
       setState(() => _isDeleting = false);
       await _animationController.reverse();
 
