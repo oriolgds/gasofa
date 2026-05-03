@@ -356,11 +356,23 @@ class _DeleteCacheButtonState extends State<_DeleteCacheButton>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return ScaleTransition(
       scale: _scaleAnimation,
-      child: SizedBox(
+      child: Container(
         width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            if (!_isDeleting)
+              BoxShadow(
+                color: theme.colorScheme.error.withValues(alpha: isDark ? 0.05 : 0.1),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+          ],
+        ),
         child: FilledButton.icon(
           onPressed: _isDeleting ? null : _handleDelete,
           icon: _isDeleting
@@ -369,25 +381,43 @@ class _DeleteCacheButtonState extends State<_DeleteCacheButton>
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: theme.colorScheme.onError,
+                    color: theme.colorScheme.error,
                   ),
                 )
-              : const Icon(Icons.delete_sweep_rounded),
-          label: Text('delete_all_cache'.tr()),
-          style: FilledButton.styleFrom(
-            backgroundColor: theme.colorScheme.error,
-            foregroundColor: theme.colorScheme.onError,
-            disabledBackgroundColor: theme.colorScheme.error.withValues(alpha: 0.6),
-            disabledForegroundColor: theme.colorScheme.onError,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              : Icon(
+                  Icons.delete_sweep_rounded,
+                  color: theme.colorScheme.error,
+                  size: 22,
+                ),
+          label: Text(
+            'delete_all_cache'.tr(),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              color: theme.colorScheme.error,
+              letterSpacing: 0.2,
             ),
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.colorScheme.error.withValues(alpha: isDark ? 0.15 : 0.08),
+            foregroundColor: theme.colorScheme.error,
+            disabledBackgroundColor: theme.colorScheme.error.withValues(alpha: 0.05),
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            side: BorderSide(
+              color: theme.colorScheme.error.withValues(alpha: isDark ? 0.3 : 0.15),
+              width: 1,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            elevation: 0,
+            splashFactory: InkSparkle.splashFactory,
           ),
         ),
       ),
     );
   }
+
 }
 
 class _UpdateCard extends StatefulWidget {
