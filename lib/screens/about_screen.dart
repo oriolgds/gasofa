@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/update_service.dart';
 import 'package:easy_localization/easy_localization.dart';
+import '../providers/gas_stations_provider.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -196,27 +197,8 @@ class AboutScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 _buildInfoCard(
                   theme,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () async {
-                          final dbService = DatabaseService();
-                          await dbService.clearAll();
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('cache_deleted'.tr())),
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.delete_sweep_rounded),
-                        label: Text('delete_all_cache'.tr()),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: theme.colorScheme.error,
-                          foregroundColor: theme.colorScheme.onError,
-                        ),
-                      ),
-                    ),
+                  children: const [
+                    _DeleteCacheButton(),
                   ],
                 ),
 
@@ -296,6 +278,146 @@ class AboutScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _DeleteCacheButton extends StatefulWidget {
+  const _DeleteCacheButton();
+
+  @override
+  State<_DeleteCacheButton> createState() => _DeleteCacheButtonState();
+}
+
+class _DeleteCacheButtonState extends State<_DeleteCacheButton>
+    with SingleTickerProviderStateMixin {
+  bool _isDeleting = false;
+  late AnimationController _animationController;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 150),
+    );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: Curves.easeInOut,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleDelete() async {
+    setState(() => _isDeleting = true);
+    await _animationController.forward();
+
+    final dbService = DatabaseService();
+    await dbService.clearAll();
+
+    // Add a slight delay for better UX
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    if (mounted) {
+      // Trigger a re-fetch of the stations since the cache was deleted
+      context.read<GasStationsProvider>().fetchStations();
+
+      setState(() => _isDeleting = false);
+      await _animationController.reverse();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: Colors.white),
+                const SizedBox(width: 12),
+                Text('cache_deleted'.tr()),
+              ],
+            ),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            backgroundColor: Theme.of(context).colorScheme.primary,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return ScaleTransition(
+      scale: _scaleAnimation,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            if (!_isDeleting)
+              BoxShadow(
+                color: theme.colorScheme.error.withValues(alpha: isDark ? 0.05 : 0.1),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+          ],
+        ),
+        child: FilledButton.icon(
+          onPressed: _isDeleting ? null : _handleDelete,
+          icon: _isDeleting
+              ? SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: theme.colorScheme.error,
+                  ),
+                )
+              : Icon(
+                  Icons.delete_sweep_rounded,
+                  color: theme.colorScheme.error,
+                  size: 22,
+                ),
+          label: Text(
+            'delete_all_cache'.tr(),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              color: theme.colorScheme.error,
+              letterSpacing: 0.2,
+            ),
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.colorScheme.error.withValues(alpha: isDark ? 0.15 : 0.08),
+            foregroundColor: theme.colorScheme.error,
+            disabledBackgroundColor: theme.colorScheme.error.withValues(alpha: 0.05),
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            side: BorderSide(
+              color: theme.colorScheme.error.withValues(alpha: isDark ? 0.3 : 0.15),
+              width: 1,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            elevation: 0,
+            splashFactory: InkSparkle.splashFactory,
+          ),
+        ),
+      ),
+    );
+  }
+
 }
 
 class _UpdateCard extends StatefulWidget {
