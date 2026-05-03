@@ -1533,7 +1533,7 @@ class GasStationsProvider extends ChangeNotifier {
             final dist = s.distanceKm ?? maxDistFallback;
 
             final normPrice = (price - minPrice) / priceRange;
-            final normDist = dist / referenceMaxDistance;
+            final normDist = dist.clamp(0.0, referenceMaxDistance) / referenceMaxDistance;
 
             scores[i] = (normPrice * priceWeight) + (normDist * distanceWeight);
           }
