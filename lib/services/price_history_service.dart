@@ -47,6 +47,9 @@ class PriceHistoryService {
     return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
   }
 
+  String get _appToken =>
+      FirebaseRemoteConfig.instance.getString('history_app_token');
+
   // ── Public API ─────────────────────────────────────────────────────────────
 
   /// Returns historical prices for [stationId] at the given [interval].
@@ -123,6 +126,7 @@ class PriceHistoryService {
     try {
       final response = await http.get(uri, headers: {
         'Accept': 'application/x-msgpack',
+        'X-App-Token': _appToken,
       }).timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
