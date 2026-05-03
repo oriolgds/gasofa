@@ -620,6 +620,24 @@ class GasStationsProvider extends ChangeNotifier {
 
     // Recalculate distances relative to user location when removing city filter
     if (_useLocation && _userPosition != null && _stations.isNotEmpty) {
+      // Restore country from real GPS position
+      final gpsCountry =
+          Country.fromCoordinates(
+            _userPosition!.latitude,
+            _userPosition!.longitude,
+          ) ??
+          Country.spain;
+
+      if (gpsCountry != _selectedCountry) {
+        _selectedCountry = gpsCountry;
+        // Sync visible list with already cached stations for the new country
+        _listStations = _stations
+            .where((s) => s.country == _selectedCountry)
+            .toList();
+        // Trigger sync for the restored country
+        fetchStations();
+      }
+
       await _distanceService.calculateDistances(
         _stations,
         _userPosition!.latitude,
