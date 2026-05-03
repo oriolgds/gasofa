@@ -225,6 +225,19 @@ class DatabaseService {
         .findAll();
   }
 
+  /// Get stations within a bounding box
+  Future<List<StationEntity>> getStationsInBounds(
+      double minLat, double maxLat, double minLng, double maxLng) async {
+    final isar = await db;
+    // Uses the composite index on latitude and longitude
+    return await isar.stationEntitys
+        .where()
+        .latitudeBetween(minLat, maxLat)
+        .filter()
+        .longitudeBetween(minLng, maxLng)
+        .findAll();
+  }
+
   /// Clear all data from all collections, except personalized user discounts (wallet).
   Future<void> clearAll() async {
     final isar = await db;
