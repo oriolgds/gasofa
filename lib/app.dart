@@ -24,11 +24,6 @@ class _GasofaAppState extends State<GasofaApp> {
   void initState() {
     super.initState();
     _showOnboarding = widget.isFirstLaunch;
-
-    // Set system UI style for light/dark
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(statusBarColor: Colors.transparent),
-    );
   }
 
   @override
