@@ -196,27 +196,8 @@ class AboutScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 _buildInfoCard(
                   theme,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () async {
-                          final dbService = DatabaseService();
-                          await dbService.clearAll();
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('cache_deleted'.tr())),
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.delete_sweep_rounded),
-                        label: Text('delete_all_cache'.tr()),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: theme.colorScheme.error,
-                          foregroundColor: theme.colorScheme.onError,
-                        ),
-                      ),
-                    ),
+                  children: const [
+                    _DeleteCacheButton(),
                   ],
                 ),
 
@@ -292,6 +273,113 @@ class AboutScreen extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DeleteCacheButton extends StatefulWidget {
+  const _DeleteCacheButton();
+
+  @override
+  State<_DeleteCacheButton> createState() => _DeleteCacheButtonState();
+}
+
+class _DeleteCacheButtonState extends State<_DeleteCacheButton>
+    with SingleTickerProviderStateMixin {
+  bool _isDeleting = false;
+  late AnimationController _animationController;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 150),
+    );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: Curves.easeInOut,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleDelete() async {
+    setState(() => _isDeleting = true);
+    await _animationController.forward();
+
+    final dbService = DatabaseService();
+    await dbService.clearAll();
+
+    // Add a slight delay for better UX
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    if (mounted) {
+      setState(() => _isDeleting = false);
+      await _animationController.reverse();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: Colors.white),
+                const SizedBox(width: 12),
+                Text('cache_deleted'.tr()),
+              ],
+            ),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            backgroundColor: Theme.of(context).colorScheme.primary,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return ScaleTransition(
+      scale: _scaleAnimation,
+      child: SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: _isDeleting ? null : _handleDelete,
+          icon: _isDeleting
+              ? SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: theme.colorScheme.onError,
+                  ),
+                )
+              : const Icon(Icons.delete_sweep_rounded),
+          label: Text('delete_all_cache'.tr()),
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.colorScheme.error,
+            foregroundColor: theme.colorScheme.onError,
+            disabledBackgroundColor: theme.colorScheme.error.withValues(alpha: 0.6),
+            disabledForegroundColor: theme.colorScheme.onError,
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
         ),
       ),
     );

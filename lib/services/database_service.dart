@@ -225,7 +225,7 @@ class DatabaseService {
         .findAll();
   }
 
-  /// Clear all data from all collections
+  /// Clear all data from all collections, except personalized user discounts (wallet).
   Future<void> clearAll() async {
     final isar = await db;
     await isar.writeTxn(() async {
@@ -233,7 +233,6 @@ class DatabaseService {
       await isar.discountPlans.clear();
       await isar.euStats.clear();
       await isar.brandEntitys.clear();
-      await isar.userDiscounts.clear();
       await isar.historyCacheEntitys.clear();
       await isar.historicalPriceRecords.clear();
       await isar.frenchNameEntitys.clear();
