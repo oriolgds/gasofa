@@ -599,21 +599,38 @@ class GasStationsProvider extends ChangeNotifier {
   }
 
   /// Clear the active city geo-filter.
-  void clearCityFilter() {
+  Future<void> clearCityFilter() async {
     _cityFilterLat = null;
     _cityFilterLng = null;
     _cityFilterName = null;
     _geocodingError = null;
+
+    // Recalculate distances relative to user location when removing city filter
+    if (_useLocation && _userPosition != null && _stations.isNotEmpty) {
+      await _distanceService.calculateDistances(
+        _stations,
+        _userPosition!.latitude,
+        _userPosition!.longitude,
+      );
+      await _sortListStationsAsync();
+    } else {
+      // If no user location is available, clear distances
+      for (final s in _stations) {
+        s.distanceKm = null;
+      }
+      await _sortListStationsAsync();
+    }
+
     notifyListeners();
   }
 
   /// Apply a city filter directly from known coordinates (e.g. from autocomplete).
   /// Avoids re-geocoding when coordinates are already available.
-  void applyCityFilterDirect({
+  Future<void> applyCityFilterDirect({
     required double lat,
     required double lng,
     required String displayName,
-  }) {
+  }) async {
     _cityFilterLat = lat;
     _cityFilterLng = lng;
     _cityFilterName = displayName;
@@ -621,6 +638,9 @@ class GasStationsProvider extends ChangeNotifier {
     _isGeocodingLoading = false;
     _geocodingError = null;
     notifyListeners();
+
+    // Automatically trigger fetch to detect country change and load local data
+    await fetchStations();
   }
 
   /// Set fuel type filter
@@ -1513,7 +1533,7 @@ class GasStationsProvider extends ChangeNotifier {
             final dist = s.distanceKm ?? maxDistFallback;
 
             final normPrice = (price - minPrice) / priceRange;
-            final normDist = dist / referenceMaxDistance;
+            final normDist = dist.clamp(0.0, referenceMaxDistance) / referenceMaxDistance;
 
             scores[i] = (normPrice * priceWeight) + (normDist * distanceWeight);
           }
