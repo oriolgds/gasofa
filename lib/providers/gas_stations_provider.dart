@@ -18,6 +18,7 @@ import '../models/station_entity.dart';
 import '../services/api_service.dart';
 import '../services/location_service.dart';
 import '../services/distance_service.dart';
+import '../services/brand_service.dart';
 import '../services/database_service.dart';
 import '../services/province_lookup_service.dart';
 import '../services/geocoding_service.dart';
@@ -314,15 +315,10 @@ class GasStationsProvider extends ChangeNotifier {
   Set<String> get selectedBrands => _selectedBrands;
 
   List<String> get availableBrands {
-    final brands = _stations
-        .where((s) => s.country == _selectedCountry)
-        .map((s) => s.brand)
-        .toSet()
-        .toList();
+    final brandIds = BrandService().getBrandsForCountry(_selectedCountry.code);
+    final brands = brandIds.map((id) => BrandService.formatBrandName(id)).toList();
     brands.sort();
-    if (brands.remove('Otros')) {
-      brands.add('Otros');
-    }
+    brands.add('Otros');
     return brands;
   }
 

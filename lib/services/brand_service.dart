@@ -18,6 +18,7 @@ class BrandService {
   List<BrandEntity> _brands = [];
   bool _loaded = false;
   final Map<String, String?> _logoCache = {};
+  final Map<String, String?> _brandIdCache = {};
 
   RegExp? _brandRegex;
   final Map<String, BrandEntity> _keywordToBrand = {};
@@ -91,6 +92,7 @@ class BrandService {
         // Update RAM and Isar
         _brands = parsedBrands;
         _logoCache.clear();
+        _brandIdCache.clear();
         _buildSearchIndex();
         await _db.saveBrands(parsedBrands);
         _loaded = true;
@@ -136,6 +138,54 @@ class BrandService {
     // Cache the miss
     _logoCache[stationName] = null;
     return null;
+  }
+
+  /// Returns the canonical brand ID for a given station name, or null if unknown.
+  String? getBrandId(String stationName, {String? countryCode}) {
+    if (_brands.isEmpty) return null;
+
+    if (_brandIdCache.containsKey(stationName)) {
+      return _brandIdCache[stationName];
+    }
+
+    if (_brandRegex != null) {
+      final upper = stationName.toUpperCase();
+      final match = _brandRegex!.firstMatch(upper);
+      if (match != null) {
+        final brand = _keywordToBrand[match.group(0)!];
+        if (brand != null) {
+          if (countryCode != null &&
+              brand.countries.isNotEmpty &&
+              !brand.countries.contains(countryCode.toUpperCase())) {
+            _brandIdCache[stationName] = null;
+            return null;
+          }
+          final brandId = brand.brandId;
+          _brandIdCache[stationName] = brandId;
+          return brandId;
+        }
+      }
+    }
+
+    _brandIdCache[stationName] = null;
+    return null;
+  }
+
+  /// Formats a lowercase brandId into a display-friendly string
+  static String formatBrandName(String id) {
+    if (id.isEmpty) return id;
+    if (id.toLowerCase() == 'bp') return 'BP';
+    if (id.toLowerCase() == 'q8') return 'Q8';
+    if (id.toLowerCase() == 'eni') return 'ENI';
+    if (id.toLowerCase() == 'ip') return 'IP';
+    if (id.toLowerCase() == 'cepsa') return 'Cepsa';
+    if (id.toLowerCase() == 'repsol') return 'Repsol';
+    if (id.toLowerCase() == 'galp') return 'Galp';
+    if (id.toLowerCase() == 'shell') return 'Shell';
+    if (id.toLowerCase() == 'total' || id.toLowerCase() == 'totalenergies') return 'TotalEnergies';
+    if (id.toLowerCase() == 'bonarea') return 'BonÀrea';
+
+    return id[0].toUpperCase() + id.substring(1).toLowerCase();
   }
 
   /// Returns a list of all brand IDs available in a specific country.
