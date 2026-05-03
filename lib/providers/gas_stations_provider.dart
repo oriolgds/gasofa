@@ -225,6 +225,7 @@ class GasStationsProvider extends ChangeNotifier {
     if (_searchRadiusKm == clamped) return;
     _searchRadiusKm = clamped;
     _saveFiltersState();
+    _calculatePriceThresholds();
     notifyListeners();
   }
 
@@ -241,6 +242,7 @@ class GasStationsProvider extends ChangeNotifier {
     if (_hideCooperatives == hide) return;
     _hideCooperatives = hide;
     _saveFiltersState();
+    _calculatePriceThresholds();
     notifyListeners();
   }
 
@@ -248,6 +250,7 @@ class GasStationsProvider extends ChangeNotifier {
     if (_isOpen24h == isOpen) return;
     _isOpen24h = isOpen;
     _saveFiltersState();
+    _calculatePriceThresholds();
     notifyListeners();
   }
 
@@ -256,6 +259,7 @@ class GasStationsProvider extends ChangeNotifier {
     _minPriceFilter = min;
     _maxPriceFilter = max;
     _saveFiltersState();
+    _calculatePriceThresholds();
     notifyListeners();
   }
 
@@ -302,6 +306,7 @@ class GasStationsProvider extends ChangeNotifier {
     _maxPriceFilter = null;
     _searchRadiusKm = 30.0;
     _saveFiltersState();
+    _calculatePriceThresholds();
     notifyListeners();
   }
 
@@ -328,6 +333,7 @@ class GasStationsProvider extends ChangeNotifier {
       _selectedBrands.add(brand);
     }
     _saveFiltersState();
+    _calculatePriceThresholds();
     notifyListeners();
   }
 
@@ -335,6 +341,7 @@ class GasStationsProvider extends ChangeNotifier {
     if (_selectedBrands.isEmpty) return;
     _selectedBrands.clear();
     _saveFiltersState();
+    _calculatePriceThresholds();
     notifyListeners();
   }
 
@@ -512,18 +519,23 @@ class GasStationsProvider extends ChangeNotifier {
       return s.searchName.contains(lowerSearchQuery);
     }).toList();
 
-    // When city filter is active, _listStations is bypassed so we must sort inline.
-    // First, stamp each station's distanceKm with its distance from the city centre
-    // so that SortMode.distance and SortMode.combined work correctly.
-    if (hasCityFilter) {
-      for (final s in filtered) {
-        s.distanceKm = _haversineKm(
-          _cityFilterLat!,
-          _cityFilterLng!,
-          s.latitude,
-          s.longitude,
-        );
+    // When either a city filter or GPS location is active, we sort the final
+    // filtered list synchronously to ensure accuracy (e.g. for cross-border stations)
+    // and to handle distance-based sorting correctly without waiting for background tasks.
+    if (hasCityFilter || _userPosition != null) {
+      if (hasCityFilter) {
+        // Stamp each station's distanceKm with its distance from the city centre
+        // so that SortMode.distance and SortMode.combined work correctly.
+        for (final s in filtered) {
+          s.distanceKm = _haversineKm(
+            _cityFilterLat!,
+            _cityFilterLng!,
+            s.latitude,
+            s.longitude,
+          );
+        }
       }
+
       return _sortStationsWorker({
         'stations': filtered,
         'mode': _sortMode,
@@ -564,6 +576,7 @@ class GasStationsProvider extends ChangeNotifier {
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 300), () {
       _searchQuery = query;
+      _calculatePriceThresholds();
       notifyListeners();
     });
   }
@@ -1756,15 +1769,16 @@ class GasStationsProvider extends ChangeNotifier {
       }
     }
 
-    if (_listStations.isEmpty) {
-      // Calculate thresholds based on LIST, not global
+    final currentStations = filteredStations;
+    if (currentStations.isEmpty) {
+      // Calculate thresholds based on what's visible, not global
       _lowPriceThreshold = null;
       _highPriceThreshold = null;
       return;
     }
 
     final prices =
-        _listStations // Use _listStations
+        currentStations
             .map((s) => cachedPrices[s.id])
             .whereType<double>()
             .toList();
