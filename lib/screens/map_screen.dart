@@ -120,8 +120,17 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
         );
       },
     ).then((result) {
-      if (result != null && result is LatLng) {
-        _mapController.move(result, 13.0);
+      if (result != null && result is Map<String, dynamic>) {
+        final latLng = result['latLng'] as LatLng;
+        final name = result['name'] as String;
+
+        context.read<GasStationsProvider>().applyCityFilterDirect(
+          lat: latLng.latitude,
+          lng: latLng.longitude,
+          displayName: name,
+        );
+
+        _mapController.move(latLng, 13.0);
       }
     });
   }
@@ -1423,7 +1432,10 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
                                       FocusScope.of(context).unfocus();
                                       Navigator.pop(
                                         context,
-                                        LatLng(suggestion.lat, suggestion.lng),
+                                        {
+                                          'latLng': LatLng(suggestion.lat, suggestion.lng),
+                                          'name': suggestion.displayName,
+                                        },
                                       );
                                     },
                                   );

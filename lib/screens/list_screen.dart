@@ -207,7 +207,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     final provider = context.read<GasStationsProvider>();
     provider.setSearchQuery('');
     // Coordinates are already known from Nominatim — apply directly, no re-geocoding
-    provider.applyCityFilterDirect(
+    await provider.applyCityFilterDirect(
       lat: suggestion.lat,
       lng: suggestion.lng,
       displayName: suggestion.displayName,
