@@ -129,6 +129,32 @@ const StationEntitySchema = CollectionSchema(
         ),
       ],
     ),
+    r'latitude': IndexSchema(
+      id: 2839588665230214757,
+      name: r'latitude',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'latitude',
+          type: IndexType.value,
+          caseSensitive: false,
+        ),
+      ],
+    ),
+    r'longitude': IndexSchema(
+      id: -7076447437327017580,
+      name: r'longitude',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'longitude',
+          type: IndexType.value,
+          caseSensitive: false,
+        ),
+      ],
+    ),
     r'countryCode': IndexSchema(
       id: -6124957146481819559,
       name: r'countryCode',
@@ -381,6 +407,22 @@ extension StationEntityQueryWhereSort
     });
   }
 
+  QueryBuilder<StationEntity, StationEntity, QAfterWhere> anyLatitude() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'latitude'),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhere> anyLongitude() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'longitude'),
+      );
+    });
+  }
+
   QueryBuilder<StationEntity, StationEntity, QAfterWhere> anyPriceGasolina95() {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
@@ -575,6 +617,206 @@ extension StationEntityQueryWhere
               ),
             );
       }
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause> latitudeEqualTo(
+    double latitude,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'latitude', value: [latitude]),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
+  latitudeNotEqualTo(double latitude) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'latitude',
+                lower: [],
+                upper: [latitude],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'latitude',
+                lower: [latitude],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'latitude',
+                lower: [latitude],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'latitude',
+                lower: [],
+                upper: [latitude],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
+  latitudeGreaterThan(double latitude, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'latitude',
+          lower: [latitude],
+          includeLower: include,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
+  latitudeLessThan(double latitude, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'latitude',
+          lower: [],
+          upper: [latitude],
+          includeUpper: include,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause> latitudeBetween(
+    double lowerLatitude,
+    double upperLatitude, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'latitude',
+          lower: [lowerLatitude],
+          includeLower: includeLower,
+          upper: [upperLatitude],
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
+  longitudeEqualTo(double longitude) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'longitude', value: [longitude]),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
+  longitudeNotEqualTo(double longitude) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'longitude',
+                lower: [],
+                upper: [longitude],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'longitude',
+                lower: [longitude],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'longitude',
+                lower: [longitude],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'longitude',
+                lower: [],
+                upper: [longitude],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
+  longitudeGreaterThan(double longitude, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'longitude',
+          lower: [longitude],
+          includeLower: include,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
+  longitudeLessThan(double longitude, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'longitude',
+          lower: [],
+          upper: [longitude],
+          includeUpper: include,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
+  longitudeBetween(
+    double lowerLongitude,
+    double upperLongitude, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'longitude',
+          lower: [lowerLongitude],
+          includeLower: includeLower,
+          upper: [upperLongitude],
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 

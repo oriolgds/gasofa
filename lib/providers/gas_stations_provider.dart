@@ -22,7 +22,6 @@ import '../services/brand_service.dart';
 import '../services/database_service.dart';
 import '../services/province_lookup_service.dart';
 import '../services/geocoding_service.dart';
-import '../services/brand_service.dart';
 import '../services/adapters/fuel_api_adapter.dart';
 import '../services/adapters/france_adapter.dart';
 import '../services/adapters/portugal_adapter.dart';
@@ -185,6 +184,9 @@ class GasStationsProvider extends ChangeNotifier {
   // Stable List Data (Buffered) - Used by List View
   List<GasStation> _listStations = [];
   Set<String> _listVisibleProvinceNames = {};
+
+  // Instant Context Switching Cache
+  List<GasStation>? _gpsCachedListStations;
 
   // Caching and Optimization
   String? _processingStatus;
@@ -584,6 +586,12 @@ class GasStationsProvider extends ChangeNotifier {
 
     _isGeocodingLoading = true;
     _geocodingError = null;
+
+    // Save current GPS context before context switching
+    if (!hasCityFilter && _userPosition != null && _listStations.isNotEmpty) {
+      _gpsCachedListStations = List.from(_listStations);
+    }
+
     notifyListeners();
 
     final result = await _geocodingService.geocodeCity(query);
@@ -614,9 +622,19 @@ class GasStationsProvider extends ChangeNotifier {
     _cityFilterName = null;
     _geocodingError = null;
 
-    // Recalculate distances relative to user location when removing city filter
-    if (_useLocation && _userPosition != null && _stations.isNotEmpty) {
-      // Restore country from real GPS position
+    // 3. Search & Return (Instant Context Switching)
+    // Snap back instantly using cached sorted data without re-fetching or re-computing
+    if (_useLocation && _userPosition != null && _gpsCachedListStations != null) {
+      _listStations = _gpsCachedListStations!;
+
+      // Update the country if we changed it during the city search
+      if (_listStations.isNotEmpty) {
+         _selectedCountry = _listStations.first.country;
+      }
+
+      _gpsCachedListStations = null; // Clear cache after use
+    } else if (_useLocation && _userPosition != null && _stations.isNotEmpty) {
+      // Fallback if cache is empty
       final gpsCountry =
           Country.fromCoordinates(
             _userPosition!.latitude,
@@ -626,11 +644,9 @@ class GasStationsProvider extends ChangeNotifier {
 
       if (gpsCountry != _selectedCountry) {
         _selectedCountry = gpsCountry;
-        // Sync visible list with already cached stations for the new country
         _listStations = _stations
             .where((s) => s.country == _selectedCountry)
             .toList();
-        // Trigger sync for the restored country
         fetchStations();
       }
 
@@ -658,6 +674,11 @@ class GasStationsProvider extends ChangeNotifier {
     required double lng,
     required String displayName,
   }) async {
+    // Save current GPS context before context switching
+    if (!hasCityFilter && _userPosition != null && _listStations.isNotEmpty) {
+      _gpsCachedListStations = List.from(_listStations);
+    }
+
     _cityFilterLat = lat;
     _cityFilterLng = lng;
     _cityFilterName = displayName;
@@ -1715,12 +1736,44 @@ class GasStationsProvider extends ChangeNotifier {
     if (missingProvinces.isEmpty && missingCountries.isEmpty) return;
 
     _isBackgroundLoading = true;
-    notifyListeners(); // Optionally notify to show a small loader?
+    notifyListeners();
 
     try {
-      if (missingProvinces.isNotEmpty) {
+      // 1. Map Exploration: Bounding box query from Isar first
+      // Update UI state without redundant network calls if Isar already has data
+      final cachedEntities = await _databaseService.getStationsInBounds(
+        bounds.south, bounds.north, bounds.west, bounds.east
+      );
+
+      bool loadedFromCache = false;
+      if (cachedEntities.isNotEmpty) {
+        final currentIds = _stations.map((s) => s.id).toSet();
+
+        final newEntities = cachedEntities.where((e) => !currentIds.contains(e.ideess)).toList();
+        if (newEntities.isNotEmpty) {
+          _stations.addAll(newEntities.map((e) => e.toGasStation()));
+          loadedFromCache = true;
+        }
+
+        // We mark these provinces as loaded to prevent network calls since Isar had them
+        for (var e in cachedEntities) {
+           final pCode = _provinceLookupService.getProvinceCodeFromCoordinates(e.latitude, e.longitude);
+           if (pCode != null) _loadedProvinceCodes.add(pCode);
+        }
+      }
+
+      if (loadedFromCache) {
+        notifyListeners();
+      }
+
+      // Re-evaluate what's missing after Isar cache check
+      final stillMissingProvinces = visibleProvinces
+          .where((code) => !_loadedProvinceCodes.contains(code))
+          .toList();
+
+      if (stillMissingProvinces.isNotEmpty) {
         final allProvinces = await _apiService.fetchProvinces();
-        await _fetchAndSaveProvincesBatch(missingProvinces, allProvinces);
+        await _fetchAndSaveProvincesBatch(stillMissingProvinces, allProvinces);
       }
       
       for (final c in missingCountries) {

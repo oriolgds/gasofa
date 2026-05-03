@@ -24,7 +24,10 @@ class StationEntity {
   @Index()
   late String province;
 
+  @Index()
   late double latitude;
+
+  @Index()
   late double longitude;
   late String schedule;
 
