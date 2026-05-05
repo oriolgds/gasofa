@@ -347,8 +347,13 @@ class _MainShellState extends State<MainShell> {
                     child: MapScreenRedesigned(
                       mapControlsKey: _mapControlsKey,
                       onStationSelected: (isSelected) {
-                        if (mounted && _hideBottomNav != isSelected) {
-                          setState(() => _hideBottomNav = isSelected);
+                        if (mounted) {
+                          final isLand = MediaQuery.of(context).orientation == Orientation.landscape;
+                          if (isLand && _hideBottomNav != isSelected) {
+                            setState(() => _hideBottomNav = isSelected);
+                          } else if (!isLand && _hideBottomNav) {
+                            setState(() => _hideBottomNav = false);
+                          }
                         }
                       },
                     ),
@@ -400,12 +405,12 @@ class _MainShellState extends State<MainShell> {
                   children: [
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
-                      width: _hideBottomNav ? 0 : 96,
+                      width: _hideBottomNav ? 0 : 112,
                       curve: Curves.easeOutCubic,
                       child: ClipRect(
                         child: OverflowBox(
                           alignment: Alignment.centerLeft,
-                          maxWidth: 96,
+                          maxWidth: 112,
                           child: _buildSideNav(context),
                         ),
                       ),
@@ -426,12 +431,12 @@ class _MainShellState extends State<MainShell> {
         return SafeArea(
           right: false,
           child: Padding(
-            padding: const EdgeInsets.only(top: 16, bottom: 16, left: 16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
             child: Container(
-              width: 64,
+              width: 80,
               decoration: BoxDecoration(
                 color: theme.colorScheme.surface.withAlpha(240),
-                borderRadius: BorderRadius.circular(32),
+                borderRadius: BorderRadius.circular(40),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withAlpha(
@@ -488,11 +493,12 @@ class _MainShellState extends State<MainShell> {
                           );
                         },
                       ),
+                      _buildTopStatusInfo(context, isLandscape: true),
                     ],
                   ),
                   // The highlighted floating Fuel Selector exactly in the middle
                   Positioned(
-                    right: -12, // Protrudes to the right
+                    right: -8, // Protrudes to the right
                     child: _FuelNavItem(
                       key: _fuelSelectorNavKey,
                       iconColor: provider.selectedFuelType.color,
@@ -509,6 +515,8 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _buildPersistentTopBar(BuildContext context) {
+    if (MediaQuery.of(context).orientation == Orientation.landscape) return const SizedBox.shrink();
+
     final theme = Theme.of(context);
     final topPadding = MediaQuery.of(context).padding.top;
     final isFixed = _navIndex == 0 || _navIndex == 1;
@@ -565,59 +573,68 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _buildTopStatusInfo(BuildContext context) {
+  Widget _buildTopStatusInfo(BuildContext context, {bool isLandscape = false}) {
     final theme = Theme.of(context);
     return Consumer<AnnouncementsProvider>(
       builder: (context, provider, _) {
         final hasUnseen = provider.unseenAnnouncements.isNotEmpty;
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.account_balance_wallet_outlined),
-              color: theme.colorScheme.onSurfaceVariant,
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => const DiscountsScreen(),
-                  ),
-                );
-              },
-            ),
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                IconButton(
-                  icon: const Icon(CupertinoIcons.gift),
-                  color: theme.colorScheme.onSurfaceVariant,
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const AnnouncementsScreen(),
-                      ),
-                    );
-                  },
+        final children = [
+          IconButton(
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            color: theme.colorScheme.onSurfaceVariant,
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const DiscountsScreen(),
                 ),
-                if (hasUnseen)
-                  Positioned(
-                    right: 8,
-                    top: 8,
-                    child: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.error,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: theme.colorScheme.surface,
-                          width: 1.5,
-                        ),
+              );
+            },
+          ),
+          if (isLandscape) const SizedBox(height: 8),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                icon: const Icon(CupertinoIcons.gift),
+                color: theme.colorScheme.onSurfaceVariant,
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const AnnouncementsScreen(),
+                    ),
+                  );
+                },
+              ),
+              if (hasUnseen)
+                Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.error,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: theme.colorScheme.surface,
+                        width: 1.5,
                       ),
                     ),
                   ),
-              ],
-            ),
-          ],
+                ),
+            ],
+          ),
+        ];
+
+        if (isLandscape) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: children,
+          );
+        }
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: children,
         );
       },
     );

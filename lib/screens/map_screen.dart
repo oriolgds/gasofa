@@ -439,8 +439,11 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
             Positioned(
               top: MediaQuery.of(context).padding.top + 8,
               right: 20,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              left: 80,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 12,
+                runSpacing: 12,
                 children: [
                   // Filter button
                   Consumer<GasStationsProvider>(
@@ -478,7 +481,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       );
                     },
                   ),
-                  const SizedBox(width: 12),
 
                   // Search button
                   GestureDetector(
@@ -507,7 +509,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
 
                   // Hide tags button
                   GestureDetector(

@@ -107,7 +107,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       padding: EdgeInsets.only(
         top:
             MediaQuery.of(context).padding.top +
-            80, // Account for fixed top bar
+            (MediaQuery.of(context).orientation == Orientation.landscape ? 20 : 80), // Account for fixed top bar
         left: 20,
         right: 20,
         bottom: 20,

@@ -279,7 +279,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
       padding: EdgeInsets.only(
         top:
             MediaQuery.of(context).padding.top +
-            80, // Increased to account for fixed top bar
+            (MediaQuery.of(context).orientation == Orientation.landscape ? 20 : 80), // Increased to account for fixed top bar
         left: 20,
         right: 20,
         bottom: 20,
