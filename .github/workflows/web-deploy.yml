@@ -1,11 +1,7 @@
 name: Build and Deploy Flutter Web
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'pubspec.yaml'
+  workflow_dispatch:
 
 jobs:
   deploy:
