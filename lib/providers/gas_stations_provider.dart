@@ -1589,7 +1589,17 @@ class GasStationsProvider extends ChangeNotifier {
         break;
     }
 
-    indices.sort((a, b) => scores[a].compareTo(scores[b]));
+    if (mode == SortMode.price) {
+      indices.sort((a, b) {
+        final cmp = scores[a].compareTo(scores[b]);
+        if (cmp != 0) return cmp;
+        final distA = stations[a].distanceKm ?? double.infinity;
+        final distB = stations[b].distanceKm ?? double.infinity;
+        return distA.compareTo(distB);
+      });
+    } else {
+      indices.sort((a, b) => scores[a].compareTo(scores[b]));
+    }
 
     final sortedStations = List<GasStation>.generate(length, (i) => stations[indices[i]], growable: false);
     for (int i = 0; i < length; i++) {
