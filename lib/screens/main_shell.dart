@@ -319,10 +319,10 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     return Consumer<TutorialProvider>(
       builder: (context, tutorial, _) {
-        return Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          body: Stack(
-            children: [
+        final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+
+        final contentStack = Stack(
+          children: [
               PageView(
                 controller: _pageController,
                 onPageChanged: (index) {
@@ -360,14 +360,16 @@ class _MainShellState extends State<MainShell> {
               ),
               // Persistent Top Bar / Header
               if (_navIndex != 4) _buildPersistentTopBar(context),
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOutCubic,
-                left: 0,
-                right: 0,
-                bottom: _hideBottomNav ? -120 : 0,
-                child: _buildFloatingBottomNav(context),
-              ),
+
+              if (!isLandscape)
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  left: 0,
+                  right: 0,
+                  bottom: _hideBottomNav ? -120 : 0,
+                  child: _buildFloatingBottomNav(context),
+                ),
 
               // ── Tutorial Overlay ────────────────────────────────────────
               if (tutorial.isActive) ...[
@@ -389,6 +391,117 @@ class _MainShellState extends State<MainShell> {
                 }(),
               ],
             ],
+        );
+
+        return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          body: isLandscape
+              ? Row(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      width: _hideBottomNav ? 0 : 96,
+                      curve: Curves.easeOutCubic,
+                      child: ClipRect(
+                        child: OverflowBox(
+                          alignment: Alignment.centerLeft,
+                          maxWidth: 96,
+                          child: _buildSideNav(context),
+                        ),
+                      ),
+                    ),
+                    Expanded(child: contentStack),
+                  ],
+                )
+              : contentStack,
+        );
+      },
+    );
+  }
+
+  Widget _buildSideNav(BuildContext context) {
+    final theme = Theme.of(context);
+    return Consumer<GasStationsProvider>(
+      builder: (context, provider, _) {
+        return SafeArea(
+          right: false,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 16, bottom: 16, left: 16),
+            child: Container(
+              width: 64,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface.withAlpha(240),
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(
+                      theme.brightness == Brightness.dark ? 60 : 20,
+                    ),
+                    blurRadius: 20,
+                    offset: const Offset(8, 0),
+                  ),
+                ],
+                border: Border.all(
+                  color: theme.colorScheme.outlineVariant.withAlpha(50),
+                  width: 1,
+                ),
+              ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _NavItem(
+                        key: _listNavKey,
+                        icon: Icons.format_list_bulleted_rounded,
+                        label: 'list'.tr(),
+                        selected: _navIndex == 0,
+                        onTap: () => _onNavTap(0),
+                      ),
+                      _NavItem(
+                        key: _favoritesNavKey,
+                        icon: Icons.favorite_rounded,
+                        label: 'favorites'.tr(),
+                        selected: _navIndex == 1,
+                        onTap: () => _onNavTap(1),
+                      ),
+                      // Spacer for the center button
+                      const Expanded(child: SizedBox()),
+                      _NavItem(
+                        key: _mapNavKey,
+                        icon: Icons.map_outlined,
+                        label: 'map'.tr(),
+                        selected: _navIndex == 3,
+                        onTap: () => _onNavTap(3),
+                      ),
+                      Consumer<UpdateService>(
+                        builder: (context, updateService, _) {
+                          return _NavItem(
+                            key: _moreNavKey,
+                            icon: Icons.menu_rounded,
+                            label: 'more'.tr(),
+                            selected: _navIndex == 4,
+                            hasBadge: updateService.updateAvailable,
+                            onTap: () => _onNavTap(4),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  // The highlighted floating Fuel Selector exactly in the middle
+                  Positioned(
+                    right: -12, // Protrudes to the right
+                    child: _FuelNavItem(
+                      key: _fuelSelectorNavKey,
+                      iconColor: provider.selectedFuelType.color,
+                      onTap: () => _onNavTap(2),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         );
       },
