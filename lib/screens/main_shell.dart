@@ -400,12 +400,12 @@ class _MainShellState extends State<MainShell> {
                   children: [
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
-                      width: _hideBottomNav ? 0 : 96,
+                      width: _hideBottomNav ? 0 : 104,
                       curve: Curves.easeOutCubic,
                       child: ClipRect(
                         child: OverflowBox(
                           alignment: Alignment.centerLeft,
-                          maxWidth: 96,
+                          maxWidth: 104,
                           child: _buildSideNav(context),
                         ),
                       ),
@@ -425,82 +425,70 @@ class _MainShellState extends State<MainShell> {
       builder: (context, provider, _) {
         return SafeArea(
           right: false,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 16, bottom: 16, left: 16),
-            child: Container(
-              width: 64,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface.withAlpha(240),
-                borderRadius: BorderRadius.circular(32),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withAlpha(
-                      theme.brightness == Brightness.dark ? 60 : 20,
-                    ),
-                    blurRadius: 20,
-                    offset: const Offset(8, 0),
+          child: Container(
+            width: 104,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(
+                    theme.brightness == Brightness.dark ? 60 : 20,
                   ),
-                ],
-                border: Border.all(
+                  blurRadius: 10,
+                  offset: const Offset(4, 0),
+                ),
+              ],
+              border: Border(
+                right: BorderSide(
                   color: theme.colorScheme.outlineVariant.withAlpha(50),
                   width: 1,
                 ),
               ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
-                children: [
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _NavItem(
-                        key: _listNavKey,
-                        icon: Icons.format_list_bulleted_rounded,
-                        label: 'list'.tr(),
-                        selected: _navIndex == 0,
-                        onTap: () => _onNavTap(0),
-                      ),
-                      _NavItem(
-                        key: _favoritesNavKey,
-                        icon: Icons.favorite_rounded,
-                        label: 'favorites'.tr(),
-                        selected: _navIndex == 1,
-                        onTap: () => _onNavTap(1),
-                      ),
-                      // Spacer for the center button
-                      const Expanded(child: SizedBox()),
-                      _NavItem(
-                        key: _mapNavKey,
-                        icon: Icons.map_outlined,
-                        label: 'map'.tr(),
-                        selected: _navIndex == 3,
-                        onTap: () => _onNavTap(3),
-                      ),
-                      Consumer<UpdateService>(
-                        builder: (context, updateService, _) {
-                          return _NavItem(
-                            key: _moreNavKey,
-                            icon: Icons.menu_rounded,
-                            label: 'more'.tr(),
-                            selected: _navIndex == 4,
-                            hasBadge: updateService.updateAvailable,
-                            onTap: () => _onNavTap(4),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                  // The highlighted floating Fuel Selector exactly in the middle
-                  Positioned(
-                    right: -12, // Protrudes to the right
-                    child: _FuelNavItem(
-                      key: _fuelSelectorNavKey,
-                      iconColor: provider.selectedFuelType.color,
-                      onTap: () => _onNavTap(2),
-                    ),
-                  ),
-                ],
-              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _SideNavItem(
+                  key: _listNavKey,
+                  icon: Icons.format_list_bulleted_rounded,
+                  label: 'list'.tr(),
+                  selected: _navIndex == 0,
+                  onTap: () => _onNavTap(0),
+                ),
+                _SideNavItem(
+                  key: _favoritesNavKey,
+                  icon: Icons.favorite_rounded,
+                  label: 'favorites'.tr(),
+                  selected: _navIndex == 1,
+                  onTap: () => _onNavTap(1),
+                ),
+                // Center button
+                _SideFuelNavItem(
+                  key: _fuelSelectorNavKey,
+                  iconColor: provider.selectedFuelType.color,
+                  label: provider.selectedFuelType.getLocalizedName(provider.selectedCountry),
+                  onTap: () => _onNavTap(2),
+                ),
+                _SideNavItem(
+                  key: _mapNavKey,
+                  icon: Icons.map_outlined,
+                  label: 'map'.tr(),
+                  selected: _navIndex == 3,
+                  onTap: () => _onNavTap(3),
+                ),
+                Consumer<UpdateService>(
+                  builder: (context, updateService, _) {
+                    return _SideNavItem(
+                      key: _moreNavKey,
+                      icon: Icons.menu_rounded,
+                      label: 'more'.tr(),
+                      selected: _navIndex == 4,
+                      hasBadge: updateService.updateAvailable,
+                      onTap: () => _onNavTap(4),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
         );
@@ -864,6 +852,150 @@ class _FuelNavItem extends StatelessWidget {
             size: 28,
             color: iconColor,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Sidebar nav item ───────────────────────────────────────────────────────
+
+class _SideNavItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final bool hasBadge;
+  final VoidCallback onTap;
+
+  const _SideNavItem({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    this.hasBadge = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = selected
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurfaceVariant;
+
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: EdgeInsets.symmetric(horizontal: selected ? 20 : 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? theme.colorScheme.primary.withAlpha(40)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Badge(
+                  isLabelVisible: hasBadge,
+                  backgroundColor: Colors.redAccent,
+                  smallSize: 8,
+                  child: Icon(icon, size: 28, color: color),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Sidebar fuel selector nav item (centre) ────────────────────────────────
+
+class _SideFuelNavItem extends StatelessWidget {
+  final Color iconColor;
+  final String label;
+  final VoidCallback onTap;
+
+  const _SideFuelNavItem({
+    super.key,
+    required this.iconColor,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: iconColor.withAlpha(60),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+                border: Border.all(color: iconColor.withAlpha(50), width: 2),
+              ),
+              child: Container(
+                margin: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: iconColor.withAlpha(20),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.local_gas_station_rounded,
+                  size: 28,
+                  color: iconColor,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                color: iconColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       ),
     );
