@@ -535,6 +535,8 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
         return 'Català';
       case 'eu':
         return 'Euskara';
+      case 'gl':
+        return 'Galego';
       default:
         return 'Español';
     }
@@ -559,6 +561,7 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
               _buildLanguageOption(context, dialogContext, 'fr', 'Français'),
               _buildLanguageOption(context, dialogContext, 'ca', 'Català'),
               _buildLanguageOption(context, dialogContext, 'eu', 'Euskara'),
+              _buildLanguageOption(context, dialogContext, 'gl', 'Galego'),
             ],
           ),
         );
