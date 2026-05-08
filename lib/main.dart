@@ -72,6 +72,7 @@ void main() async {
         Locale('fr'),
         Locale('ca'),
         Locale('eu'),
+        Locale('gl'),
       ],
       path: 'assets/translations',
       fallbackLocale: const Locale('es'),
