@@ -149,7 +149,6 @@ class EuStatsProvider with ChangeNotifier {
       final double gasoline = _parseDouble(row[1]);
       final double diesel = _parseDouble(row[2]);
 
-      // print('Parsed country: $countryName');
       stats.add(
         EuStat(
           countryName: countryName,
