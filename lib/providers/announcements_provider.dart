@@ -35,7 +35,7 @@ class AnnouncementsProvider extends ChangeNotifier {
       _parseAnnouncements();
     } catch (e) {
       if (kDebugMode) {
-        print("Error initializing Remote Config: $e");
+        debugPrint("Error initializing Remote Config: $e");
       }
       _isLoading = false;
       notifyListeners();
@@ -56,7 +56,7 @@ class AnnouncementsProvider extends ChangeNotifier {
       }
     } catch (e) {
       if (kDebugMode) {
-        print("Error parsing announcements JSON: $e");
+        debugPrint("Error parsing announcements JSON: $e");
       }
     } finally {
       _isLoading = false;
