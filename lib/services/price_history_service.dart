@@ -66,7 +66,7 @@ class PriceHistoryService {
     final meta = await _db.getHistoryCacheMeta(stationId, interval);
     if (meta != null && _isFresh(meta, interval)) {
       if (kDebugMode) {
-        print('[PriceHistoryService] Cache hit for $stationId/$interval '
+        debugPrint('[PriceHistoryService] Cache hit for $stationId/$interval '
             '(cached ${_age(meta.cachedAt)} ago)');
       }
       // Read structured records from Isar — no JSON decode needed
@@ -76,7 +76,7 @@ class PriceHistoryService {
 
     // 2. Fetch from Lambda API (binary when possible)
     if (kDebugMode) {
-      print('[PriceHistoryService] Fetching $stationId/$interval from API...');
+      debugPrint('[PriceHistoryService] Fetching $stationId/$interval from API...');
     }
     final entries = await _fetchFromApi(stationId, interval);
 
@@ -131,7 +131,7 @@ class PriceHistoryService {
 
       if (response.statusCode != 200) {
         if (kDebugMode) {
-          print('[PriceHistoryService] HTTP ${response.statusCode} → $uri');
+          debugPrint('[PriceHistoryService] HTTP ${response.statusCode} → $uri');
         }
         return [];
       }
@@ -142,7 +142,7 @@ class PriceHistoryService {
       if (contentType.contains('application/x-msgpack')) {
         // Binary response — decode MessagePack
         if (kDebugMode) {
-          print('[PriceHistoryService] Decoding msgpack '
+          debugPrint('[PriceHistoryService] Decoding msgpack '
               '(${response.bodyBytes.length} bytes)');
         }
         final body = msgpack.deserialize(
@@ -162,7 +162,7 @@ class PriceHistoryService {
           .where((e) => !e.isEmpty)
           .toList();
     } catch (e) {
-      if (kDebugMode) print('[PriceHistoryService] Error: $e');
+      if (kDebugMode) debugPrint('[PriceHistoryService] Error: $e');
       return [];
     }
   }
