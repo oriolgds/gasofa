@@ -130,7 +130,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
           displayName: name,
         );
 
-        _mapController.move(latLng, 13.0);
+        if (latLng.latitude.isFinite && latLng.longitude.isFinite) {
+          _mapController.move(latLng, 13.0);
+        }
       }
     });
   }
@@ -338,13 +340,16 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                               });
                               widget.onStationSelected?.call(true);
                             }
-                            _mapController.move(
-                              LatLng(
-                                item.station.latitude,
-                                item.station.longitude,
-                              ),
-                              _mapController.camera.zoom,
-                            );
+                            if (item.station.latitude.isFinite &&
+                                item.station.longitude.isFinite) {
+                              _mapController.move(
+                                LatLng(
+                                  item.station.latitude,
+                                  item.station.longitude,
+                                ),
+                                _mapController.camera.zoom,
+                              );
+                            }
                           },
                           child: _PriceMarker(
                             price: item.station.getPrice(
@@ -632,7 +637,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     const SizedBox(height: 12),
                     GestureDetector(
                       onTap: () async {
-                        if (provider.userPosition != null) {
+                        if (provider.userPosition != null &&
+                            provider.userPosition!.latitude.isFinite &&
+                            provider.userPosition!.longitude.isFinite) {
                           _mapController.move(
                             LatLng(
                               provider.userPosition!.latitude,
@@ -649,7 +656,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
 
                         if (provider.userPosition != null &&
                             _mapController.camera.center == previousCenter &&
-                            _mapController.camera.zoom == previousZoom) {
+                            _mapController.camera.zoom == previousZoom &&
+                            provider.userPosition!.latitude.isFinite &&
+                            provider.userPosition!.longitude.isFinite) {
                           _mapController.move(
                             LatLng(
                               provider.userPosition!.latitude,

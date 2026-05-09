@@ -227,13 +227,21 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
 
   Widget _buildMiniMap(BuildContext context) {
     final theme = Theme.of(context);
+
+    double lat = widget.station.latitude;
+    double lng = widget.station.longitude;
+    if (!lat.isFinite || !lng.isFinite) {
+      lat = 40.4168;
+      lng = -3.7038;
+    }
+
     return Stack(
       children: [
         FlutterMap(
           options: MapOptions(
             initialCenter: LatLng(
-              widget.station.latitude,
-              widget.station.longitude,
+              lat,
+              lng,
             ),
             initialZoom: 15,
             interactionOptions: const InteractionOptions(
@@ -250,8 +258,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               markers: [
                 Marker(
                   point: LatLng(
-                    widget.station.latitude,
-                    widget.station.longitude,
+                    lat,
+                    lng,
                   ),
                   width: 40,
                   height: 40,
@@ -710,49 +718,60 @@ class _FullScreenMapScreen extends StatelessWidget {
           ),
         ),
       ),
-      body: FlutterMap(
-        options: MapOptions(
-          initialCenter: LatLng(station.latitude, station.longitude),
-          initialZoom: 16,
-          interactionOptions: const InteractionOptions(
-            flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-          ),
-        ),
-        children: [
-          TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName: 'com.gasofa.app',
-            evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
-          ),
-          MarkerLayer(
-            markers: [
-              Marker(
-                point: LatLng(station.latitude, station.longitude),
-                width: 48,
-                height: 48,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 4),
-                    boxShadow: [
-                      BoxShadow(
-                        color: theme.colorScheme.primary.withAlpha(100),
-                        blurRadius: 15,
-                        offset: const Offset(0, 4),
+      body: Builder(
+        builder: (context) {
+          double lat = station.latitude;
+          double lng = station.longitude;
+          if (!lat.isFinite || !lng.isFinite) {
+            lat = 40.4168;
+            lng = -3.7038;
+          }
+
+          return FlutterMap(
+            options: MapOptions(
+              initialCenter: LatLng(lat, lng),
+              initialZoom: 16,
+              interactionOptions: const InteractionOptions(
+                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+              ),
+            ),
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.gasofa.app',
+                evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
+              ),
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: LatLng(lat, lng),
+                    width: 48,
+                    height: 48,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: theme.colorScheme.primary.withAlpha(100),
+                            blurRadius: 15,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                    ],
+                      child: const Icon(
+                        Icons.local_gas_station_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.local_gas_station_rounded,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ),
+                ],
               ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
