@@ -3,8 +3,8 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
 import '../services/preferences_service.dart';
+import '../services/analytics_service.dart';
 
 /// All tutorial steps in linear order.
 /// Steps 0-4: MainShell bottom nav walkthrough (informational, no forced navigation)
@@ -62,9 +62,9 @@ class TutorialProvider extends ChangeNotifier {
 
     try {
       if (skipped) {
-        await FirebaseAnalytics.instance.logEvent(name: 'tutorial_skipped');
+        await AnalyticsService.logEvent('tutorial_skipped');
       } else {
-        await FirebaseAnalytics.instance.logEvent(name: 'tutorial_completed');
+        await AnalyticsService.logEvent('tutorial_completed');
       }
     } catch (e) {
       debugPrint('Error logging tutorial analytics: $e');

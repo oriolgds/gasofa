@@ -12,6 +12,7 @@ import 'eu_stats_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/bouncing_widget.dart';
+import '../services/analytics_service.dart';
 
 class MoreMenuScreen extends StatefulWidget {
   const MoreMenuScreen({super.key});
@@ -87,6 +88,7 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                     icon: Icons.local_offer_rounded,
                     color: theme.colorScheme.primary,
                     onTap: () {
+                      AnalyticsService.logPageView('discounts');
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -103,6 +105,7 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                     icon: Icons.bar_chart_rounded,
                     color: theme.colorScheme.secondary,
                     onTap: () {
+                      AnalyticsService.logPageView('eu_stats');
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -119,6 +122,7 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                     icon: Icons.info_outline_rounded,
                     color: theme.colorScheme.onSurfaceVariant,
                     onTap: () {
+                      AnalyticsService.logPageView('about');
                       Navigator.push(
                         context,
                         MaterialPageRoute(

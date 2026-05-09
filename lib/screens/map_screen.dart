@@ -25,6 +25,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 import '../widgets/filter_sheet.dart';
 import '../widgets/bouncing_widget.dart';
+import '../services/analytics_service.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
   final ValueChanged<bool>? onStationSelected;
@@ -201,6 +202,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                   if (_debounce?.isActive ?? false) _debounce!.cancel();
                   _debounce = Timer(const Duration(milliseconds: 200), () {
                     if (mounted) {
+                      if (position.zoom < _currentZoom) {
+                        AnalyticsService.logMapZoomOut(position.zoom);
+                      }
                       setState(() {
                         _currentBounds = position.visibleBounds;
                         _currentZoom = position.zoom;

@@ -28,6 +28,7 @@ import '../services/adapters/portugal_adapter.dart';
 import '../services/adapters/uk_adapter.dart';
 import '../models/discount_applier.dart';
 import '../models/user_discount.dart';
+import '../services/analytics_service.dart';
 
 enum SortMode { price, distance, combined }
 
@@ -226,6 +227,7 @@ class GasStationsProvider extends ChangeNotifier {
   void setSearchRadius(double km) {
     final clamped = km.clamp(5.0, 100.0);
     if (_searchRadiusKm == clamped) return;
+    AnalyticsService.logFilterChanged('search_radius', clamped);
     _searchRadiusKm = clamped;
     _saveFiltersState();
     _calculatePriceThresholds();
@@ -243,6 +245,7 @@ class GasStationsProvider extends ChangeNotifier {
 
   void setHideCooperatives(bool hide) {
     if (_hideCooperatives == hide) return;
+    AnalyticsService.logFilterChanged('hide_cooperatives', hide);
     _hideCooperatives = hide;
     _saveFiltersState();
     _calculatePriceThresholds();
@@ -251,6 +254,7 @@ class GasStationsProvider extends ChangeNotifier {
 
   void setIsOpen24h(bool isOpen) {
     if (_isOpen24h == isOpen) return;
+    AnalyticsService.logFilterChanged('is_open_24h', isOpen);
     _isOpen24h = isOpen;
     _saveFiltersState();
     _calculatePriceThresholds();
@@ -259,6 +263,8 @@ class GasStationsProvider extends ChangeNotifier {
 
   void setPriceRange(double? min, double? max) {
     if (_minPriceFilter == min && _maxPriceFilter == max) return;
+    AnalyticsService.logFilterChanged('price_range_min', min);
+    AnalyticsService.logFilterChanged('price_range_max', max);
     _minPriceFilter = min;
     _maxPriceFilter = max;
     _saveFiltersState();
@@ -573,6 +579,7 @@ class GasStationsProvider extends ChangeNotifier {
 
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      AnalyticsService.logFilterChanged('search_query', query);
       _searchQuery = query;
       _calculatePriceThresholds();
       notifyListeners();
@@ -674,6 +681,7 @@ class GasStationsProvider extends ChangeNotifier {
     required double lng,
     required String displayName,
   }) async {
+    AnalyticsService.logFilterChanged('city_filter', displayName);
     // Save current GPS context before context switching
     if (!hasCityFilter && _userPosition != null && _listStations.isNotEmpty) {
       _gpsCachedListStations = List.from(_listStations);
@@ -695,6 +703,7 @@ class GasStationsProvider extends ChangeNotifier {
   Future<void> setFuelType(FuelType fuelType) async {
     if (_selectedFuelType == fuelType) return;
 
+    AnalyticsService.logFilterChanged('fuel_type', fuelType.name);
     _selectedFuelType = fuelType;
 
     // Save to preferences
@@ -712,6 +721,7 @@ class GasStationsProvider extends ChangeNotifier {
 
   /// Set province filter
   void setProvince(String? provinceCode) {
+    AnalyticsService.logFilterChanged('province', provinceCode);
     _selectedProvinceCode = provinceCode;
     notifyListeners();
   }
@@ -720,6 +730,7 @@ class GasStationsProvider extends ChangeNotifier {
   Future<void> setSortMode(SortMode mode) async {
     if (_sortMode == mode) return;
 
+    AnalyticsService.logFilterChanged('sort_mode', mode.name);
     _sortMode = mode;
     await _saveFiltersState();
     notifyListeners(); // Notify to update UI selection state

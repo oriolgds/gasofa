@@ -19,6 +19,7 @@ import '../services/brand_service.dart';
 import '../services/database_service.dart';
 import '../widgets/bouncing_widget.dart';
 import '../config/constants.dart';
+import '../services/analytics_service.dart';
 
 class AddDiscountScreen extends StatefulWidget {
   final UserDiscount? existing;
@@ -212,6 +213,7 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
     } else {
       provider.addDiscount(discount);
     }
+    AnalyticsService.logCardConfigured(isEditing: _isEditing);
     Navigator.pop(context);
   }
 
