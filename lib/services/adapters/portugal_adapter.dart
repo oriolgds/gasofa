@@ -22,55 +22,110 @@ class PortugalAdapter implements FuelApiAdapter {
     final Map<String, List<_PriceRecord>> stationPrices = {};
     final Map<String, Map<String, dynamic>> stationInfo = {};
 
-    int page = 1;
-    bool hasMore = true;
+    const pageSize = 500;
 
-    while (hasMore) {
-      final uri = Uri.parse(
-        '$_baseUrl?idsTiposComb=&idMarca=&idTipoPosto='
-        '&idDistrito=&idsMunicipios=&qtdPorPagina=500&pagina=$page',
-      );
+    final initialUri = Uri.parse(
+      '$_baseUrl?idsTiposComb=&idMarca=&idTipoPosto='
+      '&idDistrito=&idsMunicipios=&qtdPorPagina=$pageSize&pagina=1',
+    );
 
-      final response = await http.get(uri);
+    final initialResponse = await http.get(initialUri);
 
-      if (response.statusCode != 200) {
-        throw Exception('Portugal DGEG API error: ${response.statusCode}');
-      }
+    if (initialResponse.statusCode != 200) {
+      throw Exception('Portugal DGEG API error: ${initialResponse.statusCode}');
+    }
 
-      final data = json.decode(response.body);
+    final initialData = json.decode(initialResponse.body);
 
-      // The API returns a result object with 'resultado' array
-      final List<dynamic> results =
-          data['resultado'] ?? data['Resultado'] ?? [];
+    // The API returns a result object with 'resultado' array
+    final List<dynamic> initialResults =
+        initialData['resultado'] ?? initialData['Resultado'] ?? [];
 
-      if (results.isEmpty) {
-        // Try alternative response shape — sometimes it's a flat list
-        if (data is List) {
-          for (final item in data) {
-            _processRecord(item, stationPrices, stationInfo);
-          }
-          hasMore = false;
-          break;
+    if (initialResults.isEmpty) {
+      // Try alternative response shape — sometimes it's a flat list
+      if (initialData is List) {
+        for (final item in initialData) {
+          _processRecord(item, stationPrices, stationInfo);
         }
-        hasMore = false;
-        break;
       }
-
-      for (final record in results) {
+    } else {
+      for (final record in initialResults) {
         _processRecord(record, stationPrices, stationInfo);
       }
 
-      // Check pagination
-      final pageSize = 500;
+      // Try to determine total pages from 'Quantidade' in the first record
+      final firstRecord = initialResults.first;
+      final quantidadeRaw =
+          firstRecord['Quantidade'] ?? firstRecord['quantidade'];
 
-      if (results.length < pageSize) {
-        hasMore = false;
-      } else {
-        page++;
+      int totalItems = 0;
+      if (quantidadeRaw != null) {
+        totalItems = int.tryParse(quantidadeRaw.toString()) ?? 0;
+      }
+
+      if (totalItems > pageSize) {
+        final totalPages = (totalItems / pageSize).ceil();
+        final futures = <Future<http.Response>>[];
+
+        for (int i = 2; i <= totalPages; i++) {
+          final uri = Uri.parse(
+            '$_baseUrl?idsTiposComb=&idMarca=&idTipoPosto='
+            '&idDistrito=&idsMunicipios=&qtdPorPagina=$pageSize&pagina=$i',
+          );
+          futures.add(http.get(uri));
+        }
+
+        final responses = await Future.wait(futures);
+
+        for (final response in responses) {
+          if (response.statusCode == 200) {
+            final data = json.decode(response.body);
+            final List<dynamic> results =
+                data['resultado'] ?? data['Resultado'] ?? [];
+
+            for (final record in results) {
+              _processRecord(record, stationPrices, stationInfo);
+            }
+          }
+        }
+      } else if (initialResults.length == pageSize) {
+        // Fallback to sequential fetching if 'Quantidade' is not reliable
+        int page = 2;
+        bool hasMore = true;
+
+        while (hasMore) {
+          final uri = Uri.parse(
+            '$_baseUrl?idsTiposComb=&idMarca=&idTipoPosto='
+            '&idDistrito=&idsMunicipios=&qtdPorPagina=$pageSize&pagina=$page',
+          );
+
+          final response = await http.get(uri);
+
+          if (response.statusCode != 200) {
+            break;
+          }
+
+          final data = json.decode(response.body);
+          final List<dynamic> results =
+              data['resultado'] ?? data['Resultado'] ?? [];
+
+          for (final record in results) {
+            _processRecord(record, stationPrices, stationInfo);
+          }
+
+          if (results.length < pageSize) {
+            hasMore = false;
+          } else {
+            page++;
+          }
+        }
       }
     }
 
-    final stations = await compute(_parseWorker, {'prices': stationPrices, 'info': stationInfo});
+    final stations = await compute(_parseWorker, {
+      'prices': stationPrices,
+      'info': stationInfo,
+    });
 
     if (kDebugMode) {
       debugPrint('PortugalAdapter: loaded ${stations.length} stations');
@@ -109,22 +164,24 @@ class PortugalAdapter implements FuelApiAdapter {
       final lng = _parseDouble(info['Longitude'] ?? info['longitude']);
       if (lat == null || lng == null || lat == 0.0 || lng == 0.0) continue;
 
-      stations.add(GasStation(
-        id: 'PT-$id',
-        name: (info['NomePosto'] ?? info['Marca'] ?? 'Posto').toString(),
-        address: (info['Morada'] ?? info['morada'] ?? '').toString(),
-        postalCode: (info['CodPostal'] ?? info['codPostal'] ?? '').toString(),
-        locality: (info['Localidade'] ?? info['localidade'] ?? '').toString(),
-        municipality:
-            (info['Municipio'] ?? info['municipio'] ?? '').toString(),
-        province: (info['Distrito'] ?? info['distrito'] ?? '').toString(),
-        municipioId: '',
-        latitude: lat,
-        longitude: lng,
-        schedule: (info['Horario'] ?? info['horario'] ?? '').toString(),
-        prices: priceMap,
-        country: Country.portugal,
-      ));
+      stations.add(
+        GasStation(
+          id: 'PT-$id',
+          name: (info['NomePosto'] ?? info['Marca'] ?? 'Posto').toString(),
+          address: (info['Morada'] ?? info['morada'] ?? '').toString(),
+          postalCode: (info['CodPostal'] ?? info['codPostal'] ?? '').toString(),
+          locality: (info['Localidade'] ?? info['localidade'] ?? '').toString(),
+          municipality: (info['Municipio'] ?? info['municipio'] ?? '')
+              .toString(),
+          province: (info['Distrito'] ?? info['distrito'] ?? '').toString(),
+          municipioId: '',
+          latitude: lat,
+          longitude: lng,
+          schedule: (info['Horario'] ?? info['horario'] ?? '').toString(),
+          prices: priceMap,
+          country: Country.portugal,
+        ),
+      );
     }
 
     return stations;
@@ -136,23 +193,24 @@ class PortugalAdapter implements FuelApiAdapter {
     Map<String, Map<String, dynamic>> stationInfo,
   ) {
     // Station ID — try multiple field name variants
-    final id = (record['Id'] ??
-            record['id'] ??
-            record['IdPosto'] ??
-            record['IDEESS'] ??
-            '')
-        .toString();
+    final id =
+        (record['Id'] ??
+                record['id'] ??
+                record['IdPosto'] ??
+                record['IDEESS'] ??
+                '')
+            .toString();
     if (id.isEmpty) return;
 
     stationInfo.putIfAbsent(id, () => record);
 
-    final fuelName = (record['TipoCombustivel'] ??
-            record['Combustivel'] ??
-            record['tipoCombustivel'] ??
-            '')
-        .toString();
-    final priceRaw =
-        record['Preco'] ?? record['preco'] ?? record['PrecoMedio'];
+    final fuelName =
+        (record['TipoCombustivel'] ??
+                record['Combustivel'] ??
+                record['tipoCombustivel'] ??
+                '')
+            .toString();
+    final priceRaw = record['Preco'] ?? record['preco'] ?? record['PrecoMedio'];
 
     final price = _parseDouble(priceRaw);
     if (fuelName.isNotEmpty && price != null && price > 0) {
