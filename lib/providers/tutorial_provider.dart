@@ -34,6 +34,12 @@ class TutorialProvider extends ChangeNotifier {
     _isActive = true;
     _currentStep = TutorialStep.listNav;
     notifyListeners();
+
+    // Mark as completed immediately so it doesn't show again on next launch
+    // even if the user never finishes or skips it manually.
+    PreferencesService.getInstance().then((prefs) {
+      prefs.completeTutorial();
+    });
   }
 
   /// Advance to the next step. If we're at the last step, complete the tutorial.
