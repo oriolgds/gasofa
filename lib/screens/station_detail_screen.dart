@@ -88,15 +88,149 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tutorial = context.read<TutorialProvider>();
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
 
-    // Always return a Stack so the widget tree structure never changes.
-    // Switching from returning `scaffold` to returning `Stack(scaffold, overlay)`
-    // would recreate the CustomScrollView and reset the scroll position.
     return Stack(
       children: [
         // ── Main content ──────────────────────────────────────────────
         Consumer<GasStationsProvider>(
           builder: (context, provider, _) {
+            if (isLandscape) {
+              // ── Landscape: two-column layout ───────────────────────
+              return Scaffold(
+                backgroundColor: theme.scaffoldBackgroundColor,
+                body: SafeArea(
+                  child: Column(
+                    children: [
+                      // Thin app bar row
+                      Container(
+                        color: theme.colorScheme.primary,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              onPressed: () => Navigator.pop(context),
+                              icon: const Icon(Icons.arrow_back_rounded,
+                                  size: 20),
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.black.withAlpha(51),
+                                foregroundColor: theme.colorScheme.onPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                widget.station.name,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onPrimary,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Consumer<GasStationsProvider>(
+                              builder: (context, provider, _) {
+                                final isFav =
+                                    provider.isFavorite(widget.station.id);
+                                return IconButton(
+                                  onPressed: () => provider
+                                      .toggleFavorite(widget.station.id),
+                                  icon: Icon(
+                                    isFav
+                                        ? Icons.favorite_rounded
+                                        : Icons.favorite_outline_rounded,
+                                    color: isFav
+                                        ? Colors.redAccent
+                                        : theme.colorScheme.onPrimary,
+                                  ),
+                                  style: IconButton.styleFrom(
+                                    backgroundColor:
+                                        Colors.black.withAlpha(51),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Two columns
+                      Expanded(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Left: map + station info
+                            Expanded(
+                              flex: 5,
+                              child: Column(
+                                children: [
+                                  SizedBox(
+                                    height: 220,
+                                    child: _buildMiniMap(context),
+                                  ),
+                                  Expanded(
+                                    child: SingleChildScrollView(
+                                      padding: const EdgeInsets.all(16),
+                                      child:
+                                          _buildStationInfo(context, theme),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            // Divider
+                            VerticalDivider(
+                              width: 1,
+                              color: theme.colorScheme.outlineVariant
+                                  .withAlpha(80),
+                            ),
+                            // Right: prices + savings + actions + chart
+                            Expanded(
+                              flex: 5,
+                              child: SingleChildScrollView(
+                                controller: _scrollController,
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    _buildPricesSection(
+                                        theme, provider.selectedFuelType),
+                                    const SizedBox(height: 16),
+                                    _buildSavingsCalculator(
+                                        context, theme, provider),
+                                    const SizedBox(height: 16),
+                                    _buildActionsSection(context, theme),
+                                    const SizedBox(height: 24),
+                                    if (widget.station.country ==
+                                        Country.spain) ...[
+                                      if (_loadChart)
+                                        Container(
+                                          key: _chartKey,
+                                          child: HistoricalPriceChartWidget(
+                                              station: widget.station),
+                                        )
+                                      else
+                                        const SizedBox(height: 240),
+                                      const SizedBox(height: 16),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            // ── Portrait: original single-column CustomScrollView ──────
             return Scaffold(
               backgroundColor: theme.scaffoldBackgroundColor,
               body: CustomScrollView(
@@ -108,6 +242,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                     pinned: true,
                     backgroundColor: theme.colorScheme.primary,
                     foregroundColor: theme.colorScheme.onPrimary,
+                    scrolledUnderElevation: 0,
+                    surfaceTintColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
                     flexibleSpace: FlexibleSpaceBar(
                       background: _buildMiniMap(context),
                     ),
@@ -122,7 +259,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                     actions: [
                       Consumer<GasStationsProvider>(
                         builder: (context, provider, _) {
-                          final isFav = provider.isFavorite(widget.station.id);
+                          final isFav =
+                              provider.isFavorite(widget.station.id);
                           return IconButton(
                             onPressed: () =>
                                 provider.toggleFavorite(widget.station.id),
@@ -151,23 +289,15 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Station info
                           _buildStationInfo(context, theme),
                           const SizedBox(height: 24),
-
-                          // All prices
-                          _buildPricesSection(theme, provider.selectedFuelType),
+                          _buildPricesSection(
+                              theme, provider.selectedFuelType),
                           const SizedBox(height: 24),
-
-                          // Savings calculator
                           _buildSavingsCalculator(context, theme, provider),
                           const SizedBox(height: 24),
-
-                          // Actions
                           _buildActionsSection(context, theme),
                           const SizedBox(height: 32),
-
-                          // Historical Chart
                           if (widget.station.country == Country.spain) ...[
                             if (_loadChart)
                               Container(

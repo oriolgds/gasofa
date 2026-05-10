@@ -40,6 +40,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
         final currentIds = provider.favoriteStationIds;
@@ -75,14 +77,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         return CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-              child: _buildHeader(context, provider, _localList!),
+              child: _buildHeader(context, provider, _localList!, isLandscape),
             ),
             if (isLoading)
               SliverFillRemaining(child: _buildSkeletonList(context))
             else if (_localList!.isEmpty)
               SliverFillRemaining(child: _buildEmptyState(context))
             else
-              _buildStationsList(context, provider, _localList!),
+              _buildStationsList(context, provider, _localList!, isLandscape),
 
             // Padding for the bottom app bar
             SliverToBoxAdapter(
@@ -100,39 +102,62 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     BuildContext context,
     GasStationsProvider provider,
     List<GasStation> stations,
+    bool isLandscape,
   ) {
     final theme = Theme.of(context);
+    final topPad = isLandscape
+        ? MediaQuery.of(context).padding.top + 8
+        : MediaQuery.of(context).padding.top + 80;
 
     return Container(
       padding: EdgeInsets.only(
-        top:
-            MediaQuery.of(context).padding.top +
-            80, // Account for fixed top bar
+        top: topPad,
         left: 20,
         right: 20,
-        bottom: 20,
+        bottom: isLandscape ? 12 : 20,
       ),
       decoration: BoxDecoration(color: theme.scaffoldBackgroundColor),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'your_favorites'.tr(),
-                style: TextStyle(
-                  color: theme.colorScheme.onSurface,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
+          if (!isLandscape)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'your_favorites'.tr(),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            )
+          else
+            // Compact title row for landscape
+            Row(
+              children: [
+                Icon(
+                  Icons.favorite_rounded,
+                  size: 16,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'your_favorites'.tr(),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
 
           // Sort options
           if (stations.isNotEmpty) ...[
-            const SizedBox(height: 16),
+            SizedBox(height: isLandscape ? 8 : 16),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -246,7 +271,28 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     BuildContext context,
     GasStationsProvider provider,
     List<GasStation> stations,
+    bool isLandscape,
   ) {
+    if (isLandscape) {
+      return SliverGrid(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          childAspectRatio: 3.2,
+        ),
+        delegate: SliverChildBuilderDelegate((context, index) {
+          final station = stations[index];
+          final priceCategory = provider.getCategoryForStation(station);
+          return _FavoriteStationCard(
+            station: station,
+            fuelType: provider.selectedFuelType,
+            priceCategory: priceCategory,
+            onTap: () => _navigateToDetail(context, station),
+          );
+        }, childCount: stations.length),
+      );
+    }
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
         final station = stations[index];

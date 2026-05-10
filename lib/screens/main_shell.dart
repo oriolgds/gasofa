@@ -338,7 +338,8 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     return Consumer<TutorialProvider>(
       builder: (context, tutorial, _) {
-        final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+        final size = MediaQuery.sizeOf(context);
+        final isLandscape = size.width > size.height;
 
         final contentStack = Stack(
           children: [
@@ -367,8 +368,13 @@ class _MainShellState extends State<MainShell> {
                     child: MapScreenRedesigned(
                       mapControlsKey: _mapControlsKey,
                       onStationSelected: (isSelected) {
-                        if (mounted && _hideBottomNav != isSelected) {
+                        // Only hide the bottom nav in portrait; in landscape the
+                        // side nav is always visible and the bottom nav doesn't exist.
+                        if (mounted && _hideBottomNav != isSelected && !isLandscape) {
                           setState(() => _hideBottomNav = isSelected);
+                        } else if (mounted && isLandscape && _hideBottomNav) {
+                          // Reset when switching back to landscape
+                          setState(() => _hideBottomNav = false);
                         }
                       },
                     ),
@@ -378,8 +384,10 @@ class _MainShellState extends State<MainShell> {
                   ),
                 ],
               ),
-              // Persistent Top Bar / Header
-              if (_navIndex != 4) _buildPersistentTopBar(context),
+
+              // Persistent Top Bar / Header — only in portrait
+              if (!isLandscape && _navIndex != 4)
+                _buildPersistentTopBar(context),
 
               if (!isLandscape)
                 AnimatedPositioned(
@@ -415,25 +423,12 @@ class _MainShellState extends State<MainShell> {
 
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          body: isLandscape
-              ? Row(
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      width: _hideBottomNav ? 0 : 96,
-                      curve: Curves.easeOutCubic,
-                      child: ClipRect(
-                        child: OverflowBox(
-                          alignment: Alignment.centerLeft,
-                          maxWidth: 96,
-                          child: _buildSideNav(context),
-                        ),
-                      ),
-                    ),
-                    Expanded(child: contentStack),
-                  ],
-                )
-              : contentStack,
+          body: Row(
+            children: [
+              isLandscape ? _buildSideNav(context) : const SizedBox.shrink(),
+              Expanded(child: contentStack),
+            ],
+          ),
         );
       },
     );
@@ -445,79 +440,74 @@ class _MainShellState extends State<MainShell> {
       builder: (context, provider, _) {
         return SafeArea(
           right: false,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 16, bottom: 16, left: 16),
-            child: Container(
-              width: 64,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface.withAlpha(240),
-                borderRadius: BorderRadius.circular(32),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withAlpha(
-                      theme.brightness == Brightness.dark ? 60 : 20,
-                    ),
-                    blurRadius: 20,
-                    offset: const Offset(8, 0),
+          child: Container(
+            // Use margin instead of Padding so the shadow can
+            // overflow to the right without being clipped.
+            margin: const EdgeInsets.only(top: 12, bottom: 12, left: 12),
+            width: 72,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface.withAlpha(240),
+              borderRadius: BorderRadius.circular(36),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(
+                    theme.brightness == Brightness.dark ? 70 : 25,
                   ),
-                ],
-                border: Border.all(
-                  color: theme.colorScheme.outlineVariant.withAlpha(50),
-                  width: 1,
+                  blurRadius: 24,
+                  offset: const Offset(4, 0),
                 ),
+              ],
+              border: Border.all(
+                color: theme.colorScheme.outlineVariant.withAlpha(60),
+                width: 1,
               ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _NavItem(
-                        key: _listNavKey,
-                        icon: Icons.format_list_bulleted_rounded,
-                        label: 'list'.tr(),
-                        selected: _navIndex == 0,
-                        onTap: () => _onNavTap(0),
-                      ),
-                      _NavItem(
-                        key: _favoritesNavKey,
-                        icon: Icons.favorite_rounded,
-                        label: 'favorites'.tr(),
-                        selected: _navIndex == 1,
-                        onTap: () => _onNavTap(1),
-                      ),
-                      // Spacer for the center button
-                      const Expanded(child: SizedBox()),
-                      _NavItem(
-                        key: _mapNavKey,
-                        icon: Icons.map_outlined,
-                        label: 'map'.tr(),
-                        selected: _navIndex == 3,
-                        onTap: () => _onNavTap(3),
-                      ),
-                      Consumer<UpdateService>(
-                        builder: (context, updateService, _) {
-                          return _NavItem(
-                            key: _moreNavKey,
-                            icon: Icons.menu_rounded,
-                            label: 'more'.tr(),
-                            selected: _navIndex == 4,
-                            hasBadge: updateService.updateAvailable,
-                            onTap: () => _onNavTap(4),
-                          );
-                        },
-                      ),
-                    ],
+                  _NavItem(
+                    key: _listNavKey,
+                    icon: Icons.format_list_bulleted_rounded,
+                    label: 'list'.tr(),
+                    selected: _navIndex == 0,
+                    onTap: () => _onNavTap(0),
                   ),
-                  // The highlighted floating Fuel Selector exactly in the middle
-                  Positioned(
-                    right: -12, // Protrudes to the right
+                  _NavItem(
+                    key: _favoritesNavKey,
+                    icon: Icons.favorite_rounded,
+                    label: 'favorites'.tr(),
+                    selected: _navIndex == 1,
+                    onTap: () => _onNavTap(1),
+                  ),
+                  // Fuel selector as the prominent centre item
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
                     child: _FuelNavItem(
                       key: _fuelSelectorNavKey,
                       iconColor: provider.selectedFuelType.color,
                       onTap: () => _onNavTap(2),
                     ),
+                  ),
+                  _NavItem(
+                    key: _mapNavKey,
+                    icon: Icons.map_outlined,
+                    label: 'map'.tr(),
+                    selected: _navIndex == 3,
+                    onTap: () => _onNavTap(3),
+                  ),
+                  Consumer<UpdateService>(
+                    builder: (context, updateService, _) {
+                      return _NavItem(
+                        key: _moreNavKey,
+                        icon: Icons.menu_rounded,
+                        label: 'more'.tr(),
+                        selected: _navIndex == 4,
+                        hasBadge: updateService.updateAvailable,
+                        onTap: () => _onNavTap(4),
+                      );
+                    },
                   ),
                 ],
               ),

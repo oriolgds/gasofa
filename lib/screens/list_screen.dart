@@ -240,26 +240,28 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
         return CustomScrollView(
           controller: widget.scrollController,
           slivers: [
             // Header
-            SliverToBoxAdapter(child: _buildHeader(context, provider)),
+            SliverToBoxAdapter(child: _buildHeader(context, provider, isLandscape)),
 
             // Content
             if ((provider.loadingState == LoadingState.loading ||
                     provider.loadingState == LoadingState.syncing) &&
                 provider.filteredStations.isEmpty)
-              SliverFillRemaining(child: _buildSkeletonList(context))
+              SliverFillRemaining(child: _buildSkeletonList(context, isLandscape))
             else if (provider.loadingState == LoadingState.error &&
                 provider.filteredStations.isEmpty)
               SliverFillRemaining(child: _buildErrorState(context, provider))
             else if (provider.filteredStations.isEmpty)
               SliverFillRemaining(child: _buildEmptyState(context))
             else
-              _buildStationsList(context, provider),
+              _buildStationsList(context, provider, isLandscape),
 
             SliverToBoxAdapter(
               child: SizedBox(
@@ -272,14 +274,17 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, GasStationsProvider provider) {
+  Widget _buildHeader(BuildContext context, GasStationsProvider provider, bool isLandscape) {
     final theme = Theme.of(context);
+    // In landscape the side nav takes the place of the top bar, so we only
+    // need a small amount of top padding.
+    final topPad = isLandscape
+        ? MediaQuery.of(context).padding.top + 8
+        : MediaQuery.of(context).padding.top + 80;
 
     return Container(
       padding: EdgeInsets.only(
-        top:
-            MediaQuery.of(context).padding.top +
-            80, // Increased to account for fixed top bar
+        top: topPad,
         left: 20,
         right: 20,
         bottom: 20,
@@ -640,7 +645,21 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     );
   }
 
-  Widget _buildSkeletonList(BuildContext context) {
+  Widget _buildSkeletonList(BuildContext context, bool isLandscape) {
+    if (isLandscape) {
+      return GridView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          childAspectRatio: 3.2,
+        ),
+        itemCount: 6,
+        itemBuilder: (context, index) => ShimmerCard(index: index),
+      );
+    }
     return ListView.builder(
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -652,8 +671,31 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
   Widget _buildStationsList(
     BuildContext context,
     GasStationsProvider provider,
+    bool isLandscape,
   ) {
     final stations = provider.filteredStations;
+
+    if (isLandscape) {
+      return SliverGrid(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          childAspectRatio: 3.2,
+        ),
+        delegate: SliverChildBuilderDelegate((context, index) {
+          final station = stations[index];
+          final priceCategory = provider.getCategoryForStation(station);
+          return _StationCard(
+            key: index == 0 ? widget.firstStationCardKey : null,
+            station: station,
+            fuelType: provider.selectedFuelType,
+            priceCategory: priceCategory,
+            onTap: () => _navigateToDetail(context, station),
+          );
+        }, childCount: stations.length),
+      );
+    }
 
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
