@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'about_screen.dart';
 import 'discounts_screen.dart';
+import 'announcements_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../services/update_service.dart';
@@ -85,6 +86,21 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                       context,
                       MaterialPageRoute(
                         builder: (context) => const DiscountsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                _MenuCardData(
+                  title: 'announcements'.tr(),
+                  subtitle: 'announcements_subtitle'.tr(),
+                  icon: Icons.card_giftcard_rounded,
+                  color: Colors.pink,
+                  onTap: () {
+                    AnalyticsService.logPageView('announcements');
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AnnouncementsScreen(),
                       ),
                     );
                   },

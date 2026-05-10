@@ -197,5 +197,7 @@
   "data_management": "Xestión de Datos",
   "delete_price_history_cache": "Eliminar caché do historial de prezos",
   "delete_all_cache": "Eliminar toda a caché local",
-  "cache_deleted": "Caché eliminada"
+  "cache_deleted": "Caché eliminada",
+  "announcements": "Anuncios",
+  "announcements_subtitle": "Novidades e avisos de Gasofa"
 }

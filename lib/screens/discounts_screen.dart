@@ -69,6 +69,8 @@ class _DiscountsScreenState extends State<DiscountsScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -191,52 +193,26 @@ class _DiscountsScreenState extends State<DiscountsScreen>
               else
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final discount = userProvider.discounts[index];
-                      return AnimatedBuilder(
-                        animation: _listAnim,
-                        builder: (context, child) {
-                          final delay = (index * 0.1).clamp(0.0, 0.6);
-                          final end = (delay + 0.4).clamp(0.0, 1.0);
-                          final curved = CurvedAnimation(
-                            parent: _listAnim,
-                            curve: Interval(
-                              delay,
-                              end,
-                              curve: Curves.easeOutBack,
-                            ),
-                          );
-                          return Transform.translate(
-                            offset: Offset(0, 50 * (1 - curved.value)),
-                            child: Transform.scale(
-                              scale: 0.95 + (0.05 * curved.value),
-                              child: Opacity(
-                                opacity: curved.value.clamp(0.0, 1.0),
-                                child: child,
-                              ),
-                            ),
-                          );
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: _WalletCard(
-                            discount: discount,
-                            onTap: () => _openAddDiscount(discount),
-                            onToggle: (val) {
-                              discount.isEnabled = val;
-                              userProvider.updateDiscount(
-                                discount.id,
-                                discount,
-                              );
-                            },
-                            onDelete: () =>
-                                userProvider.removeDiscount(discount.id),
+                  sliver: isLandscape
+                      ? SliverGrid(
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 16,
+                            mainAxisSpacing: 0,
+                            childAspectRatio: 1.4,
                           ),
+                          delegate: SliverChildBuilderDelegate((context, index) {
+                            final discount = userProvider.discounts[index];
+                            return _buildWalletCard(discount, index, userProvider);
+                          }, childCount: userProvider.discounts.length),
+                        )
+                      : SliverList(
+                          delegate: SliverChildBuilderDelegate((context, index) {
+                            final discount = userProvider.discounts[index];
+                            return _buildWalletCard(discount, index, userProvider);
+                          }, childCount: userProvider.discounts.length),
                         ),
-                      );
-                    }, childCount: userProvider.discounts.length),
-                  ),
                 ),
 
               // MINISTRY SECTION
@@ -264,20 +240,85 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                   ),
                 ),
                 const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      return _MinistryTicket(plan: provider.plans[index]);
-                    }, childCount: provider.plans.length),
-                  ),
-                ),
+                isLandscape
+                    ? SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              // Calculate 50% width with accurate spacing math
+                              final itemWidth = (constraints.maxWidth - 16) / 2;
+                              return Wrap(
+                                spacing: 16,
+                                runSpacing: 0, // uses child's margin
+                                children: provider.plans.map((plan) {
+                                  return SizedBox(
+                                    width: itemWidth,
+                                    child: _MinistryTicket(plan: plan),
+                                  );
+                                }).toList(),
+                              );
+                            },
+                          ),
+                        ),
+                      )
+                    : SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        sliver: SliverList(
+                          delegate: SliverChildBuilderDelegate((context, index) {
+                            return _MinistryTicket(plan: provider.plans[index]);
+                          }, childCount: provider.plans.length),
+                        ),
+                      ),
               ],
 
               const SliverToBoxAdapter(child: SizedBox(height: 140)),
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildWalletCard(UserDiscount discount, int index, UserDiscountsProvider userProvider) {
+    return AnimatedBuilder(
+      animation: _listAnim,
+      builder: (context, child) {
+        final delay = (index * 0.1).clamp(0.0, 0.6);
+        final end = (delay + 0.4).clamp(0.0, 1.0);
+        final curved = CurvedAnimation(
+          parent: _listAnim,
+          curve: Interval(
+            delay,
+            end,
+            curve: Curves.easeOutBack,
+          ),
+        );
+        return Transform.translate(
+          offset: Offset(0, 50 * (1 - curved.value)),
+          child: Transform.scale(
+            scale: 0.95 + (0.05 * curved.value),
+            child: Opacity(
+              opacity: curved.value.clamp(0.0, 1.0),
+              child: child,
+            ),
+          ),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: _WalletCard(
+          discount: discount,
+          onTap: () => _openAddDiscount(discount),
+          onToggle: (val) {
+            discount.isEnabled = val;
+            userProvider.updateDiscount(
+              discount.id,
+              discount,
+            );
+          },
+          onDelete: () => userProvider.removeDiscount(discount.id),
+        ),
       ),
     );
   }

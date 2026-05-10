@@ -481,14 +481,11 @@ class _MainShellState extends State<MainShell> {
                     selected: _navIndex == 1,
                     onTap: () => _onNavTap(1),
                   ),
-                  // Fuel selector as the prominent centre item
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: _FuelNavItem(
-                      key: _fuelSelectorNavKey,
-                      iconColor: provider.selectedFuelType.color,
-                      onTap: () => _onNavTap(2),
-                    ),
+                  // Fuel selector
+                  _FuelNavItem(
+                    key: _fuelSelectorNavKey,
+                    iconColor: provider.selectedFuelType.color,
+                    onTap: () => _onNavTap(2),
                   ),
                   _NavItem(
                     key: _mapNavKey,
@@ -497,14 +494,16 @@ class _MainShellState extends State<MainShell> {
                     selected: _navIndex == 3,
                     onTap: () => _onNavTap(3),
                   ),
-                  Consumer<UpdateService>(
-                    builder: (context, updateService, _) {
+                  Consumer2<UpdateService, AnnouncementsProvider>(
+                    builder: (context, updateService, announcementsProvider, _) {
+                      final hasUnseen =
+                          announcementsProvider.unseenAnnouncements.isNotEmpty;
                       return _NavItem(
                         key: _moreNavKey,
                         icon: Icons.menu_rounded,
                         label: 'more'.tr(),
                         selected: _navIndex == 4,
-                        hasBadge: updateService.updateAvailable,
+                        hasBadge: updateService.updateAvailable || hasUnseen,
                         onTap: () => _onNavTap(4),
                       );
                     },

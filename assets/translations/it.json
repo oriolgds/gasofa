@@ -197,5 +197,7 @@
   "data_management": "Gestione Dati",
   "delete_price_history_cache": "Elimina cache cronologia prezzi",
   "delete_all_cache": "Elimina tutta la cache locale",
-  "cache_deleted": "Cache eliminata"
+  "cache_deleted": "Cache eliminata",
+  "announcements": "Annunci",
+  "announcements_subtitle": "Novità e aggiornamenti"
 }

@@ -197,5 +197,7 @@
   "data_management": "Datuen Kudeaketa",
   "delete_price_history_cache": "Ezabatu prezioen historiaren katxea",
   "delete_all_cache": "Ezabatu tokiko cache guztia",
-  "cache_deleted": "Katxea ezabatu da"
+  "cache_deleted": "Katxea ezabatu da",
+  "announcements": "Iragarkiak",
+  "announcements_subtitle": "Albisteak eta oharrak"
 }

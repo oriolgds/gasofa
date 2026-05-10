@@ -52,6 +52,30 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             );
           }
 
+          final size = MediaQuery.sizeOf(context);
+          final isLandscape = size.width > size.height;
+
+          if (isLandscape) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final itemWidth = (constraints.maxWidth - 16) / 2;
+                  return Wrap(
+                    spacing: 16,
+                    runSpacing: 0, // uses child card's bottom margin
+                    children: announcements.map((announcement) {
+                      return SizedBox(
+                        width: itemWidth,
+                        child: _AnnouncementCard(announcement: announcement),
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+            );
+          }
+
           return ListView.builder(
             padding: const EdgeInsets.all(16),
             itemCount: announcements.length,
