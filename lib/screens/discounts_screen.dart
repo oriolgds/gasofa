@@ -25,6 +25,9 @@ class DiscountsScreen extends StatefulWidget {
 class _DiscountsScreenState extends State<DiscountsScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _listAnim;
+  bool _isSearching = false;
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -44,6 +47,7 @@ class _DiscountsScreenState extends State<DiscountsScreen>
   @override
   void dispose() {
     _listAnim.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -97,16 +101,67 @@ class _DiscountsScreenState extends State<DiscountsScreen>
               // HEADER
               SliverAppBar(
                 pinned: true,
-                expandedHeight: 140,
+                expandedHeight: _isSearching ? 180 : 140,
                 backgroundColor: theme.scaffoldBackgroundColor,
                 surfaceTintColor: Colors.transparent,
                 elevation: 0,
+                actions: [
+                  IconButton(
+                    icon: Icon(_isSearching ? Icons.close : Icons.search),
+                    onPressed: () {
+                      setState(() {
+                        if (_isSearching) {
+                          _isSearching = false;
+                          _searchQuery = '';
+                          _searchController.clear();
+                        } else {
+                          _isSearching = true;
+                        }
+                      });
+                    },
+                  ),
+                ],
+                bottom: _isSearching
+                    ? PreferredSize(
+                        preferredSize: const Size.fromHeight(60),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: TextField(
+                              controller: _searchController,
+                              autofocus: true,
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurface,
+                                fontSize: 16,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Buscar tarjeta...',
+                                hintStyle: TextStyle(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                              ),
+                              onChanged: (value) {
+                                setState(() {
+                                  _searchQuery = value;
+                                });
+                              },
+                            ),
+                          ),
+                        ),
+                      )
+                    : null,
                 flexibleSpace: LayoutBuilder(
                   builder: (context, constraints) {
                     final top = constraints.biggest.height;
                     final statusBarHeight = MediaQuery.of(context).padding.top;
-                    final collapsedHeight = kToolbarHeight + statusBarHeight;
-                    final expandedHeight = 140.0 + statusBarHeight;
+                    final collapsedHeight = kToolbarHeight + statusBarHeight + (_isSearching ? 60 : 0);
+                    final expandedHeight = (_isSearching ? 180.0 : 140.0) + statusBarHeight;
 
                     double t = 0.0;
                     if (top <= collapsedHeight) {
@@ -122,7 +177,7 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                     }
 
                     final leftPadding = 24.0 + (32.0 * t);
-                    final bottomPadding = 16.0 - (4.0 * t);
+                    final bottomPadding = 16.0 - (4.0 * t) + (_isSearching ? 60 : 0);
 
                     return FlexibleSpaceBar(
                       titlePadding: EdgeInsets.fromLTRB(leftPadding, 0, 24, bottomPadding),
@@ -144,8 +199,13 @@ class _DiscountsScreenState extends State<DiscountsScreen>
               ),
 
               // USER DISCOUNTS (Wallet Cards)
-              if (userProvider.discounts.isEmpty)
-                SliverToBoxAdapter(
+              Builder(builder: (context) {
+                final filteredDiscounts = userProvider.discounts.where((d) {
+                  return d.title.toLowerCase().contains(_searchQuery.toLowerCase());
+                }).toList();
+
+                if (userProvider.discounts.isEmpty) {
+                  return SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24.0,
@@ -189,9 +249,28 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                       ],
                     ),
                   ),
-                )
-              else
-                SliverPadding(
+                  );
+                }
+
+                if (filteredDiscounts.isEmpty && _searchQuery.isNotEmpty) {
+                  return SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Center(
+                        child: Text(
+                          'No hay resultados',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                return SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: isLandscape
                       ? SliverGrid(
@@ -203,17 +282,18 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                             childAspectRatio: 1.4,
                           ),
                           delegate: SliverChildBuilderDelegate((context, index) {
-                            final discount = userProvider.discounts[index];
+                            final discount = filteredDiscounts[index];
                             return _buildWalletCard(discount, index, userProvider);
-                          }, childCount: userProvider.discounts.length),
+                          }, childCount: filteredDiscounts.length),
                         )
                       : SliverList(
                           delegate: SliverChildBuilderDelegate((context, index) {
-                            final discount = userProvider.discounts[index];
+                            final discount = filteredDiscounts[index];
                             return _buildWalletCard(discount, index, userProvider);
-                          }, childCount: userProvider.discounts.length),
+                          }, childCount: filteredDiscounts.length),
                         ),
-                ),
+                );
+              }),
 
               // MINISTRY SECTION
               if (provider.loadingState == LoadingState.loading && provider.plans.isEmpty)

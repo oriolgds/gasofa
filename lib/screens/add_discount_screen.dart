@@ -44,7 +44,6 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
   bool _pickSpecificStations = false;
 
   List<BrandEntity> _brands = [];
-  bool _brandsLoading = true;
   CacheStore? _cacheStore;
 
   int? _colorIndex;
@@ -123,7 +122,6 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
     if (mounted) {
       setState(() {
         _brands = brands;
-        _brandsLoading = false;
       });
     }
   }
@@ -564,16 +562,41 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: rule.target == 'brand'
-                      ? BouncingWidget(
-                          onTap: () => _showBrandPickerModal(i, theme),
-                          child: Text(
-                            cont.text.isEmpty ? 'Toca para elegir...' : _capitalize(cont.text),
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: cont.text.isEmpty ? theme.colorScheme.onSurface.withValues(alpha:0.4) : theme.colorScheme.onSurface,
-                            ),
-                          ),
+                      ? Autocomplete<String>(
+                          initialValue: TextEditingValue(text: cont.text),
+                          optionsBuilder: (TextEditingValue textEditingValue) {
+                            if (textEditingValue.text.isEmpty) {
+                              return _brands.map((b) => _capitalize(b.brandId));
+                            }
+                            return _brands
+                                .map((b) => _capitalize(b.brandId))
+                                .where((brand) => brand.toLowerCase().contains(textEditingValue.text.toLowerCase()));
+                          },
+                          onSelected: (String selection) {
+                            setState(() {
+                              cont.text = selection;
+                              if (_titleController.text.isEmpty) {
+                                _titleController.text = selection;
+                              }
+                            });
+                          },
+                          fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
+                            return TextField(
+                              controller: textEditingController,
+                              focusNode: focusNode,
+                              onChanged: (value) {
+                                cont.text = value;
+                              },
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: theme.colorScheme.onSurface),
+                              decoration: InputDecoration(
+                                hintText: 'Elige una marca o escribe...',
+                                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha:0.3)),
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            );
+                          },
                         )
                       : TextField(
                           controller: cont,
@@ -620,73 +643,6 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  void _showBrandPickerModal(int ruleIndex, ThemeData theme) {
-    if (_brandsLoading) return;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: theme.scaffoldBackgroundColor,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Elige una marca', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: theme.colorScheme.onSurface)),
-              const SizedBox(height: 24),
-              Flexible(
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const BouncingScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3, childAspectRatio: 0.9, crossAxisSpacing: 16, mainAxisSpacing: 16,
-                  ),
-                  itemCount: _brands.length,
-                  itemBuilder: (context, index) {
-                    final brand = _brands[index];
-                    return BouncingWidget(
-                      onTap: () {
-                        String value = brand.keywords.isNotEmpty ? brand.keywords.first.toLowerCase() : brand.brandId.toLowerCase();
-                        setState(() {
-                          _ruleControllers[ruleIndex].text = value;
-                          if (_titleController.text.isEmpty) { _titleController.text = _capitalize(brand.brandId); }
-                        });
-                        Navigator.pop(ctx);
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: theme.colorScheme.onSurface.withValues(alpha:0.05), width: 2),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (brand.logoUrl.isNotEmpty)
-                              SizedBox(width: 40, height: 40, child: CachedNetworkImage(imageUrl: brand.logoUrl, fit: BoxFit.contain))
-                            else
-                              Icon(Icons.local_gas_station_rounded, color: theme.colorScheme.onSurface.withValues(alpha:0.3), size: 32),
-                            const SizedBox(height: 12),
-                            Text(
-                              _capitalize(brand.brandId),
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: theme.colorScheme.onSurface),
-                              maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 
