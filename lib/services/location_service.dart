@@ -46,11 +46,20 @@ class LocationService {
         return null;
       }
 
-      // Get position
+      // Try to get a fast cached position first
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null) {
+        // You could check if it's recent enough here, but for responsiveness,
+        // using the last known position immediately is best for pull-to-refresh
+        _lastPosition = lastKnown;
+        return _lastPosition;
+      }
+
+      // Fallback to getting current position if no cached position exists
       _lastPosition = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 15),
+          timeLimit: Duration(seconds: 5), // Reduced to 5 seconds for snappier UI
         ),
       );
 
