@@ -95,60 +95,84 @@ class _FuelPickerSheet extends StatelessWidget {
       groups.putIfAbsent(cat, () => []).add(fuel);
     }
 
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = MediaQuery.orientationOf(context) == Orientation.landscape;
+    
+    // Determine columns: wide screens (>900px) get 3, medium (>600px) or landscape get 2, others 1.
+    int crossAxisCount = 1;
+    if (size.width > 900) {
+      crossAxisCount = 3;
+    } else if (size.width > 600 || (isLandscape && size.width > 450)) {
+      crossAxisCount = 2;
+    }
+
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: size.height * 0.85,
+      ),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Handle
           Center(
             child: Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 20),
-              width: 36,
-              height: 4,
+              margin: const EdgeInsets.only(top: 12, bottom: 16),
+              width: 40,
+              height: 5,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.outline,
-                borderRadius: BorderRadius.circular(2),
+                color: Theme.of(context).colorScheme.outlineVariant.withAlpha(150),
+                borderRadius: BorderRadius.circular(2.5),
               ),
             ),
           ),
 
-          // Title
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-            child: Text(
-              'fuel_picker_title'.tr(),
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Theme.of(context).colorScheme.onSurface,
+          Flexible(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).padding.bottom + 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Title
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                    child: Text(
+                      'fuel_picker_title'.tr(),
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    child: Text(
+                      'fuel_picker_subtitle'.tr(),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+
+                  // Categories
+                  ...groups.entries.map(
+                    (entry) => _buildCategory(context, entry.key, entry.value, crossAxisCount),
+                  ),
+
+                  const SizedBox(height: 4),
+                ],
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Text(
-              'fuel_picker_subtitle'.tr(),
-              style: TextStyle(
-                fontSize: 13,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-
-          // Categories
-          ...groups.entries.map(
-            (entry) => _buildCategory(context, entry.key, entry.value),
-          ),
-
-          const SizedBox(height: 8),
         ],
       ),
     );
@@ -158,9 +182,10 @@ class _FuelPickerSheet extends StatelessWidget {
     BuildContext context,
     _FuelCategory category,
     List<FuelType> fuels,
+    int crossAxisCount,
   ) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -174,22 +199,42 @@ class _FuelPickerSheet extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: category.color,
                   shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: category.color.withAlpha(80),
+                      blurRadius: 4,
+                      spreadRadius: 1,
+                    ),
+                  ],
                 ),
               ),
               Text(
                 category.label.toUpperCase(),
                 style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  letterSpacing: 0.8,
+                  letterSpacing: 1.0,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          // Fuel cards
-          ...fuels.map((fuel) => _buildFuelRow(context, fuel, category)),
+          const SizedBox(height: 12),
+          // Responsive Fuel items grid
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: fuels.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              mainAxisExtent: 76, // Fixed uniform height
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 10,
+            ),
+            itemBuilder: (context, index) {
+              return _buildFuelRow(context, fuels[index], category);
+            },
+          ),
         ],
       ),
     );
@@ -202,23 +247,24 @@ class _FuelPickerSheet extends StatelessWidget {
   ) {
     final isSelected = provider.selectedFuelType == fuel;
     final color = category.color;
+    final theme = Theme.of(context);
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () {
         provider.setFuelType(fuel);
         Navigator.pop(context);
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           color: isSelected
               ? color.withAlpha(20)
-              : Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+              : theme.colorScheme.surfaceContainerHighest.withAlpha(150),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? color.withAlpha(120) : Colors.transparent,
+            color: isSelected ? color.withAlpha(140) : Colors.transparent,
             width: 1.5,
           ),
         ),
@@ -226,42 +272,50 @@ class _FuelPickerSheet extends StatelessWidget {
           children: [
             Icon(
               fuel.icon,
-              size: 20,
+              size: 22,
               color: isSelected
                   ? color
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
+                  : theme.colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     fuel.getLocalizedName(provider.selectedCountry),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.w500,
+                          ? FontWeight.w700
+                          : FontWeight.w600,
                       color: isSelected
                           ? color
-                          : Theme.of(context).colorScheme.onSurface,
+                          : theme.colorScheme.onSurface,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     _descriptionOf(fuel),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 1.1,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 8),
             if (isSelected)
-              Icon(Icons.check_rounded, size: 18, color: color)
+              Icon(Icons.check_circle_rounded, size: 20, color: color)
             else
-              const SizedBox(width: 18),
+              const SizedBox(width: 20),
           ],
         ),
       ),

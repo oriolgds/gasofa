@@ -199,5 +199,7 @@
   "delete_all_cache": "Eliminar tota la memòria cau local",
   "cache_deleted": "Memòria cau eliminada",
   "announcements": "Anuncis",
-  "announcements_subtitle": "Novetats i avisos de Gasofa"
+  "announcements_subtitle": "Novetats i avisos de Gasofa",
+  "no_announcements": "No hi ha anuncis en aquest moment.",
+  "read_more": "Llegir més"
 }

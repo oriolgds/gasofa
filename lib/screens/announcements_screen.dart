@@ -29,7 +29,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Announcements'),
+        title: Text('announcements'.tr()),
         backgroundColor: theme.colorScheme.surface,
         elevation: 0,
         centerTitle: true,
@@ -44,7 +44,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           if (announcements.isEmpty) {
             return Center(
               child: Text(
-                'No announcements right now.',
+                'no_announcements'.tr(),
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -169,7 +169,7 @@ class _AnnouncementCard extends StatelessWidget {
                     if (announcement.link != null)
                       TextButton(
                         onPressed: () => _launchUrl(announcement.link!),
-                        child: const Text('Read More'),
+                        child: Text('read_more'.tr()),
                       ),
                   ],
                 ),

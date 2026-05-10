@@ -199,5 +199,7 @@
   "delete_all_cache": "Supprimer tout le cache local",
   "cache_deleted": "Cache supprimé",
   "announcements": "Annonces",
-  "announcements_subtitle": "Nouvelles et mises à jour"
+  "announcements_subtitle": "Nouvelles et mises à jour",
+  "no_announcements": "Aucune annonce pour le moment.",
+  "read_more": "En savoir plus"
 }

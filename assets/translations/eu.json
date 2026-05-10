@@ -199,5 +199,7 @@
   "delete_all_cache": "Ezabatu tokiko cache guztia",
   "cache_deleted": "Katxea ezabatu da",
   "announcements": "Iragarkiak",
-  "announcements_subtitle": "Albisteak eta oharrak"
+  "announcements_subtitle": "Albisteak eta oharrak",
+  "no_announcements": "Ez dago iragarpenik une honetan.",
+  "read_more": "Irakurri gehiago"
 }

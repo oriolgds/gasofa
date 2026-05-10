@@ -199,5 +199,7 @@
   "delete_all_cache": "Eliminar toda la caché local",
   "cache_deleted": "Caché eliminada",
   "announcements": "Anuncios",
-  "announcements_subtitle": "Novedades y avisos de Gasofa"
+  "announcements_subtitle": "Novedades y avisos de Gasofa",
+  "no_announcements": "No hay anuncios en este momento.",
+  "read_more": "Leer más"
 }

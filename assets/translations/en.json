@@ -199,5 +199,7 @@
   "delete_all_cache": "Delete All Local Cache",
   "cache_deleted": "Cache deleted",
   "announcements": "Announcements",
-  "announcements_subtitle": "News and updates from Gasofa"
+  "announcements_subtitle": "News and updates from Gasofa",
+  "no_announcements": "No announcements right now.",
+  "read_more": "Read More"
 }
