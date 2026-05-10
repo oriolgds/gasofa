@@ -444,11 +444,13 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 ),
               ),
 
-            // Search, Filter, and Hide Tags Buttons (Top Right)
+            // Search, Filter, and Hide Tags Buttons
+            // Placed as a VERTICAL column on the top-left so they never
+            // overlap the zoom/layers controls column on the right.
             Positioned(
               top: MediaQuery.of(context).padding.top + 8,
-              right: 20,
-              child: Row(
+              left: 16,
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // Filter button
@@ -487,7 +489,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       );
                     },
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(height: 10),
 
                   // Search button
                   GestureDetector(
@@ -516,7 +518,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(height: 10),
 
                   // Hide tags button
                   GestureDetector(
