@@ -197,5 +197,7 @@
   "data_management": "Data Management",
   "delete_price_history_cache": "Delete Price History Cache",
   "delete_all_cache": "Delete All Local Cache",
-  "cache_deleted": "Cache deleted"
+  "cache_deleted": "Cache deleted",
+  "announcements": "Announcements",
+  "announcements_subtitle": "News and updates from Gasofa"
 }

@@ -162,24 +162,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Left: map + station info
+                            // Left: map filling all the left part
                             Expanded(
                               flex: 5,
-                              child: Column(
-                                children: [
-                                  SizedBox(
-                                    height: 220,
-                                    child: _buildMiniMap(context),
-                                  ),
-                                  Expanded(
-                                    child: SingleChildScrollView(
-                                      padding: const EdgeInsets.all(16),
-                                      child:
-                                          _buildStationInfo(context, theme),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                              child: _buildMiniMap(context),
                             ),
                             // Divider
                             VerticalDivider(
@@ -187,7 +173,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                               color: theme.colorScheme.outlineVariant
                                   .withAlpha(80),
                             ),
-                            // Right: prices + savings + actions + chart
+                            // Right: one scrolling column with everything else
                             Expanded(
                               flex: 5,
                               child: SingleChildScrollView(
@@ -197,6 +183,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.start,
                                   children: [
+                                    _buildStationInfo(context, theme),
+                                    const SizedBox(height: 24),
                                     _buildPricesSection(
                                         theme, provider.selectedFuelType),
                                     const SizedBox(height: 16),

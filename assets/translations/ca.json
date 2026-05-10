@@ -197,5 +197,7 @@
   "data_management": "Gestió de Dades",
   "delete_price_history_cache": "Eliminar la memòria cau de l'historial de preus",
   "delete_all_cache": "Eliminar tota la memòria cau local",
-  "cache_deleted": "Memòria cau eliminada"
+  "cache_deleted": "Memòria cau eliminada",
+  "announcements": "Anuncis",
+  "announcements_subtitle": "Novetats i avisos de Gasofa"
 }
