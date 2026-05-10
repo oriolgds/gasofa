@@ -66,8 +66,8 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                 ),
           body: Consumer<UpdateService>(
             builder: (context, updateService, _) {
-              // Define the menu cards as a list of data
-              final menuCards = <_MenuCardData>[
+              // Split the menu cards into sections
+              final mainMenuCards = <_MenuCardData>[
                 _MenuCardData(
                   title: 'language'.tr(),
                   subtitle: _getLanguageName(context.locale.languageCode),
@@ -135,6 +135,9 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                     );
                   },
                 ),
+              ];
+
+              final communityMenuCards = <_MenuCardData>[
                 _MenuCardData(
                   title: 'suggestions_feedback'.tr(),
                   subtitle: 'suggestions_feedback_subtitle'.tr(),
@@ -233,7 +236,7 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                         ),
                         delegate: SliverChildBuilderDelegate(
                           (context, index) {
-                            final card = menuCards[index];
+                            final card = mainMenuCards[index];
                             return _buildMenuCard(
                               context,
                               title: card.title,
@@ -243,7 +246,49 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                               onTap: card.onTap,
                             );
                           },
-                          childCount: menuCards.length,
+                          childCount: mainMenuCards.length,
+                        ),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        top: 24,
+                        bottom: 12,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: _buildSectionHeader(
+                          context,
+                          'community_and_support'.tr(),
+                        ),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                      ),
+                      sliver: SliverGrid(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 3.4,
+                        ),
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            final card = communityMenuCards[index];
+                            return _buildMenuCard(
+                              context,
+                              title: card.title,
+                              subtitle: card.subtitle,
+                              icon: card.icon,
+                              color: card.color,
+                              onTap: card.onTap,
+                            );
+                          },
+                          childCount: communityMenuCards.length,
                         ),
                       ),
                     ),
@@ -269,17 +314,35 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                   ],
                   _buildTelegramBanner(context, theme),
                   const SizedBox(height: 16),
-                  ...menuCards.map((card) => Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: _buildMenuCard(
+                  ...mainMenuCards.map((card) => Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _buildMenuCard(
+                          context,
+                          title: card.title,
+                          subtitle: card.subtitle,
+                          icon: card.icon,
+                          color: card.color,
+                          onTap: card.onTap,
+                        ),
+                      )),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16, top: 8),
+                    child: _buildSectionHeader(
                       context,
-                      title: card.title,
-                      subtitle: card.subtitle,
-                      icon: card.icon,
-                      color: card.color,
-                      onTap: card.onTap,
+                      'community_and_support'.tr(),
                     ),
-                  )),
+                  ),
+                  ...communityMenuCards.map((card) => Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _buildMenuCard(
+                          context,
+                          title: card.title,
+                          subtitle: card.subtitle,
+                          icon: card.icon,
+                          color: card.color,
+                          onTap: card.onTap,
+                        ),
+                      )),
                   SizedBox(
                     height: MediaQuery.textScalerOf(context).scale(100),
                   ),
@@ -589,6 +652,19 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(BuildContext context, String title) {
+    final theme = Theme.of(context);
+    return Text(
+      title,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w800,
+        color: theme.colorScheme.onSurfaceVariant.withAlpha(180),
+        letterSpacing: 1.2,
       ),
     );
   }
