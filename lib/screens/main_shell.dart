@@ -521,9 +521,10 @@ class _MainShellState extends State<MainShell> {
     final theme = Theme.of(context);
     final topPadding = MediaQuery.of(context).padding.top;
     final isFixed = _navIndex == 0 || _navIndex == 1 || _navIndex == 3;
+    final isMap = _navIndex == 3;
 
     if (!isFixed) {
-      // Keep it floating for Map screen to maximize view
+      // Keep it floating to maximize view
       return Positioned(
         top: topPadding + 8,
         left: 20,
@@ -537,27 +538,34 @@ class _MainShellState extends State<MainShell> {
       right: 0,
       child: ClipRRect(
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          filter: ImageFilter.blur(
+            sigmaX: isMap ? 0 : 12,
+            sigmaY: isMap ? 0 : 12,
+          ),
           child: Container(
             padding: EdgeInsets.only(
-              top: topPadding,
+              top: topPadding + (isMap ? 8 : 0),
               left: 20,
               right: 20,
-              bottom: 12,
+              bottom: isMap ? 0 : 12,
             ),
             decoration: BoxDecoration(
-              color: theme.scaffoldBackgroundColor.withAlpha(200),
+              color: isMap
+                  ? Colors.transparent
+                  : theme.scaffoldBackgroundColor.withAlpha(200),
               border: Border(
                 bottom: BorderSide(
-                  color: theme.colorScheme.outlineVariant.withAlpha(60),
-                  width: 1,
+                  color: isMap
+                      ? Colors.transparent
+                      : theme.colorScheme.outlineVariant.withAlpha(60),
+                  width: isMap ? 0 : 1,
                 ),
               ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(height: 8),
+                if (!isMap) const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -579,54 +587,67 @@ class _MainShellState extends State<MainShell> {
     return Consumer<AnnouncementsProvider>(
       builder: (context, provider, _) {
         final hasUnseen = provider.unseenAnnouncements.isNotEmpty;
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.account_balance_wallet_outlined),
-              color: theme.colorScheme.onSurfaceVariant,
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => const DiscountsScreen(),
+        return Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface.withAlpha(235),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(15),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                color: theme.colorScheme.onSurfaceVariant,
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const DiscountsScreen(),
+                    ),
+                  );
+                },
+              ),
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  IconButton(
+                    icon: const Icon(CupertinoIcons.gift),
+                    color: theme.colorScheme.onSurfaceVariant,
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const AnnouncementsScreen(),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                IconButton(
-                  icon: const Icon(CupertinoIcons.gift),
-                  color: theme.colorScheme.onSurfaceVariant,
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const AnnouncementsScreen(),
-                      ),
-                    );
-                  },
-                ),
-                if (hasUnseen)
-                  Positioned(
-                    right: 8,
-                    top: 8,
-                    child: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.error,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: theme.colorScheme.surface,
-                          width: 1.5,
+                  if (hasUnseen)
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.error,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: theme.colorScheme.surface,
+                            width: 1.5,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         );
       },
     );
