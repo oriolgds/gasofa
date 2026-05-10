@@ -240,35 +240,47 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
-        return CustomScrollView(
-          controller: widget.scrollController,
-          slivers: [
-            // Header
-            SliverToBoxAdapter(child: _buildHeader(context, provider, isLandscape)),
+        return RefreshIndicator(
+          color: theme.colorScheme.primary,
+          backgroundColor: theme.colorScheme.surface,
+          onRefresh: () async {
+            if (provider.useLocation) {
+              await provider.fetchUserLocation();
+            }
+            await provider.fetchStations();
+          },
+          child: CustomScrollView(
+            controller: widget.scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Header
+              SliverToBoxAdapter(child: _buildHeader(context, provider, isLandscape)),
 
-            // Content
-            if ((provider.loadingState == LoadingState.loading ||
-                    provider.loadingState == LoadingState.syncing) &&
-                provider.filteredStations.isEmpty)
-              SliverFillRemaining(child: _buildSkeletonList(context, isLandscape))
-            else if (provider.loadingState == LoadingState.error &&
-                provider.filteredStations.isEmpty)
-              SliverFillRemaining(child: _buildErrorState(context, provider))
-            else if (provider.filteredStations.isEmpty)
-              SliverFillRemaining(child: _buildEmptyState(context))
-            else
-              _buildStationsList(context, provider, isLandscape),
+              // Content
+              if ((provider.loadingState == LoadingState.loading ||
+                      provider.loadingState == LoadingState.syncing) &&
+                  provider.filteredStations.isEmpty)
+                SliverFillRemaining(child: _buildSkeletonList(context, isLandscape))
+              else if (provider.loadingState == LoadingState.error &&
+                  provider.filteredStations.isEmpty)
+                SliverFillRemaining(child: _buildErrorState(context, provider))
+              else if (provider.filteredStations.isEmpty)
+                SliverFillRemaining(child: _buildEmptyState(context))
+              else
+                _buildStationsList(context, provider, isLandscape),
 
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: MediaQuery.textScalerOf(context).scale(120),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: MediaQuery.textScalerOf(context).scale(120),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

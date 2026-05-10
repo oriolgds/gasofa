@@ -74,25 +74,37 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             provider.favoriteStationIds.isNotEmpty &&
             _localList!.isEmpty;
 
-        return CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: _buildHeader(context, provider, _localList!, isLandscape),
-            ),
-            if (isLoading)
-              SliverFillRemaining(child: _buildSkeletonList(context))
-            else if (_localList!.isEmpty)
-              SliverFillRemaining(child: _buildEmptyState(context))
-            else
-              _buildStationsList(context, provider, _localList!, isLandscape),
-
-            // Padding for the bottom app bar
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: MediaQuery.textScalerOf(context).scale(120),
+        final theme = Theme.of(context);
+        return RefreshIndicator(
+          color: theme.colorScheme.primary,
+          backgroundColor: theme.colorScheme.surface,
+          onRefresh: () async {
+            if (provider.useLocation) {
+              await provider.fetchUserLocation();
+            }
+            await provider.fetchStations();
+          },
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: _buildHeader(context, provider, _localList!, isLandscape),
               ),
-            ),
-          ],
+              if (isLoading)
+                SliverFillRemaining(child: _buildSkeletonList(context))
+              else if (_localList!.isEmpty)
+                SliverFillRemaining(child: _buildEmptyState(context))
+              else
+                _buildStationsList(context, provider, _localList!, isLandscape),
+
+              // Padding for the bottom app bar
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: MediaQuery.textScalerOf(context).scale(120),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );

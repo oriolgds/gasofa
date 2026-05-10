@@ -63,6 +63,23 @@ class LocationService {
     }
   }
 
+  /// Get position stream to track location changes
+  Stream<Position>? getPositionStream({int distanceFilter = 1000}) {
+    try {
+      return Geolocator.getPositionStream(
+        locationSettings: LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: distanceFilter, // Trigger update only when moving > 1000m
+        ),
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('Error getting location stream: $e');
+      }
+      return null;
+    }
+  }
+
   /// Open app settings for location permission
   Future<void> openLocationSettings() async {
     await openAppSettings();
