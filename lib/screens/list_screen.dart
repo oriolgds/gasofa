@@ -243,9 +243,14 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
+    final topPad = isLandscape
+        ? MediaQuery.of(context).padding.top + 8
+        : MediaQuery.of(context).padding.top + 80;
+
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
         return RefreshIndicator(
+          edgeOffset: topPad,
           color: theme.colorScheme.primary,
           backgroundColor: theme.colorScheme.surface,
           onRefresh: () async {
@@ -259,7 +264,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               // Header
-              SliverToBoxAdapter(child: _buildHeader(context, provider, isLandscape)),
+              SliverToBoxAdapter(child: _buildHeader(context, provider, isLandscape, topPad)),
 
               // Content
               if ((provider.loadingState == LoadingState.loading ||
@@ -286,13 +291,13 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, GasStationsProvider provider, bool isLandscape) {
+  Widget _buildHeader(
+    BuildContext context,
+    GasStationsProvider provider,
+    bool isLandscape,
+    double topPad,
+  ) {
     final theme = Theme.of(context);
-    // In landscape the side nav takes the place of the top bar, so we only
-    // need a small amount of top padding.
-    final topPad = isLandscape
-        ? MediaQuery.of(context).padding.top + 8
-        : MediaQuery.of(context).padding.top + 80;
 
     return Container(
       padding: EdgeInsets.only(

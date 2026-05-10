@@ -42,6 +42,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
+    final topPad = isLandscape
+        ? MediaQuery.of(context).padding.top + 8
+        : MediaQuery.of(context).padding.top + 80;
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
         final currentIds = provider.favoriteStationIds;
@@ -76,6 +79,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
         final theme = Theme.of(context);
         return RefreshIndicator(
+          edgeOffset: topPad,
           color: theme.colorScheme.primary,
           backgroundColor: theme.colorScheme.surface,
           onRefresh: () async {
@@ -88,7 +92,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
-                child: _buildHeader(context, provider, _localList!, isLandscape),
+                child: _buildHeader(context, provider, _localList!, isLandscape, topPad),
               ),
               if (isLoading)
                 SliverFillRemaining(child: _buildSkeletonList(context))
@@ -115,11 +119,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     GasStationsProvider provider,
     List<GasStation> stations,
     bool isLandscape,
+    double topPad,
   ) {
     final theme = Theme.of(context);
-    final topPad = isLandscape
-        ? MediaQuery.of(context).padding.top + 8
-        : MediaQuery.of(context).padding.top + 80;
 
     return Container(
       padding: EdgeInsets.only(
