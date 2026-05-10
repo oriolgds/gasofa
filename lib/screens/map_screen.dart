@@ -144,6 +144,11 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
 
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
+        final isLandscape = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
+        final baseTop = isLandscape
+            ? MediaQuery.paddingOf(context).top + 12
+            : MediaQuery.paddingOf(context).top + 88;
+
         // Default center (Spain)
         double centerLat = 40.4168;
         double centerLng = -3.7038;
@@ -394,9 +399,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         provider.loadingState == LoadingState.syncing) &&
                     provider.allFilteredStations.isEmpty))
               Positioned(
-                top:
-                    MediaQuery.of(context).padding.top +
-                    60, // Below info button
+                top: baseTop,
                 right: 16,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -448,7 +451,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
             // Placed as a VERTICAL column on the top-left so they never
             // overlap the zoom/layers controls column on the right.
             Positioned(
-              top: MediaQuery.of(context).padding.top + 8,
+              top: baseTop,
               left: 16,
               child: Column(
                 mainAxisSize: MainAxisSize.min,

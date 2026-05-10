@@ -520,7 +520,7 @@ class _MainShellState extends State<MainShell> {
   Widget _buildPersistentTopBar(BuildContext context) {
     final theme = Theme.of(context);
     final topPadding = MediaQuery.of(context).padding.top;
-    final isFixed = _navIndex == 0 || _navIndex == 1;
+    final isFixed = _navIndex == 0 || _navIndex == 1 || _navIndex == 3;
 
     if (!isFixed) {
       // Keep it floating for Map screen to maximize view
