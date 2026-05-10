@@ -240,47 +240,64 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
+    final topPad = isLandscape
+        ? MediaQuery.of(context).padding.top + 8
+        : MediaQuery.of(context).padding.top + 80;
+
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
-        return CustomScrollView(
-          controller: widget.scrollController,
-          slivers: [
-            // Header
-            SliverToBoxAdapter(child: _buildHeader(context, provider, isLandscape)),
+        return RefreshIndicator(
+          edgeOffset: topPad,
+          color: theme.colorScheme.primary,
+          backgroundColor: theme.colorScheme.surface,
+          onRefresh: () async {
+            if (provider.useLocation) {
+              await provider.fetchUserLocation();
+            }
+            await provider.fetchStations();
+          },
+          child: CustomScrollView(
+            controller: widget.scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Header
+              SliverToBoxAdapter(child: _buildHeader(context, provider, isLandscape, topPad)),
 
-            // Content
-            if ((provider.loadingState == LoadingState.loading ||
-                    provider.loadingState == LoadingState.syncing) &&
-                provider.filteredStations.isEmpty)
-              SliverFillRemaining(child: _buildSkeletonList(context, isLandscape))
-            else if (provider.loadingState == LoadingState.error &&
-                provider.filteredStations.isEmpty)
-              SliverFillRemaining(child: _buildErrorState(context, provider))
-            else if (provider.filteredStations.isEmpty)
-              SliverFillRemaining(child: _buildEmptyState(context))
-            else
-              _buildStationsList(context, provider, isLandscape),
+              // Content
+              if ((provider.loadingState == LoadingState.loading ||
+                      provider.loadingState == LoadingState.syncing) &&
+                  provider.filteredStations.isEmpty)
+                SliverFillRemaining(child: _buildSkeletonList(context, isLandscape))
+              else if (provider.loadingState == LoadingState.error &&
+                  provider.filteredStations.isEmpty)
+                SliverFillRemaining(child: _buildErrorState(context, provider))
+              else if (provider.filteredStations.isEmpty)
+                SliverFillRemaining(child: _buildEmptyState(context))
+              else
+                _buildStationsList(context, provider, isLandscape),
 
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: MediaQuery.textScalerOf(context).scale(120),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: MediaQuery.textScalerOf(context).scale(120),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
   }
 
-  Widget _buildHeader(BuildContext context, GasStationsProvider provider, bool isLandscape) {
+  Widget _buildHeader(
+    BuildContext context,
+    GasStationsProvider provider,
+    bool isLandscape,
+    double topPad,
+  ) {
     final theme = Theme.of(context);
-    // In landscape the side nav takes the place of the top bar, so we only
-    // need a small amount of top padding.
-    final topPad = isLandscape
-        ? MediaQuery.of(context).padding.top + 8
-        : MediaQuery.of(context).padding.top + 80;
 
     return Container(
       padding: EdgeInsets.only(

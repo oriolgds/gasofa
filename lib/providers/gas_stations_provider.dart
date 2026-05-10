@@ -192,6 +192,7 @@ class GasStationsProvider extends ChangeNotifier {
   // Caching and Optimization
   String? _processingStatus;
   Timer? _searchDebounce;
+  StreamSubscription<Position>? _locationSubscription;
 
   // Map Center tracking for dynamic regional loading
   double? _mapCenterLat;
@@ -385,6 +386,14 @@ class GasStationsProvider extends ChangeNotifier {
     BrandService().loadBrands();
     // Initial fetch from DB
     _loadFromDatabase();
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _bgLoadTimer?.cancel();
+    _locationSubscription?.cancel();
+    super.dispose();
   }
 
   /// Get all stations filtered by search and fuel, but NOT by province (for Map)
@@ -742,7 +751,58 @@ class GasStationsProvider extends ChangeNotifier {
   /// Toggle use of user location
   void setUseLocation(bool value) {
     _useLocation = value;
+    if (!value) {
+      _locationSubscription?.cancel();
+    } else if (_userPosition != null) {
+      _startLocationUpdates();
+    }
     notifyListeners();
+  }
+
+  void _startLocationUpdates() {
+    _locationSubscription?.cancel();
+    _locationSubscription = _locationService.getPositionStream()?.listen((Position position) async {
+      if (!_useLocation) return;
+
+      _userPosition = position;
+      _saveUserLocation();
+
+      final detectedCountry =
+          Country.fromCoordinates(
+            position.latitude,
+            position.longitude,
+          ) ??
+          Country.spain;
+
+      bool shouldFetch = false;
+      if (detectedCountry != _selectedCountry) {
+        _selectedCountry = detectedCountry;
+        _listStations = _stations
+            .where((s) => s.country == _selectedCountry)
+            .toList();
+        shouldFetch = true;
+      } else if (_selectedCountry.usesRegionalLoading) {
+        // Need to check if province changed or just recalculate
+        shouldFetch = true;
+      }
+
+      if (_stations.isNotEmpty) {
+        await _distanceService.calculateDistances(
+          _stations,
+          position.latitude,
+          position.longitude,
+        );
+        if (_sortMode == SortMode.distance || _sortMode == SortMode.combined) {
+          await _sortListStationsAsync();
+        }
+      }
+
+      notifyListeners();
+
+      if (shouldFetch) {
+        await fetchStations();
+      }
+    });
   }
 
   /// Get user's current location
@@ -789,6 +849,7 @@ class GasStationsProvider extends ChangeNotifier {
       }
 
       notifyListeners();
+      _startLocationUpdates();
       return true;
     }
     return false;
