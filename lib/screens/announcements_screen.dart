@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:shimmer/shimmer.dart';
 import '../providers/announcements_provider.dart';
 import '../models/announcement.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -37,55 +38,129 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       body: Consumer<AnnouncementsProvider>(
         builder: (context, provider, child) {
           if (provider.isLoading) {
-            return const Center(child: CircularProgressIndicator());
+            return _buildShimmerLoading(context);
           }
 
           final announcements = provider.announcements;
           if (announcements.isEmpty) {
-            return Center(
-              child: Text(
-                'no_announcements'.tr(),
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            );
+            return _buildEmptyState(context);
           }
 
-          final size = MediaQuery.sizeOf(context);
-          final isLandscape = size.width > size.height;
+          return _buildResponsiveContent(context, announcements);
+        },
+      ),
+    );
+  }
 
-          if (isLandscape) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final itemWidth = (constraints.maxWidth - 16) / 2;
-                  return Wrap(
-                    spacing: 16,
-                    runSpacing: 0, // uses child card's bottom margin
-                    children: announcements.map((announcement) {
-                      return SizedBox(
-                        width: itemWidth,
-                        child: _AnnouncementCard(announcement: announcement),
-                      );
-                    }).toList(),
-                  );
-                },
-              ),
-            );
-          }
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: announcements.length,
-            itemBuilder: (context, index) {
-              final announcement = announcements[index];
-              return _AnnouncementCard(announcement: announcement);
-            },
+  Widget _buildShimmerLoading(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    
+    return Shimmer.fromColors(
+      baseColor: isDark ? Colors.grey[850]! : Colors.grey[300]!,
+      highlightColor: isDark ? Colors.grey[800]! : Colors.grey[100]!,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: 3,
+        physics: const NeverScrollableScrollPhysics(),
+        itemBuilder: (context, index) {
+          return Container(
+            height: 260,
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
           );
         },
       ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.notifications_none_rounded,
+                size: 64,
+                color: theme.colorScheme.primary.withAlpha(180),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'no_announcements'.tr(),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'announcements_subtitle'.tr(),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant.withAlpha(180),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildResponsiveContent(BuildContext context, List<Announcement> items) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double maxWidth = constraints.maxWidth;
+        // Intelligently choose columns based on width (1 for mobile, 2 for large phones/small tablet, 3 for large tablets)
+        final int columns = maxWidth > 900 ? 3 : (maxWidth > 600 ? 2 : 1);
+        
+        if (columns == 1) {
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: items.length,
+            itemBuilder: (context, index) => _AnnouncementCard(announcement: items[index]),
+          );
+        }
+
+        // Distribute items sequentially across column arrays to form dynamic Masonry behavior natively
+        final List<List<Announcement>> bucketedItems = List.generate(columns, (_) => []);
+        for (int i = 0; i < items.length; i++) {
+          bucketedItems[i % columns].add(items[i]);
+        }
+
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.all(12), 
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: List.generate(columns, (colIndex) {
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Column(
+                    children: bucketedItems[colIndex].map((announcement) {
+                      return _AnnouncementCard(announcement: announcement);
+                    }).toList(),
+                  ),
+                ),
+              );
+            }),
+          ),
+        );
+      },
     );
   }
 }
