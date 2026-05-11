@@ -542,16 +542,29 @@ class _WalletCardState extends State<_WalletCard> {
     _computeCachedValues();
   }
 
+  bool _hasRulesChanged(List<DiscountRule> oldRules, List<DiscountRule> newRules) {
+    if (oldRules.length != newRules.length) return true;
+    for (int i = 0; i < oldRules.length; i++) {
+      if (oldRules[i].target != newRules[i].target ||
+          oldRules[i].value != newRules[i].value ||
+          oldRules[i].logicalOperator != newRules[i].logicalOperator) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @override
   void didUpdateWidget(covariant _WalletCard old) {
     super.didUpdateWidget(old);
     // Recompute only when the discount data actually changes
     if (old.discount.id != widget.discount.id ||
+        old.discount.title != widget.discount.title ||
         old.discount.amount != widget.discount.amount ||
         old.discount.isPercentage != widget.discount.isPercentage ||
         old.discount.colorIndex != widget.discount.colorIndex ||
         old.discount.isEnabled != widget.discount.isEnabled ||
-        old.discount.rules.length != widget.discount.rules.length) {
+        _hasRulesChanged(old.discount.rules, widget.discount.rules)) {
       _computeCachedValues();
     }
   }
