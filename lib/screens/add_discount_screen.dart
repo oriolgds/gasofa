@@ -573,12 +573,68 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                                 .where((brand) => brand.toLowerCase().contains(textEditingValue.text.toLowerCase()));
                           },
                           onSelected: (String selection) {
+                            FocusScope.of(context).unfocus();
                             setState(() {
                               cont.text = selection;
+                              rule.value = selection;
                               if (_titleController.text.isEmpty) {
                                 _titleController.text = selection;
                               }
                             });
+                          },
+                          optionsViewBuilder: (context, onSelected, options) {
+                            return Align(
+                              alignment: Alignment.topLeft,
+                              child: Material(
+                                elevation: 4.0,
+                                borderRadius: BorderRadius.circular(12),
+                                color: theme.colorScheme.surface,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxHeight: 200, maxWidth: 250),
+                                  child: ListView.builder(
+                                    padding: EdgeInsets.zero,
+                                    shrinkWrap: true,
+                                    itemCount: options.length,
+                                    itemBuilder: (BuildContext context, int index) {
+                                      final String option = options.elementAt(index);
+                                      final logoUrl = BrandService().getLogoUrl(option);
+                                      return InkWell(
+                                        onTap: () {
+                                          onSelected(option);
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(12.0),
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                width: 32,
+                                                height: 32,
+                                                decoration: const BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: Colors.white,
+                                                ),
+                                                clipBehavior: Clip.antiAlias,
+                                                child: logoUrl != null
+                                                    ? CachedNetworkImage(imageUrl: logoUrl, fit: BoxFit.contain)
+                                                    : Icon(Icons.local_gas_station_rounded, size: 18, color: theme.colorScheme.onSurface),
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Text(
+                                                option,
+                                                style: TextStyle(
+                                                  color: theme.colorScheme.onSurface,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            );
                           },
                           fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
                             return TextField(
