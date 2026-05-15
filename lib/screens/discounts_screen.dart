@@ -268,7 +268,30 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                       isSearching: _isSearching,
                       searchQuery: _searchQuery,
                       isLandscape: isLandscape,
-                      onDelete: (d) => userProvider.removeDiscount(d.id),
+                                            onDelete: (d) {
+                        final removed = d;
+                        userProvider.removeDiscount(d.id);
+                        ScaffoldMessenger.of(context).clearSnackBars();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Eliminado: ${d.title}',
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            action: SnackBarAction(
+                              label: 'Deshacer',
+                              textColor: theme.colorScheme.primary,
+                              onPressed: () => userProvider.addDiscount(removed),
+                            ),
+                          ),
+                        );
+                      },
                       onToggle: (d, val) {
                         d.isEnabled = val;
                         userProvider.updateDiscount(d.id, d);
