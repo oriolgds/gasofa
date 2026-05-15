@@ -376,8 +376,29 @@ class _AnimatedWalletCards extends StatelessWidget {
           bool isMatch = false;
           if (!isSearching) {
             isMatch = true;
-          } else if (searchQuery.isNotEmpty && d.title.toLowerCase().contains(searchQuery.toLowerCase())) {
-            isMatch = true;
+          } else if (searchQuery.isNotEmpty) {
+            final query = searchQuery.toLowerCase();
+            if (d.title.toLowerCase().contains(query)) {
+              isMatch = true;
+            } else {
+              // Check brand and other non-hidden rules
+              final rulesLabel = d.rules
+                  .where((r) => r.target != null && !r.target!.startsWith('_'))
+                  .map((r) => r.value ?? '')
+                  .join(' ')
+                  .toLowerCase();
+                  
+              // Check discount amounts (cents and percentages)
+              double c = d.isPercentage ? 0.0 : d.amount;
+              double p = d.isPercentage ? d.amount : 0.0;
+              for (var r in d.rules) {
+                if (r.target == '_percent') p += double.tryParse(r.value ?? '0') ?? 0;
+                if (r.target == '_cents') c += double.tryParse(r.value ?? '0') ?? 0;
+              }
+              final amountStr = '${c > 0 ? c.toStringAsFixed(0) : ''} ${p > 0 ? p.toStringAsFixed(0) : ''}';
+
+              isMatch = rulesLabel.contains(query) || amountStr.contains(query);
+            }
           } else {
             isMatch = false;
           }
