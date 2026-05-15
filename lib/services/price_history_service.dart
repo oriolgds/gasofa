@@ -15,8 +15,11 @@
 library;
 
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:msgpack_dart/msgpack_dart.dart' as msgpack;
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import '../models/historical_price_entry.dart';
@@ -29,6 +32,7 @@ class PriceHistoryService {
   factory PriceHistoryService() => _instance;
   PriceHistoryService._internal();
 
+  static const _platform = MethodChannel('com.oriolgds.gasofa/play_integrity');
   final DatabaseService _db = DatabaseService();
 
   // ── Cache TTLs ─────────────────────────────────────────────────────────────
@@ -114,20 +118,57 @@ class PriceHistoryService {
     return '${diff.inDays}d';
   }
 
+  Future<String?> _getPlayIntegrityToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    final cachedToken = prefs.getString('play_integrity_token');
+    final tokenTime = prefs.getInt('play_integrity_token_time') ?? 0;
+    
+    // Cache for 2 hours
+    if (cachedToken != null && DateTime.now().millisecondsSinceEpoch - tokenTime < 2 * 60 * 60 * 1000) {
+      return cachedToken;
+    }
+
+    try {
+      final random = Random.secure();
+      final bytes = List<int>.generate(32, (_) => random.nextInt(256));
+      final nonce = base64UrlEncode(bytes).replaceAll('=', '');
+      
+      final String? token = await _platform.invokeMethod('requestIntegrityToken', {'nonce': nonce});
+      if (token != null) {
+        await prefs.setString('play_integrity_token', token);
+        await prefs.setInt('play_integrity_token_time', DateTime.now().millisecondsSinceEpoch);
+      }
+      return token;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[PriceHistoryService] Integrity Error: $e');
+      return null;
+    }
+  }
+
   // ── API fetch (MessagePack with JSON fallback) ────────────────────────────
 
   Future<List<HistoricalPriceEntry>> _fetchFromApi(
     String stationId,
     String interval,
   ) async {
+    String? integrityToken;
+    if (['year1', 'year2', 'year5'].contains(interval)) {
+      integrityToken = await _getPlayIntegrityToken();
+    }
+
     final uri = Uri.parse(
       '$_apiBaseUrl?stationId=$stationId&interval=$interval',
     );
     try {
-      final response = await http.get(uri, headers: {
+      final headers = <String, String>{
         'Accept': 'application/x-msgpack',
         'X-App-Token': _appToken,
-      }).timeout(const Duration(seconds: 15));
+      };
+      if (integrityToken != null) {
+        headers['X-Play-Integrity'] = integrityToken;
+      }
+
+      final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
         if (kDebugMode) {
