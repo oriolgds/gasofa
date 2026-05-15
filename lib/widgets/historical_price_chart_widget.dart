@@ -438,39 +438,7 @@ Widget _buildChart(
 
     if (knownPoints.isEmpty) continue;
 
-    List<FlSpot> spots = [];
-    if (knownPoints.length == 1) {
-      spots.add(knownPoints.first);
-    } else {
-      int k = 0;
-      final minDate = DateTime.fromMillisecondsSinceEpoch(minX.toInt());
-      final maxDate = DateTime.fromMillisecondsSinceEpoch(maxX.toInt());
-      DateTime current = minDate;
-
-      while (!current.isAfter(maxDate)) {
-        final currentX = current.millisecondsSinceEpoch.toDouble();
-
-        while (k < knownPoints.length - 1 &&
-            knownPoints[k].x < currentX - 1000) {
-          k++;
-        }
-
-        if (k == 0) {
-          spots.add(FlSpot(currentX, knownPoints.first.y));
-        } else {
-          final left = knownPoints[k - 1];
-          final right = knownPoints[k];
-          if (currentX >= right.x - 1000) {
-            spots.add(FlSpot(currentX, right.y));
-          } else {
-            final double t = (currentX - left.x) / (right.x - left.x);
-            final y = left.y + (right.y - left.y) * t;
-            spots.add(FlSpot(currentX, y));
-          }
-        }
-        current = DateTime(current.year, current.month, current.day + 1);
-      }
-    }
+    List<FlSpot> spots = knownPoints;
 
     lines.add(
       LineChartBarData(
