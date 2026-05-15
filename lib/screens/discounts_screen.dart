@@ -90,299 +90,331 @@ class _DiscountsScreenState extends State<DiscountsScreen>
       },
       child: Scaffold(
         backgroundColor: theme.scaffoldBackgroundColor,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openAddDiscount(),
-        backgroundColor: theme.colorScheme.primary,
-        elevation: 4,
-        icon: const Icon(Icons.add_rounded, color: Colors.white),
-        label: const Text(
-          'Nueva Tarjeta',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 16,
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => _openAddDiscount(),
+          backgroundColor: theme.colorScheme.primary,
+          elevation: 4,
+          icon: const Icon(Icons.add_rounded, color: Colors.white),
+          label: const Text(
+            'Nueva Tarjeta',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 16,
+            ),
           ),
         ),
-      ),
-      body: Consumer2<DiscountsProvider, UserDiscountsProvider>(
-        builder: (context, provider, userProvider, _) {
-          return CustomScrollView(
-            clipBehavior: Clip.none,
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // HEADER
-              SliverAppBar(
-                pinned: true,
-                expandedHeight: _isSearching ? 180 : 140,
-                backgroundColor: theme.scaffoldBackgroundColor,
-                surfaceTintColor: Colors.transparent,
-                elevation: 0,
-                actions: [
-                  IconButton(
-                    icon: Icon(_isSearching ? Icons.close : Icons.search),
-                    onPressed: () {
-                      setState(() {
-                        if (_isSearching) {
-                          _isSearching = false;
-                          _searchQuery = '';
-                          _searchController.clear();
-                        } else {
-                          _isSearching = true;
-                        }
-                      });
-                    },
-                  ),
-                ],
-                bottom: _isSearching
-                    ? PreferredSize(
-                        preferredSize: const Size.fromHeight(60),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(12),
+        body: Consumer2<DiscountsProvider, UserDiscountsProvider>(
+          builder: (context, provider, userProvider, _) {
+            return CustomScrollView(
+              clipBehavior: Clip.none,
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                // HEADER
+                SliverAppBar(
+                  pinned: true,
+                  expandedHeight: _isSearching ? 180 : 140,
+                  backgroundColor: theme.scaffoldBackgroundColor,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  actions: [
+                    IconButton(
+                      icon: Icon(_isSearching ? Icons.close : Icons.search),
+                      onPressed: () {
+                        setState(() {
+                          if (_isSearching) {
+                            _isSearching = false;
+                            _searchQuery = '';
+                            _searchController.clear();
+                          } else {
+                            _isSearching = true;
+                          }
+                        });
+                      },
+                    ),
+                  ],
+                  bottom: _isSearching
+                      ? PreferredSize(
+                          preferredSize: const Size.fromHeight(60),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
                             ),
-                            child: TextField(
-                              controller: _searchController,
-                              autofocus: true,
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurface,
-                                fontSize: 16,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color:
+                                    theme.colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              decoration: InputDecoration(
-                                hintText: 'Buscar tarjeta...',
-                                hintStyle: TextStyle(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                              child: TextField(
+                                controller: _searchController,
+                                autofocus: true,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurface,
+                                  fontSize: 16,
                                 ),
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                decoration: InputDecoration(
+                                  hintText: 'Buscar tarjeta...',
+                                  hintStyle: TextStyle(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                  border: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 14,
+                                  ),
+                                ),
+                                onChanged: (value) {
+                                  setState(() {
+                                    _searchQuery = value;
+                                  });
+                                },
                               ),
-                              onChanged: (value) {
-                                setState(() {
-                                  _searchQuery = value;
-                                });
-                              },
                             ),
                           ),
-                        ),
-                      )
-                    : null,
-                flexibleSpace: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final top = constraints.biggest.height;
-                    final statusBarHeight = MediaQuery.of(context).padding.top;
-                    final collapsedHeight = kToolbarHeight + statusBarHeight + (_isSearching ? 60 : 0);
-                    final expandedHeight = (_isSearching ? 180.0 : 140.0) + statusBarHeight;
+                        )
+                      : null,
+                  flexibleSpace: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final top = constraints.biggest.height;
+                      final statusBarHeight = MediaQuery.of(
+                        context,
+                      ).padding.top;
+                      final collapsedHeight =
+                          kToolbarHeight +
+                          statusBarHeight +
+                          (_isSearching ? 60 : 0);
+                      final expandedHeight =
+                          (_isSearching ? 180.0 : 140.0) + statusBarHeight;
 
-                    double t = 0.0;
-                    if (top <= collapsedHeight) {
-                      t = 1.0;
-                    } else if (top >= expandedHeight) {
-                      t = 0.0;
-                    } else {
-                      t =
-                          (1.0 -
-                                  ((top - collapsedHeight) /
-                                      (expandedHeight - collapsedHeight)))
-                              .clamp(0.0, 1.0);
+                      double t = 0.0;
+                      if (top <= collapsedHeight) {
+                        t = 1.0;
+                      } else if (top >= expandedHeight) {
+                        t = 0.0;
+                      } else {
+                        t =
+                            (1.0 -
+                                    ((top - collapsedHeight) /
+                                        (expandedHeight - collapsedHeight)))
+                                .clamp(0.0, 1.0);
+                      }
+
+                      final leftPadding = 24.0 + (32.0 * t);
+                      final bottomPadding =
+                          16.0 - (4.0 * t) + (_isSearching ? 60 : 0);
+
+                      return FlexibleSpaceBar(
+                        titlePadding: EdgeInsets.fromLTRB(
+                          leftPadding,
+                          0,
+                          24,
+                          bottomPadding,
+                        ),
+                        title: Text(
+                          'Mi Cartera',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        background: Container(
+                          color: theme.scaffoldBackgroundColor,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                // USER DISCOUNTS (Wallet Cards)
+                Builder(
+                  builder: (context) {
+                    if (userProvider.discounts.isEmpty) {
+                      return SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24.0,
+                            vertical: 40,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.primary.withValues(
+                                    alpha: 0.1,
+                                  ),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.account_balance_wallet_rounded,
+                                  size: 48,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              Text(
+                                'Cartera vacía',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Añade tus tarjetas de fidelización para que se apliquen los descuentos automáticamente.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
                     }
 
-                    final leftPadding = 24.0 + (32.0 * t);
-                    final bottomPadding = 16.0 - (4.0 * t) + (_isSearching ? 60 : 0);
-
-                    return FlexibleSpaceBar(
-                      titlePadding: EdgeInsets.fromLTRB(leftPadding, 0, 24, bottomPadding),
-                      title: Text(
-                        'Mi Cartera',
-                        style: TextStyle(
-                          color: theme.colorScheme.onSurface,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.5,
+                    return SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: SliverToBoxAdapter(
+                        child: _AnimatedWalletCards(
+                          discounts: userProvider.discounts,
+                          isSearching: _isSearching,
+                          searchQuery: _searchQuery,
+                          isLandscape: isLandscape,
+                          onDelete: (d) {
+                            final removed = d;
+                            userProvider.removeDiscount(d.id);
+                            ScaffoldMessenger.of(context).clearSnackBars();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Eliminado: ${d.title}',
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                backgroundColor:
+                                    theme.colorScheme.surfaceContainerHighest,
+                                behavior: SnackBarBehavior.floating,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                action: SnackBarAction(
+                                  label: 'Deshacer',
+                                  textColor: theme.colorScheme.primary,
+                                  onPressed: () =>
+                                      userProvider.addDiscount(removed),
+                                ),
+                              ),
+                            );
+                          },
+                          onToggle: (d, val) {
+                            d.isEnabled = val;
+                            userProvider.updateDiscount(d.id, d);
+                          },
+                          onTap: (d) => _openAddDiscount(d),
+                          listAnim: _listAnim,
                         ),
-                      ),
-                      background: Container(
-                        color: theme.scaffoldBackgroundColor,
                       ),
                     );
                   },
                 ),
-              ),
 
-              // USER DISCOUNTS (Wallet Cards)
-              Builder(builder: (context) {
-                if (userProvider.discounts.isEmpty) {
-                  return SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24.0,
-                      vertical: 40,
+                // MINISTRY SECTION
+                if (provider.loadingState == LoadingState.loading &&
+                    provider.plans.isEmpty)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32.0),
+                      child: Center(child: CircularProgressIndicator()),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withValues(
-                              alpha: 0.1,
-                            ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.account_balance_wallet_rounded,
-                            size: 48,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          'Cartera vacía',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Añade tus tarjetas de fidelización para que se apliquen los descuentos automáticamente.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  );
-                }
-
-                return SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverToBoxAdapter(
-                    child: _AnimatedWalletCards(
-                      discounts: userProvider.discounts,
-                      isSearching: _isSearching,
-                      searchQuery: _searchQuery,
-                      isLandscape: isLandscape,
-                                            onDelete: (d) {
-                        final removed = d;
-                        userProvider.removeDiscount(d.id);
-                        ScaffoldMessenger.of(context).clearSnackBars();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Eliminado: ${d.title}',
+                  )
+                else if (provider.plans.isNotEmpty) ...[
+                  SliverAnimatedOpacity(
+                    opacity: _isSearching ? 0.0 : 1.0,
+                    duration: const Duration(milliseconds: 300),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 24),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: Text(
+                              'Planes Oficiales',
                               style: TextStyle(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurface,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
                               ),
                             ),
-                            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            action: SnackBarAction(
-                              label: 'Deshacer',
-                              textColor: theme.colorScheme.primary,
-                              onPressed: () => userProvider.addDiscount(removed),
-                            ),
                           ),
-                        );
-                      },
-                      onToggle: (d, val) {
-                        d.isEnabled = val;
-                        userProvider.updateDiscount(d.id, d);
-                      },
-                      onTap: (d) => _openAddDiscount(d),
-                      listAnim: _listAnim,
+                          const SizedBox(height: 16),
+                        ],
+                      ),
                     ),
                   ),
-                );
-              }),
-
-              // MINISTRY SECTION
-              if (provider.loadingState == LoadingState.loading && provider.plans.isEmpty)
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 32.0),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                )
-              else if (provider.plans.isNotEmpty) ...[
-                SliverAnimatedOpacity(
-                  opacity: _isSearching ? 0.0 : 1.0,
-                  duration: const Duration(milliseconds: 300),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 24),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Text(
-                            'Planes Oficiales',
-                            style: TextStyle(
-                              color: theme.colorScheme.onSurface,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
+                  SliverAnimatedOpacity(
+                    opacity: _isSearching ? 0.0 : 1.0,
+                    duration: const Duration(milliseconds: 300),
+                    sliver: isLandscape
+                        ? SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  // Calculate 50% width with accurate spacing math
+                                  final itemWidth =
+                                      (constraints.maxWidth - 16) / 2;
+                                  return Wrap(
+                                    spacing: 16,
+                                    runSpacing: 0, // uses child's margin
+                                    children: provider.plans.map((plan) {
+                                      return SizedBox(
+                                        width: itemWidth,
+                                        child: _MinistryTicket(plan: plan),
+                                      );
+                                    }).toList(),
+                                  );
+                                },
+                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                    ),
-                  ),
-                ),
-                SliverAnimatedOpacity(
-                  opacity: _isSearching ? 0.0 : 1.0,
-                  duration: const Duration(milliseconds: 300),
-                  sliver: isLandscape
-                      ? SliverToBoxAdapter(
-                          child: Padding(
+                          )
+                        : SliverPadding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: LayoutBuilder(
-                              builder: (context, constraints) {
-                                // Calculate 50% width with accurate spacing math
-                                final itemWidth = (constraints.maxWidth - 16) / 2;
-                                return Wrap(
-                                  spacing: 16,
-                                  runSpacing: 0, // uses child's margin
-                                  children: provider.plans.map((plan) {
-                                    return SizedBox(
-                                      width: itemWidth,
-                                      child: _MinistryTicket(plan: plan),
-                                    );
-                                  }).toList(),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate((
+                                context,
+                                index,
+                              ) {
+                                return _MinistryTicket(
+                                  plan: provider.plans[index],
                                 );
-                              },
+                              }, childCount: provider.plans.length),
                             ),
                           ),
-                        )
-                      : SliverPadding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate((context, index) {
-                              return _MinistryTicket(plan: provider.plans[index]);
-                            }, childCount: provider.plans.length),
-                          ),
-                        ),
-                ),
-              ],
+                  ),
+                ],
 
-              const SliverToBoxAdapter(child: SizedBox(height: 140)),
-            ],
-          );
-        },
-      ),
+                const SliverToBoxAdapter(child: SizedBox(height: 140)),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
-
-
 }
 
 class _CardLayoutInfo {
@@ -436,15 +468,18 @@ class _AnimatedWalletCards extends StatelessWidget {
                   .map((r) => r.value ?? '')
                   .join(' ')
                   .toLowerCase();
-                  
+
               // Check discount amounts (cents and percentages)
               double c = d.isPercentage ? 0.0 : d.amount;
               double p = d.isPercentage ? d.amount : 0.0;
               for (var r in d.rules) {
-                if (r.target == '_percent') p += double.tryParse(r.value ?? '0') ?? 0;
-                if (r.target == '_cents') c += double.tryParse(r.value ?? '0') ?? 0;
+                if (r.target == '_percent')
+                  p += double.tryParse(r.value ?? '0') ?? 0;
+                if (r.target == '_cents')
+                  c += double.tryParse(r.value ?? '0') ?? 0;
               }
-              final amountStr = '${c > 0 ? c.toStringAsFixed(0) : ''} ${p > 0 ? p.toStringAsFixed(0) : ''}';
+              final amountStr =
+                  '${c > 0 ? c.toStringAsFixed(0) : ''} ${p > 0 ? p.toStringAsFixed(0) : ''}';
 
               isMatch = rulesLabel.contains(query) || amountStr.contains(query);
             }
@@ -453,10 +488,14 @@ class _AnimatedWalletCards extends StatelessWidget {
           }
 
           if (isMatch) {
-            layoutInfos.add(_CardLayoutInfo(isMatch: true, displayIndex: matchCount));
+            layoutInfos.add(
+              _CardLayoutInfo(isMatch: true, displayIndex: matchCount),
+            );
             matchCount++;
           } else {
-            layoutInfos.add(_CardLayoutInfo(isMatch: false, displayIndex: nonMatchCount));
+            layoutInfos.add(
+              _CardLayoutInfo(isMatch: false, displayIndex: nonMatchCount),
+            );
             nonMatchCount++;
           }
         }
@@ -480,7 +519,9 @@ class _AnimatedWalletCards extends StatelessWidget {
         }
 
         double stackSpacing = 16.0;
-        double nonMatchingHeight = nonMatchCount > 0 ? cardHeight + ((nonMatchCount - 1) * stackSpacing) : 0;
+        double nonMatchingHeight = nonMatchCount > 0
+            ? cardHeight + ((nonMatchCount - 1) * stackSpacing)
+            : 0;
         double totalHeight = stackStartY + nonMatchingHeight + spacingY;
 
         return TweenAnimationBuilder<double>(
@@ -504,7 +545,9 @@ class _AnimatedWalletCards extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -514,7 +557,8 @@ class _AnimatedWalletCards extends StatelessWidget {
                     final info = layoutInfos[i];
 
                     double top, left, width;
-                    bool isGrayedOut = isSearching && searchQuery.isNotEmpty && !info.isMatch;
+                    bool isGrayedOut =
+                        isSearching && searchQuery.isNotEmpty && !info.isMatch;
 
                     if (info.isMatch) {
                       if (isLandscape) {
@@ -548,7 +592,11 @@ class _AnimatedWalletCards extends StatelessWidget {
                           final end = (delay + 0.4).clamp(0.0, 1.0);
                           final curved = CurvedAnimation(
                             parent: listAnim,
-                            curve: Interval(delay, end, curve: Curves.easeOutBack),
+                            curve: Interval(
+                              delay,
+                              end,
+                              curve: Curves.easeOutBack,
+                            ),
                           );
                           return Transform.translate(
                             offset: Offset(0, 50 * (1 - curved.value)),
@@ -573,7 +621,7 @@ class _AnimatedWalletCards extends StatelessWidget {
                         ),
                       ),
                     );
-                  })
+                  }),
                 ],
               ),
             );
@@ -607,24 +655,29 @@ class _TiltController extends ValueNotifier<_TiltData> {
 
   _TiltController._internal() : super(const _TiltData(0.0, 0.0)) {
     try {
-      _sub = accelerometerEventStream(
-        samplingPeriod: const Duration(milliseconds: 16), // 60Hz for fluid updates
-      ).listen((event) {
-        final old = value;
-        // Normalize to [-1,1] and apply a dead-zone to ignore small trembles
-        var rawPitch = (event.y / 9.8).clamp(-1.0, 1.0);
-        var rawRoll = (event.x / 9.8).clamp(-1.0, 1.0);
-        const deadZone = 0.08;
-        if (rawPitch.abs() < deadZone) rawPitch = 0.0;
-        if (rawRoll.abs() < deadZone) rawRoll = 0.0;
-        // Clamp range — allows noticeable tilt but caps extremes
-        final targetPitch = rawPitch.clamp(-0.8, 0.8);
-        final targetRoll = rawRoll.clamp(-0.8, 0.8);
-        // Smooth interpolation — responsive but not jittery
-        final newPitch = ui.lerpDouble(old.pitch, targetPitch, 0.15) ?? old.pitch;
-        final newRoll = ui.lerpDouble(old.roll, targetRoll, 0.15) ?? old.roll;
-        value = _TiltData(newPitch, newRoll);
-      });
+      _sub =
+          accelerometerEventStream(
+            samplingPeriod: const Duration(
+              milliseconds: 16,
+            ), // 60Hz for fluid updates
+          ).listen((event) {
+            final old = value;
+            // Normalize to [-1,1] and apply a dead-zone to ignore small trembles
+            var rawPitch = (event.y / 9.8).clamp(-1.0, 1.0);
+            var rawRoll = (event.x / 9.8).clamp(-1.0, 1.0);
+            const deadZone = 0.08;
+            if (rawPitch.abs() < deadZone) rawPitch = 0.0;
+            if (rawRoll.abs() < deadZone) rawRoll = 0.0;
+            // Clamp range — allows noticeable tilt but caps extremes
+            final targetPitch = rawPitch.clamp(-0.8, 0.8);
+            final targetRoll = rawRoll.clamp(-0.8, 0.8);
+            // Smooth interpolation — responsive but not jittery
+            final newPitch =
+                ui.lerpDouble(old.pitch, targetPitch, 0.15) ?? old.pitch;
+            final newRoll =
+                ui.lerpDouble(old.roll, targetRoll, 0.15) ?? old.roll;
+            value = _TiltData(newPitch, newRoll);
+          });
     } catch (_) {}
   }
 
@@ -642,48 +695,7 @@ class _TiltController extends ValueNotifier<_TiltData> {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// Lightweight shimmer flare painter (replaces AnimatedContainer overlay)
-// ════════════════════════════════════════════════════════════════════════════
-
-class _ShimmerFlarePainter extends CustomPainter {
-  final double roll;
-  final double pitch;
-
-  _ShimmerFlarePainter({required this.roll, required this.pitch});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Soft radial glow that follows the tilt — no line artifacts
-    final cx = size.width * (0.5 + roll * 0.8);
-    final cy = size.height * (0.5 - pitch * 0.8);
-
-    final paint = Paint()
-      ..shader = RadialGradient(
-        center: Alignment(
-          (cx / size.width) * 2 - 1,
-          (cy / size.height) * 2 - 1,
-        ),
-        radius: 0.8,
-        colors: const [
-          Color(0x30FFFFFF),
-          Color(0x10FFFFFF),
-          Color(0x00FFFFFF),
-        ],
-        stops: const [0.0, 0.5, 1.0],
-      ).createShader(Offset.zero & size);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Offset.zero & size,
-        const Radius.circular(24),
-      ),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ShimmerFlarePainter old) =>
-      (old.roll - roll).abs() > 0.01 || (old.pitch - pitch).abs() > 0.01;
-}
+// Removed _ShimmerFlarePainter to optimize performance by utilizing cached gradients
 
 // ════════════════════════════════════════════════════════════════════════════
 // Wallet Card Design (optimized)
@@ -710,6 +722,7 @@ class _WalletCard extends StatefulWidget {
 
 class _WalletCardState extends State<_WalletCard> {
   late _TiltController _tilt;
+  late final ValueNotifier<_TiltData> _localTilt;
 
   // Cached computed values — only recomputed on widget update
   late List<Color> _grad;
@@ -721,10 +734,23 @@ class _WalletCardState extends State<_WalletCard> {
   void initState() {
     super.initState();
     _tilt = _TiltController()..acquire();
+    _localTilt = ValueNotifier(const _TiltData(0, 0));
+    _tilt.addListener(_onTiltUpdate);
     _computeCachedValues();
   }
 
-  bool _hasRulesChanged(List<DiscountRule> oldRules, List<DiscountRule> newRules) {
+  void _onTiltUpdate() {
+    if (!widget.isGrayedOut) {
+      _localTilt.value = _tilt.value;
+    } else if (_localTilt.value.pitch != 0 || _localTilt.value.roll != 0) {
+      _localTilt.value = const _TiltData(0, 0);
+    }
+  }
+
+  bool _hasRulesChanged(
+    List<DiscountRule> oldRules,
+    List<DiscountRule> newRules,
+  ) {
     if (oldRules.length != newRules.length) return true;
     for (int i = 0; i < oldRules.length; i++) {
       if (oldRules[i].target != newRules[i].target ||
@@ -798,7 +824,10 @@ class _WalletCardState extends State<_WalletCard> {
     if (widget.discount.rules.isNotEmpty &&
         widget.discount.rules.first.target == 'brand' &&
         widget.discount.rules.first.value != null) {
-      final countryCode = context.read<GasStationsProvider>().selectedCountry.code;
+      final countryCode = context
+          .read<GasStationsProvider>()
+          .selectedCountry
+          .code;
       return BrandService().getLogoUrl(
         widget.discount.rules.first.value!.toUpperCase(),
         countryCode: countryCode,
@@ -822,7 +851,9 @@ class _WalletCardState extends State<_WalletCard> {
 
   @override
   void dispose() {
+    _tilt.removeListener(_onTiltUpdate);
     _tilt.release();
+    _localTilt.dispose();
     super.dispose();
   }
 
@@ -857,7 +888,7 @@ class _WalletCardState extends State<_WalletCard> {
           children: [
             // Parallax decorative circles + shimmer — all move with tilt
             ValueListenableBuilder<_TiltData>(
-              valueListenable: _tilt,
+              valueListenable: _localTilt,
               builder: (_, tilt, __) {
                 return Stack(
                   children: [
@@ -888,11 +919,25 @@ class _WalletCardState extends State<_WalletCard> {
                       ),
                     ),
                     // Radial glow shimmer
-                    CustomPaint(
-                      size: Size.infinite,
-                      painter: _ShimmerFlarePainter(
-                        roll: tilt.roll,
-                        pitch: tilt.pitch,
+                    Positioned(
+                      left: -200,
+                      top: -200,
+                      right: -200,
+                      bottom: -200,
+                      child: FractionalTranslation(
+                        translation: Offset(tilt.roll * 0.8, -tilt.pitch * 0.8),
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            gradient: RadialGradient(
+                              colors: [
+                                Color(0x30FFFFFF),
+                                Color(0x10FFFFFF),
+                                Color(0x00FFFFFF),
+                              ],
+                              stops: [0.0, 0.5, 1.0],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -1029,7 +1074,7 @@ class _WalletCardState extends State<_WalletCard> {
       onDismissed: (_) => widget.onDelete(),
       child: RepaintBoundary(
         child: ValueListenableBuilder<_TiltData>(
-          valueListenable: _tilt,
+          valueListenable: _localTilt,
           builder: (_, tilt, child) {
             final transform = Matrix4.identity()
               ..setEntry(3, 2, 0.001)
@@ -1044,31 +1089,27 @@ class _WalletCardState extends State<_WalletCard> {
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 300),
             opacity: disabledOpacity,
-            child: TweenAnimationBuilder<double>(
-              duration: const Duration(milliseconds: 400),
-              curve: Curves.easeOutCubic,
-              tween: Tween<double>(
-                begin: widget.isGrayedOut ? 1.0 : 0.0,
-                end: widget.isGrayedOut ? 1.0 : 0.0,
-              ),
-              builder: (context, factor, child) {
-                if (factor == 0.0) return child!;
-                final matrix = <double>[
-                  ui.lerpDouble(1, 0.2126, factor)!, ui.lerpDouble(0, 0.7152, factor)!, ui.lerpDouble(0, 0.0722, factor)!, 0.0, 0.0,
-                  ui.lerpDouble(0, 0.2126, factor)!, ui.lerpDouble(1, 0.7152, factor)!, ui.lerpDouble(0, 0.0722, factor)!, 0.0, 0.0,
-                  ui.lerpDouble(0, 0.2126, factor)!, ui.lerpDouble(0, 0.7152, factor)!, ui.lerpDouble(1, 0.0722, factor)!, 0.0, 0.0,
-                  0.0, 0.0, 0.0, 1.0, 0.0,
-                ];
-                return ColorFiltered(
-                  colorFilter: ColorFilter.matrix(matrix),
-                  child: child,
-                );
-              },
-              child: BouncingWidget(
-                scaleFactor: 0.95,
-                onTap: widget.onTap,
-                child: cardContent,
-              ),
+            child: Stack(
+              children: [
+                BouncingWidget(
+                  scaleFactor: 0.95,
+                  onTap: widget.onTap,
+                  child: cardContent,
+                ),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 400),
+                      decoration: BoxDecoration(
+                        color: widget.isGrayedOut
+                            ? Colors.black.withValues(alpha: 0.6)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
