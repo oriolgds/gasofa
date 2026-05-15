@@ -130,10 +130,17 @@ class DiscountApplier {
     GasStation station,
     Map<String, dynamic> discount,
   ) {
-    // Check station-specific targeting
-    final stationIds = List<String>.from(discount['stationIds'] ?? []);
-    if (stationIds.isNotEmpty) {
-      return stationIds.contains(station.id);
+    // Check station-specific targeting using preprocessed Set if available
+    final stationIdsSet = discount['stationIdsSet'] as Set<String>?;
+    if (stationIdsSet != null) {
+      if (stationIdsSet.isNotEmpty) {
+        return stationIdsSet.contains(station.id);
+      }
+    } else {
+      final stationIds = List<String>.from(discount['stationIds'] ?? []);
+      if (stationIds.isNotEmpty) {
+        return stationIds.contains(station.id);
+      }
     }
 
     List rules = discount['rules'] ?? [];
