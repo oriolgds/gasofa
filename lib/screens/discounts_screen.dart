@@ -200,10 +200,6 @@ class _DiscountsScreenState extends State<DiscountsScreen>
 
               // USER DISCOUNTS (Wallet Cards)
               Builder(builder: (context) {
-                final filteredDiscounts = userProvider.discounts.where((d) {
-                  return d.title.toLowerCase().contains(_searchQuery.toLowerCase());
-                }).toList();
-
                 if (userProvider.discounts.isEmpty) {
                   return SliverToBoxAdapter(
                   child: Padding(
@@ -252,46 +248,23 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                   );
                 }
 
-                if (filteredDiscounts.isEmpty && _searchQuery.isNotEmpty) {
-                  return SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 40),
-                      child: Center(
-                        child: Text(
-                          'No hay resultados',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }
-
                 return SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: isLandscape
-                      ? SliverGrid(
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 16,
-                            mainAxisSpacing: 0,
-                            childAspectRatio: 1.4,
-                          ),
-                          delegate: SliverChildBuilderDelegate((context, index) {
-                            final discount = filteredDiscounts[index];
-                            return _buildWalletCard(discount, index, userProvider);
-                          }, childCount: filteredDiscounts.length),
-                        )
-                      : SliverList(
-                          delegate: SliverChildBuilderDelegate((context, index) {
-                            final discount = filteredDiscounts[index];
-                            return _buildWalletCard(discount, index, userProvider);
-                          }, childCount: filteredDiscounts.length),
-                        ),
+                  sliver: SliverToBoxAdapter(
+                    child: _AnimatedWalletCards(
+                      discounts: userProvider.discounts,
+                      isSearching: _isSearching,
+                      searchQuery: _searchQuery,
+                      isLandscape: isLandscape,
+                      onDelete: (d) => userProvider.removeDiscount(d.id),
+                      onToggle: (d, val) {
+                        d.isEnabled = val;
+                        userProvider.updateDiscount(d.id, d);
+                      },
+                      onTap: (d) => _openAddDiscount(d),
+                      listAnim: _listAnim,
+                    ),
+                  ),
                 );
               }),
 
@@ -360,46 +333,183 @@ class _DiscountsScreenState extends State<DiscountsScreen>
     );
   }
 
-  Widget _buildWalletCard(UserDiscount discount, int index, UserDiscountsProvider userProvider) {
-    return AnimatedBuilder(
-      animation: _listAnim,
-      builder: (context, child) {
-        final delay = (index * 0.1).clamp(0.0, 0.6);
-        final end = (delay + 0.4).clamp(0.0, 1.0);
-        final curved = CurvedAnimation(
-          parent: _listAnim,
-          curve: Interval(
-            delay,
-            end,
-            curve: Curves.easeOutBack,
-          ),
-        );
-        return Transform.translate(
-          offset: Offset(0, 50 * (1 - curved.value)),
-          child: Transform.scale(
-            scale: 0.95 + (0.05 * curved.value),
-            child: Opacity(
-              opacity: curved.value.clamp(0.0, 1.0),
-              child: child,
-            ),
-          ),
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: _WalletCard(
-          discount: discount,
-          onTap: () => _openAddDiscount(discount),
-          onToggle: (val) {
-            discount.isEnabled = val;
-            userProvider.updateDiscount(
-              discount.id,
-              discount,
+
+}
+
+class _CardLayoutInfo {
+  final bool isMatch;
+  final int displayIndex;
+  _CardLayoutInfo({required this.isMatch, required this.displayIndex});
+}
+
+class _AnimatedWalletCards extends StatelessWidget {
+  final List<UserDiscount> discounts;
+  final bool isSearching;
+  final String searchQuery;
+  final bool isLandscape;
+  final Function(UserDiscount) onDelete;
+  final Function(UserDiscount, bool) onToggle;
+  final Function(UserDiscount) onTap;
+  final AnimationController listAnim;
+
+  const _AnimatedWalletCards({
+    required this.discounts,
+    required this.isSearching,
+    required this.searchQuery,
+    required this.isLandscape,
+    required this.onDelete,
+    required this.onToggle,
+    required this.onTap,
+    required this.listAnim,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth;
+        int matchCount = 0;
+        int nonMatchCount = 0;
+        List<_CardLayoutInfo> layoutInfos = [];
+
+        for (final d in discounts) {
+          bool isMatch = false;
+          if (!isSearching) {
+            isMatch = true;
+          } else if (searchQuery.isNotEmpty && d.title.toLowerCase().contains(searchQuery.toLowerCase())) {
+            isMatch = true;
+          } else {
+            isMatch = false;
+          }
+
+          if (isMatch) {
+            layoutInfos.add(_CardLayoutInfo(isMatch: true, displayIndex: matchCount));
+            matchCount++;
+          } else {
+            layoutInfos.add(_CardLayoutInfo(isMatch: false, displayIndex: nonMatchCount));
+            nonMatchCount++;
+          }
+        }
+
+        double cardHeight = 200.0;
+        double spacingY = 16.0;
+        double matchingHeight = 0;
+
+        if (isLandscape) {
+          matchingHeight = ((matchCount + 1) ~/ 2) * (cardHeight + spacingY);
+        } else {
+          matchingHeight = matchCount * (cardHeight + spacingY);
+        }
+
+        bool showNoResults = matchCount == 0 && searchQuery.isNotEmpty;
+        double stackStartY = matchingHeight;
+        if (showNoResults) {
+          stackStartY += 80.0;
+        } else if (matchCount > 0) {
+          stackStartY += 32.0;
+        }
+
+        double stackSpacing = 16.0;
+        double nonMatchingHeight = nonMatchCount > 0 ? cardHeight + ((nonMatchCount - 1) * stackSpacing) : 0;
+        double totalHeight = stackStartY + nonMatchingHeight + spacingY;
+
+        return TweenAnimationBuilder<double>(
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOutCubic,
+          tween: Tween<double>(begin: totalHeight, end: totalHeight),
+          builder: (context, height, child) {
+            return SizedBox(
+              height: height,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (showNoResults)
+                    Positioned(
+                      top: 20,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Text(
+                          'No hay resultados',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ...List.generate(discounts.length, (i) {
+                    final discount = discounts[i];
+                    final info = layoutInfos[i];
+
+                    double top, left, width;
+                    bool isGrayedOut = !info.isMatch;
+
+                    if (info.isMatch) {
+                      if (isLandscape) {
+                        int col = info.displayIndex % 2;
+                        int row = info.displayIndex ~/ 2;
+                        width = (maxWidth - 16) / 2;
+                        left = col * (width + 16);
+                        top = row * (cardHeight + spacingY);
+                      } else {
+                        width = maxWidth;
+                        left = 0;
+                        top = info.displayIndex * (cardHeight + spacingY);
+                      }
+                    } else {
+                      width = isLandscape ? maxWidth * 0.6 : maxWidth;
+                      left = (maxWidth - width) / 2;
+                      top = stackStartY + (info.displayIndex * stackSpacing);
+                    }
+
+                    return AnimatedPositioned(
+                      key: ValueKey(discount.id),
+                      duration: const Duration(milliseconds: 500),
+                      curve: Curves.easeOutCubic,
+                      top: top,
+                      left: left,
+                      width: width,
+                      child: AnimatedBuilder(
+                        animation: listAnim,
+                        builder: (context, child) {
+                          final delay = (i * 0.1).clamp(0.0, 0.6);
+                          final end = (delay + 0.4).clamp(0.0, 1.0);
+                          final curved = CurvedAnimation(
+                            parent: listAnim,
+                            curve: Interval(delay, end, curve: Curves.easeOutBack),
+                          );
+                          return Transform.translate(
+                            offset: Offset(0, 50 * (1 - curved.value)),
+                            child: Transform.scale(
+                              scale: 0.95 + (0.05 * curved.value),
+                              child: Opacity(
+                                opacity: curved.value.clamp(0.0, 1.0),
+                                child: child,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Padding(
+                          padding: EdgeInsets.only(bottom: spacingY),
+                          child: _WalletCard(
+                            discount: discount,
+                            isGrayedOut: isGrayedOut,
+                            onTap: () => onTap(discount),
+                            onToggle: (val) => onToggle(discount, val),
+                            onDelete: () => onDelete(discount),
+                          ),
+                        ),
+                      ),
+                    );
+                  })
+                ],
+              ),
             );
           },
-          onDelete: () => userProvider.removeDiscount(discount.id),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -514,12 +624,14 @@ class _WalletCard extends StatefulWidget {
   final VoidCallback onTap;
   final ValueChanged<bool> onToggle;
   final VoidCallback onDelete;
+  final bool isGrayedOut;
 
   const _WalletCard({
     required this.discount,
     required this.onTap,
     required this.onToggle,
     required this.onDelete,
+    this.isGrayedOut = false,
   });
 
   @override
@@ -862,10 +974,31 @@ class _WalletCardState extends State<_WalletCard> {
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 300),
             opacity: disabledOpacity,
-            child: BouncingWidget(
-              scaleFactor: 0.95,
-              onTap: widget.onTap,
-              child: cardContent,
+            child: TweenAnimationBuilder<double>(
+              duration: const Duration(milliseconds: 400),
+              curve: Curves.easeOutCubic,
+              tween: Tween<double>(
+                begin: widget.isGrayedOut ? 1.0 : 0.0,
+                end: widget.isGrayedOut ? 1.0 : 0.0,
+              ),
+              builder: (context, factor, child) {
+                if (factor == 0.0) return child!;
+                final matrix = <double>[
+                  ui.lerpDouble(1, 0.2126, factor)!, ui.lerpDouble(0, 0.7152, factor)!, ui.lerpDouble(0, 0.0722, factor)!, 0.0, 0.0,
+                  ui.lerpDouble(0, 0.2126, factor)!, ui.lerpDouble(1, 0.7152, factor)!, ui.lerpDouble(0, 0.0722, factor)!, 0.0, 0.0,
+                  ui.lerpDouble(0, 0.2126, factor)!, ui.lerpDouble(0, 0.7152, factor)!, ui.lerpDouble(1, 0.0722, factor)!, 0.0, 0.0,
+                  0.0, 0.0, 0.0, 1.0, 0.0,
+                ];
+                return ColorFiltered(
+                  colorFilter: ColorFilter.matrix(matrix),
+                  child: child,
+                );
+              },
+              child: BouncingWidget(
+                scaleFactor: 0.95,
+                onTap: widget.onTap,
+                child: cardContent,
+              ),
             ),
           ),
         ),
