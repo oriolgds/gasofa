@@ -277,52 +277,65 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                   ),
                 )
               else if (provider.plans.isNotEmpty) ...[
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Text(
-                      'Planes Oficiales',
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurface,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                      ),
+                SliverAnimatedOpacity(
+                  opacity: _isSearching ? 0.0 : 1.0,
+                  duration: const Duration(milliseconds: 300),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 24),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Text(
+                            'Planes Oficiales',
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurface,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                     ),
                   ),
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                isLandscape
-                    ? SliverToBoxAdapter(
-                        child: Padding(
+                SliverAnimatedOpacity(
+                  opacity: _isSearching ? 0.0 : 1.0,
+                  duration: const Duration(milliseconds: 300),
+                  sliver: isLandscape
+                      ? SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                // Calculate 50% width with accurate spacing math
+                                final itemWidth = (constraints.maxWidth - 16) / 2;
+                                return Wrap(
+                                  spacing: 16,
+                                  runSpacing: 0, // uses child's margin
+                                  children: provider.plans.map((plan) {
+                                    return SizedBox(
+                                      width: itemWidth,
+                                      child: _MinistryTicket(plan: plan),
+                                    );
+                                  }).toList(),
+                                );
+                              },
+                            ),
+                          ),
+                        )
+                      : SliverPadding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              // Calculate 50% width with accurate spacing math
-                              final itemWidth = (constraints.maxWidth - 16) / 2;
-                              return Wrap(
-                                spacing: 16,
-                                runSpacing: 0, // uses child's margin
-                                children: provider.plans.map((plan) {
-                                  return SizedBox(
-                                    width: itemWidth,
-                                    child: _MinistryTicket(plan: plan),
-                                  );
-                                }).toList(),
-                              );
-                            },
+                          sliver: SliverList(
+                            delegate: SliverChildBuilderDelegate((context, index) {
+                              return _MinistryTicket(plan: provider.plans[index]);
+                            }, childCount: provider.plans.length),
                           ),
                         ),
-                      )
-                    : SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        sliver: SliverList(
-                          delegate: SliverChildBuilderDelegate((context, index) {
-                            return _MinistryTicket(plan: provider.plans[index]);
-                          }, childCount: provider.plans.length),
-                        ),
-                      ),
+                ),
               ],
 
               const SliverToBoxAdapter(child: SizedBox(height: 140)),
@@ -465,7 +478,7 @@ class _AnimatedWalletCards extends StatelessWidget {
                     final info = layoutInfos[i];
 
                     double top, left, width;
-                    bool isGrayedOut = !info.isMatch;
+                    bool isGrayedOut = isSearching && searchQuery.isNotEmpty && !info.isMatch;
 
                     if (info.isMatch) {
                       if (isLandscape) {
