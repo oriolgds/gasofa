@@ -76,8 +76,20 @@ class _DiscountsScreenState extends State<DiscountsScreen>
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+    return PopScope(
+      canPop: !_isSearching,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_isSearching) {
+          setState(() {
+            _isSearching = false;
+            _searchQuery = '';
+            _searchController.clear();
+          });
+        }
+      },
+      child: Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openAddDiscount(),
         backgroundColor: theme.colorScheme.primary,
@@ -342,6 +354,7 @@ class _DiscountsScreenState extends State<DiscountsScreen>
             ],
           );
         },
+      ),
       ),
     );
   }
