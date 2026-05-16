@@ -121,6 +121,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
         );
       },
     ).then((result) {
+      if (!mounted) return;
       if (result != null && result is Map<String, dynamic>) {
         final latLng = result['latLng'] as LatLng;
         final name = result['name'] as String;
@@ -1030,7 +1031,7 @@ class _StationSheet extends StatelessWidget {
                                                 height: 20,
                                                 width: 20,
                                                 fit: BoxFit.contain,
-                                                errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                                                errorWidget: (_, _, _) => const SizedBox.shrink(),
                                               ),
                                             ),
                                           Expanded(

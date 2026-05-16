@@ -25,6 +25,7 @@ import '../widgets/announcement_overlay.dart';
 import '../models/announcement.dart';
 import 'discounts_screen.dart';
 import '../services/analytics_service.dart';
+import '../services/location_service.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -58,6 +59,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   OverlayEntry? _announcementOverlay;
+  String? _lastLocationError;
 
   @override
   void initState() {
@@ -65,6 +67,7 @@ class _MainShellState extends State<MainShell> {
     // Add listener to handle tutorial starts/restarts
     context.read<TutorialProvider>().addListener(_onTutorialChanged);
     context.read<AnnouncementsProvider>().addListener(_onAnnouncementsChanged);
+    context.read<GasStationsProvider>().addListener(_onLocationErrorChanged);
     
     _pageController = PageController(initialPage: _pageIndex);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -108,12 +111,50 @@ class _MainShellState extends State<MainShell> {
     context.read<AnnouncementsProvider>().markAsSeen(announcement.id);
   }
 
+  void _onLocationErrorChanged() {
+    if (!mounted) return;
+    final provider = context.read<GasStationsProvider>();
+    final error = provider.locationError;
+
+    if (error != null && error != _lastLocationError) {
+      _showLocationErrorSnackBar(error);
+    }
+    _lastLocationError = error;
+  }
+
+  void _showLocationErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(fontWeight: FontWeight.w500),
+        ),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 80), // Above bottom nav
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        backgroundColor: const Color(0xFFE57373), // AppColors.priceHigh equivalent
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: 'settings'.tr(),
+          textColor: Colors.white,
+          onPressed: () {
+            LocationService().openLocationSettings();
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     // Provider might been already disposed during shutdown
     try {
       context.read<TutorialProvider>().removeListener(_onTutorialChanged);
       context.read<AnnouncementsProvider>().removeListener(_onAnnouncementsChanged);
+      context.read<GasStationsProvider>().removeListener(_onLocationErrorChanged);
     } catch (_) {}
     _announcementOverlay?.remove();
     _listScrollController.dispose();

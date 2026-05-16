@@ -1063,7 +1063,7 @@ class _StationCard extends StatelessWidget {
                       // Price row: strikethrough (if discounted) + current price
                       if (isDiscounted)
                         Text(
-                          price!.toStringAsFixed(3),
+                          price.toStringAsFixed(3),
                           style: TextStyle(
                             color: theme.colorScheme.onSurfaceVariant.withAlpha(
                               120,

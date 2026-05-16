@@ -10,7 +10,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:geolocator/geolocator.dart';
+import 'package:geolocator/geolocator.dart' hide LocationServiceDisabledException;
 import '../models/fuel_type.dart';
 import '../models/gas_station.dart';
 import '../models/country.dart';
@@ -53,6 +53,9 @@ String _friendlyError(Object e) {
       msg.contains('certificate') ||
       msg.contains('tlsexception')) {
     return 'Error de seguridad en la conexión. Inténtalo más tarde.';
+  }
+  if (msg.contains('location service') && msg.contains('disabled')) {
+    return 'Los servicios de ubicación están desactivados. Por favor, actívalos en los ajustes de tu dispositivo.';
   }
   // Generic fallback — no raw URL or stack trace
   return 'No se han podido cargar los datos. Inténtalo de nuevo.';
@@ -131,6 +134,14 @@ class GasStationsProvider extends ChangeNotifier {
   List<GasStation> _stations = [];
   LoadingState _loadingState = LoadingState.idle;
   String? _errorMessage;
+  String? _locationError;
+  String? get locationError => _locationError;
+
+  void clearLocationError() {
+    _locationError = null;
+    notifyListeners();
+  }
+
   FuelType _selectedFuelType = FuelType.gasolina95;
   Country _selectedCountry = Country.spain;
   String? _selectedProvinceCode;
@@ -873,8 +884,14 @@ class GasStationsProvider extends ChangeNotifier {
 
   void _startLocationUpdates() {
     _locationSubscription?.cancel();
-    _locationSubscription = _locationService.getPositionStream()?.listen((Position position) async {
-      if (!_useLocation) return;
+    try {
+      final stream = _locationService.getPositionStream();
+      if (stream == null) return;
+
+      _locationSubscription = stream.listen(
+        (Position position) async {
+          _locationError = null;
+          if (!_useLocation) return;
 
       _userPosition = position;
       _saveUserLocation();
@@ -914,13 +931,32 @@ class GasStationsProvider extends ChangeNotifier {
       if (shouldFetch) {
         await fetchStations();
       }
+    }, onError: (e) {
+      if (e is LocationServiceDisabledException) {
+        _locationError = _friendlyError(e);
+        notifyListeners();
+      }
     });
+    } catch (e) {
+      if (e is LocationServiceDisabledException) {
+        _locationError = _friendlyError(e);
+        notifyListeners();
+      }
+    }
   }
 
   /// Get user's current location
   Future<bool> fetchUserLocation() async {
-    _userPosition = await _locationService.getCurrentPosition();
+    try {
+      _userPosition = await _locationService.getCurrentPosition();
+    } on LocationServiceDisabledException catch (e) {
+      _locationError = _friendlyError(e);
+      notifyListeners();
+      return false;
+    }
+
     if (_userPosition != null) {
+      _locationError = null;
       _useLocation = true;
       _saveUserLocation(); // Cache location
 

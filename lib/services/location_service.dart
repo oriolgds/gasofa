@@ -2,8 +2,15 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:geolocator/geolocator.dart';
+import 'package:geolocator/geolocator.dart' hide LocationServiceDisabledException;
 import 'package:permission_handler/permission_handler.dart';
+
+class LocationServiceDisabledException implements Exception {
+  final String message;
+  LocationServiceDisabledException([this.message = 'Location services are disabled.']);
+  @override
+  String toString() => message;
+}
 
 class LocationService {
   static final LocationService _instance = LocationService._internal();
@@ -29,7 +36,7 @@ class LocationService {
     try {
       // Check if location services are enabled
       if (!await isLocationServiceEnabled()) {
-        return null;
+        throw LocationServiceDisabledException();
       }
 
       // Check permission
@@ -55,6 +62,8 @@ class LocationService {
       );
 
       return _lastPosition;
+    } on LocationServiceDisabledException {
+      rethrow;
     } catch (e) {
       if (kDebugMode) {
         debugPrint('Error getting location: $e');
@@ -76,12 +85,18 @@ class LocationService {
       if (kDebugMode) {
         debugPrint('Error getting location stream: $e');
       }
+      
+      // Check if it's the "disabled" error specifically
+      if (e.toString().contains('disabled')) {
+        throw LocationServiceDisabledException();
+      }
+      
       return null;
     }
   }
 
   /// Open app settings for location permission
   Future<void> openLocationSettings() async {
-    await openAppSettings();
+    await Geolocator.openLocationSettings();
   }
 }
