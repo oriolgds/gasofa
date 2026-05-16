@@ -85,4 +85,5 @@ class DefaultFirebaseOptions {
     storageBucket: 'gasofa-oriolgds.firebasestorage.app',
     measurementId: 'G-TD80F3DKJC',
   );
+
 }

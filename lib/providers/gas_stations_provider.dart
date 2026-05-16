@@ -165,21 +165,135 @@ class GasStationsProvider extends ChangeNotifier {
 
   void updateUserDiscounts(List<UserDiscount> discounts) {
     _userDiscounts = discounts;
-    _sortListStationsAsync();
+    _updateCachedPrices().then((_) {
+      _sortListStationsAsync();
+    });
   }
 
   List<Map<String, dynamic>> get _serializedDiscounts {
-    return _userDiscounts.map((d) => {
-      'isEnabled': d.isEnabled,
-      'isPercentage': d.isPercentage,
-      'amount': d.amount,
-      'stationIds': d.stationIds,
-      'rules': d.rules.map((r) => {
-        'target': r.target,
-        'value': r.value,
-        'logicalOperator': r.logicalOperator,
-      }).toList(),
+    return _userDiscounts.map((d) {
+      double extraPercent = 0.0;
+      double extraCents = 0.0;
+      final visibleRules = <Map<String, dynamic>>[];
+
+      for (var r in d.rules) {
+        if (r.target == '_percent') {
+          extraPercent += double.tryParse(r.value ?? '') ?? 0.0;
+        } else if (r.target == '_cents') {
+          extraCents += double.tryParse(r.value ?? '') ?? 0.0;
+        } else {
+          visibleRules.add({
+            'target': r.target?.toLowerCase(),
+            'value': r.value?.toLowerCase(),
+            'logicalOperator': r.logicalOperator,
+          });
+        }
+      }
+
+      return {
+        'isEnabled': d.isEnabled,
+        'isPercentage': d.isPercentage,
+        'amount': d.amount,
+        'stationIds': d.stationIds,
+        'extraPercent': extraPercent,
+        'extraCents': extraCents,
+        'rules': visibleRules,
+      };
     }).toList();
+  }
+
+  Map<String, double> _cachedDiscountedPrices = {};
+  bool _isUpdatingPrices = false;
+  bool _needsPriceUpdate = false;
+
+  Future<void> _updateCachedPrices() async {
+    if (_stations.isEmpty) return;
+    if (_isUpdatingPrices) {
+      _needsPriceUpdate = true;
+      return;
+    }
+    _isUpdatingPrices = true;
+    _needsPriceUpdate = false;
+
+    try {
+      final result = await compute(_calculatePricesWorker, {
+        'stations': _stations,
+        'fuelType': _selectedFuelType,
+        'discounts': _serializedDiscounts,
+      });
+      _cachedDiscountedPrices = result['prices'] as Map<String, double>;
+      _excellentStationIds.clear();
+      _excellentStationIds.addAll(result['excellentIds'] as Set<String>);
+      _updateLowHighThresholds();
+    } catch (e, stack) {
+      _logError('Error calculating prices', e, stack);
+    } finally {
+      _isUpdatingPrices = false;
+      if (_needsPriceUpdate) {
+        _updateCachedPrices().then((_) => notifyListeners());
+      }
+    }
+  }
+
+  static Map<String, dynamic> _calculatePricesWorker(Map<String, dynamic> args) {
+    final List<GasStation> stations = args['stations'];
+    final FuelType fuelType = args['fuelType'];
+    final List<Map<String, dynamic>> discountsData = args['discounts'] ?? [];
+
+    for (var discount in discountsData) {
+      final stationIds = discount['stationIds'];
+      if (stationIds != null && stationIds is List) {
+        discount['stationIdsSet'] = Set<String>.from(stationIds);
+      }
+    }
+
+    final Map<String, double> prices = {};
+    for (int i = 0; i < stations.length; i++) {
+      final s = stations[i];
+      if (s.hasPrice(fuelType)) {
+        final price = DiscountApplier.applyDiscountsRaw(s, s.getPrice(fuelType), discountsData);
+        if (price != null) {
+          prices[s.id] = price;
+        }
+      }
+    }
+    final Map<String, List<GasStation>> provinceGroups = {};
+    for (final s in stations) {
+      if (s.hasPrice(fuelType)) {
+        provinceGroups.putIfAbsent(s.province, () => []).add(s);
+      }
+    }
+
+    final Set<String> excellentIds = {};
+    for (final list in provinceGroups.values) {
+      if (list.isEmpty) continue;
+
+      final List<double> lowestPrices = [];
+      for (final s in list) {
+        final price = prices[s.id] ?? s.getPrice(fuelType)!;
+        if (lowestPrices.length < 5) {
+          lowestPrices.add(price);
+          lowestPrices.sort();
+        } else if (price < lowestPrices.last) {
+          lowestPrices[4] = price;
+          lowestPrices.sort();
+        }
+      }
+
+      double thresholdPrice = lowestPrices.last;
+
+      for (final s in list) {
+        final price = prices[s.id] ?? s.getPrice(fuelType)!;
+        if (price <= thresholdPrice) {
+          excellentIds.add(s.id);
+        }
+      }
+    }
+
+    return {
+      'prices': prices,
+      'excellentIds': excellentIds,
+    };
   }
 
   // Stable List Data (Buffered) - Used by List View
@@ -231,8 +345,7 @@ class GasStationsProvider extends ChangeNotifier {
     AnalyticsService.logFilterChanged('search_radius', clamped);
     _searchRadiusKm = clamped;
     _saveFiltersState();
-    _calculatePriceThresholds();
-    notifyListeners();
+    _updateFilteredStationsAsync();
   }
 
   // Favorites
@@ -249,8 +362,7 @@ class GasStationsProvider extends ChangeNotifier {
     AnalyticsService.logFilterChanged('hide_cooperatives', hide);
     _hideCooperatives = hide;
     _saveFiltersState();
-    _calculatePriceThresholds();
-    notifyListeners();
+    _updateFilteredStationsAsync();
   }
 
   void setIsOpen24h(bool isOpen) {
@@ -258,8 +370,7 @@ class GasStationsProvider extends ChangeNotifier {
     AnalyticsService.logFilterChanged('is_open_24h', isOpen);
     _isOpen24h = isOpen;
     _saveFiltersState();
-    _calculatePriceThresholds();
-    notifyListeners();
+    _updateFilteredStationsAsync();
   }
 
   void setPriceRange(double? min, double? max) {
@@ -269,8 +380,7 @@ class GasStationsProvider extends ChangeNotifier {
     _minPriceFilter = min;
     _maxPriceFilter = max;
     _saveFiltersState();
-    _calculatePriceThresholds();
-    notifyListeners();
+    _updateFilteredStationsAsync();
   }
 
   // Helper to get available min/max prices from loaded stations
@@ -316,8 +426,7 @@ class GasStationsProvider extends ChangeNotifier {
     _maxPriceFilter = null;
     _searchRadiusKm = 30.0;
     _saveFiltersState();
-    _calculatePriceThresholds();
-    notifyListeners();
+    _updateFilteredStationsAsync();
   }
 
   // Brands
@@ -338,16 +447,14 @@ class GasStationsProvider extends ChangeNotifier {
       _selectedBrands.add(brand);
     }
     _saveFiltersState();
-    _calculatePriceThresholds();
-    notifyListeners();
+    _updateFilteredStationsAsync();
   }
 
   void clearBrandFilters() {
     if (_selectedBrands.isEmpty) return;
     _selectedBrands.clear();
     _saveFiltersState();
-    _calculatePriceThresholds();
-    notifyListeners();
+    _updateFilteredStationsAsync();
   }
 
   List<GasStation> get favoriteStations {
@@ -360,7 +467,7 @@ class GasStationsProvider extends ChangeNotifier {
       'stations': favList,
       'mode': _sortMode,
       'fuelType': _selectedFuelType,
-      'discounts': _serializedDiscounts,
+      'cachedPrices': _cachedDiscountedPrices,
     });
   }
 
@@ -448,17 +555,21 @@ class GasStationsProvider extends ChangeNotifier {
    /// Get stations filtered by search, fuel AND province (for List)
   /// When a city geo-filter is active it overrides province and instead shows
   /// all stations within _cityFilterRadiusKm of the geocoded point.
-  List<GasStation> get filteredStations {
-    List<GasStation> sourceList;
+  List<GasStation> _filteredStationsCache = [];
+  bool _isFiltering = false;
+  bool get isFiltering => _isFiltering;
 
+  List<GasStation> get filteredStations => _filteredStationsCache;
+
+  Future<void> _updateFilteredStationsAsync() async {
+    if (_stations.isEmpty) return;
+    _isFiltering = true;
+    notifyListeners();
+
+    List<GasStation> sourceList;
     if (hasCityFilter) {
-      // City filter: scan all stations, radius applied below
       sourceList = _stations;
     } else if (_userPosition != null && _listStations.isNotEmpty) {
-      // Normal GPS mode: start with the primary list (province-filtered for
-      // Spain, country-filtered for others), then append any already-loaded
-      // stations from OTHER countries that are within the search radius.
-      // This lets border users see stations on both sides without a full scan.
       final primaryIds = {for (final s in _listStations) s.id};
       final foreignNearby = _stations.where((s) {
         if (primaryIds.contains(s.id)) return false;
@@ -475,85 +586,90 @@ class GasStationsProvider extends ChangeNotifier {
       sourceList = _listStations;
     }
 
-    final bool hasSearchQuery = _searchQuery.isNotEmpty;
-    final String lowerSearchQuery = hasSearchQuery
-        ? _searchQuery.toLowerCase()
-        : '';
+    final String lowerSearchQuery = _searchQuery.isNotEmpty ? _searchQuery.toLowerCase() : '';
+
+    try {
+      _filteredStationsCache = await compute(_filterAndSortWorker, {
+        'sourceList': sourceList,
+        'hasCityFilter': hasCityFilter,
+        'cityFilterLat': _cityFilterLat,
+        'cityFilterLng': _cityFilterLng,
+        'searchRadiusKm': _searchRadiusKm,
+        'userLat': _userPosition?.latitude,
+        'userLng': _userPosition?.longitude,
+        'selectedFuelType': _selectedFuelType,
+        'minPriceFilter': _minPriceFilter,
+        'maxPriceFilter': _maxPriceFilter,
+        'selectedBrands': _selectedBrands,
+        'hideCooperatives': _hideCooperatives,
+        'isOpen24h': _isOpen24h,
+        'lowerSearchQuery': lowerSearchQuery,
+        'hasSearchQuery': _searchQuery.isNotEmpty,
+        'sortMode': _sortMode,
+        'cachedPrices': _cachedDiscountedPrices,
+      });
+      _updateLowHighThresholds();
+    } catch (e, stack) {
+      _logError('Error filtering stations', e, stack);
+    } finally {
+      _isFiltering = false;
+      notifyListeners();
+    }
+  }
+
+  static List<GasStation> _filterAndSortWorker(Map<String, dynamic> args) {
+    List<GasStation> sourceList = args['sourceList'];
+    final bool hasCityFilter = args['hasCityFilter'];
+    final double? cityFilterLat = args['cityFilterLat'];
+    final double? cityFilterLng = args['cityFilterLng'];
+    final double searchRadiusKm = args['searchRadiusKm'];
+    final double? userLat = args['userLat'];
+    final double? userLng = args['userLng'];
+    final FuelType selectedFuelType = args['selectedFuelType'];
+    final double? minPriceFilter = args['minPriceFilter'];
+    final double? maxPriceFilter = args['maxPriceFilter'];
+    final Set<String> selectedBrands = args['selectedBrands'];
+    final bool hideCooperatives = args['hideCooperatives'];
+    final bool isOpen24h = args['isOpen24h'];
+    final String lowerSearchQuery = args['lowerSearchQuery'];
+    final bool hasSearchQuery = args['hasSearchQuery'];
+    final SortMode sortMode = args['sortMode'];
+    final Map<String, double> cachedPrices = args['cachedPrices'];
 
     final filtered = sourceList.where((s) {
-      if (!s.hasPrice(_selectedFuelType)) return false;
+      if (!s.hasPrice(selectedFuelType)) return false;
 
-      final price = s.getPrice(_selectedFuelType);
-      if (_minPriceFilter != null &&
-          price != null &&
-          price < _minPriceFilter!) {
-        return false;
-      }
-      if (_maxPriceFilter != null &&
-          price != null &&
-          price > _maxPriceFilter!) {
-        return false;
-      }
+      final price = s.getPrice(selectedFuelType);
+      if (minPriceFilter != null && price != null && price < minPriceFilter) return false;
+      if (maxPriceFilter != null && price != null && price > maxPriceFilter) return false;
+      if (selectedBrands.isNotEmpty && !selectedBrands.contains(s.brand)) return false;
+      if (hideCooperatives && s.isCooperative) return false;
+      if (isOpen24h && !s.isOpen24H) return false;
 
-      if (_selectedBrands.isNotEmpty && !_selectedBrands.contains(s.brand)) {
-        return false;
-      }
-
-      if (_hideCooperatives && s.isCooperative) {
-        return false;
-      }
-
-      if (_isOpen24h && !s.isOpen24H) {
-        return false;
-      }
-
-      // Geo-radius filter: applied for both city filter and GPS location
       if (hasCityFilter) {
-        final dist = _haversineKm(
-          _cityFilterLat!,
-          _cityFilterLng!,
-          s.latitude,
-          s.longitude,
-        );
-        if (dist > _searchRadiusKm) return false;
-      } else if (_userPosition != null) {
-        // When sorting by location (no city filter), also apply radius cutoff
-        final dist = _haversineKm(
-          _userPosition!.latitude,
-          _userPosition!.longitude,
-          s.latitude,
-          s.longitude,
-        );
-        if (dist > _searchRadiusKm) return false;
+        final dist = _haversineKm(cityFilterLat!, cityFilterLng!, s.latitude, s.longitude);
+        if (dist > searchRadiusKm) return false;
+      } else if (userLat != null && userLng != null) {
+        final dist = _haversineKm(userLat, userLng, s.latitude, s.longitude);
+        if (dist > searchRadiusKm) return false;
       }
 
-      // Name filter
       if (!hasSearchQuery) return true;
       return s.searchName.contains(lowerSearchQuery);
     }).toList();
 
-    // When either a city filter or GPS location is active, we sort the final
-    // filtered list synchronously to ensure accuracy (e.g. for cross-border stations)
-    // and to handle distance-based sorting correctly without waiting for background tasks.
-    if (hasCityFilter || _userPosition != null) {
+    if (hasCityFilter || (userLat != null && userLng != null)) {
       if (hasCityFilter) {
-        // Stamp each station's distanceKm with its distance from the city centre
-        // so that SortMode.distance and SortMode.combined work correctly.
         for (final s in filtered) {
-          s.distanceKm = _haversineKm(
-            _cityFilterLat!,
-            _cityFilterLng!,
-            s.latitude,
-            s.longitude,
-          );
+          s.distanceKm = _haversineKm(cityFilterLat!, cityFilterLng!, s.latitude, s.longitude);
         }
       }
 
       return _sortStationsWorker({
         'stations': filtered,
-        'mode': _sortMode,
-        'fuelType': _selectedFuelType,
-        'discounts': _serializedDiscounts,
+        'mode': sortMode,
+        'fuelType': selectedFuelType,
+        'cachedPrices': cachedPrices,
       });
     }
 
@@ -590,8 +706,7 @@ class GasStationsProvider extends ChangeNotifier {
     _searchDebounce = Timer(const Duration(milliseconds: 300), () {
       AnalyticsService.logFilterChanged('search_query', query);
       _searchQuery = query;
-      _calculatePriceThresholds();
-      notifyListeners();
+      _updateFilteredStationsAsync();
     });
   }
 
@@ -719,12 +834,9 @@ class GasStationsProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefsKeyFuelType, fuelType.name);
 
-    // Recalculate thresholds for the new fuel type immediately for LIST
-    _calculatePriceThresholds();
-
     notifyListeners();
 
-    // Re-sort List Stations
+    await _updateCachedPrices();
     await _sortListStationsAsync();
   }
 
@@ -933,20 +1045,13 @@ class GasStationsProvider extends ChangeNotifier {
       // Load all cached stations from DB (across all countries)
       final entities = await _databaseService.getAllStations();
       
-      // Parse entities in chunks to prevent blocking the UI thread during startup
-      final List<GasStation> loadedStations = [];
-      const int chunkSize = 500;
-      for (int i = 0; i < entities.length; i += chunkSize) {
-        final end = (i + chunkSize < entities.length) ? i + chunkSize : entities.length;
-        for (int j = i; j < end; j++) {
-          loadedStations.add(entities[j].toGasStation());
-        }
-        // Yield to the event loop so the UI doesn't freeze
-        await Future.delayed(Duration.zero);
-      }
+      // Parse entities using compute to avoid blocking the UI thread during startup
+      final List<GasStation> loadedStations = await compute(_mapEntitiesToStations, entities);
       _stations = loadedStations;
 
       if (_stations.isNotEmpty) {
+        await _updateCachedPrices();
+
         if (_userPosition != null) {
           await _distanceService.calculateDistances(
             _stations,
@@ -1012,6 +1117,10 @@ class GasStationsProvider extends ChangeNotifier {
       _loadingState = LoadingState.error;
     }
     notifyListeners();
+  }
+
+  static List<GasStation> _mapEntitiesToStations(List<StationEntity> entities) {
+    return entities.map((e) => e.toGasStation()).toList();
   }
 
 
@@ -1123,12 +1232,15 @@ class GasStationsProvider extends ChangeNotifier {
 
       if (isPrimary) {
         _listStations = _stations.where((s) => s.country == adapter!.country).toList();
+        await _updateCachedPrices();
         await _sortListStationsAsync();
         _loadingState = LoadingState.loaded;
         notifyListeners();
       } else {
         // Background update: refresh sort without blocking UI
-        _sortListStationsAsync();
+        _updateCachedPrices().then((_) {
+          _sortListStationsAsync();
+        });
         notifyListeners();
       }
     } catch (e, stack) {
@@ -1350,6 +1462,9 @@ class GasStationsProvider extends ChangeNotifier {
       }
 
       notifyListeners(); // Keep UI updated incrementally
+      _updateCachedPrices().then((_) {
+        notifyListeners();
+      });
     }
   }
 
@@ -1539,7 +1654,7 @@ class GasStationsProvider extends ChangeNotifier {
       // Use compute to run in background isolate
       // We pass listToSort (snapshot) to sort.
       final sorted = await compute(_sortStationsWorker, {
-        'discounts': _serializedDiscounts,
+        'cachedPrices': _cachedDiscountedPrices,
         'stations': listToSort,
         'mode': _sortMode,
         'fuelType': _selectedFuelType,
@@ -1547,16 +1662,13 @@ class GasStationsProvider extends ChangeNotifier {
 
       _listStations = sorted;
 
-      // Update thresholds based on new list/fuel type
-      _calculatePriceThresholds();
-
       // Save state after sort (order changes) or anytime list changes
       _saveListState();
     } catch (e, stack) {
       _logError('Sort error', e, stack);
     }
 
-    notifyListeners();
+    await _updateFilteredStationsAsync();
   }
 
   // Obsolete: _sortStationsAsync (Global) - We now use _sortListStationsAsync
@@ -1567,7 +1679,7 @@ class GasStationsProvider extends ChangeNotifier {
     final List<GasStation> stations = List<GasStation>.from(args['stations']);
     final SortMode mode = args['mode'];
     final FuelType fuelType = args['fuelType'];
-    final List<Map<String, dynamic>> discountsData = args['discounts'] ?? [];
+    final Map<String, double> cachedPrices = args['cachedPrices'] ?? {};
 
     if (stations.isEmpty) return stations;
 
@@ -1584,7 +1696,7 @@ class GasStationsProvider extends ChangeNotifier {
       case SortMode.price:
         for (int i = 0; i < length; i++) {
           final s = stations[i];
-          scores[i] = DiscountApplier.applyDiscountsRaw(s, s.getPrice(fuelType), discountsData) ?? double.infinity;
+          scores[i] = cachedPrices[s.id] ?? (s.getPrice(fuelType) ?? double.infinity);
         }
         break;
 
@@ -1610,7 +1722,7 @@ class GasStationsProvider extends ChangeNotifier {
 
         for (int i = 0; i < length; i++) {
           final s = stations[i];
-          final price = DiscountApplier.applyDiscountsRaw(s, s.getPrice(fuelType), discountsData);
+          final price = cachedPrices[s.id] ?? s.getPrice(fuelType);
           prices[i] = price;
 
           if (price != null) {
@@ -1764,7 +1876,7 @@ class GasStationsProvider extends ChangeNotifier {
 
         for (final s in stationsInCell) {
           final basePrice = s.getPrice(_selectedFuelType);
-          final pS = DiscountApplier.applyDiscounts(s, basePrice, _userDiscounts) ?? double.infinity;
+          final pS = _cachedDiscountedPrices[s.id] ?? (basePrice ?? double.infinity);
           stationPrices.add((s, pS));
         }
 
@@ -1877,48 +1989,8 @@ class GasStationsProvider extends ChangeNotifier {
 
   /// Calculate price thresholds for the current station list and fuel type
   /// This is O(N) but only runs once when data/filter changes, not per item
-  void _calculatePriceThresholds() {
-    _excellentStationIds.clear();
-
-    final serializedDiscounts = _serializedDiscounts;
-    final Map<String, double> cachedPrices = {};
-
-    // Group stations by province to find the top 5 cheapest globally across loaded stations
-    final Map<String, List<GasStation>> provinceGroups = {};
-    for (final s in _stations) {
-      if (s.hasPrice(_selectedFuelType)) {
-        final double discountedPrice = DiscountApplier.applyDiscountsRaw(s, s.getPrice(_selectedFuelType), serializedDiscounts)!;
-        cachedPrices[s.id] = discountedPrice;
-        provinceGroups.putIfAbsent(s.province, () => []).add(s);
-      }
-    }
-
-    for (final list in provinceGroups.values) {
-      if (list.isEmpty) continue;
-
-      // Find top 5 cheapest using a running array (O(N) instead of O(N log N))
-      final List<double> lowestPrices = [];
-      for (final s in list) {
-        final price = cachedPrices[s.id]!;
-        if (lowestPrices.length < 5) {
-          lowestPrices.add(price);
-          lowestPrices.sort();
-        } else if (price < lowestPrices.last) {
-          lowestPrices[4] = price;
-          lowestPrices.sort();
-        }
-      }
-
-      double thresholdPrice = lowestPrices.last;
-
-      for (final s in list) {
-        if (cachedPrices[s.id]! <= thresholdPrice) {
-          _excellentStationIds.add(s.id);
-        }
-      }
-    }
-
-    final currentStations = filteredStations;
+  void _updateLowHighThresholds() {
+    final currentStations = _listStations;
     if (currentStations.isEmpty) {
       // Calculate thresholds based on what's visible, not global
       _lowPriceThreshold = null;
@@ -1928,7 +2000,7 @@ class GasStationsProvider extends ChangeNotifier {
 
     final prices =
         currentStations
-            .map((s) => cachedPrices[s.id])
+            .map((s) => _cachedDiscountedPrices[s.id] ?? s.getPrice(_selectedFuelType))
             .whereType<double>()
             .toList();
 
@@ -1963,7 +2035,7 @@ class GasStationsProvider extends ChangeNotifier {
       return PriceCategory.excellent;
     }
 
-    return getCategoryForPrice(DiscountApplier.applyDiscountsRaw(station, station.getPrice(_selectedFuelType), _serializedDiscounts));
+    return getCategoryForPrice(_cachedDiscountedPrices[station.id] ?? station.getPrice(_selectedFuelType));
   }
 }
 
