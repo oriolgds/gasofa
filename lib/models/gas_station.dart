@@ -107,11 +107,11 @@ class GasStation {
   }
 
   /// Get simplified brand name for filtering
-  String get brand {
+  late final String brand = () {
     final brandId = BrandService().getBrandId(name, countryCode: country.code);
     if (brandId != null) {
       return BrandService.formatBrandName(brandId);
     }
     return 'Otros';
-  }
+  }();
 }

@@ -1084,6 +1084,10 @@ class GasStationsProvider extends ChangeNotifier {
       // Parse entities using compute to avoid blocking the UI thread during startup
       final List<GasStation> loadedStations = await compute(_mapEntitiesToStations, entities);
       _stations = loadedStations;
+      // Pre-compute brands in main isolate so they are available in worker isolates
+      for (final s in _stations) {
+        final _ = s.brand;
+      }
 
       if (_stations.isNotEmpty) {
         await _updateCachedPrices();
@@ -1257,6 +1261,10 @@ class GasStationsProvider extends ChangeNotifier {
       // Merge into shared station list (remove old entries for this country, add new)
       _stations.removeWhere((s) => s.country == adapter!.country);
       _stations.addAll(stations);
+      // Pre-compute brands for new stations
+      for (final s in stations) {
+        final _ = s.brand;
+      }
 
       if (_userPosition != null) {
         await _distanceService.calculateDistances(
@@ -1488,6 +1496,10 @@ class GasStationsProvider extends ChangeNotifier {
       final provinceNames = stationsByProvince.keys.toSet();
       _stations.removeWhere((s) => provinceNames.contains(s.province));
       _stations.addAll(newStations);
+      // Pre-compute brands for new stations
+      for (final s in newStations) {
+        final _ = s.brand;
+      }
 
       if (_userPosition != null) {
         await _distanceService.calculateDistances(
