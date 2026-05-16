@@ -806,7 +806,7 @@ class GasStationsProvider extends ChangeNotifier {
       await _sortListStationsAsync();
     }
 
-    notifyListeners();
+    await _updateFilteredStationsAsync();
   }
 
   /// Apply a city filter directly from known coordinates (e.g. from autocomplete).
