@@ -7,8 +7,6 @@ import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
 import 'package:provider/provider.dart';
 import '../providers/gas_stations_provider.dart';
-import '../providers/user_discounts_provider.dart';
-import '../models/discount_applier.dart';
 import '../services/brand_service.dart';
 import 'price_badge.dart';
 import 'bouncing_widget.dart';
@@ -30,8 +28,8 @@ class GasStationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final userDiscounts = context.watch<UserDiscountsProvider>().discounts;
-    final price = DiscountApplier.applyDiscounts(station, station.getPrice(fuelType), userDiscounts);
+    final provider = context.watch<GasStationsProvider>();
+    final price = provider.getDiscountedPrice(station, fuelType);
 
     return BouncingWidget(
       onTap: onTap,

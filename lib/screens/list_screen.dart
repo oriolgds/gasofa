@@ -7,11 +7,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
+import '../models/fuel_type.dart';
+import '../models/country.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
 import '../services/place_suggestions_service.dart';
-import '../models/discount_applier.dart';
-import '../providers/user_discounts_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 import '../widgets/filter_sheet.dart';
@@ -899,15 +899,10 @@ class _StationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final price = station.getPrice(fuelType);
-    final userProvider = context.watch<UserDiscountsProvider>();
-    final discountedPrice = DiscountApplier.applyDiscounts(
-      station,
-      price,
-      userProvider.discounts,
-    );
-    final isDiscounted =
-        price != null && discountedPrice != null && discountedPrice < price;
+    final provider = context.watch<GasStationsProvider>();
+    final originalPrice = station.getPrice(fuelType);
+    final discountedPrice = provider.getDiscountedPrice(station, fuelType);
+    final isDiscounted = provider.isDiscounted(station, fuelType);
     final logoUrl = BrandService().getLogoUrl(station.name, countryCode: station.country.code);
 
     return BouncingWidget(
@@ -1061,9 +1056,9 @@ class _StationCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       // Price row: strikethrough (if discounted) + current price
-                      if (isDiscounted)
+                      if (isDiscounted && originalPrice != null)
                         Text(
-                          price.toStringAsFixed(3),
+                          originalPrice.toStringAsFixed(3),
                           style: TextStyle(
                             color: theme.colorScheme.onSurfaceVariant.withAlpha(
                               120,
@@ -1080,7 +1075,7 @@ class _StationCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Text(
-                            (isDiscounted ? discountedPrice : price)
+                            (isDiscounted ? discountedPrice : originalPrice)
                                     ?.toStringAsFixed(3) ??
                                 '-',
                             style: TextStyle(

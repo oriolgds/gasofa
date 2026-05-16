@@ -99,10 +99,11 @@ class DiscountApplier {
 
     if (discount.rules.isEmpty) return true;
 
-    final operator = discount.rules.firstWhere((r) => !r.target!.startsWith('_'), orElse: () => DiscountRule(logicalOperator: 'AND')).logicalOperator ?? 'AND';
-
     final visibleRules = discount.rules.where((r) => r.target != null && !r.target!.startsWith('_')).toList();
     if (visibleRules.isEmpty) return true;
+
+    final firstVisible = discount.rules.firstWhere((r) => r.target != null && !r.target!.startsWith('_'), orElse: () => DiscountRule(logicalOperator: 'AND'));
+    final operator = firstVisible.logicalOperator ?? 'AND';
 
     if (operator == 'AND') {
       for (var rule in visibleRules) {
@@ -159,16 +160,19 @@ class DiscountApplier {
   ) {
     if (target == null || value == null || value.isEmpty) return true;
 
-    if (target == 'brand') {
+    final String lTarget = target.toLowerCase();
+    final String lValue = value.toLowerCase();
+
+    if (lTarget == 'brand') {
       final sBrand = station.brand.toLowerCase();
-      return sBrand == value ||
-          sBrand.contains(value) ||
-          station.name.toLowerCase().contains(value);
-    } else if (target == 'name') {
-      return station.name.toLowerCase().contains(value);
-    } else if (target == 'location') {
-      return station.locality.toLowerCase().contains(value) ||
-          station.province.toLowerCase().contains(value);
+      return sBrand == lValue ||
+          sBrand.contains(lValue) ||
+          station.name.toLowerCase().contains(lValue);
+    } else if (lTarget == 'name') {
+      return station.name.toLowerCase().contains(lValue);
+    } else if (lTarget == 'location') {
+      return station.locality.toLowerCase().contains(lValue) ||
+          station.province.toLowerCase().contains(lValue);
     }
 
     return false;

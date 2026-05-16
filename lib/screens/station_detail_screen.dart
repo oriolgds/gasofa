@@ -186,7 +186,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                                     _buildStationInfo(context, theme),
                                     const SizedBox(height: 24),
                                     _buildPricesSection(
-                                        theme, provider.selectedFuelType),
+                                        theme, provider),
                                     const SizedBox(height: 16),
                                     _buildSavingsCalculator(
                                         context, theme, provider),
@@ -280,7 +280,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                           _buildStationInfo(context, theme),
                           const SizedBox(height: 24),
                           _buildPricesSection(
-                              theme, provider.selectedFuelType),
+                              theme, provider),
                           const SizedBox(height: 24),
                           _buildSavingsCalculator(context, theme, provider),
                           const SizedBox(height: 24),
@@ -564,7 +564,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
     );
   }
 
-  Widget _buildPricesSection(ThemeData theme, FuelType selectedFuelType) {
+  Widget _buildPricesSection(ThemeData theme, GasStationsProvider provider) {
+    final selectedFuelType = provider.selectedFuelType;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -578,7 +579,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         ),
         const SizedBox(height: 12),
         ...FuelType.values.map((fuelType) {
-          final price = widget.station.getPrice(fuelType);
+          final originalPrice = widget.station.getPrice(fuelType);
+          final discountedPrice = provider.getDiscountedPrice(widget.station, fuelType);
+          final isDiscounted = provider.isDiscounted(widget.station, fuelType);
           final isSelected = fuelType == selectedFuelType;
 
           return Container(
@@ -618,25 +621,43 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                     ),
                   ),
                 ),
-                Hero(
-                  tag: isSelected
-                      ? 'price_${widget.station.id}'
-                      : 'no_hero_${fuelType.name}_${widget.station.id}',
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Text(
-                      price != null ? '${price.toStringAsFixed(3)} ${widget.station.country.priceUnit}' : '-',
-                      style: TextStyle(
-                        color: price != null
-                            ? (isSelected
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurface)
-                            : theme.colorScheme.onSurfaceVariant.withAlpha(120),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (isDiscounted && originalPrice != null)
+                      Text(
+                        '${originalPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurfaceVariant.withAlpha(120),
+                          fontSize: 10,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                    Hero(
+                      tag: isSelected
+                          ? 'price_${widget.station.id}'
+                          : 'no_hero_${fuelType.name}_${widget.station.id}',
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: Text(
+                          discountedPrice != null ? '${discountedPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}' : '-',
+                          style: TextStyle(
+                            color: isDiscounted
+                                ? (theme.brightness == Brightness.dark
+                                    ? const Color(0xFF90C0ED)
+                                    : const Color(0xFF2C72B8))
+                                : (originalPrice != null
+                                    ? (isSelected
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurface)
+                                    : theme.colorScheme.onSurfaceVariant.withAlpha(120)),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),

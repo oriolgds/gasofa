@@ -2071,7 +2071,29 @@ class GasStationsProvider extends ChangeNotifier {
       return PriceCategory.excellent;
     }
 
-    return getCategoryForPrice(_cachedDiscountedPrices[station.id] ?? station.getPrice(_selectedFuelType));
+    return getCategoryForPrice(getDiscountedPrice(station, _selectedFuelType));
+  }
+
+  /// Get the discounted price for a station and fuel type.
+  /// Uses cached values for the current selected fuel type for performance.
+  double? getDiscountedPrice(GasStation station, FuelType fuelType) {
+    final originalPrice = station.getPrice(fuelType);
+    if (originalPrice == null) return null;
+
+    if (fuelType == _selectedFuelType) {
+      return _cachedDiscountedPrices[station.id] ?? originalPrice;
+    }
+
+    // Calculate on the fly for non-selected fuel types (e.g. in detail screen)
+    return DiscountApplier.applyDiscounts(station, originalPrice, _userDiscounts);
+  }
+
+  /// Check if a station has any active discount for the given fuel type.
+  bool isDiscounted(GasStation station, FuelType fuelType) {
+    final original = station.getPrice(fuelType);
+    if (original == null) return false;
+    final discounted = getDiscountedPrice(station, fuelType);
+    return discounted != null && discounted < (original - 0.0001);
   }
 }
 
