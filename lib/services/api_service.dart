@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../models/discount_plan.dart';
+import 'package:flutter/foundation.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -19,7 +20,7 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      return _parseStationsResponse(response.body);
+      return compute(_parseStationsResponse, response.body);
     } else {
       throw Exception('Error al obtener estaciones: ${response.statusCode}');
     }
@@ -40,7 +41,7 @@ class ApiService {
         );
 
         if (response.statusCode == 200) {
-          return _parseStationsResponse(response.body);
+          return compute(_parseStationsResponse, response.body);
         } else {
           throw Exception(
             'Error al obtener estaciones de la provincia: ${response.statusCode}',
@@ -159,7 +160,7 @@ class ApiService {
   }
 
   /// Parse the JSON response and return list of GasStation
-  List<GasStation> _parseStationsResponse(String responseBody) {
+  static List<GasStation> _parseStationsResponse(String responseBody) {
     final Map<String, dynamic> jsonData = json.decode(responseBody);
 
     if (jsonData['ResultadoConsulta'] != 'OK') {

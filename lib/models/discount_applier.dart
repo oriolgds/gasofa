@@ -76,20 +76,11 @@ class DiscountApplier {
         }
 
         // Additional amounts from hidden rules
-        List rules = discount['rules'] ?? [];
-        for (var rule in rules) {
-          if (rule['target'] == '_percent') {
-            double? extraPct = double.tryParse(rule['value']?.toString() ?? '');
-            if (extraPct != null) {
-              currentDiscountAmount += originalPrice * (extraPct / 100.0);
-            }
-          } else if (rule['target'] == '_cents') {
-            double? extraCts = double.tryParse(rule['value']?.toString() ?? '');
-            if (extraCts != null) {
-              currentDiscountAmount += extraCts / 100.0;
-            }
-          }
-        }
+        double extraPercent = discount['extraPercent'] ?? 0.0;
+        double extraCents = discount['extraCents'] ?? 0.0;
+
+        currentDiscountAmount += originalPrice * (extraPercent / 100.0);
+        currentDiscountAmount += extraCents / 100.0;
 
         if (currentDiscountAmount > maxDiscountAmount) {
           maxDiscountAmount = currentDiscountAmount;
@@ -143,10 +134,7 @@ class DiscountApplier {
       }
     }
 
-    List rules = discount['rules'] ?? [];
-    if (rules.isEmpty) return true;
-
-    final visibleRules = rules.where((r) => r['target'] != null && !(r['target'] as String).startsWith('_')).toList();
+    List visibleRules = discount['rules'] ?? [];
     if (visibleRules.isEmpty) return true;
 
     final operator = visibleRules.first['logicalOperator'] ?? 'AND';
@@ -166,17 +154,15 @@ class DiscountApplier {
 
   static bool _matchesRule(
     GasStation station,
-    String? targetRaw,
-    String? valueRaw,
+    String? target,
+    String? value,
   ) {
-    if (targetRaw == null || valueRaw == null || valueRaw.isEmpty) return true;
-
-    final target = targetRaw.toLowerCase();
-    final value = valueRaw.toLowerCase();
+    if (target == null || value == null || value.isEmpty) return true;
 
     if (target == 'brand') {
-      return station.brand.toLowerCase() == value ||
-          station.brand.toLowerCase().contains(value) ||
+      final sBrand = station.brand.toLowerCase();
+      return sBrand == value ||
+          sBrand.contains(value) ||
           station.name.toLowerCase().contains(value);
     } else if (target == 'name') {
       return station.name.toLowerCase().contains(value);
