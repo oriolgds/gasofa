@@ -614,6 +614,7 @@ class _AnimatedWalletCards extends StatelessWidget {
                           child: _WalletCard(
                             discount: discount,
                             isGrayedOut: isGrayedOut,
+                            isSearching: isSearching,
                             onTap: () => onTap(discount),
                             onToggle: (val) => onToggle(discount, val),
                             onDelete: () => onDelete(discount),
@@ -707,6 +708,7 @@ class _WalletCard extends StatefulWidget {
   final ValueChanged<bool> onToggle;
   final VoidCallback onDelete;
   final bool isGrayedOut;
+  final bool isSearching;
 
   const _WalletCard({
     required this.discount,
@@ -714,6 +716,7 @@ class _WalletCard extends StatefulWidget {
     required this.onToggle,
     required this.onDelete,
     this.isGrayedOut = false,
+    this.isSearching = false,
   });
 
   @override
@@ -860,7 +863,9 @@ class _WalletCardState extends State<_WalletCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final disabledOpacity = widget.discount.isEnabled ? 1.0 : 0.4;
+    final disabledOpacity = (widget.discount.isEnabled || widget.isSearching)
+        ? 1.0
+        : 0.4;
 
     // Static card content — does NOT rebuild on tilt changes
     final cardContent = Container(
