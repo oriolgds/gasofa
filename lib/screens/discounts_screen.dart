@@ -860,7 +860,6 @@ class _WalletCardState extends State<_WalletCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final disabledOpacity = widget.discount.isEnabled ? 1.0 : 0.4;
 
     // Static card content — does NOT rebuild on tilt changes
     final cardContent = Container(
@@ -1086,31 +1085,29 @@ class _WalletCardState extends State<_WalletCard> {
               child: child,
             );
           },
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 300),
-            opacity: disabledOpacity,
-            child: Stack(
-              children: [
-                BouncingWidget(
-                  scaleFactor: 0.95,
-                  onTap: widget.onTap,
-                  child: cardContent,
-                ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 400),
-                      decoration: BoxDecoration(
-                        color: widget.isGrayedOut
-                            ? Colors.black.withValues(alpha: 0.6)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(24),
-                      ),
+          child: Stack(
+            children: [
+              BouncingWidget(
+                scaleFactor: 0.95,
+                onTap: widget.onTap,
+                child: cardContent,
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 400),
+                    decoration: BoxDecoration(
+                      color: widget.isGrayedOut
+                          ? Colors.black.withValues(alpha: 0.6)
+                          : (!widget.discount.isEnabled
+                              ? Colors.black.withValues(alpha: 0.45)
+                              : Colors.transparent),
+                      borderRadius: BorderRadius.circular(24),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
