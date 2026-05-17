@@ -56,10 +56,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: PageView(
                 controller: _pageController,
                 onPageChanged: (index) => setState(() => _currentPage = index),
-                children: [
-                  _buildWelcomePage(),
-                  _buildLocationPage(),
-                ],
+                children: [_buildWelcomePage(), _buildLocationPage()],
               ),
             ),
             _buildBottomSection(),

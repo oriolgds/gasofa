@@ -109,7 +109,10 @@ enum Country {
 
   /// Check if a bounding box intersects with this country's bounding box
   bool intersectsBounds(double south, double north, double west, double east) {
-    return minLng <= east && maxLng >= west && minLat <= north && maxLat >= south;
+    return minLng <= east &&
+        maxLng >= west &&
+        minLat <= north &&
+        maxLat >= south;
   }
 
   /// Whether this country uses progressive regional loading
@@ -137,7 +140,12 @@ enum Country {
 
     for (final country in Country.values) {
       if (!country.containsPoint(lat, lng)) continue;
-      final dist = _centerDistanceSq(lat, lng, country.centerLat, country.centerLng);
+      final dist = _centerDistanceSq(
+        lat,
+        lng,
+        country.centerLat,
+        country.centerLng,
+      );
       if (dist < bestDist) {
         bestDist = dist;
         best = country;
@@ -148,11 +156,18 @@ enum Country {
 
   /// Squared approximate great-circle distance to a center point.
   /// Uses a simple equirectangular projection — fast enough for country selection.
-  static double _centerDistanceSq(double lat1, double lng1, double lat2, double lng2) {
+  static double _centerDistanceSq(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
     const deg2rad = 3.14159265358979 / 180.0;
     final dLat = (lat1 - lat2) * deg2rad;
     final avgLat = (lat1 + lat2) / 2 * deg2rad;
-    final cosLat = avgLat < 1.5708 ? (1.0 - avgLat * avgLat / 2) : 0.0; // fast cos approx
+    final cosLat = avgLat < 1.5708
+        ? (1.0 - avgLat * avgLat / 2)
+        : 0.0; // fast cos approx
     final dLng = (lng1 - lng2) * deg2rad * cosLat;
     return dLat * dLat + dLng * dLng;
   }

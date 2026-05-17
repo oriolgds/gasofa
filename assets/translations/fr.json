@@ -202,5 +202,9 @@
   "announcements_subtitle": "Nouvelles et mises à jour",
   "no_announcements": "Aucune annonce pour le moment.",
   "read_more": "En savoir plus",
-  "settings": "Paramètres"
+  "settings": "Paramètres",
+  "rule_brand": "MARQUE  =",
+  "rule_name": "NOM     =",
+  "rule_location": "LIEU    =",
+  "rule_country": "PAYS    ="
 }

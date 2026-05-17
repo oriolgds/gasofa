@@ -202,5 +202,9 @@
   "announcements_subtitle": "News and updates from Gasofa",
   "no_announcements": "No announcements right now.",
   "read_more": "Read More",
-  "settings": "Settings"
+  "settings": "Settings",
+  "rule_brand": "BRAND   =",
+  "rule_name": "NAME    =",
+  "rule_location": "LOCATION=",
+  "rule_country": "COUNTRY ="
 }

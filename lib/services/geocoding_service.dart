@@ -68,7 +68,10 @@ class GeocodingService {
 
   /// Get the French department code (first two digits of postal code) from coordinates.
   /// Returns null if not found or not in France.
-  Future<String?> getDepartmentCodeFromCoordinates(double lat, double lng) async {
+  Future<String?> getDepartmentCodeFromCoordinates(
+    double lat,
+    double lng,
+  ) async {
     try {
       final placemarks = await placemarkFromCoordinates(lat, lng);
       if (placemarks.isNotEmpty) {

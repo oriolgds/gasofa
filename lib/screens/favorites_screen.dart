@@ -92,7 +92,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
-                child: _buildHeader(context, provider, _localList!, isLandscape, topPad),
+                child: _buildHeader(
+                  context,
+                  provider,
+                  _localList!,
+                  isLandscape,
+                  topPad,
+                ),
               ),
               if (isLoading)
                 SliverFillRemaining(child: _buildSkeletonList(context))

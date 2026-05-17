@@ -182,7 +182,8 @@ class BrandService {
     if (id.toLowerCase() == 'repsol') return 'Repsol';
     if (id.toLowerCase() == 'galp') return 'Galp';
     if (id.toLowerCase() == 'shell') return 'Shell';
-    if (id.toLowerCase() == 'total' || id.toLowerCase() == 'totalenergies') return 'TotalEnergies';
+    if (id.toLowerCase() == 'total' || id.toLowerCase() == 'totalenergies')
+      return 'TotalEnergies';
     if (id.toLowerCase() == 'bonarea') return 'BonÀrea';
 
     return id[0].toUpperCase() + id.substring(1).toLowerCase();

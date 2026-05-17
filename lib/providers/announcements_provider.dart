@@ -14,22 +14,26 @@ class AnnouncementsProvider extends ChangeNotifier {
   List<Announcement> get announcements => _announcements;
   bool get isLoading => _isLoading;
 
-  AnnouncementsProvider(this._prefsService) : _remoteConfig = FirebaseRemoteConfig.instance {
+  AnnouncementsProvider(this._prefsService)
+    : _remoteConfig = FirebaseRemoteConfig.instance {
     _init();
   }
 
   Future<void> _init() async {
     try {
       await _remoteConfig.setDefaults({
-        'history_url': 'https://jif5weqh2zuxgm2oaouhhwjwx40opxqg.lambda-url.eu-west-3.on.aws/',
+        'history_url':
+            'https://jif5weqh2zuxgm2oaouhhwjwx40opxqg.lambda-url.eu-west-3.on.aws/',
       });
 
-      await _remoteConfig.setConfigSettings(RemoteConfigSettings(
-        fetchTimeout: const Duration(minutes: 1),
-        minimumFetchInterval: kDebugMode
-            ? const Duration(seconds: 1)
-            : const Duration(days: 1),
-      ));
+      await _remoteConfig.setConfigSettings(
+        RemoteConfigSettings(
+          fetchTimeout: const Duration(minutes: 1),
+          minimumFetchInterval: kDebugMode
+              ? const Duration(seconds: 1)
+              : const Duration(days: 1),
+        ),
+      );
 
       await _remoteConfig.fetchAndActivate();
       _parseAnnouncements();

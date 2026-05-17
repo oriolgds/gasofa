@@ -70,7 +70,10 @@ String _descriptionOf(FuelType fuel) {
 
 // --- Public entry point ---
 
-Future<void> showFuelPickerSheet(BuildContext context, GasStationsProvider provider) {
+Future<void> showFuelPickerSheet(
+  BuildContext context,
+  GasStationsProvider provider,
+) {
   return showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
@@ -96,8 +99,9 @@ class _FuelPickerSheet extends StatelessWidget {
     }
 
     final size = MediaQuery.sizeOf(context);
-    final isLandscape = MediaQuery.orientationOf(context) == Orientation.landscape;
-    
+    final isLandscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+
     // Determine columns: wide screens (>900px) get 3, medium (>600px) or landscape get 2, others 1.
     int crossAxisCount = 1;
     if (size.width > 900) {
@@ -107,9 +111,7 @@ class _FuelPickerSheet extends StatelessWidget {
     }
 
     return Container(
-      constraints: BoxConstraints(
-        maxHeight: size.height * 0.85,
-      ),
+      constraints: BoxConstraints(maxHeight: size.height * 0.85),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -124,7 +126,9 @@ class _FuelPickerSheet extends StatelessWidget {
               width: 40,
               height: 5,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.outlineVariant.withAlpha(150),
+                color: Theme.of(
+                  context,
+                ).colorScheme.outlineVariant.withAlpha(150),
                 borderRadius: BorderRadius.circular(2.5),
               ),
             ),
@@ -165,7 +169,12 @@ class _FuelPickerSheet extends StatelessWidget {
 
                   // Categories
                   ...groups.entries.map(
-                    (entry) => _buildCategory(context, entry.key, entry.value, crossAxisCount),
+                    (entry) => _buildCategory(
+                      context,
+                      entry.key,
+                      entry.value,
+                      crossAxisCount,
+                    ),
                   ),
 
                   const SizedBox(height: 4),
@@ -273,9 +282,7 @@ class _FuelPickerSheet extends StatelessWidget {
             Icon(
               fuel.icon,
               size: 22,
-              color: isSelected
-                  ? color
-                  : theme.colorScheme.onSurfaceVariant,
+              color: isSelected ? color : theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -292,9 +299,7 @@ class _FuelPickerSheet extends StatelessWidget {
                       fontWeight: isSelected
                           ? FontWeight.w700
                           : FontWeight.w600,
-                      color: isSelected
-                          ? color
-                          : theme.colorScheme.onSurface,
+                      color: isSelected ? color : theme.colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 2),

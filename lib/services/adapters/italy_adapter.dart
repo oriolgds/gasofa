@@ -30,8 +30,10 @@ class ItalyAdapter implements FuelApiAdapter {
           request.headers.set(key, value);
         });
 
-        final response = await request.close().timeout(const Duration(seconds: 60));
-        
+        final response = await request.close().timeout(
+          const Duration(seconds: 60),
+        );
+
         if (response.statusCode != 200) {
           throw Exception('HTTP Error: ${response.statusCode}');
         }
@@ -56,10 +58,13 @@ class ItalyAdapter implements FuelApiAdapter {
   @override
   Future<List<GasStation>> fetchAllStations() async {
     final headers = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+      'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+      'Accept':
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
       'Accept-Language': 'it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7',
-      'Accept-Encoding': 'identity', // Disable gzip/deflate: prevents mid-stream decompression errors
+      'Accept-Encoding':
+          'identity', // Disable gzip/deflate: prevents mid-stream decompression errors
       'Connection': 'close',
     };
 
@@ -82,7 +87,7 @@ class ItalyAdapter implements FuelApiAdapter {
   static List<GasStation> _parseWorker(Map<String, String> data) {
     final anagraficaCsv = data['anagraficaCsv']!;
     final prezziCsv = data['prezziCsv']!;
-    
+
     final stationMap = _parseAnagrafica(anagraficaCsv);
     _parsePrezzi(prezziCsv, stationMap);
 
@@ -92,21 +97,23 @@ class ItalyAdapter implements FuelApiAdapter {
       if (info.latitude == 0.0 || info.longitude == 0.0) continue;
       if (info.prices.values.every((p) => p == null)) continue;
 
-      stations.add(GasStation(
-        id: 'IT-${entry.key}',
-        name: info.brand.isNotEmpty ? info.brand : (info.owner ?? 'Stazione'),
-        address: info.address,
-        postalCode: '',
-        locality: info.comune,
-        municipality: info.comune,
-        province: info.provincia,
-        municipioId: '',
-        latitude: info.latitude,
-        longitude: info.longitude,
-        schedule: '',
-        prices: Map.from(info.prices),
-        country: Country.italy,
-      ));
+      stations.add(
+        GasStation(
+          id: 'IT-${entry.key}',
+          name: info.brand.isNotEmpty ? info.brand : (info.owner ?? 'Stazione'),
+          address: info.address,
+          postalCode: '',
+          locality: info.comune,
+          municipality: info.comune,
+          province: info.provincia,
+          municipioId: '',
+          latitude: info.latitude,
+          longitude: info.longitude,
+          schedule: '',
+          prices: Map.from(info.prices),
+          country: Country.italy,
+        ),
+      );
     }
     return stations;
   }

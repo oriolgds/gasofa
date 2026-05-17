@@ -26,7 +26,9 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
 
   void _addRule() {
     setState(() {
-      _rules.add(DiscountRule(target: 'brand', value: '', logicalOperator: _operator));
+      _rules.add(
+        DiscountRule(target: 'brand', value: '', logicalOperator: _operator),
+      );
     });
   }
 
@@ -40,7 +42,9 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
           children: [
             TextField(
               controller: _titleController,
-              decoration: const InputDecoration(labelText: 'Title (e.g. Repsol Waylet)'),
+              decoration: const InputDecoration(
+                labelText: 'Title (e.g. Repsol Waylet)',
+              ),
             ),
             const SizedBox(height: 16),
             Row(
@@ -48,7 +52,9 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
                 Expanded(
                   child: TextField(
                     controller: _amountController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: const InputDecoration(labelText: 'Amount'),
                   ),
                 ),
@@ -60,7 +66,10 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
                   },
                   items: const [
                     DropdownMenuItem(value: false, child: Text('Cents/L')),
-                    DropdownMenuItem(value: true, child: Text('% (Percentage)')),
+                    DropdownMenuItem(
+                      value: true,
+                      child: Text('% (Percentage)'),
+                    ),
                   ],
                 ),
               ],
@@ -69,7 +78,10 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Rules', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'Rules',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 if (_rules.isNotEmpty)
                   DropdownButton<String>(
                     value: _operator,
@@ -84,8 +96,14 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
                       }
                     },
                     items: const [
-                      DropdownMenuItem(value: 'AND', child: Text('Match ALL (AND)')),
-                      DropdownMenuItem(value: 'OR', child: Text('Match ANY (OR)')),
+                      DropdownMenuItem(
+                        value: 'AND',
+                        child: Text('Match ALL (AND)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'OR',
+                        child: Text('Match ANY (OR)'),
+                      ),
                     ],
                   ),
               ],
@@ -106,7 +124,10 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
                       items: const [
                         DropdownMenuItem(value: 'brand', child: Text('Brand')),
                         DropdownMenuItem(value: 'name', child: Text('Name')),
-                        DropdownMenuItem(value: 'location', child: Text('City/Province')),
+                        DropdownMenuItem(
+                          value: 'location',
+                          child: Text('City/Province'),
+                        ),
                       ],
                     ),
                   ),
@@ -141,7 +162,9 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
         FilledButton(
           onPressed: () {
             final title = _titleController.text.trim();
-            final amount = double.tryParse(_amountController.text.replaceAll(',', '.')) ?? 0.0;
+            final amount =
+                double.tryParse(_amountController.text.replaceAll(',', '.')) ??
+                0.0;
             if (title.isNotEmpty && amount > 0) {
               final discount = UserDiscount(
                 title: title,

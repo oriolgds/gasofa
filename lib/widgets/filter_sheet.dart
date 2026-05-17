@@ -104,7 +104,8 @@ class FilterSheetState extends State<FilterSheet> {
                   const SizedBox(height: 12),
                   Container(
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest.withAlpha(80),
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withAlpha(80),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: theme.colorScheme.outlineVariant.withAlpha(100),
@@ -138,7 +139,9 @@ class FilterSheetState extends State<FilterSheet> {
                           height: 1,
                           indent: 16,
                           endIndent: 16,
-                          color: theme.colorScheme.outlineVariant.withAlpha(100),
+                          color: theme.colorScheme.outlineVariant.withAlpha(
+                            100,
+                          ),
                         ),
                         SwitchListTile.adaptive(
                           title: Text(
@@ -179,18 +182,27 @@ class FilterSheetState extends State<FilterSheet> {
                   const SizedBox(height: 12),
                   if (minAvail < maxAvail)
                     Container(
-                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 16,
+                        horizontal: 8,
+                      ),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest.withAlpha(80),
+                        color: theme.colorScheme.surfaceContainerHighest
+                            .withAlpha(80),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: theme.colorScheme.outlineVariant.withAlpha(100),
+                          color: theme.colorScheme.outlineVariant.withAlpha(
+                            100,
+                          ),
                         ),
                       ),
                       child: Column(
                         children: [
                           RangeSlider(
-                            values: RangeValues(_localMinPrice!, _localMaxPrice!),
+                            values: RangeValues(
+                              _localMinPrice!,
+                              _localMaxPrice!,
+                            ),
                             min: minAvail,
                             max: maxAvail,
                             divisions: 100,
@@ -206,7 +218,9 @@ class FilterSheetState extends State<FilterSheet> {
                             },
                             onChangeEnd: (values) {
                               // Solo aplicamos el filtro cuando el usuario suelta el slider
-                              final isDefault = (values.start == minAvail && values.end == maxAvail);
+                              final isDefault =
+                                  (values.start == minAvail &&
+                                  values.end == maxAvail);
                               provider.setPriceRange(
                                 isDefault ? null : values.start,
                                 isDefault ? null : values.end,
@@ -275,12 +289,17 @@ class FilterSheetState extends State<FilterSheet> {
                         spacing: 8,
                         runSpacing: 8,
                         children: available.map((brand) {
-                          final isSelected = prov.selectedBrands.contains(brand);
+                          final isSelected = prov.selectedBrands.contains(
+                            brand,
+                          );
                           return FilterChip(
                             label: Text(brand),
                             selected: isSelected,
                             onSelected: (_) => prov.toggleBrandFilter(brand),
-                            backgroundColor: theme.colorScheme.surfaceContainerHighest.withAlpha(100),
+                            backgroundColor: theme
+                                .colorScheme
+                                .surfaceContainerHighest
+                                .withAlpha(100),
                             selectedColor: theme.colorScheme.primaryContainer,
                             checkmarkColor: theme.colorScheme.primary,
                             showCheckmark: false,
@@ -288,7 +307,9 @@ class FilterSheetState extends State<FilterSheet> {
                               color: isSelected
                                   ? theme.colorScheme.onPrimaryContainer
                                   : theme.colorScheme.onSurface,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -339,7 +360,10 @@ class FilterSheetState extends State<FilterSheet> {
               ),
               child: Text(
                 'apply_filters'.tr(),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),

@@ -17,7 +17,7 @@ class DiscountApplier {
 
       if (_isEligible(station, discount)) {
         double currentDiscountAmount = 0.0;
-        
+
         // Base amount from standard properties
         if (discount.isPercentage) {
           currentDiscountAmount += originalPrice * (discount.amount / 100.0);
@@ -99,10 +99,15 @@ class DiscountApplier {
 
     if (discount.rules.isEmpty) return true;
 
-    final visibleRules = discount.rules.where((r) => r.target != null && !r.target!.startsWith('_')).toList();
+    final visibleRules = discount.rules
+        .where((r) => r.target != null && !r.target!.startsWith('_'))
+        .toList();
     if (visibleRules.isEmpty) return true;
 
-    final firstVisible = discount.rules.firstWhere((r) => r.target != null && !r.target!.startsWith('_'), orElse: () => DiscountRule(logicalOperator: 'AND'));
+    final firstVisible = discount.rules.firstWhere(
+      (r) => r.target != null && !r.target!.startsWith('_'),
+      orElse: () => DiscountRule(logicalOperator: 'AND'),
+    );
     final operator = firstVisible.logicalOperator ?? 'AND';
 
     if (operator == 'AND') {
@@ -153,11 +158,7 @@ class DiscountApplier {
     }
   }
 
-  static bool _matchesRule(
-    GasStation station,
-    String? target,
-    String? value,
-  ) {
+  static bool _matchesRule(GasStation station, String? target, String? value) {
     if (target == null || value == null || value.isEmpty) return true;
 
     final String lTarget = target.toLowerCase();
@@ -173,6 +174,8 @@ class DiscountApplier {
     } else if (lTarget == 'location') {
       return station.locality.toLowerCase().contains(lValue) ||
           station.province.toLowerCase().contains(lValue);
+    } else if (lTarget == 'country') {
+      return station.country.code.toLowerCase() == lValue;
     }
 
     return false;

@@ -18,6 +18,6 @@ class FrenchNameEntity {
 @collection
 class FrenchNameMetadataEntity {
   Id id = Isar.autoIncrement;
-  
+
   late DateTime lastUpdated;
 }

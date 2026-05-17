@@ -42,14 +42,20 @@ void main() async {
 
       FlutterError.onError = (details) {
         if (!isIgnoredError(details.exception)) {
-          FirebaseCrashlytics.instance.setCustomKey('error_type', 'FlutterError');
+          FirebaseCrashlytics.instance.setCustomKey(
+            'error_type',
+            'FlutterError',
+          );
           FirebaseCrashlytics.instance.recordFlutterFatalError(details);
         }
       };
 
       PlatformDispatcher.instance.onError = (error, stack) {
         if (!isIgnoredError(error)) {
-          FirebaseCrashlytics.instance.setCustomKey('error_type', 'PlatformError');
+          FirebaseCrashlytics.instance.setCustomKey(
+            'error_type',
+            'PlatformError',
+          );
           FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
         }
         return true;
@@ -79,10 +85,15 @@ void main() async {
       child: MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => UserDiscountsProvider()),
-          ChangeNotifierProxyProvider<UserDiscountsProvider, GasStationsProvider>(
+          ChangeNotifierProxyProvider<
+            UserDiscountsProvider,
+            GasStationsProvider
+          >(
             create: (_) => GasStationsProvider(),
             update: (_, userDiscountsProvider, gasStationsProvider) {
-              gasStationsProvider?.updateUserDiscounts(userDiscountsProvider.discounts);
+              gasStationsProvider?.updateUserDiscounts(
+                userDiscountsProvider.discounts,
+              );
               return gasStationsProvider!;
             },
           ),

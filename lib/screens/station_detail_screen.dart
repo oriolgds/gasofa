@@ -107,13 +107,17 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                       Container(
                         color: theme.colorScheme.primary,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         child: Row(
                           children: [
                             IconButton(
                               onPressed: () => Navigator.pop(context),
-                              icon: const Icon(Icons.arrow_back_rounded,
-                                  size: 20),
+                              icon: const Icon(
+                                Icons.arrow_back_rounded,
+                                size: 20,
+                              ),
                               style: IconButton.styleFrom(
                                 backgroundColor: Colors.black.withAlpha(51),
                                 foregroundColor: theme.colorScheme.onPrimary,
@@ -134,11 +138,13 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                             ),
                             Consumer<GasStationsProvider>(
                               builder: (context, provider, _) {
-                                final isFav =
-                                    provider.isFavorite(widget.station.id);
+                                final isFav = provider.isFavorite(
+                                  widget.station.id,
+                                );
                                 return IconButton(
-                                  onPressed: () => provider
-                                      .toggleFavorite(widget.station.id),
+                                  onPressed: () => provider.toggleFavorite(
+                                    widget.station.id,
+                                  ),
                                   icon: Icon(
                                     isFav
                                         ? Icons.favorite_rounded
@@ -148,8 +154,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                                         : theme.colorScheme.onPrimary,
                                   ),
                                   style: IconButton.styleFrom(
-                                    backgroundColor:
-                                        Colors.black.withAlpha(51),
+                                    backgroundColor: Colors.black.withAlpha(51),
                                   ),
                                 );
                               },
@@ -163,15 +168,13 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // Left: map filling all the left part
-                            Expanded(
-                              flex: 5,
-                              child: _buildMiniMap(context),
-                            ),
+                            Expanded(flex: 5, child: _buildMiniMap(context)),
                             // Divider
                             VerticalDivider(
                               width: 1,
-                              color: theme.colorScheme.outlineVariant
-                                  .withAlpha(80),
+                              color: theme.colorScheme.outlineVariant.withAlpha(
+                                80,
+                              ),
                             ),
                             // Right: one scrolling column with everything else
                             Expanded(
@@ -180,16 +183,17 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                                 controller: _scrollController,
                                 padding: const EdgeInsets.all(16),
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     _buildStationInfo(context, theme),
                                     const SizedBox(height: 24),
-                                    _buildPricesSection(
-                                        theme, provider),
+                                    _buildPricesSection(theme, provider),
                                     const SizedBox(height: 16),
                                     _buildSavingsCalculator(
-                                        context, theme, provider),
+                                      context,
+                                      theme,
+                                      provider,
+                                    ),
                                     const SizedBox(height: 16),
                                     _buildActionsSection(context, theme),
                                     const SizedBox(height: 24),
@@ -199,7 +203,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                                         Container(
                                           key: _chartKey,
                                           child: HistoricalPriceChartWidget(
-                                              station: widget.station),
+                                            station: widget.station,
+                                          ),
                                         )
                                       else
                                         const SizedBox(height: 240),
@@ -247,8 +252,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                     actions: [
                       Consumer<GasStationsProvider>(
                         builder: (context, provider, _) {
-                          final isFav =
-                              provider.isFavorite(widget.station.id);
+                          final isFav = provider.isFavorite(widget.station.id);
                           return IconButton(
                             onPressed: () =>
                                 provider.toggleFavorite(widget.station.id),
@@ -279,8 +283,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                         children: [
                           _buildStationInfo(context, theme),
                           const SizedBox(height: 24),
-                          _buildPricesSection(
-                              theme, provider),
+                          _buildPricesSection(theme, provider),
                           const SizedBox(height: 24),
                           _buildSavingsCalculator(context, theme, provider),
                           const SizedBox(height: 24),
@@ -291,7 +294,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                               Container(
                                 key: _chartKey,
                                 child: HistoricalPriceChartWidget(
-                                    station: widget.station),
+                                  station: widget.station,
+                                ),
                               )
                             else
                               const SizedBox(height: 300),
@@ -357,10 +361,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
       children: [
         FlutterMap(
           options: MapOptions(
-            initialCenter: LatLng(
-              lat,
-              lng,
-            ),
+            initialCenter: LatLng(lat, lng),
             initialZoom: 15,
             interactionOptions: const InteractionOptions(
               flags: InteractiveFlag.none,
@@ -375,10 +376,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             MarkerLayer(
               markers: [
                 Marker(
-                  point: LatLng(
-                    lat,
-                    lng,
-                  ),
+                  point: LatLng(lat, lng),
                   width: 40,
                   height: 40,
                   child: Container(
@@ -580,7 +578,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         const SizedBox(height: 12),
         ...FuelType.values.map((fuelType) {
           final originalPrice = widget.station.getPrice(fuelType);
-          final discountedPrice = provider.getDiscountedPrice(widget.station, fuelType);
+          final discountedPrice = provider.getDiscountedPrice(
+            widget.station,
+            fuelType,
+          );
           final isDiscounted = provider.isDiscounted(widget.station, fuelType);
           final isSelected = fuelType == selectedFuelType;
 
@@ -628,7 +629,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                       Text(
                         '${originalPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
                         style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant.withAlpha(120),
+                          color: theme.colorScheme.onSurfaceVariant.withAlpha(
+                            120,
+                          ),
                           fontSize: 10,
                           decoration: TextDecoration.lineThrough,
                         ),
@@ -640,17 +643,20 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                       child: Material(
                         type: MaterialType.transparency,
                         child: Text(
-                          discountedPrice != null ? '${discountedPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}' : '-',
+                          discountedPrice != null
+                              ? '${discountedPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}'
+                              : '-',
                           style: TextStyle(
                             color: isDiscounted
                                 ? (theme.brightness == Brightness.dark
-                                    ? const Color(0xFF90C0ED)
-                                    : const Color(0xFF2C72B8))
+                                      ? const Color(0xFF90C0ED)
+                                      : const Color(0xFF2C72B8))
                                 : (originalPrice != null
-                                    ? (isSelected
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.onSurface)
-                                    : theme.colorScheme.onSurfaceVariant.withAlpha(120)),
+                                      ? (isSelected
+                                            ? theme.colorScheme.primary
+                                            : theme.colorScheme.onSurface)
+                                      : theme.colorScheme.onSurfaceVariant
+                                            .withAlpha(120)),
                             fontWeight: FontWeight.w600,
                             fontSize: 16,
                           ),

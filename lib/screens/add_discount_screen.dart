@@ -11,6 +11,8 @@ import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:dio_cache_interceptor_file_store/dio_cache_interceptor_file_store.dart';
 import 'package:flutter_map_cache/flutter_map_cache.dart';
 import 'package:provider/provider.dart';
+import 'package:easy_localization/easy_localization.dart';
+import '../models/country.dart';
 import '../models/user_discount.dart';
 import '../models/brand_entity.dart';
 import '../providers/user_discounts_provider.dart';
@@ -58,8 +60,13 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
     if (_isEditing) {
       final e = widget.existing!;
       _colorIndex = e.colorIndex;
-      _availableColorIndices = List.generate(AppColors.walletGradients.length, (index) => index);
-      if (_colorIndex != null && _colorIndex! >= 0 && _colorIndex! < AppColors.walletGradients.length) {
+      _availableColorIndices = List.generate(
+        AppColors.walletGradients.length,
+        (index) => index,
+      );
+      if (_colorIndex != null &&
+          _colorIndex! >= 0 &&
+          _colorIndex! < AppColors.walletGradients.length) {
         _availableColorIndices.remove(_colorIndex);
       } else {
         _colorIndex = Random().nextInt(AppColors.walletGradients.length);
@@ -70,7 +77,7 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
 
       double c = 0.0;
       double p = 0.0;
-      
+
       if (e.isPercentage) {
         p = e.amount;
       } else {
@@ -91,16 +98,27 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
       _selectedStationIds = List.from(e.stationIds);
       _pickSpecificStations = e.stationIds.isNotEmpty;
 
-      final visibleRules = e.rules.where((r) => r.target != null && !r.target!.startsWith('_')).toList();
+      final visibleRules = e.rules
+          .where((r) => r.target != null && !r.target!.startsWith('_'))
+          .toList();
       for (var r in visibleRules) {
-        _addRule(DiscountRule(target: r.target, value: r.value, logicalOperator: r.logicalOperator));
+        _addRule(
+          DiscountRule(
+            target: r.target,
+            value: r.value,
+            logicalOperator: r.logicalOperator,
+          ),
+        );
       }
 
       if (_rules.isNotEmpty) {
         _logicalOperator = _rules.first.logicalOperator ?? 'AND';
       }
     } else {
-      _availableColorIndices = List.generate(AppColors.walletGradients.length, (index) => index);
+      _availableColorIndices = List.generate(
+        AppColors.walletGradients.length,
+        (index) => index,
+      );
       _colorIndex = Random().nextInt(AppColors.walletGradients.length);
       _availableColorIndices.remove(_colorIndex);
       // widget.existing is null, we randomly picked one
@@ -110,7 +128,9 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
     getTemporaryDirectory().then((dir) {
       if (mounted) {
         setState(() {
-          _cacheStore = FileCacheStore('${dir.path}${Platform.pathSeparator}MapTiles');
+          _cacheStore = FileCacheStore(
+            '${dir.path}${Platform.pathSeparator}MapTiles',
+          );
         });
       }
     });
@@ -147,13 +167,19 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
   void _changeColor() {
     setState(() {
       if (_availableColorIndices.isEmpty) {
-        _availableColorIndices = List.generate(AppColors.walletGradients.length, (index) => index);
+        _availableColorIndices = List.generate(
+          AppColors.walletGradients.length,
+          (index) => index,
+        );
         if (_colorIndex != null) {
           _availableColorIndices.remove(_colorIndex);
         }
       }
       if (_availableColorIndices.isNotEmpty) {
-        final randomPos = _availableColorIndices.length == 1 ? 0 : (DateTime.now().millisecondsSinceEpoch % _availableColorIndices.length);
+        final randomPos = _availableColorIndices.length == 1
+            ? 0
+            : (DateTime.now().millisecondsSinceEpoch %
+                  _availableColorIndices.length);
         _colorIndex = _availableColorIndices[randomPos];
         _availableColorIndices.removeAt(randomPos);
       }
@@ -165,7 +191,9 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
     _titleController.dispose();
     _amountController.dispose();
     _amountPercentController.dispose();
-    for (var c in _ruleControllers) { c.dispose(); }
+    for (var c in _ruleControllers) {
+      c.dispose();
+    }
     _scrollController.dispose();
     _cacheStore?.close();
     super.dispose();
@@ -173,8 +201,11 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
 
   void _save() {
     final title = _titleController.text.trim();
-    final cents = double.tryParse(_amountController.text.replaceAll(',', '.')) ?? 0.0;
-    final percent = double.tryParse(_amountPercentController.text.replaceAll(',', '.')) ?? 0.0;
+    final cents =
+        double.tryParse(_amountController.text.replaceAll(',', '.')) ?? 0.0;
+    final percent =
+        double.tryParse(_amountPercentController.text.replaceAll(',', '.')) ??
+        0.0;
 
     if (title.isEmpty) {
       _showError('Por favor, indica un nombre para la tarjeta.');
@@ -191,7 +222,13 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
 
     final savedRules = List<DiscountRule>.from(_rules);
     if (percent > 0 && cents > 0) {
-      savedRules.add(DiscountRule(target: '_percent', value: percent.toString(), logicalOperator: 'AND'));
+      savedRules.add(
+        DiscountRule(
+          target: '_percent',
+          value: percent.toString(),
+          logicalOperator: 'AND',
+        ),
+      );
     }
 
     final discount = UserDiscount(
@@ -238,7 +275,11 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: Icon(Icons.close_rounded, color: theme.colorScheme.onSurface, size: 28),
+          icon: Icon(
+            Icons.close_rounded,
+            color: theme.colorScheme.onSurface,
+            size: 28,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -258,7 +299,9 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          _isEditing ? 'Configurar\nTarjeta' : 'Añadir\nTarjeta',
+                          _isEditing
+                              ? 'Configurar\nTarjeta'
+                              : 'Añadir\nTarjeta',
                           style: TextStyle(
                             fontSize: 42,
                             height: 1.1,
@@ -276,7 +319,8 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
-                              colors: AppColors.walletGradients[_colorIndex ?? 0],
+                              colors:
+                                  AppColors.walletGradients[_colorIndex ?? 0],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -302,7 +346,7 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 2.0,
-                      color: theme.colorScheme.onSurface.withValues(alpha:0.4),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -317,7 +361,13 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                         ),
                       ),
                       const SizedBox(width: 16),
-                      Container(width: 2, height: 40, color: theme.colorScheme.onSurface.withValues(alpha:0.1)),
+                      Container(
+                        width: 2,
+                        height: 40,
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.1,
+                        ),
+                      ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: _buildGiantNumberInput(
@@ -338,14 +388,16 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 2.0,
-                      color: theme.colorScheme.onSurface.withValues(alpha:0.4),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
                     ),
                   ),
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurface.withValues(alpha:0.05),
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.05,
+                      ),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
@@ -354,14 +406,16 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                           child: _SegmentButton(
                             title: 'Criterios',
                             isSelected: !_pickSpecificStations,
-                            onTap: () => setState(() => _pickSpecificStations = false),
+                            onTap: () =>
+                                setState(() => _pickSpecificStations = false),
                           ),
                         ),
                         Expanded(
                           child: _SegmentButton(
                             title: 'Específicas',
                             isSelected: _pickSpecificStations,
-                            onTap: () => setState(() => _pickSpecificStations = true),
+                            onTap: () =>
+                                setState(() => _pickSpecificStations = true),
                           ),
                         ),
                       ],
@@ -371,13 +425,15 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
 
                   AnimatedCrossFade(
                     duration: const Duration(milliseconds: 300),
-                    crossFadeState: _pickSpecificStations ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                    crossFadeState: _pickSpecificStations
+                        ? CrossFadeState.showSecond
+                        : CrossFadeState.showFirst,
                     firstChild: _buildCriteriaArea(theme),
                     secondChild: _buildMapArea(theme),
                   ),
 
                   const SizedBox(height: 48),
-                  
+
                   // SAVE BUTTON
                   BouncingWidget(
                     onTap: _save,
@@ -406,7 +462,9 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                     const SizedBox(height: 16),
                     BouncingWidget(
                       onTap: () {
-                        context.read<UserDiscountsProvider>().removeDiscount(widget.existing!.id);
+                        context.read<UserDiscountsProvider>().removeDiscount(
+                          widget.existing!.id,
+                        );
                         Navigator.pop(context);
                       },
                       child: Container(
@@ -415,7 +473,12 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                         decoration: BoxDecoration(
                           color: Colors.transparent,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: theme.colorScheme.error.withValues(alpha:0.5), width: 2),
+                          border: Border.all(
+                            color: theme.colorScheme.error.withValues(
+                              alpha: 0.5,
+                            ),
+                            width: 2,
+                          ),
                         ),
                         child: Center(
                           child: Text(
@@ -443,7 +506,11 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
 
   // --- Sub-builder elements ---
 
-  Widget _buildFloatingInput({required TextEditingController controller, required String hint, required ThemeData theme}) {
+  Widget _buildFloatingInput({
+    required TextEditingController controller,
+    required String hint,
+    required ThemeData theme,
+  }) {
     return TextField(
       controller: controller,
       style: TextStyle(
@@ -453,16 +520,35 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha:0.3)),
-        border: UnderlineInputBorder(borderSide: BorderSide(color: theme.colorScheme.onSurface.withValues(alpha:0.2), width: 2)),
-        enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: theme.colorScheme.onSurface.withValues(alpha:0.2), width: 2)),
-        focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: theme.colorScheme.onSurface, width: 3)),
+        hintStyle: TextStyle(
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+        ),
+        border: UnderlineInputBorder(
+          borderSide: BorderSide(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+            width: 2,
+          ),
+        ),
+        enabledBorder: UnderlineInputBorder(
+          borderSide: BorderSide(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+            width: 2,
+          ),
+        ),
+        focusedBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: theme.colorScheme.onSurface, width: 3),
+        ),
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
       ),
     );
   }
 
-  Widget _buildGiantNumberInput({required TextEditingController controller, required String hint, required String suffix, required ThemeData theme}) {
+  Widget _buildGiantNumberInput({
+    required TextEditingController controller,
+    required String hint,
+    required String suffix,
+    required ThemeData theme,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
@@ -471,7 +557,9 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
           child: TextField(
             controller: controller,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))],
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*')),
+            ],
             style: TextStyle(
               fontSize: 48,
               fontWeight: FontWeight.w900,
@@ -480,7 +568,9 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
             ),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha:0.2)),
+              hintStyle: TextStyle(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+              ),
               border: InputBorder.none,
               isDense: true,
               contentPadding: EdgeInsets.zero,
@@ -492,7 +582,7 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: theme.colorScheme.onSurface.withValues(alpha:0.5),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
           ),
         ),
       ],
@@ -511,19 +601,34 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                 DropdownButton<String>(
                   value: _logicalOperator,
                   underline: const SizedBox(),
-                  icon: Icon(Icons.unfold_more_rounded, color: theme.colorScheme.onSurface),
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: theme.colorScheme.onSurface),
+                  icon: Icon(
+                    Icons.unfold_more_rounded,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    color: theme.colorScheme.onSurface,
+                  ),
                   onChanged: (val) {
                     if (val != null) {
                       setState(() {
                         _logicalOperator = val;
-                        for (var r in _rules) { r.logicalOperator = val; }
+                        for (var r in _rules) {
+                          r.logicalOperator = val;
+                        }
                       });
                     }
                   },
                   items: const [
-                    DropdownMenuItem(value: 'AND', child: Text('TODAS ESTAS REGLAS (AND)')),
-                    DropdownMenuItem(value: 'OR', child: Text('CUALQUIER REGLA (OR)')),
+                    DropdownMenuItem(
+                      value: 'AND',
+                      child: Text('TODAS ESTAS REGLAS (AND)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'OR',
+                      child: Text('CUALQUIER REGLA (OR)'),
+                    ),
                   ],
                 ),
               ],
@@ -540,7 +645,10 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: theme.colorScheme.onSurface.withValues(alpha:0.1), width: 2),
+              border: Border.all(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.1),
+                width: 2,
+              ),
             ),
             child: Row(
               children: [
@@ -548,14 +656,31 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                   child: DropdownButton<String>(
                     value: rule.target,
                     icon: const SizedBox.shrink(),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primary),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
                     onChanged: (val) {
                       if (val != null) setState(() => rule.target = val);
                     },
-                    items: const [
-                      DropdownMenuItem(value: 'brand', child: Text('MARCA   =')),
-                      DropdownMenuItem(value: 'name', child: Text('NOMBRE  =')),
-                      DropdownMenuItem(value: 'location', child: Text('LUGAR   =')),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'brand',
+                        child: Text('rule_brand'.tr()),
+                      ),
+                      DropdownMenuItem(
+                        value: 'name',
+                        child: Text('rule_name'.tr()),
+                      ),
+                      DropdownMenuItem(
+                        value: 'location',
+                        child: Text('rule_location'.tr()),
+                      ),
+                      DropdownMenuItem(
+                        value: 'country',
+                        child: Text('rule_country'.tr()),
+                      ),
                     ],
                   ),
                 ),
@@ -570,7 +695,11 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                             }
                             return _brands
                                 .map((b) => _capitalize(b.brandId))
-                                .where((brand) => brand.toLowerCase().contains(textEditingValue.text.toLowerCase()));
+                                .where(
+                                  (brand) => brand.toLowerCase().contains(
+                                    textEditingValue.text.toLowerCase(),
+                                  ),
+                                );
                           },
                           onSelected: (String selection) {
                             FocusScope.of(context).unfocus();
@@ -590,14 +719,21 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                                 borderRadius: BorderRadius.circular(12),
                                 color: theme.colorScheme.surface,
                                 child: ConstrainedBox(
-                                  constraints: const BoxConstraints(maxHeight: 200, maxWidth: 250),
+                                  constraints: const BoxConstraints(
+                                    maxHeight: 200,
+                                    maxWidth: 250,
+                                  ),
                                   child: ListView.builder(
                                     padding: EdgeInsets.zero,
                                     shrinkWrap: true,
                                     itemCount: options.length,
                                     itemBuilder: (BuildContext context, int index) {
-                                      final String option = options.elementAt(index);
-                                      final logoUrl = BrandService().getLogoUrl(option);
+                                      final String option = options.elementAt(
+                                        index,
+                                      );
+                                      final logoUrl = BrandService().getLogoUrl(
+                                        option,
+                                      );
                                       return InkWell(
                                         onTap: () {
                                           onSelected(option);
@@ -615,14 +751,26 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                                                 ),
                                                 clipBehavior: Clip.antiAlias,
                                                 child: logoUrl != null
-                                                    ? CachedNetworkImage(imageUrl: logoUrl, fit: BoxFit.contain)
-                                                    : Icon(Icons.local_gas_station_rounded, size: 18, color: theme.colorScheme.onSurface),
+                                                    ? CachedNetworkImage(
+                                                        imageUrl: logoUrl,
+                                                        fit: BoxFit.contain,
+                                                      )
+                                                    : Icon(
+                                                        Icons
+                                                            .local_gas_station_rounded,
+                                                        size: 18,
+                                                        color: theme
+                                                            .colorScheme
+                                                            .onSurface,
+                                                      ),
                                               ),
                                               const SizedBox(width: 12),
                                               Text(
                                                 option,
                                                 style: TextStyle(
-                                                  color: theme.colorScheme.onSurface,
+                                                  color: theme
+                                                      .colorScheme
+                                                      .onSurface,
                                                   fontWeight: FontWeight.w600,
                                                 ),
                                               ),
@@ -636,30 +784,94 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                               ),
                             );
                           },
-                          fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
-                            return TextField(
-                              controller: textEditingController,
-                              focusNode: focusNode,
-                              onChanged: (value) {
-                                cont.text = value;
+                          fieldViewBuilder:
+                              (
+                                context,
+                                textEditingController,
+                                focusNode,
+                                onFieldSubmitted,
+                              ) {
+                                return TextField(
+                                  controller: textEditingController,
+                                  focusNode: focusNode,
+                                  onChanged: (value) {
+                                    cont.text = value;
+                                  },
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: 'Elige una marca o escribe...',
+                                    hintStyle: TextStyle(
+                                      color: theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.3),
+                                    ),
+                                    border: InputBorder.none,
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                );
                               },
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: theme.colorScheme.onSurface),
-                              decoration: InputDecoration(
-                                hintText: 'Elige una marca o escribe...',
-                                hintStyle: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha:0.3)),
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
+                        )
+                      : rule.target == 'country'
+                      ? DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value:
+                                Country.values
+                                    .map((c) => c.code.toLowerCase())
+                                    .contains(cont.text.toLowerCase())
+                                ? cont.text.toLowerCase()
+                                : null,
+                            icon: Icon(
+                              Icons.arrow_drop_down_rounded,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                            hint: Text(
+                              'Valor',
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.3,
+                                ),
                               ),
-                            );
-                          },
+                            ),
+                            isExpanded: true,
+                            items: Country.values.map((Country c) {
+                              return DropdownMenuItem<String>(
+                                value: c.code.toLowerCase(),
+                                child: Text(c.displayNameKey.tr()),
+                              );
+                            }).toList(),
+                            onChanged: (String? value) {
+                              if (value != null) {
+                                setState(() {
+                                  cont.text = value;
+                                  rule.value = value;
+                                });
+                              }
+                            },
+                          ),
                         )
                       : TextField(
                           controller: cont,
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: theme.colorScheme.onSurface),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.onSurface,
+                          ),
                           decoration: InputDecoration(
                             hintText: 'Valor',
-                            hintStyle: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha:0.3)),
+                            hintStyle: TextStyle(
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.3,
+                              ),
+                            ),
                             border: InputBorder.none,
                             isDense: true,
                             contentPadding: EdgeInsets.zero,
@@ -667,7 +879,10 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                         ),
                 ),
                 IconButton(
-                  icon: Icon(Icons.close_rounded, color: theme.colorScheme.onSurface.withValues(alpha:0.4)),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                  ),
                   onPressed: () => _removeRule(i),
                 ),
               ],
@@ -678,22 +893,38 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
         BouncingWidget(
           onTap: () {
             setState(() {
-              _addRule(DiscountRule(target: 'brand', value: '', logicalOperator: _logicalOperator));
+              _addRule(
+                DiscountRule(
+                  target: 'brand',
+                  value: '',
+                  logicalOperator: _logicalOperator,
+                ),
+              );
             });
           },
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 16),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha:0.1),
+              color: AppColors.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.primary.withValues(alpha:0.3), style: BorderStyle.none),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.3),
+                style: BorderStyle.none,
+              ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(Icons.add_circle_rounded, color: AppColors.primary),
                 const SizedBox(width: 8),
-                Text('AÑADIR REGLA', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, letterSpacing: 1.0)),
+                Text(
+                  'AÑADIR REGLA',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.0,
+                  ),
+                ),
               ],
             ),
           ),
@@ -716,7 +947,11 @@ class _SegmentButton extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _SegmentButton({required this.title, required this.isSelected, required this.onTap});
+  const _SegmentButton({
+    required this.title,
+    required this.isSelected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -733,7 +968,9 @@ class _SegmentButton extends StatelessWidget {
           child: Text(
             title.toUpperCase(),
             style: TextStyle(
-              color: isSelected ? theme.colorScheme.surface : theme.colorScheme.onSurface.withValues(alpha:0.5),
+              color: isSelected
+                  ? theme.colorScheme.surface
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.5),
               fontWeight: FontWeight.w800,
               fontSize: 13,
               letterSpacing: 1.0,
@@ -750,7 +987,11 @@ class _StationMapPicker extends StatefulWidget {
   final CacheStore? cacheStore;
   final ValueChanged<List<String>> onChanged;
 
-  const _StationMapPicker({required this.selectedIds, required this.cacheStore, required this.onChanged});
+  const _StationMapPicker({
+    required this.selectedIds,
+    required this.cacheStore,
+    required this.onChanged,
+  });
 
   @override
   State<_StationMapPicker> createState() => _StationMapPickerState();
@@ -777,7 +1018,11 @@ class _StationMapPickerState extends State<_StationMapPicker> {
 
   void _toggle(String id) {
     setState(() {
-      if (_ids.contains(id)) { _ids.remove(id); } else { _ids.add(id); }
+      if (_ids.contains(id)) {
+        _ids.remove(id);
+      } else {
+        _ids.add(id);
+      }
     });
     widget.onChanged(_ids);
   }
@@ -802,10 +1047,9 @@ class _StationMapPickerState extends State<_StationMapPicker> {
 
     List stations;
     if (_currentBounds != null) {
-      stations = List.from(provider.getStationsForMap(
-        bounds: _currentBounds!,
-        zoom: _currentZoom,
-      ));
+      stations = List.from(
+        provider.getStationsForMap(bounds: _currentBounds!, zoom: _currentZoom),
+      );
     } else {
       if (provider.allFilteredStations.length < 50) {
         stations = List.from(provider.allFilteredStations);
@@ -815,7 +1059,9 @@ class _StationMapPickerState extends State<_StationMapPicker> {
     }
 
     // Always include selected stations so they are visible even if out of bounds or clustered
-    final selectedStations = provider.filteredStations.where((s) => _ids.contains(s.id)).toList();
+    final selectedStations = provider.filteredStations
+        .where((s) => _ids.contains(s.id))
+        .toList();
     for (var s in selectedStations) {
       if (!stations.any((st) => st.id == s.id)) {
         stations.add(s);
@@ -835,7 +1081,9 @@ class _StationMapPickerState extends State<_StationMapPicker> {
                 initialCenter: LatLng(cLat, cLng),
                 initialZoom: initialZoom,
                 maxZoom: 18.0,
-                interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                ),
                 onMapReady: () {
                   if (mounted) {
                     setState(() {
@@ -858,9 +1106,12 @@ class _StationMapPickerState extends State<_StationMapPicker> {
               ),
               children: [
                 TileLayer(
-                  urlTemplate: 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+                  urlTemplate:
+                      'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.gasofa.app',
-                  tileProvider: widget.cacheStore != null ? CachedTileProvider(store: widget.cacheStore!) : null,
+                  tileProvider: widget.cacheStore != null
+                      ? CachedTileProvider(store: widget.cacheStore!)
+                      : null,
                 ),
                 MarkerLayer(
                   markers: stations.map((station) {
@@ -871,23 +1122,39 @@ class _StationMapPickerState extends State<_StationMapPicker> {
                     );
                     return Marker(
                       point: LatLng(station.latitude, station.longitude),
-                      width: 44, height: 44,
+                      width: 44,
+                      height: 44,
                       child: GestureDetector(
                         onTap: () => _toggle(station.id),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           padding: EdgeInsets.all(isSelected ? 3 : 5),
                           decoration: BoxDecoration(
-                            color: isSelected ? theme.colorScheme.onSurface : Colors.white,
+                            color: isSelected
+                                ? theme.colorScheme.onSurface
+                                : Colors.white,
                             shape: BoxShape.circle,
-                            border: Border.all(color: theme.colorScheme.onSurface, width: 2),
+                            border: Border.all(
+                              color: theme.colorScheme.onSurface,
+                              width: 2,
+                            ),
                           ),
                           child: Container(
-                            decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                            ),
                             clipBehavior: Clip.antiAlias,
                             child: logoUrl != null
-                                ? CachedNetworkImage(imageUrl: logoUrl, fit: BoxFit.contain)
-                                : Icon(Icons.local_gas_station_rounded, size: 18, color: theme.colorScheme.onSurface),
+                                ? CachedNetworkImage(
+                                    imageUrl: logoUrl,
+                                    fit: BoxFit.contain,
+                                  )
+                                : Icon(
+                                    Icons.local_gas_station_rounded,
+                                    size: 18,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
                           ),
                         ),
                       ),
@@ -901,33 +1168,43 @@ class _StationMapPickerState extends State<_StationMapPicker> {
         if (_ids.isNotEmpty) ...[
           const SizedBox(height: 24),
           ...selectedStations.map(
-                (s) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: theme.colorScheme.onSurface.withValues(alpha:0.05), width: 2),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            s.name,
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                            maxLines: 1, overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        BouncingWidget(
-                          onTap: () => _toggle(s.id),
-                          child: Icon(Icons.close_rounded, color: theme.colorScheme.onSurface),
-                        ),
-                      ],
-                    ),
+            (s) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.05),
+                    width: 2,
                   ),
                 ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        s.name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    BouncingWidget(
+                      onTap: () => _toggle(s.id),
+                      child: Icon(
+                        Icons.close_rounded,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+            ),
+          ),
         ],
       ],
     );

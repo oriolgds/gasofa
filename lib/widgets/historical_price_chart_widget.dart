@@ -315,7 +315,8 @@ class _HistoricalPriceChartWidgetState
                     padding: const EdgeInsets.only(right: 8.0),
                     child: FilterChip(
                       label: Text(
-                        fuel.getLocalizedName(widget.station.country)
+                        fuel
+                            .getLocalizedName(widget.station.country)
                             .split('Precio ')
                             .last, // Shorter label
                         style: TextStyle(
@@ -759,7 +760,12 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
                                   padding: const EdgeInsets.only(right: 8.0),
                                   child: FilterChip(
                                     label: Text(
-                                      fuel.getLocalizedName(widget.station.country).split('Precio ').last,
+                                      fuel
+                                          .getLocalizedName(
+                                            widget.station.country,
+                                          )
+                                          .split('Precio ')
+                                          .last,
                                       style: TextStyle(
                                         color: isSelected
                                             ? theme.colorScheme.onPrimary

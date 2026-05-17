@@ -2,12 +2,15 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:geolocator/geolocator.dart' hide LocationServiceDisabledException;
+import 'package:geolocator/geolocator.dart'
+    hide LocationServiceDisabledException;
 import 'package:permission_handler/permission_handler.dart';
 
 class LocationServiceDisabledException implements Exception {
   final String message;
-  LocationServiceDisabledException([this.message = 'Location services are disabled.']);
+  LocationServiceDisabledException([
+    this.message = 'Location services are disabled.',
+  ]);
   @override
   String toString() => message;
 }
@@ -78,19 +81,20 @@ class LocationService {
       return Geolocator.getPositionStream(
         locationSettings: LocationSettings(
           accuracy: LocationAccuracy.high,
-          distanceFilter: distanceFilter, // Trigger update only when moving > 1000m
+          distanceFilter:
+              distanceFilter, // Trigger update only when moving > 1000m
         ),
       );
     } catch (e) {
       if (kDebugMode) {
         debugPrint('Error getting location stream: $e');
       }
-      
+
       // Check if it's the "disabled" error specifically
       if (e.toString().contains('disabled')) {
         throw LocationServiceDisabledException();
       }
-      
+
       return null;
     }
   }

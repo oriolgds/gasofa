@@ -264,13 +264,17 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               // Header
-              SliverToBoxAdapter(child: _buildHeader(context, provider, isLandscape, topPad)),
+              SliverToBoxAdapter(
+                child: _buildHeader(context, provider, isLandscape, topPad),
+              ),
 
               // Content
               if ((provider.loadingState == LoadingState.loading ||
                       provider.loadingState == LoadingState.syncing) &&
                   provider.filteredStations.isEmpty)
-                SliverFillRemaining(child: _buildSkeletonList(context, isLandscape))
+                SliverFillRemaining(
+                  child: _buildSkeletonList(context, isLandscape),
+                )
               else if (provider.loadingState == LoadingState.error &&
                   provider.filteredStations.isEmpty)
                 SliverFillRemaining(child: _buildErrorState(context, provider))
@@ -300,12 +304,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     final theme = Theme.of(context);
 
     return Container(
-      padding: EdgeInsets.only(
-        top: topPad,
-        left: 20,
-        right: 20,
-        bottom: 20,
-      ),
+      padding: EdgeInsets.only(top: topPad, left: 20, right: 20, bottom: 20),
       decoration: BoxDecoration(color: theme.scaffoldBackgroundColor),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -903,7 +902,10 @@ class _StationCard extends StatelessWidget {
     final originalPrice = station.getPrice(fuelType);
     final discountedPrice = provider.getDiscountedPrice(station, fuelType);
     final isDiscounted = provider.isDiscounted(station, fuelType);
-    final logoUrl = BrandService().getLogoUrl(station.name, countryCode: station.country.code);
+    final logoUrl = BrandService().getLogoUrl(
+      station.name,
+      countryCode: station.country.code,
+    );
 
     return BouncingWidget(
       onTap: onTap,

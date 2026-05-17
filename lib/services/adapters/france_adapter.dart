@@ -23,9 +23,12 @@ class FranceAdapter implements FuelApiAdapter {
     final dbService = DatabaseService();
     final lastUpdated = await dbService.getFrenchNamesLastUpdated();
 
-    if (lastUpdated == null || DateTime.now().difference(lastUpdated).inDays >= 7) {
+    if (lastUpdated == null ||
+        DateTime.now().difference(lastUpdated).inDays >= 7) {
       try {
-        final namesResponse = await http.get(Uri.parse('https://gasofas.pages.dev/v1/names_fr.json'));
+        final namesResponse = await http.get(
+          Uri.parse('https://gasofas.pages.dev/v1/names_fr.json'),
+        );
         if (namesResponse.statusCode == 200) {
           final data = json.decode(namesResponse.body) as Map<String, dynamic>;
           final entities = <FrenchNameEntity>[];
@@ -70,7 +73,9 @@ class FranceAdapter implements FuelApiAdapter {
     final stations = result['stations'] as List<GasStation>;
 
     if (kDebugMode) {
-      debugPrint('FranceAdapter: loaded ${stations.length} stations from bulk export');
+      debugPrint(
+        'FranceAdapter: loaded ${stations.length} stations from bulk export',
+      );
     }
 
     return stations;
@@ -90,12 +95,13 @@ class FranceAdapter implements FuelApiAdapter {
       if (station != null) stations.add(station);
     }
 
-    return {
-      'stations': stations,
-    };
+    return {'stations': stations};
   }
 
-  static GasStation? _parseStation(Map<String, dynamic> json, Map<String, FrenchNameEntity> namesMap) {
+  static GasStation? _parseStation(
+    Map<String, dynamic> json,
+    Map<String, FrenchNameEntity> namesMap,
+  ) {
     final id = json['id']?.toString() ?? '';
     if (id.isEmpty) return null;
 
@@ -127,8 +133,8 @@ class FranceAdapter implements FuelApiAdapter {
     final is24h = json['horaires_automate_24_24']?.toString() == 'Oui';
 
     final mappedData = namesMap[id];
-    final title = mappedData != null && mappedData.brand.isNotEmpty 
-        ? mappedData.brand 
+    final title = mappedData != null && mappedData.brand.isNotEmpty
+        ? mappedData.brand
         : (ville.isNotEmpty ? ville : 'Station');
 
     return GasStation(

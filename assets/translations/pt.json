@@ -202,5 +202,9 @@
   "announcements_subtitle": "Novidades e avisos da Gasofa",
   "no_announcements": "Sem anúncios no momento.",
   "read_more": "Ler mais",
-  "settings": "Ajustes"
+  "settings": "Ajustes",
+  "rule_brand": "MARCA   =",
+  "rule_name": "NOME    =",
+  "rule_location": "LUGAR   =",
+  "rule_country": "PAÍS    ="
 }

@@ -195,12 +195,7 @@ class AboutScreen extends StatelessWidget {
                 const SizedBox(height: 32),
                 _buildSectionTitle(theme, 'data_management'.tr()),
                 const SizedBox(height: 16),
-                _buildInfoCard(
-                  theme,
-                  children: const [
-                    _DeleteCacheButton(),
-                  ],
-                ),
+                _buildInfoCard(theme, children: const [_DeleteCacheButton()]),
 
                 const SizedBox(height: 100),
               ],
@@ -301,10 +296,7 @@ class _DeleteCacheButtonState extends State<_DeleteCacheButton>
       duration: const Duration(milliseconds: 150),
     );
     _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
   }
 
@@ -367,7 +359,9 @@ class _DeleteCacheButtonState extends State<_DeleteCacheButton>
           boxShadow: [
             if (!_isDeleting)
               BoxShadow(
-                color: theme.colorScheme.error.withValues(alpha: isDark ? 0.05 : 0.1),
+                color: theme.colorScheme.error.withValues(
+                  alpha: isDark ? 0.05 : 0.1,
+                ),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -399,12 +393,18 @@ class _DeleteCacheButtonState extends State<_DeleteCacheButton>
             ),
           ),
           style: FilledButton.styleFrom(
-            backgroundColor: theme.colorScheme.error.withValues(alpha: isDark ? 0.15 : 0.08),
+            backgroundColor: theme.colorScheme.error.withValues(
+              alpha: isDark ? 0.15 : 0.08,
+            ),
             foregroundColor: theme.colorScheme.error,
-            disabledBackgroundColor: theme.colorScheme.error.withValues(alpha: 0.05),
+            disabledBackgroundColor: theme.colorScheme.error.withValues(
+              alpha: 0.05,
+            ),
             padding: const EdgeInsets.symmetric(vertical: 20),
             side: BorderSide(
-              color: theme.colorScheme.error.withValues(alpha: isDark ? 0.3 : 0.15),
+              color: theme.colorScheme.error.withValues(
+                alpha: isDark ? 0.3 : 0.15,
+              ),
               width: 1,
             ),
             shape: RoundedRectangleBorder(
@@ -417,7 +417,6 @@ class _DeleteCacheButtonState extends State<_DeleteCacheButton>
       ),
     );
   }
-
 }
 
 class _UpdateCard extends StatefulWidget {

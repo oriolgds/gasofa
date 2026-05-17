@@ -202,5 +202,9 @@
   "announcements_subtitle": "Albisteak eta oharrak",
   "no_announcements": "Ez dago iragarpenik une honetan.",
   "read_more": "Irakurri gehiago",
-  "settings": "Ezarpenak"
+  "settings": "Ezarpenak",
+  "rule_brand": "MARKA   =",
+  "rule_name": "IZENA   =",
+  "rule_location": "LEKUA   =",
+  "rule_country": "HERRIA  ="
 }
