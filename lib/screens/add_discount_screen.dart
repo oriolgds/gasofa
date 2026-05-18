@@ -863,7 +863,11 @@ class _StationMapPickerState extends State<_StationMapPicker> {
                   tileProvider: widget.cacheStore != null ? CachedTileProvider(store: widget.cacheStore!) : null,
                 ),
                 MarkerLayer(
-                  markers: stations.map((station) {
+                  markers: stations
+                      .where((station) =>
+                          station.latitude.isFinite &&
+                          station.longitude.isFinite)
+                      .map((station) {
                     final isSelected = _ids.contains(station.id);
                     final logoUrl = BrandService().getLogoUrl(
                       station.name,

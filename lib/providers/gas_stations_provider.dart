@@ -892,6 +892,7 @@ class GasStationsProvider extends ChangeNotifier {
         (Position position) async {
           _locationError = null;
           if (!_useLocation) return;
+          if (!position.latitude.isFinite || !position.longitude.isFinite) return;
 
       _userPosition = position;
       _saveUserLocation();
@@ -949,6 +950,10 @@ class GasStationsProvider extends ChangeNotifier {
   Future<bool> fetchUserLocation() async {
     try {
       _userPosition = await _locationService.getCurrentPosition();
+      if (_userPosition != null &&
+          (!_userPosition!.latitude.isFinite || !_userPosition!.longitude.isFinite)) {
+        _userPosition = null;
+      }
     } on LocationServiceDisabledException catch (e) {
       _locationError = _friendlyError(e);
       notifyListeners();
@@ -1244,7 +1249,8 @@ class GasStationsProvider extends ChangeNotifier {
     }
 
     try {
-      final stations = await adapter.fetchAllStations();
+      var stations = await adapter.fetchAllStations();
+      stations = stations.where((s) => s.latitude.isFinite && s.longitude.isFinite).toList();
 
       // Persist to DB
       final List<StationEntity> entities = [];
@@ -1429,9 +1435,10 @@ class GasStationsProvider extends ChangeNotifier {
           .name;
 
       try {
-        final stations = await _apiService.fetchStationsByProvince(
+        var stations = await _apiService.fetchStationsByProvince(
           provinceCode,
         );
+        stations = stations.where((s) => s.latitude.isFinite && s.longitude.isFinite).toList();
         
         final List<StationEntity> entities = [];
         const int chunkSize = 500;
@@ -1991,7 +1998,7 @@ class GasStationsProvider extends ChangeNotifier {
       if (cachedEntities.isNotEmpty) {
         final currentIds = _stations.map((s) => s.id).toSet();
 
-        final newEntities = cachedEntities.where((e) => !currentIds.contains(e.ideess)).toList();
+        final newEntities = cachedEntities.where((e) => !currentIds.contains(e.ideess) && e.latitude.isFinite && e.longitude.isFinite).toList();
         if (newEntities.isNotEmpty) {
           _stations.addAll(newEntities.map((e) => e.toGasStation()));
           loadedFromCache = true;
