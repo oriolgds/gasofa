@@ -242,7 +242,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 ),
 
                 // User location
-                if (provider.userPosition != null)
+                if (provider.userPosition != null &&
+                    provider.userPosition!.latitude.isFinite &&
+                    provider.userPosition!.longitude.isFinite)
                   MarkerLayer(
                     markers: [
                       Marker(
@@ -333,7 +335,11 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       return order[a.category]!.compareTo(order[b.category]!);
                     });
 
-                    return stationsWithCategory.map((item) {
+                    return stationsWithCategory
+                        .where((item) =>
+                            item.station.latitude.isFinite &&
+                            item.station.longitude.isFinite)
+                        .map((item) {
                       return Marker(
                         point: LatLng(
                           item.station.latitude,
