@@ -202,5 +202,22 @@
   "announcements_subtitle": "Novidades e avisos da Gasofa",
   "no_announcements": "Sem anúncios no momento.",
   "read_more": "Ler mais",
-  "settings": "Ajustes"
+  "settings": "Ajustes",
+  "donations": "Doações",
+  "donations_subtitle": "Apoie o desenvolvimento do GASOFA",
+  "donation_screen_title": "Apoie o GASOFA",
+  "donation_why_title": "Por que doar?",
+  "donation_why_text": "GASOFA é um aplicativo gratuito e sem anúncios irritantes. Dependemos quase inteiramente de doações para cobrir os custos dos servidores e manutenção. Se você acha o aplicativo útil, considere fazer uma pequena doação para manter o projeto vivo. Muito obrigado pelo seu apoio!",
+  "donation_option_1": "1 € - Café",
+  "donation_option_1_subtitle": "Um pequeno café que nos dá energia!",
+  "donation_option_2": "2 € - Refrigerante",
+  "donation_option_2_subtitle": "Ajuda a cobrir os custos por uma semana!",
+  "donation_option_5": "5 € - Menu",
+  "donation_option_5_subtitle": "Você é um verdadeiro herói do GASOFA!",
+  "donation_loading": "Conectando ao Google Play...",
+  "donation_success_title": "Doação Recebida!",
+  "donation_success": "Muito obrigado! Sua doação foi processada com sucesso.",
+  "donation_error": "Não foi possível realizar a doação. Tente novamente mais tarde.",
+  "donation_store_unavailable": "As doações não estão disponíveis neste dispositivo.",
+  "close": "Fechar"
 }

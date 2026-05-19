@@ -10,6 +10,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../services/update_service.dart';
 import '../providers/tutorial_provider.dart';
 import 'eu_stats_screen.dart';
+import 'donation_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/bouncing_widget.dart';
@@ -193,6 +194,20 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                     if (!context.mounted) return;
                     Navigator.of(context).popUntil((route) => route.isFirst);
                     tutorial.startTutorial();
+                  },
+                ),
+                _MenuCardData(
+                  title: 'donations'.tr(),
+                  subtitle: 'donations_subtitle'.tr(),
+                  icon: Icons.volunteer_activism_rounded,
+                  color: const Color(0xFFE91E63),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const DonationScreen(),
+                      ),
+                    );
                   },
                 ),
               ];
