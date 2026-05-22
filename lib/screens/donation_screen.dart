@@ -253,21 +253,21 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
     // Fallsback configurations in case Play Store products are empty/not ready
     final List<Map<String, dynamic>> fallbackTiers = [
       {
-        'id': 'gasofa_donation_1',
+        'id': 'coffee_1',
         'title': tr('donation_option_1'),
         'subtitle': tr('donation_option_1_subtitle'),
         'icon': Icons.coffee_rounded,
         'colors': [const Color(0xFFE6A07E), const Color(0xFFC78261)], // Bronze/Coffee
       },
       {
-        'id': 'gasofa_donation_2',
+        'id': 'soda_2',
         'title': tr('donation_option_2'),
         'subtitle': tr('donation_option_2_subtitle'),
         'icon': Icons.local_drink_rounded,
         'colors': [const Color(0xFFA8C8A8), const Color(0xFF7CA87C)], // Silver/Soda Green
       },
       {
-        'id': 'gasofa_donation_5',
+        'id': 'menu_5',
         'title': tr('donation_option_5'),
         'subtitle': tr('donation_option_5_subtitle'),
         'icon': Icons.local_dining_rounded,
@@ -288,9 +288,15 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
         final matches = provider.products.where((p) => p.id == productId);
         final ProductDetails? storeProduct = matches.isNotEmpty ? matches.first : null;
 
-        final String displayTitle = storeProduct != null
-            ? '${storeProduct.price} - ${storeProduct.title.split('(')[0].trim()}'
-            : tier['title'] as String;
+        String displayTitle = tier['title'] as String;
+        if (storeProduct != null) {
+          // Extract the localized option name without the hardcoded "X € -" prefix
+          // to avoid contradiction when showing the actual Google Play store price (which includes taxes)
+          final localTitle = tier['title'] as String;
+          final parts = localTitle.split(' - ');
+          final cleanLocalTitle = parts.length > 1 ? parts.sublist(1).join(' - ') : localTitle;
+          displayTitle = '${storeProduct.price} - $cleanLocalTitle';
+        }
 
         final bool isEnabled = provider.isAvailable && (!provider.loading);
 

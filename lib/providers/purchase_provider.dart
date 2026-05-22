@@ -22,9 +22,9 @@ class PurchaseProvider extends ChangeNotifier {
   bool get purchaseSuccess => _purchaseSuccess;
 
   static const Set<String> _kProductIds = <String>{
-    'gasofa_donation_1',
-    'gasofa_donation_2',
-    'gasofa_donation_5',
+    'coffee_1',
+    'soda_2',
+    'menu_5',
   };
 
   PurchaseProvider() {

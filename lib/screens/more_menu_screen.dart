@@ -91,21 +91,22 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                     );
                   },
                 ),
-                _MenuCardData(
-                  title: 'announcements'.tr(),
-                  subtitle: 'announcements_subtitle'.tr(),
-                  icon: Icons.card_giftcard_rounded,
-                  color: Colors.pink,
-                  onTap: () {
-                    AnalyticsService.logPageView('announcements');
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const AnnouncementsScreen(),
-                      ),
-                    );
-                  },
-                ),
+                if (isLandscape)
+                  _MenuCardData(
+                    title: 'announcements'.tr(),
+                    subtitle: 'announcements_subtitle'.tr(),
+                    icon: Icons.card_giftcard_rounded,
+                    color: Colors.pink,
+                    onTap: () {
+                      AnalyticsService.logPageView('announcements');
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AnnouncementsScreen(),
+                        ),
+                      );
+                    },
+                  ),
                 _MenuCardData(
                   title: 'eu_stats'.tr(),
                   subtitle: 'eu_stats_subtitle'.tr(),
@@ -183,6 +184,23 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                     );
                   },
                 ),
+                if (isLandscape)
+                  _MenuCardData(
+                    title: 'telegram_bot'.tr(),
+                    subtitle: 'telegram_bot_subtitle'.tr(),
+                    icon: Icons.telegram,
+                    color: const Color(0xFF0088cc),
+                    onTap: () async {
+                      final Uri url = Uri.parse('https://t.me/appgasofa_bot');
+                      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('could_not_open_link'.tr())),
+                          );
+                        }
+                      }
+                    },
+                  ),
                 _MenuCardData(
                   title: 'replay_tutorial'.tr(),
                   subtitle: 'replay_tutorial_subtitle'.tr(),
@@ -196,50 +214,32 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                     tutorial.startTutorial();
                   },
                 ),
-                _MenuCardData(
-                  title: 'donations'.tr(),
-                  subtitle: 'donations_subtitle'.tr(),
-                  icon: Icons.volunteer_activism_rounded,
-                  color: const Color(0xFFE91E63),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const DonationScreen(),
-                      ),
-                    );
-                  },
-                ),
               ];
 
               if (isLandscape) {
                 // ── Landscape: 2-column grid ────────────────────────────
                 return CustomScrollView(
                   slivers: [
+                    if (updateService.updateAvailable)
+                      SliverPadding(
+                        padding: EdgeInsets.only(
+                          top: MediaQuery.of(context).padding.top + 12,
+                          left: 16,
+                          right: 16,
+                          bottom: 16,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: _buildUpdateBanner(context, theme, updateService),
+                        ),
+                      ),
                     SliverPadding(
                       padding: EdgeInsets.only(
-                        top: MediaQuery.of(context).padding.top + 12,
+                        top: updateService.updateAvailable
+                            ? 0
+                            : MediaQuery.of(context).padding.top + 12,
                         left: 16,
                         right: 16,
                         bottom: 16,
-                      ),
-                      sliver: SliverToBoxAdapter(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (updateService.updateAvailable) ...[
-                              _buildUpdateBanner(context, theme, updateService),
-                              const SizedBox(height: 12),
-                            ],
-                            _buildTelegramBanner(context, theme),
-                            const SizedBox(height: 16),
-                          ],
-                        ),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
                       ),
                       sliver: SliverGrid(
                         gridDelegate:
@@ -265,6 +265,7 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                         ),
                       ),
                     ),
+
                     SliverPadding(
                       padding: const EdgeInsets.only(
                         left: 16,
@@ -277,6 +278,16 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                           context,
                           'community_and_support'.tr(),
                         ),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        bottom: 16,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: _buildDonationBanner(context, theme),
                       ),
                     ),
                     SliverPadding(
@@ -327,9 +338,14 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                     _buildUpdateBanner(context, theme, updateService),
                     const SizedBox(height: 16),
                   ],
-                  _buildTelegramBanner(context, theme),
-                  const SizedBox(height: 16),
-                  ...mainMenuCards.map((card) => Padding(
+                  ...mainMenuCards.expand((card) {
+                    final isAbout = card.title == 'about_gasofa'.tr();
+                    return [
+                      if (isAbout) ...[
+                        _buildTelegramBanner(context, theme),
+                        const SizedBox(height: 16),
+                      ],
+                      Padding(
                         padding: const EdgeInsets.only(bottom: 16),
                         child: _buildMenuCard(
                           context,
@@ -339,14 +355,19 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                           color: card.color,
                           onTap: card.onTap,
                         ),
-                      )),
+                      ),
+                    ];
+                  }),
+                  const SizedBox(height: 8),
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 16, top: 8),
+                    padding: const EdgeInsets.only(bottom: 16),
                     child: _buildSectionHeader(
                       context,
                       'community_and_support'.tr(),
                     ),
                   ),
+                  _buildDonationBanner(context, theme),
+                  const SizedBox(height: 24),
                   ...communityMenuCards.map((card) => Padding(
                         padding: const EdgeInsets.only(bottom: 16),
                         child: _buildMenuCard(
@@ -475,6 +496,123 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                         const SizedBox(height: 4),
                         Text(
                           'telegram_bot_subtitle'.tr(),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Colors.white,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDonationBanner(BuildContext context, ThemeData theme) {
+    return BouncingWidget(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const DonationScreen(),
+          ),
+        );
+      },
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [
+              Color(0xFFF06292),
+              Color(0xFFE91E63),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFE91E63).withAlpha(80),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -30,
+              top: -30,
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withAlpha(20),
+                ),
+              ),
+            ),
+            Positioned(
+              left: -20,
+              bottom: -40,
+              child: Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withAlpha(20),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 8,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.volunteer_activism_rounded,
+                      color: Color(0xFFE91E63),
+                      size: 36,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'donations'.tr(),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'donations_subtitle'.tr(),
                           style: const TextStyle(
                             fontSize: 13,
                             color: Colors.white70,
