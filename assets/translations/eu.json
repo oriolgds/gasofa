@@ -202,5 +202,22 @@
   "announcements_subtitle": "Albisteak eta oharrak",
   "no_announcements": "Ez dago iragarpenik une honetan.",
   "read_more": "Irakurri gehiago",
-  "settings": "Ezarpenak"
+  "settings": "Ezarpenak",
+  "donations": "Dohaintzak",
+  "donations_subtitle": "Gasofaren garapena babestu",
+  "donation_screen_title": "GASOFA babestu",
+  "donation_why_title": "Zergatik eman dohaintza?",
+  "donation_why_text": "GASOFA doako aplikazioa da eta ez du iragarki gogaikarririk. Dohaintzetan oinarritzen gara zerbitzarien kostuak eta mantentze-lanak estaltzeko. Aplikazioa baliagarria bazaizu, mesedez pentsatu dohaintza txiki bat egitea proiektua bizirik mantentzeko. Eskerrik asko zure laguntzagatik!",
+  "donation_option_1": "1 € - Kafea",
+  "donation_option_1_subtitle": "Indarra ematen digun kafe txiki bat!",
+  "donation_option_2": "2 € - Edatekoa",
+  "donation_option_2_subtitle": "Astebeteko kostuak estaltzen laguntzen digu!",
+  "donation_option_5": "5 € - Menua",
+  "donation_option_5_subtitle": "GASOFAren benetako heroia zara!",
+  "donation_loading": "Google Play-rekin konektatzen...",
+  "donation_success_title": "Dohaintza jasoa!",
+  "donation_success": "Eskerrik asko bihotzez! Zure dohaintza ondo burutu da.",
+  "donation_error": "Ezin izan da dohaintza egin. Saiatu berriro geroago.",
+  "donation_store_unavailable": "Dohaintzak ez daude erabilgarri gailu honetan.",
+  "close": "Itxi"
 }
