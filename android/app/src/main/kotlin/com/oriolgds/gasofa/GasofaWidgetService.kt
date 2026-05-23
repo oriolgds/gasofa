@@ -27,7 +27,7 @@ class GasofaRemoteViewsFactory(private val context: Context) : RemoteViewsServic
         favoritesList.clear()
         try {
             // Retrieve shared preferences used by home_widget package
-            val prefs = context.getSharedPreferences("HomeWidgetSharedPreferences", Context.MODE_PRIVATE)
+            val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
             val favoritesJsonStr = prefs.getString("favorites_json", null)
             
             if (!favoritesJsonStr.isNullOrEmpty()) {

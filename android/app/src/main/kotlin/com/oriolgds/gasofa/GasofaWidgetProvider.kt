@@ -36,10 +36,19 @@ class GasofaWidgetProvider : HomeWidgetProvider() {
             // 4. Set standard empty view indicator
             views.setEmptyView(R.id.widget_list, R.id.widget_empty_state)
 
-            // 5. Instruct AppWidgetManager to update view hierarchy on device home screen first
+            // 5. Add click listener to refresh button to open the app
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            if (launchIntent != null) {
+                val pendingIntent = android.app.PendingIntent.getActivity(
+                    context, 0, launchIntent, android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_refresh_button, pendingIntent)
+            }
+
+            // 6. Instruct AppWidgetManager to update view hierarchy on device home screen first
             appWidgetManager.updateAppWidget(appWidgetId, views)
 
-            // 6. Then tell ListView layout to force refresh/redraw scroll items
+            // 7. Then tell ListView layout to force refresh/redraw scroll items
             appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_list)
         }
     }
