@@ -29,6 +29,7 @@ import '../services/adapters/uk_adapter.dart';
 import '../models/discount_applier.dart';
 import '../models/user_discount.dart';
 import '../services/analytics_service.dart';
+import '../services/widget_sync_service.dart';
 
 enum SortMode { price, distance, combined }
 
@@ -484,6 +485,21 @@ class GasStationsProvider extends ChangeNotifier {
 
   bool isFavorite(String stationId) => _favoriteStationIds.contains(stationId);
 
+  Future<void> _syncWidget() async {
+    try {
+      final localizedFuelName = _selectedFuelType.getLocalizedName(_selectedCountry);
+      await WidgetSyncService.syncFavorites(
+        favoriteStations: favoriteStations,
+        selectedFuelType: _selectedFuelType,
+        userDiscounts: _userDiscounts,
+        localizedFuelName: localizedFuelName,
+        getCategoryForStation: getCategoryForStation,
+      );
+    } catch (e, stack) {
+      _logError('Error syncing widget', e, stack);
+    }
+  }
+
   Future<void> toggleFavorite(String stationId) async {
     if (_favoriteStationIds.contains(stationId)) {
       _favoriteStationIds.remove(stationId);
@@ -493,6 +509,7 @@ class GasStationsProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_prefsKeyFavorites, _favoriteStationIds.toList());
+    _syncWidget();
   }
 
   // Public thresholds
@@ -625,6 +642,7 @@ class GasStationsProvider extends ChangeNotifier {
     } finally {
       _isFiltering = false;
       notifyListeners();
+      _syncWidget();
     }
   }
 
