@@ -1570,40 +1570,9 @@ class GasStationsProvider extends ChangeNotifier {
       await _fetchAndSaveProvincesBatch(favoriteProvinceCodes, allProvinces);
     }
 
-    // 2. Fetch the rest of Spain for the Map
-    final favoriteProvinceSet = favoriteProvinceCodes.toSet();
-    final allCodes = allProvinces.map((p) => p.id).toList();
-    final remainingCodes = allCodes
-        .where(
-          (code) =>
-              !alreadyFetchedSet.contains(code) &&
-              !favoriteProvinceSet.contains(code) &&
-              !_loadedProvinceCodes.contains(code),
-        )
-        .toList();
-
-    // Fetch in background using a concurrency pool to avoid locking UI
-    const int maxConcurrent = 4;
-    int currentIndex = 0;
-
-    Future<void> worker() async {
-      while (true) {
-        int index = currentIndex++;
-        if (index >= remainingCodes.length) break;
-
-        final code = remainingCodes[index];
-        await _fetchAndSaveProvincesBatch([code], allProvinces);
-
-        // Rate limit breathing room per fetch
-        await Future.delayed(const Duration(milliseconds: 100));
-      }
-    }
-
-    final workers = List.generate(
-      remainingCodes.length < maxConcurrent ? remainingCodes.length : maxConcurrent,
-      (_) => worker(),
-    );
-    await Future.wait(workers);
+    // NOTE: We no longer fetch all provinces in the background here.
+    // Provinces will be fetched dynamically on-demand when the map pans to them
+    // via updateCountryFromCoordinates() which triggers shouldFetch = true.
   }
 
   /// Update _listStations by filtering _stations using _listVisibleProvinceNames

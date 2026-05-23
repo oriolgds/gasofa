@@ -36,11 +36,11 @@ class GasofaWidgetProvider : HomeWidgetProvider() {
             // 4. Set standard empty view indicator
             views.setEmptyView(R.id.widget_list, R.id.widget_empty_state)
 
-            // 5. Tell ListView layout to force refresh/redraw scroll items
-            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_list)
-
-            // 6. Instruct AppWidgetManager to update view hierarchy on device home screen
+            // 5. Instruct AppWidgetManager to update view hierarchy on device home screen first
             appWidgetManager.updateAppWidget(appWidgetId, views)
+
+            // 6. Then tell ListView layout to force refresh/redraw scroll items
+            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_list)
         }
     }
 }
