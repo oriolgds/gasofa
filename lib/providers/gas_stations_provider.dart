@@ -29,6 +29,7 @@ import '../services/adapters/uk_adapter.dart';
 import '../models/discount_applier.dart';
 import '../models/user_discount.dart';
 import '../services/analytics_service.dart';
+import '../services/widget_sync_service.dart';
 
 enum SortMode { price, distance, combined }
 
@@ -484,6 +485,21 @@ class GasStationsProvider extends ChangeNotifier {
 
   bool isFavorite(String stationId) => _favoriteStationIds.contains(stationId);
 
+  Future<void> _syncWidget() async {
+    try {
+      final localizedFuelName = _selectedFuelType.getLocalizedName(_selectedCountry);
+      await WidgetSyncService.syncFavorites(
+        favoriteStations: favoriteStations,
+        selectedFuelType: _selectedFuelType,
+        userDiscounts: _userDiscounts,
+        localizedFuelName: localizedFuelName,
+        getCategoryForStation: getCategoryForStation,
+      );
+    } catch (e, stack) {
+      _logError('Error syncing widget', e, stack);
+    }
+  }
+
   Future<void> toggleFavorite(String stationId) async {
     if (_favoriteStationIds.contains(stationId)) {
       _favoriteStationIds.remove(stationId);
@@ -493,6 +509,7 @@ class GasStationsProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_prefsKeyFavorites, _favoriteStationIds.toList());
+    _syncWidget();
   }
 
   // Public thresholds
@@ -625,6 +642,7 @@ class GasStationsProvider extends ChangeNotifier {
     } finally {
       _isFiltering = false;
       notifyListeners();
+      _syncWidget();
     }
   }
 
@@ -1552,40 +1570,9 @@ class GasStationsProvider extends ChangeNotifier {
       await _fetchAndSaveProvincesBatch(favoriteProvinceCodes, allProvinces);
     }
 
-    // 2. Fetch the rest of Spain for the Map
-    final favoriteProvinceSet = favoriteProvinceCodes.toSet();
-    final allCodes = allProvinces.map((p) => p.id).toList();
-    final remainingCodes = allCodes
-        .where(
-          (code) =>
-              !alreadyFetchedSet.contains(code) &&
-              !favoriteProvinceSet.contains(code) &&
-              !_loadedProvinceCodes.contains(code),
-        )
-        .toList();
-
-    // Fetch in background using a concurrency pool to avoid locking UI
-    const int maxConcurrent = 4;
-    int currentIndex = 0;
-
-    Future<void> worker() async {
-      while (true) {
-        int index = currentIndex++;
-        if (index >= remainingCodes.length) break;
-
-        final code = remainingCodes[index];
-        await _fetchAndSaveProvincesBatch([code], allProvinces);
-
-        // Rate limit breathing room per fetch
-        await Future.delayed(const Duration(milliseconds: 100));
-      }
-    }
-
-    final workers = List.generate(
-      remainingCodes.length < maxConcurrent ? remainingCodes.length : maxConcurrent,
-      (_) => worker(),
-    );
-    await Future.wait(workers);
+    // NOTE: We no longer fetch all provinces in the background here.
+    // Provinces will be fetched dynamically on-demand when the map pans to them
+    // via updateCountryFromCoordinates() which triggers shouldFetch = true.
   }
 
   /// Update _listStations by filtering _stations using _listVisibleProvinceNames

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_background"
+    android:padding="12dp">
+
+    <!-- Header Section -->
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp">
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentStart="true"
+            android:text="GASOFA"
+            android:textColor="#1A202C"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_fuel_type"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:text="Gasolina 95"
+            android:textColor="#718096"
+            android:textSize="11sp"
+            android:textStyle="italic" />
+
+        <ImageView
+            android:id="@+id/widget_refresh_button"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_toStartOf="@id/widget_fuel_type"
+            android:layout_centerVertical="true"
+            android:layout_marginEnd="6dp"
+            android:src="@android:drawable/ic_popup_sync"
+            android:tint="#A0AEC0"
+            android:background="@null" />
+    </RelativeLayout>
+
+    <!-- Divider line -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#E2E8F0"
+        android:layout_marginBottom="6dp" />
+
+    <!-- Empty State View -->
+    <TextView
+        android:id="@+id/widget_empty_state"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:text="No hay favoritos seleccionados.\n¡Añade algunos en la app!"
+        android:textColor="#718096"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <!-- Scrollable ListView of Favorites -->
+    <ListView
+        android:id="@+id/widget_list"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:divider="@null"
+        android:dividerHeight="6dp"
+        android:scrollbars="vertical" />
+
+</LinearLayout>
