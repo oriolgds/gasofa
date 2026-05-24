@@ -17,10 +17,13 @@ import 'providers/announcements_provider.dart';
 import 'providers/purchase_provider.dart';
 import 'firebase_options.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:home_widget/home_widget.dart';
+import 'services/widget_sync_service.dart';
 
 void main() async {
   HttpOverrides.global = GlobalHttpOverrides();
   WidgetsFlutterBinding.ensureInitialized();
+  HomeWidget.registerInteractivityCallback(interactiveCallback);
   await EasyLocalization.ensureInitialized();
   // 1. Inicializar Firebase
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);

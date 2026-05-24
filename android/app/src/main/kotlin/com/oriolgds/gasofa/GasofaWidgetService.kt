@@ -46,12 +46,18 @@ class GasofaRemoteViewsFactory(private val context: Context) : RemoteViewsServic
     }
 
     override fun getCount(): Int {
-        return favoritesList.size
+        return if (favoritesList.isEmpty()) 0 else favoritesList.size + 1
     }
 
     override fun getViewAt(position: Int): RemoteViews {
         if (position >= count) {
             return RemoteViews(context.packageName, R.layout.widget_item)
+        }
+        
+        if (position == favoritesList.size) {
+            val views = RemoteViews(context.packageName, R.layout.widget_refresh_item)
+            views.setOnClickFillInIntent(R.id.widget_bottom_refresh_button, Intent())
+            return views
         }
 
         val views = RemoteViews(context.packageName, R.layout.widget_item)
@@ -92,7 +98,7 @@ class GasofaRemoteViewsFactory(private val context: Context) : RemoteViewsServic
     }
 
     override fun getViewTypeCount(): Int {
-        return 1
+        return 2
     }
 
     override fun getItemId(position: Int): Long {

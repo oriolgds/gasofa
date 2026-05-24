@@ -1,10 +1,80 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
+import '../models/country.dart';
 import '../models/discount_applier.dart';
 import '../models/user_discount.dart';
 import '../providers/gas_stations_provider.dart';
+import '../services/api_service.dart';
+import '../services/database_service.dart';
+import '../services/adapters/france_adapter.dart';
+import '../services/adapters/portugal_adapter.dart';
+import '../services/adapters/uk_adapter.dart';
+
+@pragma('vm:entry-point')
+Future<void> interactiveCallback(Uri? uri) async {
+  if (uri?.host == 'refresh') {
+    try {
+      WidgetsFlutterBinding.ensureInitialized();
+
+      final prefs = await SharedPreferences.getInstance();
+      final favoriteIds = prefs.getStringList('favorite_station_ids') ?? [];
+      if (favoriteIds.isEmpty) return;
+
+      final countryCode = prefs.getString('selected_country') ?? 'es';
+      final country = Country.values.firstWhere(
+          (c) => c.code == countryCode,
+          orElse: () => Country.spain);
+
+      List<GasStation> stations;
+      switch (country) {
+        case Country.france:
+          stations = await FranceAdapter().fetchAllStations();
+          break;
+        case Country.portugal:
+          stations = await PortugalAdapter().fetchAllStations();
+          break;
+        case Country.uk:
+          stations = await UkAdapter().fetchAllStations();
+          break;
+        case Country.spain:
+        default:
+          final apiService = ApiService();
+          stations = await apiService.fetchAllStations();
+          break;
+      }
+      
+      final favorites = stations.where((s) => favoriteIds.contains(s.id)).toList();
+
+      final fuelTypeStr = prefs.getString('selected_fuel_type') ?? FuelType.gasolina95.name;
+      final selectedFuelType = FuelType.values.firstWhere(
+          (e) => e.name == fuelTypeStr,
+          orElse: () => FuelType.gasolina95);
+
+      final dbService = DatabaseService();
+      final userDiscounts = await dbService.getUserDiscounts();
+
+      final localizedFuelName = await HomeWidget.getWidgetData<String>('fuel_type_name') ?? 'Fuel';
+
+      await WidgetSyncService.syncFavorites(
+        favoriteStations: favorites,
+        selectedFuelType: selectedFuelType,
+        userDiscounts: userDiscounts,
+        localizedFuelName: localizedFuelName,
+        getCategoryForStation: (station) {
+          return PriceCategory.medium;
+        },
+      );
+    } catch (e) {
+      debugPrint('Background widget refresh error: $e');
+    }
+  }
+}
 
 class WidgetSyncService {
   static const String _androidWidgetName = 'GasofaWidgetProvider';
@@ -34,7 +104,7 @@ class WidgetSyncService {
 
         final double? displayPrice = discountedPrice ?? originalPrice;
         final String formattedPrice = displayPrice != null
-            ? '${displayPrice.toStringAsFixed(3)}'
+            ? displayPrice.toStringAsFixed(3)
             : '-';
 
         final category = getCategoryForStation(station);
@@ -53,6 +123,10 @@ class WidgetSyncService {
       // 3. Save keys via home_widget
       await HomeWidget.saveWidgetData<String>('favorites_json', jsonString);
       await HomeWidget.saveWidgetData<String>('fuel_type_name', localizedFuelName);
+      
+      final now = DateTime.now();
+      final String formattedDate = DateFormat('dd/MM HH:mm').format(now);
+      await HomeWidget.saveWidgetData<String>('last_refresh_date', formattedDate);
 
       // 4. Signal OS widget subsystem to refresh layout
       await HomeWidget.updateWidget(
@@ -62,7 +136,7 @@ class WidgetSyncService {
       );
     } catch (e) {
       // Silent error logging to avoid breaking app execution
-      print('Error syncing favorites widget: $e');
+      debugPrint('Error syncing favorites widget: $e');
     }
   }
 }

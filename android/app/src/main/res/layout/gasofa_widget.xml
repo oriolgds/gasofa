@@ -23,6 +23,17 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/widget_last_refresh"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_toEndOf="@id/widget_title"
+            android:layout_marginStart="8dp"
+            android:layout_alignBaseline="@id/widget_title"
+            android:text="--"
+            android:textColor="#A0AEC0"
+            android:textSize="10sp" />
+
+        <TextView
             android:id="@+id/widget_fuel_type"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -43,6 +54,16 @@
             android:src="@android:drawable/ic_popup_sync"
             android:tint="#A0AEC0"
             android:background="@null" />
+            
+        <ProgressBar
+            android:id="@+id/widget_refresh_spinner"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_toStartOf="@id/widget_fuel_type"
+            android:layout_centerVertical="true"
+            android:layout_marginEnd="6dp"
+            android:indeterminate="true"
+            android:visibility="gone" />
     </RelativeLayout>
 
     <!-- Divider line -->
