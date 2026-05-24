@@ -379,6 +379,20 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     ],
                   ),
 
+                // Route polyline (placed here so station price tags are rendered on top)
+                if (isRouteActive && routeProvider.routeResult != null)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: routeProvider.routeResult!.points,
+                        color: theme.colorScheme.primary,
+                        strokeWidth: 5.0,
+                        borderColor: theme.colorScheme.primary.withAlpha(80),
+                        borderStrokeWidth: 2.0,
+                      ),
+                    ],
+                  ),
+
                 // Stations (sorted so green/cheap appear on top)
                 MarkerLayer(
                   markers: () {
@@ -577,20 +591,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     }).toList();
                   }(),
                 ),
-
-                // Route polyline
-                if (isRouteActive && routeProvider.routeResult != null)
-                  PolylineLayer(
-                    polylines: [
-                      Polyline(
-                        points: routeProvider.routeResult!.points,
-                        color: theme.colorScheme.primary,
-                        strokeWidth: 5.0,
-                        borderColor: theme.colorScheme.primary.withAlpha(80),
-                        borderStrokeWidth: 2.0,
-                      ),
-                    ],
-                  ),
 
                 // Origin / destination markers
                 if (isRouteActive && routeProvider.routeResult != null)
@@ -1059,6 +1059,76 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                   fuelType: provider.selectedFuelType,
                   extraDistanceKm:
                       routeProvider.bestDetour!.extraDistanceKm,
+                ),
+              ),
+
+            // Glassmorphic active route info banner (travel time and distance in kilometers)
+            if (isRouteActive && routeProvider.routeResult != null)
+              Positioned(
+                top: baseTop,
+                left: 72,
+                right: 72,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: BackdropFilter(
+                    filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface.withAlpha(theme.brightness == Brightness.dark ? 200 : 220),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: theme.colorScheme.primary.withAlpha(40),
+                          width: 1.0,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(theme.brightness == Brightness.dark ? 40 : 15),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.directions_car_rounded,
+                            color: theme.colorScheme.primary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            routeProvider.routeResult!.durationFormatted,
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurface,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 4,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.onSurfaceVariant.withAlpha(100),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${routeProvider.routeResult!.distanceKm.toStringAsFixed(1)} km',
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
 
