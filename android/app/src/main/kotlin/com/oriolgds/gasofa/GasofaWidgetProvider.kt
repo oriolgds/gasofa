@@ -22,13 +22,13 @@ class GasofaWidgetProvider : HomeWidgetProvider() {
             if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 val views = RemoteViews(context.packageName, R.layout.gasofa_widget)
                 
-                // Show spinner, hide icon
+                // Show spinner natively immediately
                 views.setViewVisibility(R.id.widget_refresh_button, View.INVISIBLE)
                 views.setViewVisibility(R.id.widget_refresh_spinner, View.VISIBLE)
                 
                 AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, views)
                 
-                // Trigger background update
+                // Trigger background update reliably
                 val backgroundIntent = es.antonborri.home_widget.HomeWidgetBackgroundIntent.getBroadcast(
                     context, 
                     android.net.Uri.parse("gasofaWidget://refresh")
@@ -59,9 +59,14 @@ class GasofaWidgetProvider : HomeWidgetProvider() {
             views.setTextViewText(R.id.widget_fuel_type, fuelTypeName)
             views.setTextViewText(R.id.widget_last_refresh, lastRefreshDate)
             
-            // Ensure spin animation is hidden and icon visible
-            views.setViewVisibility(R.id.widget_refresh_button, View.VISIBLE)
-            views.setViewVisibility(R.id.widget_refresh_spinner, View.GONE)
+            val isLoading = widgetData.getBoolean("is_loading", false)
+            if (isLoading) {
+                views.setViewVisibility(R.id.widget_refresh_button, View.INVISIBLE)
+                views.setViewVisibility(R.id.widget_refresh_spinner, View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.widget_refresh_button, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_refresh_spinner, View.GONE)
+            }
 
             // 3. Connect dynamic scrollable list adapter via RemoteViewsService
             val intent = Intent(context, GasofaWidgetService::class.java).apply {

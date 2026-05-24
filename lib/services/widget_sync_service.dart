@@ -23,6 +23,10 @@ Future<void> interactiveCallback(Uri? uri) async {
       WidgetsFlutterBinding.ensureInitialized();
       DartPluginRegistrant.ensureInitialized();
 
+      // Show spinner immediately
+      await HomeWidget.saveWidgetData('is_loading', true);
+      await HomeWidget.updateWidget(name: 'GasofaWidgetProvider', iOSName: 'GasofaWidgetProvider');
+
       final prefs = await SharedPreferences.getInstance();
       final favoriteIds = prefs.getStringList('favorite_station_ids') ?? [];
       
@@ -75,13 +79,9 @@ Future<void> interactiveCallback(Uri? uri) async {
       );
     } catch (e) {
       debugPrint('Background widget refresh error: $e');
-      // Hide spinner if there is an error during fetch
-      try {
-        await HomeWidget.updateWidget(
-          name: 'GasofaWidgetProvider',
-          iOSName: 'GasofaWidgetProvider',
-        );
-      } catch (_) {}
+      // Reset loading state on error before the finally block handles update
+      await HomeWidget.saveWidgetData('is_loading', false);
+      await HomeWidget.updateWidget(name: 'GasofaWidgetProvider', iOSName: 'GasofaWidgetProvider');
     }
   }
 }
@@ -143,6 +143,7 @@ class WidgetSyncService {
       debugPrint('Error syncing favorites widget: $e');
     } finally {
       try {
+        await HomeWidget.saveWidgetData('is_loading', false);
         await HomeWidget.updateWidget(
           name: _androidWidgetName,
           androidName: _androidWidgetName,
