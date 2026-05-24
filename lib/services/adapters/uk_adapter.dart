@@ -4,7 +4,6 @@ library;
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import '../../models/country.dart';
 import '../../models/fuel_type.dart';

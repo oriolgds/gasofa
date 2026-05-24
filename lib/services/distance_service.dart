@@ -2,7 +2,6 @@
 library;
 
 import 'dart:math';
-import 'package:flutter/foundation.dart';
 import '../models/gas_station.dart';
 
 class DistanceService {

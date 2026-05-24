@@ -250,7 +250,7 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
                         ),
                         onPressed: () {
                           FocusScope.of(context).unfocus();
-                          rp.clearRoute();
+                          rp.cancelInput();
                         },
                         padding: const EdgeInsets.all(6),
                         constraints: const BoxConstraints(),
