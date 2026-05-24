@@ -36,10 +36,10 @@ class RouteProvider extends ChangeNotifier {
   StationOnRoute? _bestDetour;
   StationOnRoute? _routeStation;
   String? _copilotMessage;
+  String? _copilotDetailedMessage;
   DetourAnalysis? _copilotAnalysis;
   String? _errorMessage;
   double _radiusKm = 5.0;
-  FuelType? _lastFuelType;
 
   // ── Getters ────────────────────────────────────────────────────────────────
 
@@ -51,6 +51,7 @@ class RouteProvider extends ChangeNotifier {
   StationOnRoute? get bestDetour => _bestDetour;
   StationOnRoute? get routeStation => _routeStation;
   String? get copilotMessage => _copilotMessage;
+  String? get copilotDetailedMessage => _copilotDetailedMessage;
   DetourAnalysis? get copilotAnalysis => _copilotAnalysis;
   String? get errorMessage => _errorMessage;
   double get radiusKm => _radiusKm;
@@ -63,6 +64,11 @@ class RouteProvider extends ChangeNotifier {
 
   void startInputting() {
     _routeMode = RouteMode.inputting;
+    notifyListeners();
+  }
+
+  void cancelInput() {
+    _routeMode = RouteMode.none;
     notifyListeners();
   }
 
@@ -116,8 +122,8 @@ class RouteProvider extends ChangeNotifier {
     _bestDetour = null;
     _routeStation = null;
     _copilotMessage = null;
+    _copilotDetailedMessage = null;
     _copilotAnalysis = null;
-    _lastFuelType = fuelType;
     notifyListeners();
 
     // 1. Fetch route from OSRM
@@ -176,6 +182,7 @@ class RouteProvider extends ChangeNotifier {
     _bestDetour = pair?.detour;
     _routeStation = pair?.onRoute;
     _copilotMessage = null;
+    _copilotDetailedMessage = null;
     _copilotAnalysis = null;
 
     if (pair != null) _runCopilotAnalysis(fuelType);
@@ -189,6 +196,7 @@ class RouteProvider extends ChangeNotifier {
     _bestDetour = null;
     _routeStation = null;
     _copilotMessage = null;
+    _copilotDetailedMessage = null;
     _copilotAnalysis = null;
     _errorMessage = null;
     notifyListeners();
@@ -203,6 +211,7 @@ class RouteProvider extends ChangeNotifier {
     _bestDetour = null;
     _routeStation = null;
     _copilotMessage = null;
+    _copilotDetailedMessage = null;
     _copilotAnalysis = null;
     _errorMessage = null;
     notifyListeners();
@@ -222,6 +231,7 @@ class RouteProvider extends ChangeNotifier {
       extraDistanceKm: _bestDetour!.extraDistanceKm,
     );
 
+    // 1. Fetch short message first to show in the banner immediately
     final message = await _copilot.getCopilotMessage(
       analysis: analysis,
       detourStationName: _bestDetour!.station.name,
@@ -233,5 +243,19 @@ class RouteProvider extends ChangeNotifier {
     _copilotAnalysis = analysis;
     _copilotMessage = message;
     notifyListeners();
+
+    // 2. Fire detailed markdown generation in background so it's ready when clicked
+    _copilot.getCopilotDetailedMessage(
+      analysis: analysis,
+      detourStationName: _bestDetour!.station.name,
+      detourPrice: detourPrice,
+      routePrice: routePrice,
+      extraDistanceKm: _bestDetour!.extraDistanceKm,
+    ).then((detailedMessage) {
+      _copilotDetailedMessage = detailedMessage;
+      notifyListeners();
+    }).catchError((e) {
+      if (kDebugMode) debugPrint('[RouteProvider] Error fetching detailed AI message: $e');
+    });
   }
 }

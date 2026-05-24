@@ -55,8 +55,8 @@ class _DiscountsScreenState extends State<DiscountsScreen>
     Navigator.push(
       context,
       PageRouteBuilder(
-        pageBuilder: (_, anim, __) => AddDiscountScreen(existing: existing),
-        transitionsBuilder: (_, anim, __, child) {
+        pageBuilder: (context, anim, secondaryAnim) => AddDiscountScreen(existing: existing),
+        transitionsBuilder: (context, anim, secondaryAnim, child) {
           return SlideTransition(
             position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
                 .animate(
@@ -473,10 +473,12 @@ class _AnimatedWalletCards extends StatelessWidget {
               double c = d.isPercentage ? 0.0 : d.amount;
               double p = d.isPercentage ? d.amount : 0.0;
               for (var r in d.rules) {
-                if (r.target == '_percent')
+                if (r.target == '_percent') {
                   p += double.tryParse(r.value ?? '0') ?? 0;
-                if (r.target == '_cents')
+                }
+                if (r.target == '_cents') {
                   c += double.tryParse(r.value ?? '0') ?? 0;
+                }
               }
               final amountStr =
                   '${c > 0 ? c.toStringAsFixed(0) : ''} ${p > 0 ? p.toStringAsFixed(0) : ''}';
@@ -894,7 +896,7 @@ class _WalletCardState extends State<_WalletCard> {
             // Parallax decorative circles + shimmer — all move with tilt
             ValueListenableBuilder<_TiltData>(
               valueListenable: _localTilt,
-              builder: (_, tilt, __) {
+              builder: (context, tilt, child) {
                 return Stack(
                   children: [
                     // Big circle — moves opposite to tilt (background parallax)
@@ -978,7 +980,7 @@ class _WalletCardState extends State<_WalletCard> {
                             ? CachedNetworkImage(
                                 imageUrl: _logoUrl!,
                                 fit: BoxFit.contain,
-                                errorWidget: (_, __, ___) => Icon(
+                                errorWidget: (context, error, stackTrace) => Icon(
                                   Icons.credit_card_rounded,
                                   color: _grad.first,
                                   size: 24,

@@ -6,6 +6,7 @@
 /// never blocks.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -57,14 +58,19 @@ class AiCopilotService {
 
   static const _defaultModel = 'meta/llama-3.1-8b-instruct';
 
-  static const _timeout = Duration(seconds: 15);
-
   static const _systemPrompt =
       'Eres el copiloto de Gasofa, una app española de precios de gasolineras. '
       'Redacta un consejo de 1 o 2 frases, breve y útil, avisando al conductor '
       'sobre si merece la pena desviarse a una gasolinera más barata. '
       'Usa un tono cercano y directo. No inventes datos: usa solo los que se te '
       'proporcionan. Responde siempre en español.';
+
+  static const _detailedSystemPrompt =
+      'Eres el copiloto de Gasofa, un experto analista de rutas y combustible. '
+      'Proporciona un análisis detallado en formato Markdown sobre si el conductor '
+      'debería desviarse de su ruta actual a una gasolinera más barata. '
+      'Incluye viñetas, resaltados en negrita para números importantes, y una '
+      'conclusión clara. No inventes datos y responde siempre en español.';
 
   // ── Default vehicle parameters ─────────────────────────────────────────────
 
@@ -116,7 +122,6 @@ class AiCopilotService {
     required double routePrice,
     required double extraDistanceKm,
   }) async {
-    // Build the user prompt with the pre-computed data
     final userPrompt = _buildUserPrompt(
       analysis: analysis,
       stationName: detourStationName,
@@ -125,15 +130,57 @@ class AiCopilotService {
       extraDistanceKm: extraDistanceKm,
     );
 
+    final aiResponse = await _fetchAiResponse(
+      systemPrompt: _systemPrompt,
+      userPrompt: userPrompt,
+      maxTokens: 150,
+    );
+
+    return aiResponse ??
+        _buildFallback(
+          analysis: analysis,
+          stationName: detourStationName,
+        );
+  }
+
+  /// Asks the LLM to redact a detailed markdown analysis from pre-computed data.
+  Future<String> getCopilotDetailedMessage({
+    required DetourAnalysis analysis,
+    required String detourStationName,
+    required double detourPrice,
+    required double routePrice,
+    required double extraDistanceKm,
+  }) async {
+    final userPrompt = _buildUserPrompt(
+      analysis: analysis,
+      stationName: detourStationName,
+      detourPrice: detourPrice,
+      routePrice: routePrice,
+      extraDistanceKm: extraDistanceKm,
+    );
+
+    final aiResponse = await _fetchAiResponse(
+      systemPrompt: _detailedSystemPrompt,
+      userPrompt: userPrompt,
+      maxTokens: 500,
+    );
+
+    return aiResponse ??
+        _buildDetailedFallback(
+          analysis: analysis,
+          stationName: detourStationName,
+        );
+  }
+
+  Future<String?> _fetchAiResponse({
+    required String systemPrompt,
+    required String userPrompt,
+    required int maxTokens,
+  }) async {
     final apiKey = dotenv.env['NVIDIA_NIM'] ?? '';
     if (apiKey.isEmpty) {
-      if (kDebugMode) {
-        debugPrint('[AiCopilot] No API key found in .env (NVIDIA_NIM)');
-      }
-      return _buildFallback(
-        analysis: analysis,
-        stationName: detourStationName,
-      );
+      if (kDebugMode) debugPrint('[AiCopilot] No API key found in .env (NVIDIA_NIM)');
+      return null;
     }
 
     final modelConfig = _getModel();
@@ -146,72 +193,80 @@ class AiCopilotService {
       models.add(_defaultModel);
     }
 
-    for (final model in models) {
-      try {
-        final body = jsonEncode({
-          'model': model,
-          'messages': [
-            {'role': 'system', 'content': _systemPrompt},
-            {'role': 'user', 'content': userPrompt},
-          ],
-          'max_tokens': 150,
-          'temperature': 0.6,
-        });
+    final completer = Completer<String?>();
+    int activeOrPending = models.length;
 
-        if (kDebugMode) {
-          debugPrint('[AiCopilot] Calling $model via NVIDIA NIM...');
-        }
+    for (int i = 0; i < models.length; i++) {
+      if (completer.isCompleted) break;
 
-        final response = await http
-            .post(
-              Uri.parse(_endpoint),
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer $apiKey',
-              },
-              body: body,
-            )
-            .timeout(_timeout);
+      final model = models[i];
 
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body) as Map<String, dynamic>;
-          final choices = data['choices'] as List<dynamic>?;
-          if (choices != null && choices.isNotEmpty) {
-            final message =
-                choices[0]['message']['content'] as String? ?? '';
-            final trimmed = message.trim();
-            if (trimmed.isNotEmpty) {
-              if (kDebugMode) {
-                debugPrint(
-                  '[AiCopilot] AI response received from $model (${trimmed.length} chars)',
-                );
+      // Fire the request without awaiting it here
+      Future(() async {
+        try {
+          final body = jsonEncode({
+            'model': model,
+            'messages': [
+              {'role': 'system', 'content': systemPrompt},
+              {'role': 'user', 'content': userPrompt},
+            ],
+            'max_tokens': maxTokens,
+            'temperature': 0.6,
+          });
+
+          if (kDebugMode) debugPrint('[AiCopilot] Calling $model via NVIDIA NIM...');
+
+          final response = await http.post(
+            Uri.parse(_endpoint),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $apiKey',
+            },
+            body: body,
+          );
+
+          if (response.statusCode == 200) {
+            final data = jsonDecode(response.body) as Map<String, dynamic>;
+            final choices = data['choices'] as List<dynamic>?;
+            if (choices != null && choices.isNotEmpty) {
+              final message = choices[0]['message']['content'] as String? ?? '';
+              final trimmed = message.trim();
+              if (trimmed.isNotEmpty) {
+                if (kDebugMode) {
+                  debugPrint('[AiCopilot] AI response received from $model (${trimmed.length} chars)');
+                }
+                if (!completer.isCompleted) {
+                  completer.complete(trimmed);
+                }
+                return;
               }
-              return trimmed;
             }
           }
+          if (kDebugMode) {
+            debugPrint('[AiCopilot] HTTP ${response.statusCode} or empty for $model');
+          }
+        } catch (e) {
+          if (kDebugMode) {
+            debugPrint('[AiCopilot] Error for model $model: $e');
+          }
+        } finally {
+          activeOrPending--;
+          if (activeOrPending == 0 && !completer.isCompleted) {
+            completer.complete(null);
+          }
         }
+      });
 
-        if (kDebugMode) {
-          debugPrint(
-            '[AiCopilot] HTTP ${response.statusCode} for $model — trying next model if available',
-          );
-        }
-      } catch (e) {
-        if (kDebugMode) {
-          debugPrint(
-            '[AiCopilot] Error for model $model: $e — trying next model if available',
-          );
-        }
+      // If it's not the last model, wait up to 15 seconds before starting the next one.
+      if (i < models.length - 1) {
+        await Future.any([
+          Future.delayed(const Duration(seconds: 15)),
+          completer.future, // Unblocks immediately if a response arrives
+        ]);
       }
     }
 
-    if (kDebugMode) {
-      debugPrint('[AiCopilot] All configured models failed or timed out — using fallback');
-    }
-    return _buildFallback(
-      analysis: analysis,
-      stationName: detourStationName,
-    );
+    return completer.future;
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────
@@ -259,6 +314,28 @@ class AiCopilotService {
       return 'El desvío a $stationName no compensa: gastarías '
           '${(-analysis.netSavings).toStringAsFixed(2)}€ más de lo que '
           'ahorrarías.';
+    }
+  }
+
+  /// Detailed static fallback message in markdown.
+  String _buildDetailedFallback({
+    required DetourAnalysis analysis,
+    required String stationName,
+  }) {
+    if (analysis.isProfitable) {
+      return '### Análisis de Desvío Rentable\n\n'
+          '¡Buenas noticias! Desviarse a **$stationName** compensa el esfuerzo.\n\n'
+          '- **Ahorro Bruto:** ${analysis.grossSavings.toStringAsFixed(2)}€\n'
+          '- **Coste de Desvío:** ${analysis.detourCost.toStringAsFixed(2)}€\n'
+          '- **Ahorro Neto:** **${analysis.netSavings.toStringAsFixed(2)}€**\n\n'
+          '*Recomendación:* Es una buena oportunidad para ahorrar en este repostaje.';
+    } else {
+      return '### Análisis de Desvío No Rentable\n\n'
+          'Actualmente no merece la pena desviarse a **$stationName**.\n\n'
+          '- **Ahorro Bruto:** ${analysis.grossSavings.toStringAsFixed(2)}€\n'
+          '- **Coste de Desvío:** ${analysis.detourCost.toStringAsFixed(2)}€\n'
+          '- **Pérdida Neta:** **${(-analysis.netSavings).toStringAsFixed(2)}€**\n\n'
+          '*Recomendación:* Continúa por tu ruta principal.';
     }
   }
 }

@@ -152,7 +152,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
 
   /*
   /// Simulates a route analysis by picking two visible stations.
-  /// TODO: Replace with real route detection
   void _showCopilotSimulation(
     BuildContext context,
     GasStationsProvider provider,

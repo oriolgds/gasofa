@@ -1,108 +1,42 @@
 /// Bottom sheet that shows the AI Copilot analysis for a simulated detour.
 ///
 /// Flow:
-/// 1. Opens with a shimmer "typing" animation.
-/// 2. Runs the detour calculation + AI call in the background.
-/// 3. Swaps shimmer → final text via [AnimatedSwitcher].
+/// 1. Opens with a shimmer "typing" animation if generating.
+/// 2. Reads the detailed message from RouteProvider.
+/// 3. Displays the full Markdown analysis via [AnimatedSwitcher].
 library;
 
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:provider/provider.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
 import '../services/ai_copilot_service.dart';
+import '../providers/route_provider.dart';
 
 /// Shows the copilot bottom sheet as a modal.
-///
-/// [routeStation]  — the station "on route" (higher price).
-/// [detourStation] — the cheaper station that requires a detour.
-/// [fuelType]      — the currently selected fuel type.
-/// [extraDistanceKm] — simulated extra distance for the detour.
-void showCopilotSheet(
-  BuildContext context, {
-  required GasStation routeStation,
-  required GasStation detourStation,
-  required FuelType fuelType,
-  double extraDistanceKm = 5.0,
-}) {
+void showCopilotSheet(BuildContext context) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black.withAlpha(90),
-    builder: (_) => _CopilotBottomSheet(
-      routeStation: routeStation,
-      detourStation: detourStation,
-      fuelType: fuelType,
-      extraDistanceKm: extraDistanceKm,
-    ),
+    builder: (_) => const _CopilotBottomSheet(),
   );
 }
 
 // ─── Bottom Sheet ────────────────────────────────────────────────────────────
 
-class _CopilotBottomSheet extends StatefulWidget {
-  final GasStation routeStation;
-  final GasStation detourStation;
-  final FuelType fuelType;
-  final double extraDistanceKm;
-
-  const _CopilotBottomSheet({
-    required this.routeStation,
-    required this.detourStation,
-    required this.fuelType,
-    required this.extraDistanceKm,
-  });
-
-  @override
-  State<_CopilotBottomSheet> createState() => _CopilotBottomSheetState();
-}
-
-class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
-  final AiCopilotService _copilot = AiCopilotService();
-  String? _message;
-  DetourAnalysis? _analysis;
-
-  @override
-  void initState() {
-    super.initState();
-    _runAnalysis();
-  }
-
-  Future<void> _runAnalysis() async {
-    final routePrice =
-        widget.routeStation.getPrice(widget.fuelType) ?? 0.0;
-    final detourPrice =
-        widget.detourStation.getPrice(widget.fuelType) ?? 0.0;
-
-    // 1. Deterministic calculation
-    final analysis = _copilot.calculateDetour(
-      routePrice: routePrice,
-      detourPrice: detourPrice,
-      extraDistanceKm: widget.extraDistanceKm,
-    );
-
-    // 2. AI message (with automatic fallback)
-    final message = await _copilot.getCopilotMessage(
-      analysis: analysis,
-      detourStationName: widget.detourStation.name,
-      detourPrice: detourPrice,
-      routePrice: routePrice,
-      extraDistanceKm: widget.extraDistanceKm,
-    );
-
-    if (mounted) {
-      setState(() {
-        _analysis = analysis;
-        _message = message;
-      });
-    }
-  }
+class _CopilotBottomSheet extends StatelessWidget {
+  const _CopilotBottomSheet();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final rp = context.watch<RouteProvider>();
+    final detailedMessage = rp.copilotDetailedMessage;
 
     return Container(
       decoration: BoxDecoration(
@@ -172,7 +106,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Análisis de desvío',
+                          'Análisis de desvío detallado',
                           style: TextStyle(
                             color: theme.colorScheme.onSurfaceVariant,
                             fontSize: 13,
@@ -192,15 +126,12 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                 duration: const Duration(milliseconds: 400),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
-                child: _message == null
-                    ? _CopilotShimmer(key: const ValueKey('shimmer'))
+                child: detailedMessage == null
+                    ? const _CopilotShimmer(key: ValueKey('shimmer'))
                     : _CopilotResult(
                         key: const ValueKey('result'),
-                        message: _message!,
-                        analysis: _analysis!,
-                        detourStation: widget.detourStation,
-                        routeStation: widget.routeStation,
-                        fuelType: widget.fuelType,
+                        message: detailedMessage,
+                        analysis: rp.copilotAnalysis,
                       ),
               ),
             ],
@@ -262,31 +193,6 @@ class _CopilotShimmer extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
             ),
-            const SizedBox(height: 20),
-            // Summary cards placeholder
-            Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Container(
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ],
         ),
       ),
@@ -298,24 +204,17 @@ class _CopilotShimmer extends StatelessWidget {
 
 class _CopilotResult extends StatelessWidget {
   final String message;
-  final DetourAnalysis analysis;
-  final GasStation detourStation;
-  final GasStation routeStation;
-  final FuelType fuelType;
+  final DetourAnalysis? analysis;
 
   const _CopilotResult({
     super.key,
     required this.message,
-    required this.analysis,
-    required this.detourStation,
-    required this.routeStation,
-    required this.fuelType,
+    this.analysis,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final profitable = analysis.isProfitable;
+    final profitable = analysis?.isProfitable ?? true;
 
     final accentColor = profitable
         ? const Color(0xFF2E7D32) // green
@@ -324,7 +223,7 @@ class _CopilotResult extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // AI message bubble
+        // AI message bubble with Markdown
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
@@ -336,217 +235,27 @@ class _CopilotResult extends StatelessWidget {
               width: 1,
             ),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                profitable
-                    ? Icons.thumb_up_alt_rounded
-                    : Icons.info_outline_rounded,
+          child: MarkdownBody(
+            data: message,
+            styleSheet: MarkdownStyleSheet(
+              p: const TextStyle(
+                fontSize: 14,
+                height: 1.4,
+              ),
+              strong: TextStyle(
+                fontWeight: FontWeight.w700,
                 color: accentColor,
-                size: 20,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  message,
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurface,
-                    fontSize: 14.5,
-                    height: 1.45,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+              listBullet: TextStyle(
+                color: accentColor,
               ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        // Numeric summary cards
-        Row(
-          children: [
-            _SummaryChip(
-              label: 'Ahorro bruto',
-              value: '${analysis.grossSavings.toStringAsFixed(2)}€',
-              icon: Icons.savings_rounded,
-              color: const Color(0xFF2E7D32),
             ),
-            const SizedBox(width: 10),
-            _SummaryChip(
-              label: 'Coste desvío',
-              value: '${analysis.detourCost.toStringAsFixed(2)}€',
-              icon: Icons.route_rounded,
-              color: const Color(0xFFE57373),
-            ),
-            const SizedBox(width: 10),
-            _SummaryChip(
-              label: 'Neto',
-              value: '${analysis.netSavings.toStringAsFixed(2)}€',
-              icon: profitable
-                  ? Icons.trending_up_rounded
-                  : Icons.trending_down_rounded,
-              color: accentColor,
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 16),
-
-        // Station comparison
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: _StationPriceColumn(
-                  label: 'En ruta',
-                  stationName: routeStation.name,
-                  price: routeStation.getPrice(fuelType),
-                  theme: theme,
-                ),
-              ),
-              Container(
-                width: 1,
-                height: 40,
-                color: theme.colorScheme.outlineVariant.withAlpha(100),
-              ),
-              Expanded(
-                child: _StationPriceColumn(
-                  label: 'Desvío',
-                  stationName: detourStation.name,
-                  price: detourStation.getPrice(fuelType),
-                  theme: theme,
-                  isHighlighted: true,
-                ),
-              ),
-            ],
           ),
         ),
       ],
     );
   }
 }
-
-// ─── Small helper widgets ────────────────────────────────────────────────────
-
-class _SummaryChip extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  const _SummaryChip({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: color.withAlpha(15),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withAlpha(30)),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 18),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w800,
-                fontSize: 14,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StationPriceColumn extends StatelessWidget {
-  final String label;
-  final String stationName;
-  final double? price;
-  final ThemeData theme;
-  final bool isHighlighted;
-
-  const _StationPriceColumn({
-    required this.label,
-    required this.stationName,
-    required this.price,
-    required this.theme,
-    this.isHighlighted = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Column(
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            stationName,
-            style: TextStyle(
-              color: theme.colorScheme.onSurface,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            price != null ? '${price!.toStringAsFixed(3)} €/L' : '-',
-            style: TextStyle(
-              color: isHighlighted
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w800,
-              fontSize: 15,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// --- Compact banner for the map (route mode) ---------------------------------
 
 /// Compact inline banner shown at the bottom of the map when a route is active
 /// and the copilot has a suggestion ready. Tapping it opens the full sheet.
@@ -576,13 +285,7 @@ class CopilotBanner extends StatelessWidget {
         profitable ? const Color(0xFF2E7D32) : const Color(0xFFE57373);
 
     return GestureDetector(
-      onTap: () => showCopilotSheet(
-        context,
-        routeStation: routeStation,
-        detourStation: detourStation,
-        fuelType: fuelType,
-        extraDistanceKm: extraDistanceKm,
-      ),
+      onTap: () => showCopilotSheet(context),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -660,8 +363,8 @@ class CopilotBanner extends StatelessWidget {
                   ),
                   child: Text(
                     profitable
-                        ? '+${analysis.netSavings.toStringAsFixed(2)}�'
-                        : '${analysis.netSavings.toStringAsFixed(2)}�',
+                        ? '+${analysis.netSavings.toStringAsFixed(2)}€'
+                        : '${analysis.netSavings.toStringAsFixed(2)}€',
                     style: TextStyle(
                       color: accentColor,
                       fontWeight: FontWeight.w800,
