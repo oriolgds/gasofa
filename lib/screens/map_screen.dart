@@ -55,6 +55,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   double _currentZoom = 6.0;
   CacheStore? _cacheStore;
   RouteResult? _lastRouteResult;
+  bool _lastShouldHideBottomNav = false;
 
   bool _showTags = true;
   int _selectedLayerIndex = 0;
@@ -81,6 +82,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   void dispose() {
     _debounce?.cancel();
     _cacheStore?.close();
+    if (_lastShouldHideBottomNav) {
+      widget.onStationSelected?.call(false);
+    }
     super.dispose();
   }
 
@@ -219,6 +223,19 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
             ? MediaQuery.paddingOf(context).top + 12
             : MediaQuery.paddingOf(context).top + 88;
         final isRouteActive = routeProvider.isActive;
+
+        final showCopilotBanner = isRouteActive && routeProvider.hasCopilot && _selectedStation == null;
+        final showStationSheet = _selectedStation != null;
+        final shouldHide = showCopilotBanner || showStationSheet;
+
+        if (shouldHide != _lastShouldHideBottomNav) {
+          _lastShouldHideBottomNav = shouldHide;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              widget.onStationSelected?.call(shouldHide);
+            }
+          });
+        }
 
         if (isRouteActive &&
             routeProvider.routeResult != null &&
