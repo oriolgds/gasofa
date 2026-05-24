@@ -182,6 +182,18 @@ class RouteProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void cancelActiveRoute() {
+    _routeMode = RouteMode.inputting;
+    _routeResult = null;
+    _stationsOnRoute = [];
+    _bestDetour = null;
+    _routeStation = null;
+    _copilotMessage = null;
+    _copilotAnalysis = null;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   void clearRoute() {
     _routeMode = RouteMode.none;
     _origin = null;

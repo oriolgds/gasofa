@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'dart:math';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -29,6 +30,7 @@ import '../services/analytics_service.dart';
 import 'package:gasofa/widgets/copilot_bottom_sheet.dart';
 import '../providers/route_provider.dart';
 import '../widgets/route_input_sheet.dart';
+import '../services/route_service.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
   final ValueChanged<bool>? onStationSelected;
@@ -52,6 +54,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   LatLngBounds? _currentBounds;
   double _currentZoom = 6.0;
   CacheStore? _cacheStore;
+  RouteResult? _lastRouteResult;
 
   bool _showTags = true;
   int _selectedLayerIndex = 0;
@@ -217,6 +220,29 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
             : MediaQuery.paddingOf(context).top + 88;
         final isRouteActive = routeProvider.isActive;
 
+        if (isRouteActive &&
+            routeProvider.routeResult != null &&
+            routeProvider.routeResult != _lastRouteResult) {
+          _lastRouteResult = routeProvider.routeResult;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && routeProvider.routeResult != null) {
+              _mapController.fitCamera(
+                CameraFit.bounds(
+                  bounds: LatLngBounds.fromPoints(
+                    routeProvider.routeResult!.points,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 48.0,
+                    vertical: 120.0,
+                  ),
+                ),
+              );
+            }
+          });
+        } else if (!isRouteActive && _lastRouteResult != null) {
+          _lastRouteResult = null;
+        }
+
         // Default center (Spain)
         double centerLat = 40.4168;
         double centerLng = -3.7038;
@@ -343,7 +369,79 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     // Use optimized grid-based filtering
                     List<GasStation> stations;
 
-                    if (_currentBounds != null) {
+                    if (isRouteActive) {
+                      final routeStations = routeProvider.stationsOnRoute.map((sr) => sr.station).toList();
+                      
+                      // Filter by bounds if bounds are available
+                      final List<GasStation> visibleRouteStations;
+                      if (_currentBounds != null) {
+                        final paddedBounds = LatLngBounds(
+                          LatLng(_currentBounds!.south - 0.1, _currentBounds!.west - 0.1),
+                          LatLng(_currentBounds!.north + 0.1, _currentBounds!.east + 0.1),
+                        );
+                        final minLat = paddedBounds.south;
+                        final maxLat = paddedBounds.north;
+                        final minLng = paddedBounds.west;
+                        final maxLng = paddedBounds.east;
+
+                        visibleRouteStations = routeStations.where((s) {
+                          final lat = s.latitude;
+                          final lng = s.longitude;
+                          return lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng;
+                        }).toList();
+                      } else {
+                        visibleRouteStations = routeStations;
+                      }
+
+                      if (_currentZoom >= 13.0) {
+                        stations = visibleRouteStations;
+                      } else {
+                        // Grid Size Formula: 240.0 / 2^zoom
+                        final double gridSize = 240.0 / pow(2, _currentZoom);
+                        
+                        // Max Per Cell Formula: Increases as we zoom in
+                        final int maxPerCell = max(1, ((_currentZoom - 5) / 3).floor() + 1);
+
+                        final Map<String, List<GasStation>> grid = {};
+
+                        for (var s in visibleRouteStations) {
+                          // Calculate grid key
+                          final latKey = (s.latitude / gridSize).floor();
+                          final lngKey = (s.longitude / gridSize).floor();
+                          final key = '$latKey,$lngKey';
+
+                          if (!grid.containsKey(key)) {
+                            grid[key] = [];
+                          }
+                          grid[key]!.add(s);
+                        }
+
+                        final List<GasStation> result = [];
+
+                        grid.forEach((key, stationsInCell) {
+                          if (stationsInCell.length <= maxPerCell) {
+                            result.addAll(stationsInCell);
+                          } else {
+                            final List<(GasStation, double)> stationPrices = [];
+
+                            for (final s in stationsInCell) {
+                              final basePrice = s.getPrice(provider.selectedFuelType);
+                              final pS = provider.getDiscountedPrice(s, provider.selectedFuelType) ?? (basePrice ?? double.infinity);
+                              stationPrices.add((s, pS));
+                            }
+
+                            stationPrices.sort((a, b) => a.$2.compareTo(b.$2));
+
+                            final limit = stationsInCell.length < maxPerCell ? stationsInCell.length : maxPerCell;
+                            for (int i = 0; i < limit; i++) {
+                              result.add(stationPrices[i].$1);
+                            }
+                          }
+                        });
+
+                        stations = result;
+                      }
+                    } else if (_currentBounds != null) {
                       stations = provider.getStationsForMap(
                         bounds: _currentBounds!,
                         zoom: _currentZoom,
@@ -707,7 +805,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                   GestureDetector(
                     onTap: () {
                       if (isRouteActive) {
-                        routeProvider.clearRoute();
+                        routeProvider.cancelActiveRoute();
                       } else {
                         routeProvider.startInputting();
                       }
