@@ -1,0 +1,225 @@
+/// State management for the Route Mode feature.
+///
+/// Orchestrates:
+/// - User input (origin / destination)
+/// - OSRM route fetching via [RouteService]
+/// - Filtering stations along the route
+/// - Triggering the AI copilot analysis
+library;
+
+import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+import '../models/gas_station.dart';
+import '../models/fuel_type.dart';
+import '../services/place_suggestions_service.dart';
+import '../services/route_service.dart';
+import '../services/ai_copilot_service.dart';
+
+// ─── Route mode state ─────────────────────────────────────────────────────────
+
+enum RouteMode { none, inputting, loading, active }
+
+// ─── Provider ────────────────────────────────────────────────────────────────
+
+class RouteProvider extends ChangeNotifier {
+  final RouteService _routeService = RouteService();
+  final AiCopilotService _copilot = AiCopilotService();
+
+  // ── State ──────────────────────────────────────────────────────────────────
+
+  RouteMode _routeMode = RouteMode.none;
+  PlaceSuggestion? _origin;
+  PlaceSuggestion? _destination;
+  RouteResult? _routeResult;
+  List<StationOnRoute> _stationsOnRoute = [];
+  StationOnRoute? _bestDetour;
+  StationOnRoute? _routeStation;
+  String? _copilotMessage;
+  DetourAnalysis? _copilotAnalysis;
+  String? _errorMessage;
+  double _radiusKm = 5.0;
+  FuelType? _lastFuelType;
+
+  // ── Getters ────────────────────────────────────────────────────────────────
+
+  RouteMode get routeMode => _routeMode;
+  PlaceSuggestion? get origin => _origin;
+  PlaceSuggestion? get destination => _destination;
+  RouteResult? get routeResult => _routeResult;
+  List<StationOnRoute> get stationsOnRoute => _stationsOnRoute;
+  StationOnRoute? get bestDetour => _bestDetour;
+  StationOnRoute? get routeStation => _routeStation;
+  String? get copilotMessage => _copilotMessage;
+  DetourAnalysis? get copilotAnalysis => _copilotAnalysis;
+  String? get errorMessage => _errorMessage;
+  double get radiusKm => _radiusKm;
+  bool get isActive => _routeMode == RouteMode.active;
+  bool get isLoading => _routeMode == RouteMode.loading;
+  bool get isInputting => _routeMode == RouteMode.inputting;
+  bool get hasCopilot => _copilotMessage != null && _copilotAnalysis != null;
+
+  // ── Public API ─────────────────────────────────────────────────────────────
+
+  void startInputting() {
+    _routeMode = RouteMode.inputting;
+    notifyListeners();
+  }
+
+  void setOrigin(PlaceSuggestion suggestion) {
+    _origin = suggestion;
+    notifyListeners();
+  }
+
+  /// Set origin from GPS position using a synthetic PlaceSuggestion.
+  void setOriginFromPosition(Position position) {
+    _origin = PlaceSuggestion(
+      displayName: 'Mi ubicación',
+      fullName: 'Mi ubicación actual',
+      lat: position.latitude,
+      lng: position.longitude,
+    );
+    notifyListeners();
+  }
+
+  void setDestination(PlaceSuggestion suggestion) {
+    _destination = suggestion;
+    notifyListeners();
+  }
+
+  void swapOriginDestination() {
+    final tmp = _origin;
+    _origin = _destination;
+    _destination = tmp;
+    notifyListeners();
+  }
+
+  /// Sets the search radius (km) around the route for station filtering.
+  void setRadiusKm(double km) {
+    final clamped = km.clamp(1.0, 20.0);
+    if (_radiusKm == clamped) return;
+    _radiusKm = clamped;
+    notifyListeners();
+  }
+
+  /// Main entry: fetch route, filter stations, run copilot.
+  Future<void> calculateRoute({
+    required List<GasStation> allStations,
+    required FuelType fuelType,
+  }) async {
+    if (_origin == null || _destination == null) return;
+
+    _routeMode = RouteMode.loading;
+    _errorMessage = null;
+    _routeResult = null;
+    _stationsOnRoute = [];
+    _bestDetour = null;
+    _routeStation = null;
+    _copilotMessage = null;
+    _copilotAnalysis = null;
+    _lastFuelType = fuelType;
+    notifyListeners();
+
+    // 1. Fetch route from OSRM
+    final result = await _routeService.getRoute(
+      LatLng(_origin!.lat, _origin!.lng),
+      LatLng(_destination!.lat, _destination!.lng),
+    );
+
+    if (result == null) {
+      _errorMessage =
+          'No se pudo calcular la ruta. Comprueba tu conexión e inténtalo de nuevo.';
+      _routeMode = RouteMode.inputting;
+      notifyListeners();
+      return;
+    }
+
+    _routeResult = result;
+
+    // 2. Filter stations along the route
+    _stationsOnRoute = _routeService.getStationsAlongRoute(
+      stations: allStations,
+      routePoints: result.points,
+      radiusKm: _radiusKm,
+      fuelType: fuelType,
+    );
+
+    // 3. Pick best pair for copilot
+    final pair = _routeService.getBestDetourPair(_stationsOnRoute);
+    if (pair != null) {
+      _bestDetour = pair.detour;
+      _routeStation = pair.onRoute;
+
+      // 4. Run copilot analysis in background (non-blocking for UI)
+      _runCopilotAnalysis(fuelType);
+    }
+
+    _routeMode = RouteMode.active;
+    notifyListeners();
+  }
+
+  /// Re-applies station filtering with the current radius, keeping the route.
+  Future<void> refreshStations({
+    required List<GasStation> allStations,
+    required FuelType fuelType,
+  }) async {
+    if (_routeResult == null) return;
+
+    _stationsOnRoute = _routeService.getStationsAlongRoute(
+      stations: allStations,
+      routePoints: _routeResult!.points,
+      radiusKm: _radiusKm,
+      fuelType: fuelType,
+    );
+
+    final pair = _routeService.getBestDetourPair(_stationsOnRoute);
+    _bestDetour = pair?.detour;
+    _routeStation = pair?.onRoute;
+    _copilotMessage = null;
+    _copilotAnalysis = null;
+
+    if (pair != null) _runCopilotAnalysis(fuelType);
+    notifyListeners();
+  }
+
+  void clearRoute() {
+    _routeMode = RouteMode.none;
+    _origin = null;
+    _destination = null;
+    _routeResult = null;
+    _stationsOnRoute = [];
+    _bestDetour = null;
+    _routeStation = null;
+    _copilotMessage = null;
+    _copilotAnalysis = null;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  // ── Private helpers ────────────────────────────────────────────────────────
+
+  Future<void> _runCopilotAnalysis(FuelType fuelType) async {
+    if (_bestDetour == null || _routeStation == null) return;
+
+    final detourPrice = _bestDetour!.station.getPrice(fuelType) ?? 0.0;
+    final routePrice = _routeStation!.station.getPrice(fuelType) ?? 0.0;
+
+    final analysis = _copilot.calculateDetour(
+      routePrice: routePrice,
+      detourPrice: detourPrice,
+      extraDistanceKm: _bestDetour!.extraDistanceKm,
+    );
+
+    final message = await _copilot.getCopilotMessage(
+      analysis: analysis,
+      detourStationName: _bestDetour!.station.name,
+      detourPrice: detourPrice,
+      routePrice: routePrice,
+      extraDistanceKm: _bestDetour!.extraDistanceKm,
+    );
+
+    _copilotAnalysis = analysis;
+    _copilotMessage = message;
+    notifyListeners();
+  }
+}

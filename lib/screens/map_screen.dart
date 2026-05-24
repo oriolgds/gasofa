@@ -26,6 +26,9 @@ import 'station_detail_screen.dart';
 import '../widgets/filter_sheet.dart';
 import '../widgets/bouncing_widget.dart';
 import '../services/analytics_service.dart';
+import 'package:gasofa/widgets/copilot_bottom_sheet.dart';
+import '../providers/route_provider.dart';
+import '../widgets/route_input_sheet.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
   final ValueChanged<bool>? onStationSelected;
@@ -93,6 +96,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   }
 
   void _showSearchDialog(BuildContext context) {
+    final stationsProvider = context.read<GasStationsProvider>();
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
@@ -126,7 +130,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
         final latLng = result['latLng'] as LatLng;
         final name = result['name'] as String;
 
-        context.read<GasStationsProvider>().applyCityFilterDirect(
+        stationsProvider.applyCityFilterDirect(
           lat: latLng.latitude,
           lng: latLng.longitude,
           displayName: name,
@@ -139,16 +143,79 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
     });
   }
 
+  /*
+  /// Simulates a route analysis by picking two visible stations.
+  /// TODO: Replace with real route detection
+  void _showCopilotSimulation(
+    BuildContext context,
+    GasStationsProvider provider,
+  ) {
+    // Get visible stations with prices
+    List<GasStation> stations;
+    if (_currentBounds != null) {
+      stations = provider.getStationsForMap(
+        bounds: _currentBounds!,
+        zoom: _currentZoom,
+      );
+    } else {
+      stations = provider.allFilteredStations;
+    }
+
+    // Filter to stations that have a price for the selected fuel
+    final withPrice = stations
+        .where((s) => s.getPrice(provider.selectedFuelType) != null)
+        .toList();
+
+    if (withPrice.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Necesitas al menos 2 gasolineras visibles con precio para simular.',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onInverseSurface,
+            ),
+          ),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+      return;
+    }
+
+    // Sort by price ascending
+    withPrice.sort((a, b) {
+      final pa = a.getPrice(provider.selectedFuelType)!;
+      final pb = b.getPrice(provider.selectedFuelType)!;
+      return pa.compareTo(pb);
+    });
+
+    // Cheapest = detour station, second cheapest = "on route" station
+    final detourStation = withPrice[0];
+    final routeStation = withPrice[1];
+
+    showCopilotSheet(
+      context,
+      routeStation: routeStation,
+      detourStation: detourStation,
+      fuelType: provider.selectedFuelType,
+      extraDistanceKm: 5.0,
+    );
+  }
+  */
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Consumer<GasStationsProvider>(
-      builder: (context, provider, _) {
+    return Consumer2<GasStationsProvider, RouteProvider>(
+      builder: (context, provider, routeProvider, _) {
         final isLandscape = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
         final baseTop = isLandscape
             ? MediaQuery.paddingOf(context).top + 12
             : MediaQuery.paddingOf(context).top + 88;
+        final isRouteActive = routeProvider.isActive;
 
         // Default center (Spain)
         double centerLat = 40.4168;
@@ -217,12 +284,10 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       });
 
                       // Detect country change from map center and trigger fetch if needed
-                      if (position.center != null) {
-                        provider.updateCountryFromCoordinates(
-                          position.center.latitude,
-                          position.center.longitude,
-                        );
-                      }
+                      provider.updateCountryFromCoordinates(
+                        position.center.latitude,
+                        position.center.longitude,
+                      );
                     }
                   });
                 },
@@ -397,6 +462,81 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     }).toList();
                   }(),
                 ),
+
+                // Route polyline
+                if (isRouteActive && routeProvider.routeResult != null)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: routeProvider.routeResult!.points,
+                        color: theme.colorScheme.primary,
+                        strokeWidth: 5.0,
+                        borderColor: theme.colorScheme.primary.withAlpha(80),
+                        borderStrokeWidth: 2.0,
+                      ),
+                    ],
+                  ),
+
+                // Origin / destination markers
+                if (isRouteActive && routeProvider.routeResult != null)
+                  MarkerLayer(
+                    markers: [
+                      if (routeProvider.origin != null)
+                        Marker(
+                          point: LatLng(
+                            routeProvider.origin!.lat,
+                            routeProvider.origin!.lng,
+                          ),
+                          width: 36,
+                          height: 36,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF2E7D32),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF2E7D32).withAlpha(100),
+                                  blurRadius: 8,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.trip_origin,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ),
+                      if (routeProvider.destination != null)
+                        Marker(
+                          point: LatLng(
+                            routeProvider.destination!.lat,
+                            routeProvider.destination!.lng,
+                          ),
+                          width: 36,
+                          height: 36,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.error,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: theme.colorScheme.error.withAlpha(100),
+                                  blurRadius: 8,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.flag_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
               ],
             ),
 
@@ -557,6 +697,56 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                             ? Icons.visibility_rounded
                             : Icons.visibility_off_rounded,
                         color: theme.colorScheme.primary,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Route Mode button
+                  GestureDetector(
+                    onTap: () {
+                      if (isRouteActive) {
+                        routeProvider.clearRoute();
+                      } else {
+                        routeProvider.startInputting();
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        gradient: isRouteActive
+                            ? LinearGradient(
+                                colors: [
+                                  theme.colorScheme.error.withAlpha(200),
+                                  theme.colorScheme.error.withAlpha(160),
+                                ],
+                              )
+                            : LinearGradient(
+                                colors: [
+                                  theme.colorScheme.primary.withAlpha(200),
+                                  theme.colorScheme.tertiary.withAlpha(180),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: (isRouteActive
+                                    ? theme.colorScheme.error
+                                    : theme.colorScheme.primary)
+                                .withAlpha(70),
+                            blurRadius: 12,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        isRouteActive
+                            ? Icons.close_rounded
+                            : Icons.route_rounded,
+                        color: Colors.white,
                         size: 22,
                       ),
                     ),
@@ -732,6 +922,75 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     )
                   : const SizedBox.shrink(),
             ),
+
+            // Route input overlay (sits on top of everything)
+            const RouteInputOverlay(),
+
+            // Copilot banner (bottom, above station sheet)
+            if (isRouteActive &&
+                routeProvider.hasCopilot &&
+                _selectedStation == null)
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeOutCubic,
+                left: 0,
+                right: 0,
+                bottom: MediaQuery.paddingOf(context).bottom + 8,
+                child: CopilotBanner(
+                  message: routeProvider.copilotMessage!,
+                  analysis: routeProvider.copilotAnalysis!,
+                  detourStation: routeProvider.bestDetour!.station,
+                  routeStation: routeProvider.routeStation!.station,
+                  fuelType: provider.selectedFuelType,
+                  extraDistanceKm:
+                      routeProvider.bestDetour!.extraDistanceKm,
+                ),
+              ),
+
+            // Route loading indicator
+            if (routeProvider.isLoading)
+              Positioned(
+                top: baseTop,
+                right: 16,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(20),
+                        blurRadius: 8,
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Calculando ruta…',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
         );
       },
