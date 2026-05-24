@@ -23,32 +23,34 @@ Future<void> interactiveCallback(Uri? uri) async {
 
       final prefs = await SharedPreferences.getInstance();
       final favoriteIds = prefs.getStringList('favorite_station_ids') ?? [];
-      if (favoriteIds.isEmpty) return;
-
-      final countryCode = prefs.getString('selected_country') ?? 'es';
-      final country = Country.values.firstWhere(
-          (c) => c.code == countryCode,
-          orElse: () => Country.spain);
-
-      List<GasStation> stations;
-      switch (country) {
-        case Country.france:
-          stations = await FranceAdapter().fetchAllStations();
-          break;
-        case Country.portugal:
-          stations = await PortugalAdapter().fetchAllStations();
-          break;
-        case Country.uk:
-          stations = await UkAdapter().fetchAllStations();
-          break;
-        case Country.spain:
-        default:
-          final apiService = ApiService();
-          stations = await apiService.fetchAllStations();
-          break;
-      }
       
-      final favorites = stations.where((s) => favoriteIds.contains(s.id)).toList();
+      List<GasStation> favorites = [];
+      if (favoriteIds.isNotEmpty) {
+        final countryCode = prefs.getString('selected_country') ?? 'es';
+        final country = Country.values.firstWhere(
+            (c) => c.code == countryCode,
+            orElse: () => Country.spain);
+
+        List<GasStation> stations;
+        switch (country) {
+          case Country.france:
+            stations = await FranceAdapter().fetchAllStations();
+            break;
+          case Country.portugal:
+            stations = await PortugalAdapter().fetchAllStations();
+            break;
+          case Country.uk:
+            stations = await UkAdapter().fetchAllStations();
+            break;
+          case Country.spain:
+          default:
+            final apiService = ApiService();
+            stations = await apiService.fetchAllStations();
+            break;
+        }
+        
+        favorites = stations.where((s) => favoriteIds.contains(s.id)).toList();
+      }
 
       final fuelTypeStr = prefs.getString('selected_fuel_type') ?? FuelType.gasolina95.name;
       final selectedFuelType = FuelType.values.firstWhere(
@@ -71,6 +73,13 @@ Future<void> interactiveCallback(Uri? uri) async {
       );
     } catch (e) {
       debugPrint('Background widget refresh error: $e');
+      // Hide spinner if there is an error during fetch
+      try {
+        await HomeWidget.updateWidget(
+          name: 'GasofaWidgetProvider',
+          iOSName: 'GasofaWidgetProvider',
+        );
+      } catch (_) {}
     }
   }
 }
@@ -123,19 +132,23 @@ class WidgetSyncService {
       await HomeWidget.saveWidgetData<String>('favorites_json', jsonString);
       await HomeWidget.saveWidgetData<String>('fuel_type_name', localizedFuelName);
       
-      final now = DateTime.now();
-      final String formattedDate = DateFormat('dd/MM HH:mm').format(now);
-      await HomeWidget.saveWidgetData<String>('last_refresh_date', formattedDate);
-
-      // 4. Signal OS widget subsystem to refresh layout
-      await HomeWidget.updateWidget(
-        name: _androidWidgetName,
-        androidName: _androidWidgetName,
-        iOSName: _iosWidgetName,
+      await HomeWidget.saveWidgetData(
+        'last_refresh_date',
+        DateFormat('dd/MM HH:mm').format(DateTime.now()),
       );
     } catch (e) {
       // Silent error logging to avoid breaking app execution
       debugPrint('Error syncing favorites widget: $e');
+    } finally {
+      try {
+        await HomeWidget.updateWidget(
+          name: _androidWidgetName,
+          androidName: _androidWidgetName,
+          iOSName: _iosWidgetName,
+        );
+      } catch (e) {
+        debugPrint('Error updating widget view: $e');
+      }
     }
   }
 }
