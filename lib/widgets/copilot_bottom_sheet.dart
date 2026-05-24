@@ -122,17 +122,22 @@ class _CopilotBottomSheet extends StatelessWidget {
               const SizedBox(height: 20),
 
               // Content — shimmer or result
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 400),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                child: detailedMessage == null
-                    ? const _CopilotShimmer(key: ValueKey('shimmer'))
-                    : _CopilotResult(
-                        key: const ValueKey('result'),
-                        message: detailedMessage,
-                        analysis: rp.copilotAnalysis,
-                      ),
+              Flexible(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 400),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    child: detailedMessage == null
+                        ? const _CopilotShimmer(key: ValueKey('shimmer'))
+                        : _CopilotResult(
+                            key: const ValueKey('result'),
+                            message: detailedMessage,
+                            analysis: rp.copilotAnalysis,
+                          ),
+                  ),
+                ),
               ),
             ],
           ),

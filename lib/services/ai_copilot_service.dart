@@ -66,11 +66,11 @@ class AiCopilotService {
       'proporcionan. Responde siempre en español.';
 
   static const _detailedSystemPrompt =
-      'Eres el copiloto de Gasofa, un experto analista de rutas y combustible. '
-      'Proporciona un análisis detallado en formato Markdown sobre si el conductor '
-      'debería desviarse de su ruta actual a una gasolinera más barata. '
-      'Incluye viñetas, resaltados en negrita para números importantes, y una '
-      'conclusión clara. No inventes datos y responde siempre en español.';
+      'Eres el copiloto de Gasofa. El conductor quiere saber si vale la pena el desvío. '
+      'No escribas un informe formal ni largo. Devuelve un análisis MUY VISUAL y SÚPER CONCISO en Markdown. '
+      'Usa emojis, frases cortas y viñetas (bullet points). Destaca en negrita los datos clave (ahorro, km extra). '
+      'La estructura debe ser: un titular divertido o directo, 3 viñetas al grano con los números, y una conclusión de una sola línea de recomendación final. '
+      'Nunca uses palabras como "Asunto", "Objetivo" o "Análisis Detallado".';
 
   // ── Default vehicle parameters ─────────────────────────────────────────────
 
