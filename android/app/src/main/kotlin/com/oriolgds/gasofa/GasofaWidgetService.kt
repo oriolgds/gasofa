@@ -64,6 +64,15 @@ class GasofaRemoteViewsFactory(private val context: Context) : RemoteViewsServic
         
         try {
             val stationObj = favoritesList[position]
+            
+            val stationId = stationObj.optString("id", "")
+            if (stationId.isNotEmpty()) {
+                val fillInIntent = Intent().apply {
+                    putExtra("station_id", stationId)
+                }
+                views.setOnClickFillInIntent(R.id.widget_item_root, fillInIntent)
+            }
+
             val name = stationObj.optString("name", "-")
             val locality = stationObj.optString("locality", "-")
             val price = stationObj.optString("price", "-")

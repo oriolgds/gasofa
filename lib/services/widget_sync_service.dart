@@ -27,56 +27,59 @@ Future<void> interactiveCallback(Uri? uri) async {
       await HomeWidget.saveWidgetData('is_loading', true);
       await HomeWidget.updateWidget(name: 'GasofaWidgetProvider', iOSName: 'GasofaWidgetProvider');
 
-      final prefs = await SharedPreferences.getInstance();
-      final favoriteIds = prefs.getStringList('favorite_station_ids') ?? [];
-      
-      List<GasStation> favorites = [];
-      if (favoriteIds.isNotEmpty) {
-        final countryCode = prefs.getString('selected_country') ?? 'es';
-        final country = Country.values.firstWhere(
-            (c) => c.code == countryCode,
-            orElse: () => Country.spain);
-
-        List<GasStation> stations;
-        switch (country) {
-          case Country.france:
-            stations = await FranceAdapter().fetchAllStations();
-            break;
-          case Country.portugal:
-            stations = await PortugalAdapter().fetchAllStations();
-            break;
-          case Country.uk:
-            stations = await UkAdapter().fetchAllStations();
-            break;
-          case Country.spain:
-          default:
-            final apiService = ApiService();
-            stations = await apiService.fetchAllStations();
-            break;
-        }
+      await Future(() async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.reload(); // Force read from disk in background isolate
+        final favoriteIds = prefs.getStringList('favorite_station_ids') ?? [];
         
-        favorites = stations.where((s) => favoriteIds.contains(s.id)).toList();
-      }
+        List<GasStation> favorites = [];
+        if (favoriteIds.isNotEmpty) {
+          final countryCode = prefs.getString('selected_country') ?? 'es';
+          final country = Country.values.firstWhere(
+              (c) => c.code == countryCode,
+              orElse: () => Country.spain);
 
-      final fuelTypeStr = prefs.getString('selected_fuel_type') ?? FuelType.gasolina95.name;
-      final selectedFuelType = FuelType.values.firstWhere(
-          (e) => e.name == fuelTypeStr,
-          orElse: () => FuelType.gasolina95);
+          List<GasStation> stations;
+          switch (country) {
+            case Country.france:
+              stations = await FranceAdapter().fetchAllStations();
+              break;
+            case Country.portugal:
+              stations = await PortugalAdapter().fetchAllStations();
+              break;
+            case Country.uk:
+              stations = await UkAdapter().fetchAllStations();
+              break;
+            case Country.spain:
+            default:
+              final apiService = ApiService();
+              stations = await apiService.fetchAllStations();
+              break;
+          }
+          
+          favorites = stations.where((s) => favoriteIds.contains(s.id)).toList();
+        }
 
-      final dbService = DatabaseService();
-      final userDiscounts = await dbService.getUserDiscounts();
+        final fuelTypeStr = prefs.getString('selected_fuel_type') ?? FuelType.gasolina95.name;
+        final selectedFuelType = FuelType.values.firstWhere(
+            (e) => e.name == fuelTypeStr,
+            orElse: () => FuelType.gasolina95);
 
-      final localizedFuelName = await HomeWidget.getWidgetData<String>('fuel_type_name') ?? 'Fuel';
+        final dbService = DatabaseService();
+        final userDiscounts = await dbService.getUserDiscounts();
 
-      await WidgetSyncService.syncFavorites(
-        favoriteStations: favorites,
-        selectedFuelType: selectedFuelType,
-        userDiscounts: userDiscounts,
-        localizedFuelName: localizedFuelName,
-        getCategoryForStation: (station) {
-          return PriceCategory.medium;
-        },
-      );
+        final localizedFuelName = await HomeWidget.getWidgetData<String>('fuel_type_name') ?? 'Fuel';
+
+        await WidgetSyncService.syncFavorites(
+          favoriteStations: favorites,
+          selectedFuelType: selectedFuelType,
+          userDiscounts: userDiscounts,
+          localizedFuelName: localizedFuelName,
+          getCategoryForStation: (station) {
+            return PriceCategory.medium;
+          },
+        );
+      }).timeout(const Duration(seconds: 30));
     } catch (e) {
       debugPrint('Background widget refresh error: $e');
       // Reset loading state on error before the finally block handles update
@@ -120,6 +123,7 @@ class WidgetSyncService {
         final category = getCategoryForStation(station);
 
         favoritesJson.add({
+          'id': station.id,
           'name': station.name,
           'locality': station.locality.isNotEmpty ? station.locality : station.province,
           'price': formattedPrice,

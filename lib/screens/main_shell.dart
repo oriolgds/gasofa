@@ -26,6 +26,7 @@ import '../models/announcement.dart';
 import 'discounts_screen.dart';
 import '../services/analytics_service.dart';
 import '../services/location_service.dart';
+import 'package:home_widget/home_widget.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -72,7 +73,64 @@ class _MainShellState extends State<MainShell> {
     _pageController = PageController(initialPage: _pageIndex);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _loadInitialData();
+      _checkWidgetLaunch();
     });
+
+    HomeWidget.widgetClicked.listen(_handleWidgetUri);
+  }
+
+  Future<void> _checkWidgetLaunch() async {
+    try {
+      final uri = await HomeWidget.initiallyLaunchedFromHomeWidget();
+      if (uri != null) {
+        _handleWidgetUri(uri);
+      }
+    } catch (e) {
+      debugPrint("Error checking widget launch: $e");
+    }
+  }
+
+  void _handleWidgetUri(Uri? uri) {
+    if (uri != null && uri.host == 'station') {
+      final stationId = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
+      if (stationId != null) {
+        final provider = context.read<GasStationsProvider>();
+        
+        void navigateToStation() {
+          try {
+            final station = provider.stations.firstWhere((s) => s.id == stationId);
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => StationDetailScreen(
+                  station: station,
+                  showTutorial: false,
+                ),
+              ),
+            );
+          } catch (e) {
+            debugPrint('Station not found for widget click: $stationId');
+          }
+        }
+
+        bool isDataLoading() => 
+            provider.loadingState == LoadingState.loading || 
+            provider.loadingState == LoadingState.syncing;
+
+        if (isDataLoading() || provider.stations.isEmpty) {
+          late VoidCallback listener;
+          listener = () {
+            if (!isDataLoading() && provider.stations.isNotEmpty) {
+              provider.removeListener(listener);
+              navigateToStation();
+            }
+          };
+          provider.addListener(listener);
+        } else {
+          navigateToStation();
+        }
+      }
+    }
   }
 
   void _onAnnouncementsChanged() async {
