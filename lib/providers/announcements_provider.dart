@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../models/announcement.dart';
 import '../services/preferences_service.dart';
 
@@ -32,7 +33,7 @@ class AnnouncementsProvider extends ChangeNotifier {
       ));
 
       await _remoteConfig.fetchAndActivate();
-      _parseAnnouncements();
+      await _parseAnnouncements();
     } catch (e) {
       if (kDebugMode) {
         debugPrint("Error initializing Remote Config: $e");
@@ -42,14 +43,22 @@ class AnnouncementsProvider extends ChangeNotifier {
     }
   }
 
-  void _parseAnnouncements() {
+  Future<void> _parseAnnouncements() async {
     try {
+      final packageInfo = await PackageInfo.fromPlatform();
+      final appVersion = packageInfo.version;
+
       final jsonString = _remoteConfig.getString('announcements');
       if (jsonString.isNotEmpty) {
         final List<dynamic> decodedList = jsonDecode(jsonString);
-        _announcements = decodedList
+        final parsedAnnouncements = decodedList
             .map((json) => Announcement.fromJson(json))
             .toList();
+
+        _announcements = parsedAnnouncements.where((a) {
+          if (a.version == null || a.version!.isEmpty) return true;
+          return _isVersionGreaterOrEqual(appVersion, a.version!);
+        }).toList();
 
         // Order by date descending (newest first)
         _announcements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -61,6 +70,23 @@ class AnnouncementsProvider extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  bool _isVersionGreaterOrEqual(String appVersion, String requiredVersion) {
+    try {
+      final appParts = appVersion.split('+')[0].split('-')[0].split('.').map(int.parse).toList();
+      final reqParts = requiredVersion.split('+')[0].split('-')[0].split('.').map(int.parse).toList();
+      
+      for (int i = 0; i < 3; i++) {
+        final a = i < appParts.length ? appParts[i] : 0;
+        final r = i < reqParts.length ? reqParts[i] : 0;
+        if (a > r) return true;
+        if (a < r) return false;
+      }
+      return true; // Equal
+    } catch (e) {
+      return true; // If parsing fails, show it by default to be safe
     }
   }
 

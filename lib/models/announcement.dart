@@ -5,6 +5,7 @@ class Announcement {
   final String? description;
   final String? imageUrl;
   final String? link;
+  final String? version;
   final DateTime createdAt;
 
   Announcement({
@@ -14,6 +15,7 @@ class Announcement {
     this.description,
     this.imageUrl,
     this.link,
+    this.version,
     required this.createdAt,
   });
 
@@ -25,6 +27,7 @@ class Announcement {
       description: json['description'] as String?,
       imageUrl: json['image_url'] as String?,
       link: json['link'] as String?,
+      version: json['version'] as String?,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
           : DateTime.now(),

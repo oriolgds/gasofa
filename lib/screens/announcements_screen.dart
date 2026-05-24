@@ -7,6 +7,7 @@ import 'package:shimmer/shimmer.dart';
 import '../providers/announcements_provider.dart';
 import '../models/announcement.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:home_widget/home_widget.dart';
 
 class AnnouncementsScreen extends StatefulWidget {
   const AnnouncementsScreen({super.key});
@@ -170,7 +171,19 @@ class _AnnouncementCard extends StatelessWidget {
 
   const _AnnouncementCard({required this.announcement});
 
-  Future<void> _launchUrl(String url) async {
+  Future<void> _launchUrl(BuildContext context, String url) async {
+    if (url == 'gasofa://add_widget') {
+      try {
+        await HomeWidget.requestPinWidget(
+          name: 'GasofaWidgetProvider',
+          androidName: 'GasofaWidgetProvider',
+        );
+      } catch (e) {
+        debugPrint('Error pinning widget: $e');
+      }
+      return;
+    }
+
     final uri = Uri.parse(url);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -227,7 +240,7 @@ class _AnnouncementCard extends StatelessWidget {
                       ),
                     ),
                     onTapLink: (text, href, title) {
-                      if (href != null) _launchUrl(href);
+                      if (href != null) _launchUrl(context, href);
                     },
                   ),
                   const SizedBox(height: 12),
@@ -243,8 +256,10 @@ class _AnnouncementCard extends StatelessWidget {
                     ),
                     if (announcement.link != null)
                       TextButton(
-                        onPressed: () => _launchUrl(announcement.link!),
-                        child: Text('read_more'.tr()),
+                        onPressed: () => _launchUrl(context, announcement.link!),
+                        child: Text(announcement.link == 'gasofa://add_widget' 
+                            ? 'Añadir Widget' 
+                            : 'read_more'.tr()),
                       ),
                   ],
                 ),
