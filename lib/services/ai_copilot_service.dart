@@ -125,78 +125,93 @@ class AiCopilotService {
       extraDistanceKm: extraDistanceKm,
     );
 
-    try {
-      final apiKey = dotenv.env['NVIDIA_NIM'] ?? '';
-      if (apiKey.isEmpty) {
-        if (kDebugMode) {
-          debugPrint('[AiCopilot] No API key found in .env (NVIDIA_NIM)');
-        }
-        return _buildFallback(
-          analysis: analysis,
-          stationName: detourStationName,
-        );
-      }
-
-      final model = _getModel();
-
-      final body = jsonEncode({
-        'model': model,
-        'messages': [
-          {'role': 'system', 'content': _systemPrompt},
-          {'role': 'user', 'content': userPrompt},
-        ],
-        'max_tokens': 150,
-        'temperature': 0.6,
-      });
-
+    final apiKey = dotenv.env['NVIDIA_NIM'] ?? '';
+    if (apiKey.isEmpty) {
       if (kDebugMode) {
-        debugPrint('[AiCopilot] Calling $model via NVIDIA NIM...');
-      }
-
-      final response = await http
-          .post(
-            Uri.parse(_endpoint),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $apiKey',
-            },
-            body: body,
-          )
-          .timeout(_timeout);
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        final choices = data['choices'] as List<dynamic>?;
-        if (choices != null && choices.isNotEmpty) {
-          final message =
-              choices[0]['message']['content'] as String? ?? '';
-          final trimmed = message.trim();
-          if (trimmed.isNotEmpty) {
-            if (kDebugMode) {
-              debugPrint('[AiCopilot] AI response received (${trimmed.length} chars)');
-            }
-            return trimmed;
-          }
-        }
-      }
-
-      if (kDebugMode) {
-        debugPrint('[AiCopilot] HTTP ${response.statusCode} — using fallback');
-      }
-      return _buildFallback(
-        analysis: analysis,
-        stationName: detourStationName,
-      );
-    } catch (e) {
-      // Timeout, network error, JSON parse error, anything else
-      if (kDebugMode) {
-        debugPrint('[AiCopilot] Error (using fallback): $e');
+        debugPrint('[AiCopilot] No API key found in .env (NVIDIA_NIM)');
       }
       return _buildFallback(
         analysis: analysis,
         stationName: detourStationName,
       );
     }
+
+    final modelConfig = _getModel();
+    final models = modelConfig
+        .split(',')
+        .map((m) => m.trim())
+        .where((m) => m.isNotEmpty)
+        .toList();
+    if (models.isEmpty) {
+      models.add(_defaultModel);
+    }
+
+    for (final model in models) {
+      try {
+        final body = jsonEncode({
+          'model': model,
+          'messages': [
+            {'role': 'system', 'content': _systemPrompt},
+            {'role': 'user', 'content': userPrompt},
+          ],
+          'max_tokens': 150,
+          'temperature': 0.6,
+        });
+
+        if (kDebugMode) {
+          debugPrint('[AiCopilot] Calling $model via NVIDIA NIM...');
+        }
+
+        final response = await http
+            .post(
+              Uri.parse(_endpoint),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $apiKey',
+              },
+              body: body,
+            )
+            .timeout(_timeout);
+
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body) as Map<String, dynamic>;
+          final choices = data['choices'] as List<dynamic>?;
+          if (choices != null && choices.isNotEmpty) {
+            final message =
+                choices[0]['message']['content'] as String? ?? '';
+            final trimmed = message.trim();
+            if (trimmed.isNotEmpty) {
+              if (kDebugMode) {
+                debugPrint(
+                  '[AiCopilot] AI response received from $model (${trimmed.length} chars)',
+                );
+              }
+              return trimmed;
+            }
+          }
+        }
+
+        if (kDebugMode) {
+          debugPrint(
+            '[AiCopilot] HTTP ${response.statusCode} for $model — trying next model if available',
+          );
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint(
+            '[AiCopilot] Error for model $model: $e — trying next model if available',
+          );
+        }
+      }
+    }
+
+    if (kDebugMode) {
+      debugPrint('[AiCopilot] All configured models failed or timed out — using fallback');
+    }
+    return _buildFallback(
+      analysis: analysis,
+      stationName: detourStationName,
+    );
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────
