@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -20,6 +21,7 @@ Future<void> interactiveCallback(Uri? uri) async {
   if (uri?.host == 'refresh') {
     try {
       WidgetsFlutterBinding.ensureInitialized();
+      DartPluginRegistrant.ensureInitialized();
 
       final prefs = await SharedPreferences.getInstance();
       final favoriteIds = prefs.getStringList('favorite_station_ids') ?? [];
