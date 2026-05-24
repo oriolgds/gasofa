@@ -1,0 +1,256 @@
+/// Route service using OSRM (Open Source Routing Machine, public instance).
+///
+/// Responsibilities:
+/// 1. [getRoute] — fetch a driving route between two LatLng points from OSRM.
+/// 2. [getStationsAlongRoute] — filter gas stations within [radiusKm] of the
+///    route polyline, attaching the perpendicular distance as [extraDistanceKm].
+/// 3. [getBestDetourStation] — pick the cheapest station among those along the
+///    route (excluding the most expensive which acts as the "on-route" baseline).
+library;
+
+import 'dart:convert';
+import 'dart:math';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
+import '../models/gas_station.dart';
+import '../models/fuel_type.dart';
+
+// ─── Data models ─────────────────────────────────────────────────────────────
+
+class RouteResult {
+  /// Full decoded polyline from OSRM (GeoJSON coordinates).
+  final List<LatLng> points;
+
+  /// Total road distance in km.
+  final double distanceKm;
+
+  /// Estimated travel time in seconds.
+  final int durationSeconds;
+
+  const RouteResult({
+    required this.points,
+    required this.distanceKm,
+    required this.durationSeconds,
+  });
+
+  /// Formatted duration string (e.g. "2h 15min").
+  String get durationFormatted {
+    final hours = durationSeconds ~/ 3600;
+    final mins = (durationSeconds % 3600) ~/ 60;
+    if (hours == 0) return '${mins}min';
+    if (mins == 0) return '${hours}h';
+    return '${hours}h ${mins}min';
+  }
+}
+
+/// A station along the route with the extra detour distance attached.
+class StationOnRoute {
+  final GasStation station;
+
+  /// Approx. km off the main route (perpendicular + approach distance).
+  final double extraDistanceKm;
+
+  const StationOnRoute({
+    required this.station,
+    required this.extraDistanceKm,
+  });
+}
+
+// ─── Service ─────────────────────────────────────────────────────────────────
+
+class RouteService {
+  static final RouteService _instance = RouteService._internal();
+  factory RouteService() => _instance;
+  RouteService._internal();
+
+  static const _osrmBase = 'https://router.project-osrm.org';
+  static const _timeout = Duration(seconds: 15);
+
+  // Sampling: take a route point every ~500m to reduce O(N×M) cost.
+  static const _sampleEveryMeters = 500.0;
+
+  // ── 1. Route fetching ─────────────────────────────────────────────────────
+
+  /// Fetches a driving route from [origin] to [destination].
+  /// Returns [null] on timeout or API error.
+  Future<RouteResult?> getRoute(LatLng origin, LatLng destination) async {
+    final url = Uri.parse(
+      '$_osrmBase/route/v1/driving/'
+      '${origin.longitude},${origin.latitude};'
+      '${destination.longitude},${destination.latitude}'
+      '?overview=full&geometries=geojson',
+    );
+
+    try {
+      if (kDebugMode) debugPrint('[RouteService] Fetching route → $url');
+
+      final response = await http.get(url).timeout(_timeout);
+
+      if (response.statusCode != 200) {
+        if (kDebugMode) {
+          debugPrint('[RouteService] HTTP ${response.statusCode}');
+        }
+        return null;
+      }
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final code = data['code'] as String? ?? '';
+      if (code != 'Ok') {
+        if (kDebugMode) debugPrint('[RouteService] OSRM code: $code');
+        return null;
+      }
+
+      final routes = data['routes'] as List<dynamic>;
+      if (routes.isEmpty) return null;
+
+      final route = routes[0] as Map<String, dynamic>;
+      final distanceM = (route['distance'] as num).toDouble();
+      final durationS = (route['duration'] as num).toInt();
+
+      final geometry = route['geometry'] as Map<String, dynamic>;
+      final coords = geometry['coordinates'] as List<dynamic>;
+
+      final points = coords
+          .map((c) {
+            final pair = c as List<dynamic>;
+            return LatLng(
+              (pair[1] as num).toDouble(),
+              (pair[0] as num).toDouble(),
+            );
+          })
+          .toList();
+
+      if (kDebugMode) {
+        debugPrint(
+          '[RouteService] Route: ${(distanceM / 1000).toStringAsFixed(1)} km, '
+          '${points.length} points',
+        );
+      }
+
+      return RouteResult(
+        points: points,
+        distanceKm: distanceM / 1000,
+        durationSeconds: durationS,
+      );
+    } catch (e) {
+      if (kDebugMode) debugPrint('[RouteService] Error: $e');
+      return null;
+    }
+  }
+
+  // ── 2. Stations along route ───────────────────────────────────────────────
+
+  /// Returns stations within [radiusKm] of the route polyline.
+  ///
+  /// Uses a decimated sample of route points (every [_sampleEveryMeters]) to
+  /// keep the computation tractable for long routes.
+  List<StationOnRoute> getStationsAlongRoute({
+    required List<GasStation> stations,
+    required List<LatLng> routePoints,
+    required double radiusKm,
+    required FuelType fuelType,
+  }) {
+    if (routePoints.isEmpty || stations.isEmpty) return [];
+
+    // Decimate route points to one every ~500m
+    final samples = _decimatePoints(routePoints, _sampleEveryMeters);
+
+    final result = <StationOnRoute>[];
+
+    for (final station in stations) {
+      if (!station.hasPrice(fuelType)) continue;
+      if (!station.latitude.isFinite || !station.longitude.isFinite) continue;
+
+      double minDist = double.infinity;
+      for (final pt in samples) {
+        final d = _haversineKm(
+          station.latitude,
+          station.longitude,
+          pt.latitude,
+          pt.longitude,
+        );
+        if (d < minDist) minDist = d;
+      }
+
+      if (minDist <= radiusKm) {
+        result.add(StationOnRoute(
+          station: station,
+          extraDistanceKm: minDist,
+        ));
+      }
+    }
+
+    // Sort by price ascending (cheapest first)
+    result.sort((a, b) {
+      final pa = a.station.getPrice(fuelType)!;
+      final pb = b.station.getPrice(fuelType)!;
+      return pa.compareTo(pb);
+    });
+
+    if (kDebugMode) {
+      debugPrint(
+        '[RouteService] ${result.length} stations within ${radiusKm}km of route',
+      );
+    }
+
+    return result;
+  }
+
+  // ── 3. Best detour station ────────────────────────────────────────────────
+
+  /// Returns the [bestDetour] (cheapest) and [onRoute] (most expensive)
+  /// stations for the copilot analysis.
+  ///
+  /// Returns null if fewer than 2 stations are available.
+  ({StationOnRoute detour, StationOnRoute onRoute})? getBestDetourPair(
+    List<StationOnRoute> stationsOnRoute,
+  ) {
+    if (stationsOnRoute.length < 2) return null;
+    // Already sorted ascending — cheapest first, most expensive last
+    return (
+      detour: stationsOnRoute.first,
+      onRoute: stationsOnRoute.last,
+    );
+  }
+
+  // ── Private helpers ───────────────────────────────────────────────────────
+
+  /// Decimates [points] keeping one point every [everyMeters].
+  List<LatLng> _decimatePoints(List<LatLng> points, double everyMeters) {
+    if (points.length <= 2) return points;
+    final sample = <LatLng>[points.first];
+    double accumulated = 0.0;
+    for (int i = 1; i < points.length; i++) {
+      accumulated += _haversineKm(
+            points[i - 1].latitude,
+            points[i - 1].longitude,
+            points[i].latitude,
+            points[i].longitude,
+          ) *
+          1000;
+      if (accumulated >= everyMeters) {
+        sample.add(points[i]);
+        accumulated = 0.0;
+      }
+    }
+    sample.add(points.last);
+    return sample;
+  }
+
+  static double _haversineKm(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
+    const r = 6371.0;
+    final dLat = _toRad(lat2 - lat1);
+    final dLng = _toRad(lng2 - lng1);
+    final a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(_toRad(lat1)) * cos(_toRad(lat2)) * sin(dLng / 2) * sin(dLng / 2);
+    return r * 2 * atan2(sqrt(a), sqrt(1 - a));
+  }
+
+  static double _toRad(double deg) => deg * pi / 180.0;
+}
