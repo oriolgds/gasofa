@@ -17,6 +17,8 @@ import '../services/ai_copilot_service.dart';
 import '../services/preferences_service.dart';
 import '../providers/route_provider.dart';
 import '../providers/gas_stations_provider.dart';
+import '../screens/station_detail_screen.dart';
+import 'bouncing_widget.dart';
 
 /// Shows the copilot bottom sheet as a modal.
 void showCopilotSheet(BuildContext context) {
@@ -487,23 +489,32 @@ class _StopCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.outlineVariant.withAlpha(60)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(isDark ? 40 : 10),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+    return BouncingWidget(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => StationDetailScreen(station: stop.station),
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: theme.colorScheme.outlineVariant.withAlpha(60)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(isDark ? 40 : 10),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           Row(
             children: [
               Container(
@@ -561,6 +572,7 @@ class _StopCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
       ),
     );
   }

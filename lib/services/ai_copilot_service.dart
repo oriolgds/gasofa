@@ -80,7 +80,8 @@ class AiCopilotService {
       'Eres el copiloto de Gasofa, experto en ahorro de combustible. '
       'Ya hemos calculado la estrategia de paradas óptima. '
       'Escribe un mensaje de introducción MUY CORTO (máximo 2 líneas), dinámico y divertido. '
-      'Usa algún emoji. NO hagas listas ni menciones las gasolineras, solo anima al conductor y comenta sobre el ahorro total.';
+      'Usa algún emoji y menciona de forma natural alguna de las marcas sugeridas si hay paradas, el coste total o el ahorro. '
+      'NO hagas viñetas ni listas. Solo anima al conductor comentando el plan de forma conversacional.';
 
   // ── Default vehicle parameters ─────────────────────────────────────────────
 
@@ -324,10 +325,13 @@ class AiCopilotService {
   Future<String> getMultiStopIntroMessage({
     required RefuelStrategy strategy,
   }) async {
+    final stopsInfo = strategy.stops.map((s) => s.station.name).join(', ');
+    
     final userPrompt = 'Datos de la estrategia calculada:\n'
-        '- Paradas necesarias: ${strategy.numberOfStops}\n'
+        '- Paradas: ${strategy.numberOfStops} en $stopsInfo\n'
+        '- Coste total: ${strategy.totalCost.toStringAsFixed(2)} €\n'
         '- Ahorro total: ${strategy.totalSavings.toStringAsFixed(2)} €\n'
-        'Redacta el mensaje introductorio.';
+        'Redacta el mensaje introductorio conversacional.';
 
     final aiResponse = await _fetchAiResponse(
       systemPrompt: _introSystemPrompt,
