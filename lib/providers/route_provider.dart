@@ -252,14 +252,14 @@ class RouteProvider extends ChangeNotifier {
       candidateStations: enrichedStations,
       fuelType: fuelType,
     );
-    notifyListeners();
+    notifyListeners(); // Show cards immediately
 
-    final detailedMessage = await _copilot.getMultiStopCopilotMessage(
+    final introMessage = await _copilot.getMultiStopIntroMessage(
       strategy: _refuelStrategy!,
     );
     
-    _copilotDetailedMessage = detailedMessage;
-    notifyListeners();
+    _copilotDetailedMessage = introMessage;
+    notifyListeners(); // Update UI with LLM intro message
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────

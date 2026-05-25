@@ -76,6 +76,12 @@ class AiCopilotService {
       'La estructura debe ser: un titular directo, 3 viñetas al grano con la estrategia de paradas y los números, y una conclusión de una sola línea. '
       'Nunca uses palabras como "Asunto", "Objetivo" o "Análisis Detallado".';
 
+  static const _introSystemPrompt =
+      'Eres el copiloto de Gasofa, experto en ahorro de combustible. '
+      'Ya hemos calculado la estrategia de paradas óptima. '
+      'Escribe un mensaje de introducción MUY CORTO (máximo 2 líneas), dinámico y divertido. '
+      'Usa algún emoji. NO hagas listas ni menciones las gasolineras, solo anima al conductor y comenta sobre el ahorro total.';
+
   // ── Default vehicle parameters ─────────────────────────────────────────────
 
   /// Average fuel consumption in L/100 km.
@@ -130,12 +136,13 @@ class AiCopilotService {
         ? candidateStations.map((s) => s.station.getPrice(fuelType) ?? 1.6).reduce(max)
         : 1.6;
 
-    // Option 1: 0 stops
+    // Option 1: Current range is enough for the trip. 
+    // We still suggest 1 stop (the cheapest) to fill up, as requested "minimum fill one time".
     if (currentRangeKm >= routeDistanceKm) {
        final cheapest = candidateStations.where((s) => s.distanceFromOriginKm <= currentRangeKm).firstOrNull;
        if (cheapest != null) {
           final price = cheapest.station.getPrice(fuelType) ?? 0;
-          if (price > 0 && price < baselinePrice * 0.95) {
+          if (price > 0) {
             final distanceToStation = cheapest.distanceFromOriginKm;
             final volumeAtStation = currentVolume - (distanceToStation * consumptionPer100km / 100);
             final litersToFill = tankCapacityLiters - volumeAtStation;
@@ -311,6 +318,26 @@ class AiCopilotService {
     );
 
     return aiResponse ?? _buildMultiStopFallback(strategy: strategy);
+  }
+
+  /// Asks the LLM for a short, dynamic intro for the multi-stop strategy (used with UI Cards).
+  Future<String> getMultiStopIntroMessage({
+    required RefuelStrategy strategy,
+  }) async {
+    final userPrompt = 'Datos de la estrategia calculada:\n'
+        '- Paradas necesarias: ${strategy.numberOfStops}\n'
+        '- Ahorro total: ${strategy.totalSavings.toStringAsFixed(2)} €\n'
+        'Redacta el mensaje introductorio.';
+
+    final aiResponse = await _fetchAiResponse(
+      systemPrompt: _introSystemPrompt,
+      userPrompt: userPrompt,
+      maxTokens: 100,
+    );
+
+    return aiResponse ?? (strategy.numberOfStops == 0
+        ? '¡Tienes combustible de sobra! Disfruta del viaje.'
+        : '¡Hemos encontrado la mejor estrategia para que ahorres al máximo en este viaje! 🚀');
   }
 
   Future<String?> _fetchAiResponse({

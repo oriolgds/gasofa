@@ -576,7 +576,31 @@ class _SearchField extends StatelessWidget {
                     ),
                   ),
                 )
-              : suffix,
+              : ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: controller,
+                  builder: (context, value, child) {
+                    final hasText = value.text.isNotEmpty;
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (hasText)
+                          IconButton(
+                            icon: Icon(Icons.clear_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
+                            onPressed: () {
+                              controller.clear();
+                              onChanged('');
+                            },
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                          ),
+                        if (hasText && suffix != null) const SizedBox(width: 4),
+                        if (suffix != null) suffix!,
+                        const SizedBox(width: 8),
+                      ],
+                    );
+                  },
+                ),
           suffixIconConstraints: const BoxConstraints(
             minWidth: 40,
             minHeight: 36,

@@ -12,6 +12,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:provider/provider.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
+import '../models/refuel_strategy.dart';
 import '../services/ai_copilot_service.dart';
 import '../services/preferences_service.dart';
 import '../providers/route_provider.dart';
@@ -86,7 +87,6 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
     
     // We show detailed message from either strategy (multistop or simple detour) 
     // but only if form is submitted.
-    final detailedMessage = rp.copilotDetailedMessage;
 
     return Container(
       decoration: BoxDecoration(
@@ -181,12 +181,12 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                     switchOutCurve: Curves.easeInCubic,
                     child: !_formSubmitted
                         ? _buildForm(context, theme)
-                        : (detailedMessage == null || rp.refuelStrategy == null
+                        : (rp.refuelStrategy == null
                             ? const _CopilotShimmer(key: ValueKey('shimmer'))
                             : _CopilotResult(
                                 key: const ValueKey('result'),
-                                message: detailedMessage,
-                                analysis: rp.copilotAnalysis,
+                                strategy: rp.refuelStrategy!,
+                                introMessage: rp.copilotDetailedMessage,
                               )),
                   ),
                 ),
@@ -354,55 +354,240 @@ class _CopilotShimmer extends StatelessWidget {
 // ─── Result view ─────────────────────────────────────────────────────────────
 
 class _CopilotResult extends StatelessWidget {
-  final String message;
-  final DetourAnalysis? analysis;
+  final RefuelStrategy strategy;
+  final String? introMessage;
 
   const _CopilotResult({
     super.key,
-    required this.message,
-    this.analysis,
+    required this.strategy,
+    this.introMessage,
   });
 
   @override
   Widget build(BuildContext context) {
-    final profitable = analysis?.isProfitable ?? true;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
-    final accentColor = profitable
-        ? const Color(0xFF2E7D32) // green
-        : const Color(0xFFE57373); // red
+    Widget buildIntro() {
+      if (introMessage == null) {
+        // Show a small shimmer while waiting for LLM
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Shimmer.fromColors(
+            baseColor: theme.colorScheme.surfaceContainerHighest,
+            highlightColor: theme.colorScheme.surface,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(height: 14, width: double.infinity, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4))),
+                const SizedBox(height: 6),
+                Container(height: 14, width: 200, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4))),
+              ],
+            ),
+          ),
+        );
+      }
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Text(
+          introMessage!,
+          style: TextStyle(
+            fontSize: 15,
+            height: 1.4,
+            color: theme.colorScheme.onSurface,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      );
+    }
 
+    if (strategy.numberOfStops == 0) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer.withAlpha(isDark ? 80 : 40),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: theme.colorScheme.primary.withAlpha(50)),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.check_circle_outline, color: theme.colorScheme.primary, size: 48),
+            const SizedBox(height: 12),
+            buildIntro(),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        buildIntro(),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF2E7D32).withAlpha(20),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF2E7D32).withAlpha(40)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Ahorro Total Estimado', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2E7D32))),
+                  Text(
+                    '+${strategy.totalSavings.toStringAsFixed(2)} €',
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF2E7D32)),
+                  ),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text('Coste del Repostaje', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey)),
+                  Text(
+                    '${strategy.totalCost.toStringAsFixed(2)} €',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Estrategia de Paradas',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface),
+        ),
+        const SizedBox(height: 12),
+        ...strategy.stops.asMap().entries.map((e) {
+          final i = e.key;
+          final stop = e.value;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _StopCard(stop: stop, index: i + 1),
+          );
+        }),
+      ],
+    );
+  }
+}
+
+class _StopCard extends StatelessWidget {
+  final RefuelStop stop;
+  final int index;
+
+  const _StopCard({required this.stop, required this.index});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.colorScheme.outlineVariant.withAlpha(60)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(isDark ? 40 : 10),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '$index',
+                  style: TextStyle(color: theme.colorScheme.onPrimary, fontWeight: FontWeight.bold, fontSize: 12),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  stop.station.name,
+                  style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 16),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${stop.distanceFromOriginKm.toStringAsFixed(0)} km',
+                  style: TextStyle(color: theme.colorScheme.onSecondaryContainer, fontWeight: FontWeight.bold, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _InfoChip(
+                icon: Icons.water_drop,
+                label: 'Llenar',
+                value: '${stop.litersToFill.toStringAsFixed(1)} L',
+              ),
+              _InfoChip(
+                icon: Icons.sell,
+                label: 'Precio',
+                value: '${stop.pricePerLiter.toStringAsFixed(3)} €/L',
+              ),
+              _InfoChip(
+                icon: Icons.payments,
+                label: 'Coste',
+                value: '${stop.cost.toStringAsFixed(2)} €',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _InfoChip({required this.icon, required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // AI message bubble with Markdown
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: accentColor.withAlpha(18),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: accentColor.withAlpha(40),
-              width: 1,
-            ),
-          ),
-          child: MarkdownBody(
-            data: message,
-            styleSheet: MarkdownStyleSheet(
-              p: const TextStyle(
-                fontSize: 14,
-                height: 1.4,
-              ),
-              strong: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: accentColor,
-              ),
-              listBullet: TextStyle(
-                color: accentColor,
-              ),
-            ),
-          ),
+        Row(
+          children: [
+            Icon(icon, size: 14, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(width: 4),
+            Text(label, style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 11)),
+          ],
         ),
+        const SizedBox(height: 2),
+        Text(value, style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 14)),
       ],
     );
   }
