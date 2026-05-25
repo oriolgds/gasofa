@@ -12,6 +12,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:http/http.dart' as http;
+import 'dart:math';
+import '../models/refuel_strategy.dart';
+import '../models/fuel_type.dart';
+import '../services/route_service.dart';
 
 // ─── Data classes ────────────────────────────────────────────────────────────
 
@@ -66,10 +70,10 @@ class AiCopilotService {
       'proporcionan. Responde siempre en español.';
 
   static const _detailedSystemPrompt =
-      'Eres el copiloto de Gasofa. El conductor quiere saber si vale la pena el desvío. '
+      'Eres el copiloto de Gasofa. El conductor quiere saber la mejor estrategia de repostaje para su viaje. '
       'No escribas un informe formal ni largo. Devuelve un análisis MUY VISUAL y SÚPER CONCISO en Markdown. '
-      'Usa emojis, frases cortas y viñetas (bullet points). Destaca en negrita los datos clave (ahorro, km extra). '
-      'La estructura debe ser: un titular divertido o directo, 3 viñetas al grano con los números, y una conclusión de una sola línea de recomendación final. '
+      'Usa emojis, frases cortas y viñetas (bullet points). Destaca en negrita los datos clave (paradas sugeridas, litros a llenar, ahorro). '
+      'La estructura debe ser: un titular directo, 3 viñetas al grano con la estrategia de paradas y los números, y una conclusión de una sola línea. '
       'Nunca uses palabras como "Asunto", "Objetivo" o "Análisis Detallado".';
 
   // ── Default vehicle parameters ─────────────────────────────────────────────
@@ -107,6 +111,128 @@ class AiCopilotService {
       detourCost: detourCost,
       netSavings: netSavings,
     );
+  }
+
+  /// Calculates a multi-stop refuel strategy deterministically.
+  RefuelStrategy calculateMultiStopStrategy({
+    required double routeDistanceKm,
+    required double tankCapacityLiters,
+    required double consumptionPer100km,
+    required double currentFuelFraction, // 0.1 to 1.0
+    required List<StationOnRoute> candidateStations,
+    required FuelType fuelType,
+  }) {
+    final double currentVolume = tankCapacityLiters * currentFuelFraction;
+    final double maxRangeKm = (tankCapacityLiters / consumptionPer100km) * 100;
+    final double currentRangeKm = (currentVolume / consumptionPer100km) * 100;
+
+    final double baselinePrice = candidateStations.isNotEmpty 
+        ? candidateStations.map((s) => s.station.getPrice(fuelType) ?? 1.6).reduce(max)
+        : 1.6;
+
+    // Option 1: 0 stops
+    if (currentRangeKm >= routeDistanceKm) {
+       final cheapest = candidateStations.where((s) => s.distanceFromOriginKm <= currentRangeKm).firstOrNull;
+       if (cheapest != null) {
+          final price = cheapest.station.getPrice(fuelType) ?? 0;
+          if (price > 0 && price < baselinePrice * 0.95) {
+            final distanceToStation = cheapest.distanceFromOriginKm;
+            final volumeAtStation = currentVolume - (distanceToStation * consumptionPer100km / 100);
+            final litersToFill = tankCapacityLiters - volumeAtStation;
+            final cost = litersToFill * price;
+            return RefuelStrategy(
+               numberOfStops: 1,
+               stops: [RefuelStop(station: cheapest.station, extraDistanceKm: cheapest.extraDistanceKm, pricePerLiter: price, litersToFill: litersToFill, cost: cost, distanceFromOriginKm: distanceToStation)],
+               totalCost: cost,
+               totalSavings: (baselinePrice - price) * litersToFill,
+               isProfitable: true,
+            );
+          }
+       }
+       return const RefuelStrategy(numberOfStops: 0, stops: [], totalCost: 0, totalSavings: 0, isProfitable: true);
+    }
+
+    // Option 2: 1 Stop
+    RefuelStrategy? best1Stop;
+    double minCost1 = double.infinity;
+    for (var s in candidateStations) {
+       if (s.distanceFromOriginKm > currentRangeKm) continue;
+       if (s.distanceFromOriginKm + maxRangeKm < routeDistanceKm) continue;
+       
+       final price = s.station.getPrice(fuelType) ?? 0;
+       if (price == 0) continue;
+       final volumeAtStation = currentVolume - (s.distanceFromOriginKm * consumptionPer100km / 100);
+       final litersToFill = tankCapacityLiters - volumeAtStation;
+       final cost = litersToFill * price;
+
+       if (cost < minCost1) {
+          minCost1 = cost;
+          best1Stop = RefuelStrategy(
+             numberOfStops: 1,
+             stops: [RefuelStop(station: s.station, extraDistanceKm: s.extraDistanceKm, pricePerLiter: price, litersToFill: litersToFill, cost: cost, distanceFromOriginKm: s.distanceFromOriginKm)],
+             totalCost: cost,
+             totalSavings: (baselinePrice - price) * litersToFill,
+             isProfitable: true,
+          );
+       }
+    }
+
+    // Option 3: 2 Stops
+    RefuelStrategy? best2Stop;
+    double minCost2 = double.infinity;
+    if (best1Stop == null) {
+      for (var s1 in candidateStations) {
+         if (s1.distanceFromOriginKm > currentRangeKm) continue;
+         final price1 = s1.station.getPrice(fuelType) ?? 0;
+         if (price1 == 0) continue;
+         final volumeAtS1 = currentVolume - (s1.distanceFromOriginKm * consumptionPer100km / 100);
+         
+         for (var s2 in candidateStations) {
+            if (s2.distanceFromOriginKm <= s1.distanceFromOriginKm) continue;
+            if (s2.distanceFromOriginKm > s1.distanceFromOriginKm + maxRangeKm) continue;
+            if (s2.distanceFromOriginKm + maxRangeKm < routeDistanceKm) continue;
+            
+            final price2 = s2.station.getPrice(fuelType) ?? 0;
+            if (price2 == 0) continue;
+            
+            double fillS1 = 0;
+            double fillS2 = 0;
+            
+            if (price1 < price2) {
+               fillS1 = tankCapacityLiters - volumeAtS1;
+               final volumeAtS2 = tankCapacityLiters - ((s2.distanceFromOriginKm - s1.distanceFromOriginKm) * consumptionPer100km / 100);
+               fillS2 = tankCapacityLiters - volumeAtS2;
+            } else {
+               final neededToReachS2 = ((s2.distanceFromOriginKm - s1.distanceFromOriginKm) * consumptionPer100km / 100);
+               fillS1 = neededToReachS2 * 1.1; // 10% buffer
+               if (fillS1 + volumeAtS1 > tankCapacityLiters) fillS1 = tankCapacityLiters - volumeAtS1;
+               
+               final volumeAtS2 = volumeAtS1 + fillS1 - neededToReachS2;
+               fillS2 = tankCapacityLiters - volumeAtS2;
+            }
+            
+            final cost = (fillS1 * price1) + (fillS2 * price2);
+            if (cost < minCost2) {
+               minCost2 = cost;
+               best2Stop = RefuelStrategy(
+                  numberOfStops: 2,
+                  stops: [
+                     RefuelStop(station: s1.station, extraDistanceKm: s1.extraDistanceKm, pricePerLiter: price1, litersToFill: fillS1, cost: fillS1*price1, distanceFromOriginKm: s1.distanceFromOriginKm),
+                     RefuelStop(station: s2.station, extraDistanceKm: s2.extraDistanceKm, pricePerLiter: price2, litersToFill: fillS2, cost: fillS2*price2, distanceFromOriginKm: s2.distanceFromOriginKm),
+                  ],
+                  totalCost: cost,
+                  totalSavings: (baselinePrice * (fillS1+fillS2)) - cost,
+                  isProfitable: true,
+               );
+            }
+         }
+      }
+    }
+
+    if (best1Stop != null) return best1Stop;
+    if (best2Stop != null) return best2Stop;
+    
+    return const RefuelStrategy(numberOfStops: 0, stops: [], totalCost: 0, totalSavings: 0, isProfitable: false);
   }
 
   // ── 2. AI message with strict fallback ─────────────────────────────────────
@@ -170,6 +296,21 @@ class AiCopilotService {
           analysis: analysis,
           stationName: detourStationName,
         );
+  }
+
+  /// Asks the LLM to redact a detailed markdown analysis for the multi-stop strategy.
+  Future<String> getMultiStopCopilotMessage({
+    required RefuelStrategy strategy,
+  }) async {
+    final userPrompt = _buildMultiStopUserPrompt(strategy: strategy);
+
+    final aiResponse = await _fetchAiResponse(
+      systemPrompt: _detailedSystemPrompt,
+      userPrompt: userPrompt,
+      maxTokens: 500,
+    );
+
+    return aiResponse ?? _buildMultiStopFallback(strategy: strategy);
   }
 
   Future<String?> _fetchAiResponse({
@@ -301,6 +442,30 @@ class AiCopilotService {
         'Redacta el consejo basándote estrictamente en estos datos.';
   }
 
+  String _buildMultiStopUserPrompt({required RefuelStrategy strategy}) {
+    if (strategy.numberOfStops == 0) {
+      return 'Datos de la estrategia:\n'
+          '- No necesitas repostar para llegar al destino. Tienes suficiente autonomía.\n'
+          'Redacta el consejo indicando que puede hacer el viaje sin parar a repostar.';
+    }
+
+    String prompt = 'Datos de la estrategia:\n'
+        '- Paradas necesarias: ${strategy.numberOfStops}\n'
+        '- Coste total del repostaje: ${strategy.totalCost.toStringAsFixed(2)} €\n'
+        '- Ahorro respecto al precio medio: ${strategy.totalSavings.toStringAsFixed(2)} €\n\n'
+        'Paradas:\n';
+
+    for (int i = 0; i < strategy.stops.length; i++) {
+      final stop = strategy.stops[i];
+      prompt += '${i + 1}. ${stop.station.name} (a ${stop.distanceFromOriginKm.toStringAsFixed(0)} km). '
+          'Precio: ${stop.pricePerLiter.toStringAsFixed(3)} €/L. '
+          'Llenar: ${stop.litersToFill.toStringAsFixed(1)} Litros.\n';
+    }
+
+    prompt += '\nRedacta el consejo basándote estrictamente en estos datos.';
+    return prompt;
+  }
+
   /// Static fallback message built with string interpolation.
   /// Used when the AI is unavailable for any reason.
   String _buildFallback({
@@ -337,5 +502,24 @@ class AiCopilotService {
           '- **Pérdida Neta:** **${(-analysis.netSavings).toStringAsFixed(2)}€**\n\n'
           '*Recomendación:* Continúa por tu ruta principal.';
     }
+  }
+
+  String _buildMultiStopFallback({required RefuelStrategy strategy}) {
+    if (strategy.numberOfStops == 0) {
+      return '### Viaje Directo\n\n'
+          '¡Tienes combustible de sobra para llegar al destino sin parar!\n';
+    }
+
+    String fallback = '### Estrategia de Repostaje Óptima\n\n'
+        '- **Coste Total:** ${strategy.totalCost.toStringAsFixed(2)}€\n'
+        '- **Ahorro Estimado:** ${strategy.totalSavings.toStringAsFixed(2)}€\n\n'
+        '**Paradas Sugeridas:**\n';
+
+    for (final stop in strategy.stops) {
+      fallback += '- **${stop.station.name}** (a ${stop.distanceFromOriginKm.toStringAsFixed(0)} km)\n'
+          '  Llena ${stop.litersToFill.toStringAsFixed(1)}L a ${stop.pricePerLiter.toStringAsFixed(3)}€/L.\n';
+    }
+
+    return fallback;
   }
 }

@@ -51,9 +51,13 @@ class StationOnRoute {
   /// Approx. km off the main route (perpendicular + approach distance).
   final double extraDistanceKm;
 
+  /// Exact driving distance from origin to this station.
+  final double distanceFromOriginKm;
+
   const StationOnRoute({
     required this.station,
     required this.extraDistanceKm,
+    this.distanceFromOriginKm = 0.0,
   });
 }
 
@@ -195,6 +199,64 @@ class RouteService {
     }
 
     return result;
+  }
+
+  /// Fetches exact driving distances from origin to the top candidate stations using OSRM table service.
+  Future<List<StationOnRoute>> enrichWithAccurateDistances(
+    LatLng origin,
+    List<StationOnRoute> stations, {
+    int limit = 20,
+  }) async {
+    final candidates = stations.take(limit).toList();
+    if (candidates.isEmpty) return [];
+
+    // Max 100 coordinates per request on public OSRM. We use chunks of 50.
+    for (int i = 0; i < candidates.length; i += 50) {
+      final chunk = candidates.sublist(i, min(i + 50, candidates.length));
+      final coords = '${origin.longitude},${origin.latitude};${chunk.map((s) => '${s.station.longitude},${s.station.latitude}').join(';')}';
+
+      final url = Uri.parse('$_osrmBase/table/v1/driving/$coords?sources=0&annotations=distance');
+
+      try {
+        final response = await http.get(url).timeout(_timeout);
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          final distances = data['distances'][0] as List<dynamic>;
+          // distances[0] is origin to origin (0.0).
+          for (int j = 0; j < chunk.length; j++) {
+            final distMeters = (distances[j + 1] as num?)?.toDouble() ?? 0.0;
+            candidates[i + j] = StationOnRoute(
+              station: chunk[j].station,
+              extraDistanceKm: chunk[j].extraDistanceKm,
+              distanceFromOriginKm: distMeters / 1000,
+            );
+          }
+        } else {
+          _fallbackLinearDistances(origin, candidates, i, chunk);
+        }
+      } catch (e) {
+        if (kDebugMode) debugPrint('[RouteService] OSRM Table Error: $e');
+        _fallbackLinearDistances(origin, candidates, i, chunk);
+      }
+    }
+    return candidates;
+  }
+
+  void _fallbackLinearDistances(LatLng origin, List<StationOnRoute> candidates, int startIdx, List<StationOnRoute> chunk) {
+    for (int j = 0; j < chunk.length; j++) {
+      final distKm = _haversineKm(
+        origin.latitude,
+        origin.longitude,
+        chunk[j].station.latitude,
+        chunk[j].station.longitude,
+      );
+      // Rough approximation (multiply by 1.2 for road curvature)
+      candidates[startIdx + j] = StationOnRoute(
+        station: chunk[j].station,
+        extraDistanceKm: chunk[j].extraDistanceKm,
+        distanceFromOriginKm: distKm * 1.2,
+      );
+    }
   }
 
   // ── 3. Best detour station ────────────────────────────────────────────────

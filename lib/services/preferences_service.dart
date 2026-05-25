@@ -13,6 +13,10 @@ class PreferencesService {
   static const String _keyReviewDeclinedForever = 'review_declined_forever';
   static const String _keyReviewLaterDate = 'review_later_date';
 
+  // Copilot Vehicle Settings
+  static const String _keyTankCapacity = 'tank_capacity';
+  static const String _keyFuelConsumption = 'fuel_consumption';
+
   static PreferencesService? _instance;
   late SharedPreferences _prefs;
 
@@ -113,5 +117,19 @@ class PreferencesService {
 
   Future<void> setSeenAnnouncementIds(List<String> ids) async {
     await _prefs.setStringList(_keySeenAnnouncements, ids);
+  }
+
+  // --- Vehicle Settings ---
+
+  double get tankCapacity => _prefs.getDouble(_keyTankCapacity) ?? 50.0;
+
+  Future<void> setTankCapacity(double liters) async {
+    await _prefs.setDouble(_keyTankCapacity, liters);
+  }
+
+  double get fuelConsumption => _prefs.getDouble(_keyFuelConsumption) ?? 6.5;
+
+  Future<void> setFuelConsumption(double lPer100km) async {
+    await _prefs.setDouble(_keyFuelConsumption, lPer100km);
   }
 }

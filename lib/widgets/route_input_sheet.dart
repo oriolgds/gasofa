@@ -26,10 +26,11 @@ class RouteInputOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<RouteProvider>(
       builder: (context, routeProvider, _) {
-        if (!routeProvider.isInputting && !routeProvider.isLoading) {
-          return const SizedBox.shrink();
-        }
-        return _RouteInputPanel(routeProvider: routeProvider);
+        final isVisible = routeProvider.isInputting || routeProvider.isLoading;
+        return _RouteInputPanel(
+          routeProvider: routeProvider,
+          isVisible: isVisible,
+        );
       },
     );
   }
@@ -39,7 +40,11 @@ class RouteInputOverlay extends StatelessWidget {
 
 class _RouteInputPanel extends StatefulWidget {
   final RouteProvider routeProvider;
-  const _RouteInputPanel({required this.routeProvider});
+  final bool isVisible;
+  const _RouteInputPanel({
+    required this.routeProvider,
+    required this.isVisible,
+  });
 
   @override
   State<_RouteInputPanel> createState() => _RouteInputPanelState();
@@ -195,11 +200,16 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
         : MediaQuery.paddingOf(context).top + 80;
     final rp = widget.routeProvider;
 
-    return Positioned(
-      top: top,
+    return AnimatedPositioned(
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeOutCubic,
+      top: widget.isVisible ? top : -800,
       left: 12,
       right: 12,
-      child: ClipRRect(
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 400),
+        opacity: widget.isVisible ? 1.0 : 0.0,
+        child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: BackdropFilter(
           filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
@@ -487,6 +497,7 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

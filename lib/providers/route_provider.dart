@@ -15,6 +15,7 @@ import '../models/fuel_type.dart';
 import '../services/place_suggestions_service.dart';
 import '../services/route_service.dart';
 import '../services/ai_copilot_service.dart';
+import '../models/refuel_strategy.dart';
 
 // ─── Route mode state ─────────────────────────────────────────────────────────
 
@@ -38,6 +39,7 @@ class RouteProvider extends ChangeNotifier {
   String? _copilotMessage;
   String? _copilotDetailedMessage;
   DetourAnalysis? _copilotAnalysis;
+  RefuelStrategy? _refuelStrategy;
   String? _errorMessage;
   double _radiusKm = 5.0;
 
@@ -53,6 +55,7 @@ class RouteProvider extends ChangeNotifier {
   String? get copilotMessage => _copilotMessage;
   String? get copilotDetailedMessage => _copilotDetailedMessage;
   DetourAnalysis? get copilotAnalysis => _copilotAnalysis;
+  RefuelStrategy? get refuelStrategy => _refuelStrategy;
   String? get errorMessage => _errorMessage;
   double get radiusKm => _radiusKm;
   bool get isActive => _routeMode == RouteMode.active;
@@ -124,6 +127,7 @@ class RouteProvider extends ChangeNotifier {
     _copilotMessage = null;
     _copilotDetailedMessage = null;
     _copilotAnalysis = null;
+    _refuelStrategy = null;
     notifyListeners();
 
     // 1. Fetch route from OSRM
@@ -198,6 +202,7 @@ class RouteProvider extends ChangeNotifier {
     _copilotMessage = null;
     _copilotDetailedMessage = null;
     _copilotAnalysis = null;
+    _refuelStrategy = null;
     _errorMessage = null;
     notifyListeners();
   }
@@ -213,7 +218,47 @@ class RouteProvider extends ChangeNotifier {
     _copilotMessage = null;
     _copilotDetailedMessage = null;
     _copilotAnalysis = null;
+    _refuelStrategy = null;
     _errorMessage = null;
+    notifyListeners();
+  }
+
+  // ── Public Multi-Stop Generation ───────────────────────────────────────────
+
+  Future<void> generateMultiStopStrategy({
+    required double tankCapacityLiters,
+    required double consumptionPer100km,
+    required double currentFuelFraction,
+    required FuelType fuelType,
+  }) async {
+    if (_routeResult == null || _origin == null) return;
+
+    _copilotDetailedMessage = null;
+    _refuelStrategy = null;
+    notifyListeners();
+
+    // Enrich top candidate stations with OSRM precise distance
+    final originLatLng = LatLng(_origin!.lat, _origin!.lng);
+    final enrichedStations = await _routeService.enrichWithAccurateDistances(
+      originLatLng,
+      _stationsOnRoute,
+    );
+
+    _refuelStrategy = _copilot.calculateMultiStopStrategy(
+      routeDistanceKm: _routeResult!.distanceKm,
+      tankCapacityLiters: tankCapacityLiters,
+      consumptionPer100km: consumptionPer100km,
+      currentFuelFraction: currentFuelFraction,
+      candidateStations: enrichedStations,
+      fuelType: fuelType,
+    );
+    notifyListeners();
+
+    final detailedMessage = await _copilot.getMultiStopCopilotMessage(
+      strategy: _refuelStrategy!,
+    );
+    
+    _copilotDetailedMessage = detailedMessage;
     notifyListeners();
   }
 
@@ -244,7 +289,8 @@ class RouteProvider extends ChangeNotifier {
     _copilotMessage = message;
     notifyListeners();
 
-    // 2. Fire detailed markdown generation in background so it's ready when clicked
+    // We only compute the basic detailed message here for backward compatibility. 
+    // The full multi-stop message is computed on-demand via generateMultiStopStrategy.
     _copilot.getCopilotDetailedMessage(
       analysis: analysis,
       detourStationName: _bestDetour!.station.name,
@@ -252,8 +298,10 @@ class RouteProvider extends ChangeNotifier {
       routePrice: routePrice,
       extraDistanceKm: _bestDetour!.extraDistanceKm,
     ).then((detailedMessage) {
-      _copilotDetailedMessage = detailedMessage;
-      notifyListeners();
+      if (_refuelStrategy == null) {
+        _copilotDetailedMessage = detailedMessage;
+        notifyListeners();
+      }
     }).catchError((e) {
       if (kDebugMode) debugPrint('[RouteProvider] Error fetching detailed AI message: $e');
     });
