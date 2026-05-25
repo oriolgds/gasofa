@@ -70,8 +70,10 @@ jobs:
           storeFile=upload-keystore.jks
           EOF
 
-      - name: Create .env from template
-        run: cp .env.example .env
+      - name: Create .env from secret
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: echo "$ENV_FILE" > .env
 
       - name: Build Android App Bundle
         run: flutter build appbundle --release
