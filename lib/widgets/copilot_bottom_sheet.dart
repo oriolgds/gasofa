@@ -13,7 +13,9 @@ import 'package:provider/provider.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
 import '../services/ai_copilot_service.dart';
+import '../services/preferences_service.dart';
 import '../providers/route_provider.dart';
+import '../providers/gas_stations_provider.dart';
 
 /// Shows the copilot bottom sheet as a modal.
 void showCopilotSheet(BuildContext context) {
@@ -28,14 +30,62 @@ void showCopilotSheet(BuildContext context) {
 
 // ─── Bottom Sheet ────────────────────────────────────────────────────────────
 
-class _CopilotBottomSheet extends StatelessWidget {
+class _CopilotBottomSheet extends StatefulWidget {
   const _CopilotBottomSheet();
+
+  @override
+  State<_CopilotBottomSheet> createState() => _CopilotBottomSheetState();
+}
+
+class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
+  bool _formSubmitted = false;
+  double _tankCapacity = 50.0;
+  double _consumption = 6.5;
+  double _fuelFraction = 0.5;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPrefs();
+  }
+
+  Future<void> _loadPrefs() async {
+    final prefs = await PreferencesService.getInstance();
+    if (mounted) {
+      setState(() {
+        _tankCapacity = prefs.tankCapacity;
+        _consumption = prefs.fuelConsumption;
+      });
+    }
+  }
+
+  void _submit() async {
+    final prefs = await PreferencesService.getInstance();
+    await prefs.setTankCapacity(_tankCapacity);
+    await prefs.setFuelConsumption(_consumption);
+
+    setState(() => _formSubmitted = true);
+
+    if (!mounted) return;
+    
+    final rp = context.read<RouteProvider>();
+    final gs = context.read<GasStationsProvider>();
+    rp.generateMultiStopStrategy(
+      tankCapacityLiters: _tankCapacity,
+      consumptionPer100km: _consumption,
+      currentFuelFraction: _fuelFraction,
+      fuelType: gs.selectedFuelType,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final rp = context.watch<RouteProvider>();
+    
+    // We show detailed message from either strategy (multistop or simple detour) 
+    // but only if form is submitted.
     final detailedMessage = rp.copilotDetailedMessage;
 
     return Container(
@@ -121,7 +171,7 @@ class _CopilotBottomSheet extends StatelessWidget {
 
               const SizedBox(height: 20),
 
-              // Content — shimmer or result
+              // Content — form, shimmer or result
               Flexible(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
@@ -129,19 +179,115 @@ class _CopilotBottomSheet extends StatelessWidget {
                     duration: const Duration(milliseconds: 400),
                     switchInCurve: Curves.easeOutCubic,
                     switchOutCurve: Curves.easeInCubic,
-                    child: detailedMessage == null
-                        ? const _CopilotShimmer(key: ValueKey('shimmer'))
-                        : _CopilotResult(
-                            key: const ValueKey('result'),
-                            message: detailedMessage,
-                            analysis: rp.copilotAnalysis,
-                          ),
+                    child: !_formSubmitted
+                        ? _buildForm(context, theme)
+                        : (detailedMessage == null || rp.refuelStrategy == null
+                            ? const _CopilotShimmer(key: ValueKey('shimmer'))
+                            : _CopilotResult(
+                                key: const ValueKey('result'),
+                                message: detailedMessage,
+                                analysis: rp.copilotAnalysis,
+                              )),
                   ),
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildForm(BuildContext context, ThemeData theme) {
+    return Column(
+      key: const ValueKey('form'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Para calcular tu estrategia ideal de paradas, necesitamos conocer tu vehículo:',
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 14),
+        ),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(
+              child: TextFormField(
+                initialValue: _tankCapacity.toString(),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Capacidad depósito (L)',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  prefixIcon: const Icon(Icons.local_gas_station),
+                ),
+                onChanged: (v) => _tankCapacity = double.tryParse(v) ?? 50.0,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextFormField(
+                initialValue: _consumption.toString(),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Consumo (L/100km)',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  prefixIcon: const Icon(Icons.speed),
+                ),
+                onChanged: (v) => _consumption = double.tryParse(v) ?? 6.5,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Nivel actual de combustible:',
+          style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _FuelChip(label: 'Reserva', value: 0.1, selected: _fuelFraction == 0.1, onSelect: (v) => setState(() => _fuelFraction = v)),
+            _FuelChip(label: '1/4', value: 0.25, selected: _fuelFraction == 0.25, onSelect: (v) => setState(() => _fuelFraction = v)),
+            _FuelChip(label: 'Medio', value: 0.5, selected: _fuelFraction == 0.5, onSelect: (v) => setState(() => _fuelFraction = v)),
+            _FuelChip(label: '3/4', value: 0.75, selected: _fuelFraction == 0.75, onSelect: (v) => setState(() => _fuelFraction = v)),
+            _FuelChip(label: 'Lleno', value: 1.0, selected: _fuelFraction == 1.0, onSelect: (v) => setState(() => _fuelFraction = v)),
+          ],
+        ),
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: _submit,
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          child: const Text('Calcular Estrategia', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        ),
+      ],
+    );
+  }
+}
+
+class _FuelChip extends StatelessWidget {
+  final String label;
+  final double value;
+  final bool selected;
+  final ValueChanged<double> onSelect;
+
+  const _FuelChip({required this.label, required this.value, required this.selected, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return FilterChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onSelect(value),
+      selectedColor: theme.colorScheme.primary.withAlpha(40),
+      checkmarkColor: theme.colorScheme.primary,
+      labelStyle: TextStyle(
+        color: selected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+        fontWeight: selected ? FontWeight.bold : FontWeight.normal,
       ),
     );
   }
