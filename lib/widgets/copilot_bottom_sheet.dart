@@ -18,6 +18,7 @@ import '../providers/route_provider.dart';
 import '../providers/gas_stations_provider.dart';
 import '../screens/station_detail_screen.dart';
 import 'bouncing_widget.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Shows the copilot bottom sheet as a modal.
 void showCopilotSheet(BuildContext context) {
@@ -434,6 +435,72 @@ class _CopilotResult extends StatelessWidget {
     this.introMessage,
   });
 
+  Future<void> _exportToGoogleMaps(BuildContext context, RouteProvider rp) async {
+    final origin = rp.origin;
+    final destination = rp.destination;
+    if (origin == null || destination == null) return;
+
+    final double oneWayDistance = rp.routeResult?.distanceKm ?? 0.0;
+    
+    // Build waypoints
+    final List<String> waypointCoords = [];
+    final bool isRoundTrip = strategy.stops.any((s) => s.distanceFromOriginKm > oneWayDistance);
+
+    // If it's a round trip:
+    // Outbound stops, then destination itself, then return stops, ending at origin.
+    if (isRoundTrip) {
+      // 1. Outbound stops
+      for (final stop in strategy.stops) {
+        if (stop.distanceFromOriginKm <= oneWayDistance) {
+          waypointCoords.add('${stop.station.latitude},${stop.station.longitude}');
+        }
+      }
+      // 2. The turnaround destination
+      waypointCoords.add('${destination.lat},${destination.lng}');
+      // 3. Return stops
+      for (final stop in strategy.stops) {
+        if (stop.distanceFromOriginKm > oneWayDistance) {
+          waypointCoords.add('${stop.station.latitude},${stop.station.longitude}');
+        }
+      }
+    } else {
+      // One-way: just the stops
+      for (final stop in strategy.stops) {
+        waypointCoords.add('${stop.station.latitude},${stop.station.longitude}');
+      }
+    }
+
+    final String originStr = '${origin.lat},${origin.lng}';
+    final String destinationStr = isRoundTrip ? '${origin.lat},${origin.lng}' : '${destination.lat},${destination.lng}';
+    
+    final String waypointsStr = waypointCoords.join('|');
+    
+    final Uri googleMapsUri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1'
+      '&origin=${Uri.encodeComponent(originStr)}'
+      '&destination=${Uri.encodeComponent(destinationStr)}'
+      '${waypointsStr.isNotEmpty ? '&waypoints=${Uri.encodeComponent(waypointsStr)}' : ''}'
+      '&travelmode=driving'
+    );
+
+    try {
+      if (await canLaunchUrl(googleMapsUri)) {
+        await launchUrl(googleMapsUri, mode: LaunchMode.externalApplication);
+      } else {
+        await launchUrl(googleMapsUri, mode: LaunchMode.platformDefault);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo abrir Google Maps: $e'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -543,6 +610,18 @@ class _CopilotResult extends StatelessWidget {
               const SizedBox(height: 16),
               const Divider(),
               const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => _exportToGoogleMaps(context, rp),
+                icon: Icon(Icons.navigation_rounded, color: theme.colorScheme.primary),
+                label: const Text('Exportar a Google Maps', style: TextStyle(fontWeight: FontWeight.bold)),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  side: BorderSide(color: theme.colorScheme.primary.withAlpha(150), width: 1.5),
+                  foregroundColor: theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 16),
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
@@ -700,6 +779,18 @@ class _CopilotResult extends StatelessWidget {
                 ],
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: () => _exportToGoogleMaps(context, rp),
+          icon: Icon(Icons.navigation_rounded, color: theme.colorScheme.primary),
+          label: const Text('Exportar a Google Maps', style: TextStyle(fontWeight: FontWeight.bold)),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            side: BorderSide(color: theme.colorScheme.primary.withAlpha(150), width: 1.5),
+            foregroundColor: theme.colorScheme.primary,
           ),
         ),
         const SizedBox(height: 16),
