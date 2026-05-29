@@ -230,6 +230,7 @@ class RouteProvider extends ChangeNotifier {
     required double consumptionPer100km,
     required double currentFuelFraction,
     required FuelType fuelType,
+    bool isRoundTrip = false,
   }) async {
     if (_routeResult == null || _origin == null) return;
 
@@ -251,11 +252,13 @@ class RouteProvider extends ChangeNotifier {
       currentFuelFraction: currentFuelFraction,
       candidateStations: enrichedStations,
       fuelType: fuelType,
+      isRoundTrip: isRoundTrip,
     );
     notifyListeners(); // Show cards immediately
 
     final introMessage = await _copilot.getMultiStopIntroMessage(
       strategy: _refuelStrategy!,
+      isRoundTrip: isRoundTrip,
     );
     
     _copilotDetailedMessage = introMessage;

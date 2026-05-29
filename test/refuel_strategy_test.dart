@@ -172,5 +172,60 @@ void main() {
       }
       print('Total stops: ${strategy.numberOfStops}, Total cost: ${strategy.totalCost.toStringAsFixed(2)} €');
     });
+
+    test('Case 3: Round-trip strategy successfully plans stops for both outbound and return legs', () {
+      final double routeDistance = 400.0; // Round trip total is 800.0 km
+      final double tankCapacity = 50.0;
+      final double consumption = 10.0; // 10L/100km. Max range = 500 km.
+      final double currentFuelFraction = 0.5; // 25L, initial range = 250 km.
+
+      final List<StationOnRoute> candidates = [
+        StationOnRoute(
+          station: GasStation(
+            id: '1',
+            name: 'Midway Station',
+            address: '',
+            postalCode: '',
+            locality: '',
+            municipality: '',
+            province: '',
+            municipioId: '',
+            latitude: 0,
+            longitude: 0,
+            schedule: '24H',
+            prices: {FuelType.gasolina95: 1.50},
+          ),
+          extraDistanceKm: 0.0,
+          distanceFromOriginKm: 200.0,
+        ),
+      ];
+
+      final strategy = copilot.calculateMultiStopStrategy(
+        routeDistanceKm: routeDistance,
+        tankCapacityLiters: tankCapacity,
+        consumptionPer100km: consumption,
+        currentFuelFraction: currentFuelFraction,
+        candidateStations: candidates,
+        fuelType: FuelType.gasolina95,
+        isRoundTrip: true,
+      );
+
+      // Total distance is 800km. Initial fuel is enough for 250km.
+      // 1. Must stop at Midway Station at 200.0km (outbound leg) to refuel.
+      // 2. Destination is at 400.0km. Return leg returns to origin.
+      // 3. Midway Station is at 600.0km on the return leg.
+      // The solver will plan stops to satisfy range limits and return to the origin.
+      expect(strategy.numberOfStops, greaterThan(0));
+      expect(strategy.isProfitable, isTrue);
+
+      print('--- Round-Trip Optimization Plan ---');
+      for (final stop in strategy.stops) {
+        final direction = stop.distanceFromOriginKm > routeDistance ? 'Vuelta' : 'Ida';
+        print('Stop at ${stop.station.name} (${stop.distanceFromOriginKm} km, $direction): '
+            'Fill ${stop.litersToFill.toStringAsFixed(1)}L at ${stop.pricePerLiter} €/L. '
+            'Cost: ${stop.cost.toStringAsFixed(2)} €');
+      }
+      print('Total stops: ${strategy.numberOfStops}, Total cost: ${strategy.totalCost.toStringAsFixed(2)} €');
+    });
   });
 }

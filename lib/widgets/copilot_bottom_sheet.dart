@@ -44,11 +44,23 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
   double _tankCapacity = 50.0;
   double _consumption = 6.5;
   double _fuelFraction = 0.5;
+  bool _isRoundTrip = false;
+  late final TextEditingController _tankCapacityController;
+  late final TextEditingController _consumptionController;
 
   @override
   void initState() {
     super.initState();
+    _tankCapacityController = TextEditingController(text: _tankCapacity.toString());
+    _consumptionController = TextEditingController(text: _consumption.toString());
     _loadPrefs();
+  }
+
+  @override
+  void dispose() {
+    _tankCapacityController.dispose();
+    _consumptionController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadPrefs() async {
@@ -57,6 +69,8 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
       setState(() {
         _tankCapacity = prefs.tankCapacity;
         _consumption = prefs.fuelConsumption;
+        _tankCapacityController.text = _tankCapacity.toString();
+        _consumptionController.text = _consumption.toString();
       });
     }
   }
@@ -77,6 +91,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
       consumptionPer100km: _consumption,
       currentFuelFraction: _fuelFraction,
       fuelType: gs.selectedFuelType,
+      isRoundTrip: _isRoundTrip,
     );
   }
 
@@ -213,7 +228,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
           children: [
             Expanded(
               child: TextFormField(
-                initialValue: _tankCapacity.toString(),
+                controller: _tankCapacityController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   labelText: 'Capacidad depósito (L)',
@@ -226,7 +241,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
             const SizedBox(width: 12),
             Expanded(
               child: TextFormField(
-                initialValue: _consumption.toString(),
+                controller: _consumptionController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   labelText: 'Consumo (L/100km)',
@@ -234,6 +249,61 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                   prefixIcon: const Icon(Icons.speed),
                 ),
                 onChanged: (v) => _consumption = double.tryParse(v) ?? 6.5,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Tipo de trayecto:',
+          style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: ChoiceChip(
+                label: const Center(child: Text('Solo ida')),
+                selected: !_isRoundTrip,
+                onSelected: (selected) {
+                  if (selected) setState(() => _isRoundTrip = false);
+                },
+                avatar: Icon(
+                  Icons.trending_flat,
+                  size: 16,
+                  color: !_isRoundTrip 
+                      ? theme.colorScheme.primary 
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+                selectedColor: theme.colorScheme.primary.withAlpha(40),
+                checkmarkColor: theme.colorScheme.primary,
+                labelStyle: TextStyle(
+                  color: !_isRoundTrip ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                  fontWeight: !_isRoundTrip ? FontWeight.bold : FontWeight.normal,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ChoiceChip(
+                label: const Center(child: Text('Ida y vuelta')),
+                selected: _isRoundTrip,
+                onSelected: (selected) {
+                  if (selected) setState(() => _isRoundTrip = true);
+                },
+                avatar: Icon(
+                  Icons.sync,
+                  size: 16,
+                  color: _isRoundTrip 
+                      ? theme.colorScheme.primary 
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+                selectedColor: theme.colorScheme.primary.withAlpha(40),
+                checkmarkColor: theme.colorScheme.primary,
+                labelStyle: TextStyle(
+                  color: _isRoundTrip ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                  fontWeight: _isRoundTrip ? FontWeight.bold : FontWeight.normal,
+                ),
               ),
             ),
           ],
@@ -368,6 +438,8 @@ class _CopilotResult extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final rp = context.read<RouteProvider>();
+    final oneWayDistance = rp.routeResult?.distanceKm ?? 0.0;
 
     Widget buildIntro() {
       if (introMessage == null) {
@@ -482,9 +554,14 @@ class _CopilotResult extends StatelessWidget {
               ...strategy.stops.asMap().entries.map((e) {
                 final i = e.key;
                 final stop = e.value;
+                final isReturnLeg = oneWayDistance > 0 && stop.distanceFromOriginKm > oneWayDistance;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: _StopCard(stop: stop, index: i + 1),
+                  child: _StopCard(
+                    stop: stop,
+                    index: i + 1,
+                    isReturnLeg: isReturnLeg,
+                  ),
                 );
               }),
             ],
@@ -634,9 +711,14 @@ class _CopilotResult extends StatelessWidget {
         ...strategy.stops.asMap().entries.map((e) {
           final i = e.key;
           final stop = e.value;
+          final isReturnLeg = oneWayDistance > 0 && stop.distanceFromOriginKm > oneWayDistance;
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: _StopCard(stop: stop, index: i + 1),
+            child: _StopCard(
+              stop: stop,
+              index: i + 1,
+              isReturnLeg: isReturnLeg,
+            ),
           );
         }),
       ],
@@ -647,8 +729,13 @@ class _CopilotResult extends StatelessWidget {
 class _StopCard extends StatelessWidget {
   final RefuelStop stop;
   final int index;
+  final bool isReturnLeg;
 
-  const _StopCard({required this.stop, required this.index});
+  const _StopCard({
+    required this.stop,
+    required this.index,
+    this.isReturnLeg = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -706,12 +793,33 @@ class _StopCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer,
+                  color: isReturnLeg
+                      ? theme.colorScheme.tertiaryContainer
+                      : theme.colorScheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
-                  '${stop.distanceFromOriginKm.toStringAsFixed(0)} km',
-                  style: TextStyle(color: theme.colorScheme.onSecondaryContainer, fontWeight: FontWeight.bold, fontSize: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isReturnLeg ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+                      size: 13,
+                      color: isReturnLeg
+                          ? theme.colorScheme.onTertiaryContainer
+                          : theme.colorScheme.onSecondaryContainer,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${stop.distanceFromOriginKm.toStringAsFixed(0)} km',
+                      style: TextStyle(
+                        color: isReturnLeg
+                            ? theme.colorScheme.onTertiaryContainer
+                            : theme.colorScheme.onSecondaryContainer,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

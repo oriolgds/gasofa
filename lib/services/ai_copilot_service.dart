@@ -128,24 +128,51 @@ class AiCopilotService {
     required double currentFuelFraction, // 0.1 to 1.0
     required List<StationOnRoute> candidateStations,
     required FuelType fuelType,
+    bool isRoundTrip = false,
   }) {
-    // 1. Filter out candidate stations with missing prices and sort them by distance from origin
-    final List<StationOnRoute> sortedStations = candidateStations
+    // 1. Filter out candidate stations with missing prices
+    final List<StationOnRoute> baseStations = candidateStations
         .where((s) => s.station.getPrice(fuelType) != null && s.station.getPrice(fuelType)! > 0)
         .toList();
+
+    // 2. Build the topologically sorted list of stations for the journey
+    final List<StationOnRoute> sortedStations = [];
+    if (isRoundTrip) {
+      // Outbound leg (0 to routeDistanceKm)
+      for (final s in baseStations) {
+        sortedStations.add(StationOnRoute(
+          station: s.station,
+          extraDistanceKm: s.extraDistanceKm,
+          distanceFromOriginKm: s.distanceFromOriginKm,
+        ));
+      }
+      // Return leg (routeDistanceKm to 2 * routeDistanceKm)
+      for (final s in baseStations) {
+        sortedStations.add(StationOnRoute(
+          station: s.station,
+          extraDistanceKm: s.extraDistanceKm,
+          distanceFromOriginKm: 2 * routeDistanceKm - s.distanceFromOriginKm,
+        ));
+      }
+    } else {
+      for (final s in baseStations) {
+        sortedStations.add(s);
+      }
+    }
+
     sortedStations.sort((a, b) => a.distanceFromOriginKm.compareTo(b.distanceFromOriginKm));
 
     final double baselinePrice = candidateStations.isNotEmpty 
         ? candidateStations.map((s) => s.station.getPrice(fuelType) ?? 1.6).reduce(max)
         : 1.6;
 
+    final double actualTripDistanceKm = isRoundTrip ? 2 * routeDistanceKm : routeDistanceKm;
+    final double step = 0.5;
     
     // We try to solve with a safety reserve of 15% first.
     // If that fails, we retry with 0% reserve.
-    final double step = 0.5;
-    
     RefuelStrategy? strategy = _tryDpStrategy(
-      routeDistanceKm: routeDistanceKm,
+      routeDistanceKm: actualTripDistanceKm,
       tankCapacityLiters: tankCapacityLiters,
       consumptionPer100km: consumptionPer100km,
       currentFuelFraction: currentFuelFraction,
@@ -162,7 +189,7 @@ class AiCopilotService {
     
     // Fallback 1: Retry with 0% safety reserve (run it close to empty if stations are sparse)
     strategy = _tryDpStrategy(
-      routeDistanceKm: routeDistanceKm,
+      routeDistanceKm: actualTripDistanceKm,
       tankCapacityLiters: tankCapacityLiters,
       consumptionPer100km: consumptionPer100km,
       currentFuelFraction: currentFuelFraction,
@@ -180,7 +207,7 @@ class AiCopilotService {
     // Fallback 2: If physically impossible to reach the destination due to huge gaps,
     // find the furthest station we can reach and return a best-effort strategy to get there.
     return _bestEffortStrategy(
-      routeDistanceKm: routeDistanceKm,
+      routeDistanceKm: actualTripDistanceKm,
       tankCapacityLiters: tankCapacityLiters,
       consumptionPer100km: consumptionPer100km,
       currentFuelFraction: currentFuelFraction,
@@ -544,6 +571,7 @@ class AiCopilotService {
   /// Asks the LLM for a short, dynamic intro for the multi-stop strategy (used with UI Cards).
   Future<String> getMultiStopIntroMessage({
     required RefuelStrategy strategy,
+    bool isRoundTrip = false,
   }) async {
     if (!strategy.isProfitable) {
       return 'Lo sentimos, no hay suficientes gasolineras en nuestra base de datos para planificar este viaje completo, o tu autonomía es insuficiente. Mostramos la cobertura disponible.';
@@ -551,6 +579,7 @@ class AiCopilotService {
     final stopsInfo = strategy.stops.map((s) => s.station.name).join(', ');
     
     final userPrompt = 'Datos de la estrategia calculada:\n'
+        '- Tipo de trayecto: ${isRoundTrip ? "Ida y vuelta (vuelta en sentido inverso por el mismo camino)" : "Solo ida"}\n'
         '- Paradas: ${strategy.numberOfStops} en $stopsInfo\n'
         '- Coste total: ${strategy.totalCost.toStringAsFixed(2)} €\n'
         '- Ahorro total: ${strategy.totalSavings.toStringAsFixed(2)} €\n'
