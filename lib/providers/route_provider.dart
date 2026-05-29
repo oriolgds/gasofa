@@ -61,7 +61,7 @@ class RouteProvider extends ChangeNotifier {
   bool get isActive => _routeMode == RouteMode.active;
   bool get isLoading => _routeMode == RouteMode.loading;
   bool get isInputting => _routeMode == RouteMode.inputting;
-  bool get hasCopilot => _copilotMessage != null && _copilotAnalysis != null;
+  bool get hasCopilot => _copilotAnalysis != null;
 
   // ── Public API ─────────────────────────────────────────────────────────────
 
@@ -230,6 +230,7 @@ class RouteProvider extends ChangeNotifier {
     required double consumptionPer100km,
     required double currentFuelFraction,
     required FuelType fuelType,
+    bool isRoundTrip = false,
   }) async {
     if (_routeResult == null || _origin == null) return;
 
@@ -251,11 +252,13 @@ class RouteProvider extends ChangeNotifier {
       currentFuelFraction: currentFuelFraction,
       candidateStations: enrichedStations,
       fuelType: fuelType,
+      isRoundTrip: isRoundTrip,
     );
     notifyListeners(); // Show cards immediately
 
     final introMessage = await _copilot.getMultiStopIntroMessage(
       strategy: _refuelStrategy!,
+      isRoundTrip: isRoundTrip,
     );
     
     _copilotDetailedMessage = introMessage;
@@ -276,6 +279,10 @@ class RouteProvider extends ChangeNotifier {
       extraDistanceKm: _bestDetour!.extraDistanceKm,
     );
 
+    // Assign analysis synchronously so the banner can render instantly
+    _copilotAnalysis = analysis;
+    notifyListeners();
+
     // 1. Fetch short message first to show in the banner immediately
     final message = await _copilot.getCopilotMessage(
       analysis: analysis,
@@ -285,7 +292,6 @@ class RouteProvider extends ChangeNotifier {
       extraDistanceKm: _bestDetour!.extraDistanceKm,
     );
 
-    _copilotAnalysis = analysis;
     _copilotMessage = message;
     notifyListeners();
 

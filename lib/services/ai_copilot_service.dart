@@ -109,8 +109,13 @@ class AiCopilotService {
     double litersToRefuel = defaultLiters,
   }) {
     final grossSavings = (routePrice - detourPrice) * litersToRefuel;
-    final detourCost =
+    final detourFuelCost =
         (extraDistanceKm * consumptionPer100km / 100) * detourPrice;
+    
+    // Time and wear penalty for the deviation (e.g. 0.25€ per extra km)
+    final deviationTimePenalty = extraDistanceKm * 0.25;
+    
+    final detourCost = detourFuelCost + deviationTimePenalty;
     final netSavings = grossSavings - detourCost;
 
     return DetourAnalysis(
@@ -128,119 +133,383 @@ class AiCopilotService {
     required double currentFuelFraction, // 0.1 to 1.0
     required List<StationOnRoute> candidateStations,
     required FuelType fuelType,
+    bool isRoundTrip = false,
   }) {
-    final double currentVolume = tankCapacityLiters * currentFuelFraction;
-    final double maxRangeKm = (tankCapacityLiters / consumptionPer100km) * 100;
-    final double currentRangeKm = (currentVolume / consumptionPer100km) * 100;
+    // 1. Filter out candidate stations with missing prices
+    final List<StationOnRoute> baseStations = candidateStations
+        .where((s) => s.station.getPrice(fuelType) != null && s.station.getPrice(fuelType)! > 0)
+        .toList();
+
+    // 2. Build the topologically sorted list of stations for the journey
+    final List<StationOnRoute> sortedStations = [];
+    if (isRoundTrip) {
+      // Outbound leg (0 to routeDistanceKm)
+      for (final s in baseStations) {
+        sortedStations.add(StationOnRoute(
+          station: s.station,
+          extraDistanceKm: s.extraDistanceKm,
+          distanceFromOriginKm: s.distanceFromOriginKm,
+        ));
+      }
+      // Return leg (routeDistanceKm to 2 * routeDistanceKm)
+      for (final s in baseStations) {
+        sortedStations.add(StationOnRoute(
+          station: s.station,
+          extraDistanceKm: s.extraDistanceKm,
+          distanceFromOriginKm: 2 * routeDistanceKm - s.distanceFromOriginKm,
+        ));
+      }
+    } else {
+      for (final s in baseStations) {
+        sortedStations.add(s);
+      }
+    }
+
+    sortedStations.sort((a, b) => a.distanceFromOriginKm.compareTo(b.distanceFromOriginKm));
 
     final double baselinePrice = candidateStations.isNotEmpty 
         ? candidateStations.map((s) => s.station.getPrice(fuelType) ?? 1.6).reduce(max)
         : 1.6;
 
-    // Option 1: Current range is enough for the trip. 
-    // We still suggest 1 stop (the cheapest) to fill up, as requested "minimum fill one time".
-    if (currentRangeKm >= routeDistanceKm) {
-       final cheapest = candidateStations.where((s) => s.distanceFromOriginKm <= currentRangeKm).firstOrNull;
-       if (cheapest != null) {
-          final price = cheapest.station.getPrice(fuelType) ?? 0;
-          if (price > 0) {
-            final distanceToStation = cheapest.distanceFromOriginKm;
-            final volumeAtStation = currentVolume - (distanceToStation * consumptionPer100km / 100);
-            final litersToFill = tankCapacityLiters - volumeAtStation;
-            final cost = litersToFill * price;
-            return RefuelStrategy(
-               numberOfStops: 1,
-               stops: [RefuelStop(station: cheapest.station, extraDistanceKm: cheapest.extraDistanceKm, pricePerLiter: price, litersToFill: litersToFill, cost: cost, distanceFromOriginKm: distanceToStation)],
-               totalCost: cost,
-               totalSavings: (baselinePrice - price) * litersToFill,
-               isProfitable: true,
+    final double dpCreditPrice = candidateStations.isNotEmpty 
+        ? candidateStations.map((s) => s.station.getPrice(fuelType) ?? 1.6).reduce(min) + 0.001
+        : 1.6;
+
+    final double actualTripDistanceKm = isRoundTrip ? 2 * routeDistanceKm : routeDistanceKm;
+    final double step = 0.5;
+    
+    // We try to solve with a safety reserve of 15% first.
+    // If that fails, we retry with 0% reserve.
+    RefuelStrategy? strategy = _tryDpStrategy(
+      routeDistanceKm: actualTripDistanceKm,
+      tankCapacityLiters: tankCapacityLiters,
+      consumptionPer100km: consumptionPer100km,
+      currentFuelFraction: currentFuelFraction,
+      sortedStations: sortedStations,
+      fuelType: fuelType,
+      safetyReserveLiters: tankCapacityLiters * 0.15,
+      baselinePrice: baselinePrice,
+      dpCreditPrice: dpCreditPrice,
+      step: step,
+    );
+    
+    if (strategy != null) {
+      return strategy;
+    }
+    
+    // Fallback 1: Retry with 0% safety reserve (run it close to empty if stations are sparse)
+    strategy = _tryDpStrategy(
+      routeDistanceKm: actualTripDistanceKm,
+      tankCapacityLiters: tankCapacityLiters,
+      consumptionPer100km: consumptionPer100km,
+      currentFuelFraction: currentFuelFraction,
+      sortedStations: sortedStations,
+      fuelType: fuelType,
+      safetyReserveLiters: 0.0,
+      baselinePrice: baselinePrice,
+      dpCreditPrice: dpCreditPrice,
+      step: step,
+    );
+    
+    if (strategy != null) {
+      return strategy;
+    }
+    
+    // Fallback 2: If physically impossible to reach the destination due to huge gaps,
+    // find the furthest station we can reach and return a best-effort strategy to get there.
+    return _bestEffortStrategy(
+      routeDistanceKm: actualTripDistanceKm,
+      tankCapacityLiters: tankCapacityLiters,
+      consumptionPer100km: consumptionPer100km,
+      currentFuelFraction: currentFuelFraction,
+      sortedStations: sortedStations,
+      fuelType: fuelType,
+      baselinePrice: baselinePrice,
+      step: step,
+    );
+  }
+
+  RefuelStrategy? _tryDpStrategy({
+    required double routeDistanceKm,
+    required double tankCapacityLiters,
+    required double consumptionPer100km,
+    required double currentFuelFraction,
+    required List<StationOnRoute> sortedStations,
+    required FuelType fuelType,
+    required double safetyReserveLiters,
+    required double baselinePrice,
+    required double dpCreditPrice,
+    required double step,
+  }) {
+    final int numStations = sortedStations.length;
+    final List<double> dists = List<double>.filled(numStations + 2, 0.0);
+    final List<double> prices = List<double>.filled(numStations + 2, 0.0);
+    
+    dists[0] = 0.0;
+    prices[0] = 0.0;
+    
+    for (int i = 0; i < numStations; i++) {
+      dists[i + 1] = sortedStations[i].distanceFromOriginKm;
+      prices[i + 1] = sortedStations[i].station.getPrice(fuelType)!;
+    }
+    
+    dists[numStations + 1] = routeDistanceKm;
+    prices[numStations + 1] = 0.0;
+    
+    final int maxFuelIdx = (tankCapacityLiters / step).round();
+    
+    final double currentVolume = tankCapacityLiters * currentFuelFraction;
+    final double actualSafetyReserve = min(safetyReserveLiters, currentVolume);
+    final int minFuelIdx = (actualSafetyReserve / step).round().clamp(0, maxFuelIdx);
+    
+    final int startFuelIdx = (currentVolume / step).round().clamp(0, maxFuelIdx);
+    
+    final List<List<_DpState?>> dp = List.generate(
+      numStations + 2,
+      (_) => List<_DpState?>.filled(maxFuelIdx + 1, null),
+    );
+    
+    dp[0][startFuelIdx] = const _DpState(0.0, []);
+    const double stopPenalty = 3.00; // penalty of 3.00 € per stop
+    
+    for (int i = 0; i <= numStations; i++) {
+      // 1. Refuel step at i (only if i is a valid gas station)
+      if (i > 0 && i <= numStations) {
+        final double price = prices[i];
+        final StationOnRoute sor = sortedStations[i - 1];
+        
+        for (int fuelArriveIdx = 0; fuelArriveIdx <= maxFuelIdx; fuelArriveIdx++) {
+          final _DpState? stateArrive = dp[i][fuelArriveIdx];
+          if (stateArrive == null) continue;
+          
+          for (int fuelLeaveIdx = fuelArriveIdx + 1; fuelLeaveIdx <= maxFuelIdx; fuelLeaveIdx++) {
+            final double litersToFill = (fuelLeaveIdx - fuelArriveIdx) * step;
+            if (litersToFill < 10.0 && fuelLeaveIdx != maxFuelIdx) continue;
+            
+            final double refuelCost = litersToFill * price;
+            
+            // Apply time/wear penalty for the extra deviation distance
+            final double timePenalty = sor.extraDistanceKm * 0.25;
+            final double stepPenalty = stopPenalty + timePenalty;
+            
+            final double totalCost = stateArrive.cost + refuelCost + stepPenalty;
+            
+            final RefuelStop newStop = RefuelStop(
+              station: sor.station,
+              extraDistanceKm: sor.extraDistanceKm,
+              pricePerLiter: price,
+              litersToFill: litersToFill,
+              cost: refuelCost,
+              distanceFromOriginKm: sor.distanceFromOriginKm,
             );
+            
+            final List<RefuelStop> newStops = [...stateArrive.stops, newStop];
+            final _DpState candidateState = _DpState(totalCost, newStops);
+            
+            final _DpState? existing = dp[i][fuelLeaveIdx];
+            if (existing == null || candidateState.cost < existing.cost) {
+              dp[i][fuelLeaveIdx] = candidateState;
+            }
           }
-       }
-       return const RefuelStrategy(numberOfStops: 0, stops: [], totalCost: 0, totalSavings: 0, isProfitable: true);
-    }
-
-    // Option 2: 1 Stop
-    RefuelStrategy? best1Stop;
-    double minCost1 = double.infinity;
-    for (var s in candidateStations) {
-       if (s.distanceFromOriginKm > currentRangeKm) continue;
-       if (s.distanceFromOriginKm + maxRangeKm < routeDistanceKm) continue;
-       
-       final price = s.station.getPrice(fuelType) ?? 0;
-       if (price == 0) continue;
-       final volumeAtStation = currentVolume - (s.distanceFromOriginKm * consumptionPer100km / 100);
-       final litersToFill = tankCapacityLiters - volumeAtStation;
-       final cost = litersToFill * price;
-
-       if (cost < minCost1) {
-          minCost1 = cost;
-          best1Stop = RefuelStrategy(
-             numberOfStops: 1,
-             stops: [RefuelStop(station: s.station, extraDistanceKm: s.extraDistanceKm, pricePerLiter: price, litersToFill: litersToFill, cost: cost, distanceFromOriginKm: s.distanceFromOriginKm)],
-             totalCost: cost,
-             totalSavings: (baselinePrice - price) * litersToFill,
-             isProfitable: true,
-          );
-       }
-    }
-
-    // Option 3: 2 Stops
-    RefuelStrategy? best2Stop;
-    double minCost2 = double.infinity;
-    if (best1Stop == null) {
-      for (var s1 in candidateStations) {
-         if (s1.distanceFromOriginKm > currentRangeKm) continue;
-         final price1 = s1.station.getPrice(fuelType) ?? 0;
-         if (price1 == 0) continue;
-         final volumeAtS1 = currentVolume - (s1.distanceFromOriginKm * consumptionPer100km / 100);
-         
-         for (var s2 in candidateStations) {
-            if (s2.distanceFromOriginKm <= s1.distanceFromOriginKm) continue;
-            if (s2.distanceFromOriginKm > s1.distanceFromOriginKm + maxRangeKm) continue;
-            if (s2.distanceFromOriginKm + maxRangeKm < routeDistanceKm) continue;
-            
-            final price2 = s2.station.getPrice(fuelType) ?? 0;
-            if (price2 == 0) continue;
-            
-            double fillS1 = 0;
-            double fillS2 = 0;
-            
-            if (price1 < price2) {
-               fillS1 = tankCapacityLiters - volumeAtS1;
-               final volumeAtS2 = tankCapacityLiters - ((s2.distanceFromOriginKm - s1.distanceFromOriginKm) * consumptionPer100km / 100);
-               fillS2 = tankCapacityLiters - volumeAtS2;
-            } else {
-               final neededToReachS2 = ((s2.distanceFromOriginKm - s1.distanceFromOriginKm) * consumptionPer100km / 100);
-               fillS1 = neededToReachS2 * 1.1; // 10% buffer
-               if (fillS1 + volumeAtS1 > tankCapacityLiters) fillS1 = tankCapacityLiters - volumeAtS1;
-               
-               final volumeAtS2 = volumeAtS1 + fillS1 - neededToReachS2;
-               fillS2 = tankCapacityLiters - volumeAtS2;
-            }
-            
-            final cost = (fillS1 * price1) + (fillS2 * price2);
-            if (cost < minCost2) {
-               minCost2 = cost;
-               best2Stop = RefuelStrategy(
-                  numberOfStops: 2,
-                  stops: [
-                     RefuelStop(station: s1.station, extraDistanceKm: s1.extraDistanceKm, pricePerLiter: price1, litersToFill: fillS1, cost: fillS1*price1, distanceFromOriginKm: s1.distanceFromOriginKm),
-                     RefuelStop(station: s2.station, extraDistanceKm: s2.extraDistanceKm, pricePerLiter: price2, litersToFill: fillS2, cost: fillS2*price2, distanceFromOriginKm: s2.distanceFromOriginKm),
-                  ],
-                  totalCost: cost,
-                  totalSavings: (baselinePrice * (fillS1+fillS2)) - cost,
-                  isProfitable: true,
-               );
-            }
-         }
+        }
+      }
+      
+      // 2. Drive step from i to j
+      for (int fuelLeaveIdx = minFuelIdx; fuelLeaveIdx <= maxFuelIdx; fuelLeaveIdx++) {
+        final _DpState? stateLeave = dp[i][fuelLeaveIdx];
+        if (stateLeave == null) continue;
+        
+        final double fuelLeave = fuelLeaveIdx * step;
+        
+        for (int j = i + 1; j <= numStations + 1; j++) {
+          final double extraDistI = (i > 0 && i <= numStations) ? sortedStations[i - 1].extraDistanceKm / 2 : 0.0;
+          final double extraDistJ = (j > 0 && j <= numStations) ? sortedStations[j - 1].extraDistanceKm / 2 : 0.0;
+          
+          final double dist = (dists[j] - dists[i]) + extraDistI + extraDistJ;
+          final double fuelConsumed = dist * consumptionPer100km / 100;
+          
+          final double minArrival = j == numStations + 1 ? 2.0 : actualSafetyReserve;
+          if (fuelLeave < fuelConsumed + minArrival) {
+            continue;
+          }
+          
+          final double fuelArriveJ = fuelLeave - fuelConsumed;
+          final int fuelArriveIdxJ = (fuelArriveJ / step).round().clamp(0, maxFuelIdx);
+          
+          final _DpState candidateState = _DpState(stateLeave.cost, stateLeave.stops);
+          final _DpState? existing = dp[j][fuelArriveIdxJ];
+          if (existing == null || candidateState.cost < existing.cost) {
+            dp[j][fuelArriveIdxJ] = candidateState;
+          }
+        }
       }
     }
-
-    if (best1Stop != null) return best1Stop;
-    if (best2Stop != null) return best2Stop;
     
-    return const RefuelStrategy(numberOfStops: 0, stops: [], totalCost: 0, totalSavings: 0, isProfitable: false);
+    // Choose the best state at the destination (node numStations + 1)
+    // We factor in the credit for the fuel arriving at the destination:
+    // netCost = total_purchased_cost - (fuelArrive_destination) * dpCreditPrice
+    _DpState? bestState;
+    double minNetCost = double.infinity;
+    for (int fuelIdx = 0; fuelIdx <= maxFuelIdx; fuelIdx++) {
+      final _DpState? state = dp[numStations + 1][fuelIdx];
+      if (state == null) continue;
+      
+      final double fuelArrive = fuelIdx * step;
+      final double netCost = state.cost - (fuelArrive * dpCreditPrice);
+      if (netCost < minNetCost) {
+        minNetCost = netCost;
+        bestState = state;
+      }
+    }
+    
+    if (bestState == null) return null;
+    
+    final double totalLiters = bestState.stops.map((s) => s.litersToFill).fold(0.0, (a, b) => a + b);
+    final double totalCost = bestState.stops.map((s) => s.cost).fold(0.0, (a, b) => a + b);
+    final double totalSavings = (baselinePrice * totalLiters) - totalCost;
+    
+    return RefuelStrategy(
+      numberOfStops: bestState.stops.length,
+      stops: bestState.stops,
+      totalCost: totalCost,
+      totalSavings: max(0.0, totalSavings),
+      isProfitable: true,
+    );
+  }
+
+  RefuelStrategy _bestEffortStrategy({
+    required double routeDistanceKm,
+    required double tankCapacityLiters,
+    required double consumptionPer100km,
+    required double currentFuelFraction,
+    required List<StationOnRoute> sortedStations,
+    required FuelType fuelType,
+    required double baselinePrice,
+    required double step,
+  }) {
+    final int numStations = sortedStations.length;
+    final List<double> dists = List<double>.filled(numStations + 2, 0.0);
+    final List<double> prices = List<double>.filled(numStations + 2, 0.0);
+    
+    dists[0] = 0.0;
+    prices[0] = 0.0;
+    
+    for (int i = 0; i < numStations; i++) {
+      dists[i + 1] = sortedStations[i].distanceFromOriginKm;
+      prices[i + 1] = sortedStations[i].station.getPrice(fuelType)!;
+    }
+    
+    dists[numStations + 1] = routeDistanceKm;
+    prices[numStations + 1] = 0.0;
+    
+    final int maxFuelIdx = (tankCapacityLiters / step).round();
+    
+    final double currentVolume = tankCapacityLiters * currentFuelFraction;
+    final int startFuelIdx = (currentVolume / step).round().clamp(0, maxFuelIdx);
+    
+    final List<List<_DpState?>> dp = List.generate(
+      numStations + 2,
+      (_) => List<_DpState?>.filled(maxFuelIdx + 1, null),
+    );
+    
+    dp[0][startFuelIdx] = const _DpState(0.0, []);
+    const double stopPenalty = 1.50;
+    
+    for (int i = 0; i <= numStations; i++) {
+      // 1. Refuel step at i
+      if (i > 0 && i <= numStations) {
+        final double price = prices[i];
+        final StationOnRoute sor = sortedStations[i - 1];
+        
+        for (int fuelArriveIdx = 0; fuelArriveIdx <= maxFuelIdx; fuelArriveIdx++) {
+          final _DpState? stateArrive = dp[i][fuelArriveIdx];
+          if (stateArrive == null) continue;
+          
+          for (int fuelLeaveIdx = fuelArriveIdx + 1; fuelLeaveIdx <= maxFuelIdx; fuelLeaveIdx++) {
+            final double litersToFill = (fuelLeaveIdx - fuelArriveIdx) * step;
+            final double refuelCost = litersToFill * price;
+            final double totalCost = stateArrive.cost + refuelCost + stopPenalty;
+            
+            final RefuelStop newStop = RefuelStop(
+              station: sor.station,
+              extraDistanceKm: sor.extraDistanceKm,
+              pricePerLiter: price,
+              litersToFill: litersToFill,
+              cost: refuelCost,
+              distanceFromOriginKm: sor.distanceFromOriginKm,
+            );
+            
+            final List<RefuelStop> newStops = [...stateArrive.stops, newStop];
+            final _DpState candidateState = _DpState(totalCost, newStops);
+            
+            final _DpState? existing = dp[i][fuelLeaveIdx];
+            if (existing == null || candidateState.cost < existing.cost) {
+              dp[i][fuelLeaveIdx] = candidateState;
+            }
+          }
+        }
+      }
+      
+      // 2. Drive step from i to j
+      for (int fuelLeaveIdx = 0; fuelLeaveIdx <= maxFuelIdx; fuelLeaveIdx++) {
+        final _DpState? stateLeave = dp[i][fuelLeaveIdx];
+        if (stateLeave == null) continue;
+        
+        final double fuelLeave = fuelLeaveIdx * step;
+        
+        for (int j = i + 1; j <= numStations + 1; j++) {
+          final double dist = dists[j] - dists[i];
+          final double fuelConsumed = dist * consumptionPer100km / 100;
+          
+          final double minArrival = j == numStations + 1 ? 2.0 : 0.0;
+          if (fuelLeave < fuelConsumed + minArrival) {
+            continue;
+          }
+          
+          final double fuelArriveJ = fuelLeave - fuelConsumed;
+          final int fuelArriveIdxJ = (fuelArriveJ / step).round().clamp(0, maxFuelIdx);
+          
+          final _DpState candidateState = _DpState(stateLeave.cost, stateLeave.stops);
+          final _DpState? existing = dp[j][fuelArriveIdxJ];
+          if (existing == null || candidateState.cost < existing.cost) {
+            dp[j][fuelArriveIdxJ] = candidateState;
+          }
+        }
+      }
+    }
+    
+    // Find the furthest reachable node backwards from numStations down to 1
+    for (int i = numStations; i >= 1; i--) {
+      _DpState? bestState;
+      for (int fuelIdx = 0; fuelIdx <= maxFuelIdx; fuelIdx++) {
+        final _DpState? state = dp[i][fuelIdx];
+        if (state == null) continue;
+        if (bestState == null || state.cost < bestState.cost) {
+          bestState = state;
+        }
+      }
+      if (bestState != null) {
+        final double totalLiters = bestState.stops.map((s) => s.litersToFill).fold(0.0, (a, b) => a + b);
+        final double totalCost = bestState.stops.map((s) => s.cost).fold(0.0, (a, b) => a + b);
+        final double totalSavings = (baselinePrice * totalLiters) - totalCost;
+        
+        return RefuelStrategy(
+          numberOfStops: bestState.stops.length,
+          stops: bestState.stops,
+          totalCost: totalCost,
+          totalSavings: max(0.0, totalSavings),
+          isProfitable: false,
+        );
+      }
+    }
+    
+    return const RefuelStrategy(
+      numberOfStops: 0,
+      stops: [],
+      totalCost: 0.0,
+      totalSavings: 0.0,
+      isProfitable: false,
+    );
   }
 
   // ── 2. AI message with strict fallback ─────────────────────────────────────
@@ -324,10 +593,15 @@ class AiCopilotService {
   /// Asks the LLM for a short, dynamic intro for the multi-stop strategy (used with UI Cards).
   Future<String> getMultiStopIntroMessage({
     required RefuelStrategy strategy,
+    bool isRoundTrip = false,
   }) async {
+    if (!strategy.isProfitable) {
+      return 'Lo sentimos, no hay suficientes gasolineras en nuestra base de datos para planificar este viaje completo, o tu autonomía es insuficiente. Mostramos la cobertura disponible.';
+    }
     final stopsInfo = strategy.stops.map((s) => s.station.name).join(', ');
     
     final userPrompt = 'Datos de la estrategia calculada:\n'
+        '- Tipo de trayecto: ${isRoundTrip ? "Ida y vuelta (vuelta en sentido inverso por el mismo camino)" : "Solo ida"}\n'
         '- Paradas: ${strategy.numberOfStops} en $stopsInfo\n'
         '- Coste total: ${strategy.totalCost.toStringAsFixed(2)} €\n'
         '- Ahorro total: ${strategy.totalSavings.toStringAsFixed(2)} €\n'
@@ -553,4 +827,10 @@ class AiCopilotService {
 
     return fallback;
   }
+}
+
+class _DpState {
+  final double cost;
+  final List<RefuelStop> stops;
+  const _DpState(this.cost, this.stops);
 }

@@ -16,6 +16,8 @@ class PreferencesService {
   // Copilot Vehicle Settings
   static const String _keyTankCapacity = 'tank_capacity';
   static const String _keyFuelConsumption = 'fuel_consumption';
+  static const String _keyFuelFraction = 'fuel_fraction';
+  static const String _keyIsRoundTrip = 'is_round_trip';
 
   static PreferencesService? _instance;
   late SharedPreferences _prefs;
@@ -131,5 +133,17 @@ class PreferencesService {
 
   Future<void> setFuelConsumption(double lPer100km) async {
     await _prefs.setDouble(_keyFuelConsumption, lPer100km);
+  }
+
+  double get fuelFraction => _prefs.getDouble(_keyFuelFraction) ?? 0.5;
+
+  Future<void> setFuelFraction(double fraction) async {
+    await _prefs.setDouble(_keyFuelFraction, fraction);
+  }
+
+  bool get isRoundTrip => _prefs.getBool(_keyIsRoundTrip) ?? false;
+
+  Future<void> setIsRoundTrip(bool isRoundTrip) async {
+    await _prefs.setBool(_keyIsRoundTrip, isRoundTrip);
   }
 }

@@ -8,7 +8,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:provider/provider.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
@@ -19,6 +18,7 @@ import '../providers/route_provider.dart';
 import '../providers/gas_stations_provider.dart';
 import '../screens/station_detail_screen.dart';
 import 'bouncing_widget.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Shows the copilot bottom sheet as a modal.
 void showCopilotSheet(BuildContext context) {
@@ -45,11 +45,23 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
   double _tankCapacity = 50.0;
   double _consumption = 6.5;
   double _fuelFraction = 0.5;
+  bool _isRoundTrip = false;
+  late final TextEditingController _tankCapacityController;
+  late final TextEditingController _consumptionController;
 
   @override
   void initState() {
     super.initState();
+    _tankCapacityController = TextEditingController(text: _tankCapacity.toString());
+    _consumptionController = TextEditingController(text: _consumption.toString());
     _loadPrefs();
+  }
+
+  @override
+  void dispose() {
+    _tankCapacityController.dispose();
+    _consumptionController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadPrefs() async {
@@ -58,6 +70,10 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
       setState(() {
         _tankCapacity = prefs.tankCapacity;
         _consumption = prefs.fuelConsumption;
+        _fuelFraction = prefs.fuelFraction;
+        _isRoundTrip = prefs.isRoundTrip;
+        _tankCapacityController.text = _tankCapacity.toString();
+        _consumptionController.text = _consumption.toString();
       });
     }
   }
@@ -66,6 +82,8 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
     final prefs = await PreferencesService.getInstance();
     await prefs.setTankCapacity(_tankCapacity);
     await prefs.setFuelConsumption(_consumption);
+    await prefs.setFuelFraction(_fuelFraction);
+    await prefs.setIsRoundTrip(_isRoundTrip);
 
     setState(() => _formSubmitted = true);
 
@@ -78,6 +96,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
       consumptionPer100km: _consumption,
       currentFuelFraction: _fuelFraction,
       fuelType: gs.selectedFuelType,
+      isRoundTrip: _isRoundTrip,
     );
   }
 
@@ -214,7 +233,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
           children: [
             Expanded(
               child: TextFormField(
-                initialValue: _tankCapacity.toString(),
+                controller: _tankCapacityController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   labelText: 'Capacidad depósito (L)',
@@ -227,7 +246,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
             const SizedBox(width: 12),
             Expanded(
               child: TextFormField(
-                initialValue: _consumption.toString(),
+                controller: _consumptionController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   labelText: 'Consumo (L/100km)',
@@ -235,6 +254,61 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                   prefixIcon: const Icon(Icons.speed),
                 ),
                 onChanged: (v) => _consumption = double.tryParse(v) ?? 6.5,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Tipo de trayecto:',
+          style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: ChoiceChip(
+                label: const Center(child: Text('Solo ida')),
+                selected: !_isRoundTrip,
+                onSelected: (selected) {
+                  if (selected) setState(() => _isRoundTrip = false);
+                },
+                avatar: Icon(
+                  Icons.trending_flat,
+                  size: 16,
+                  color: !_isRoundTrip 
+                      ? theme.colorScheme.primary 
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+                selectedColor: theme.colorScheme.primary.withAlpha(40),
+                checkmarkColor: theme.colorScheme.primary,
+                labelStyle: TextStyle(
+                  color: !_isRoundTrip ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                  fontWeight: !_isRoundTrip ? FontWeight.bold : FontWeight.normal,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ChoiceChip(
+                label: const Center(child: Text('Ida y vuelta')),
+                selected: _isRoundTrip,
+                onSelected: (selected) {
+                  if (selected) setState(() => _isRoundTrip = true);
+                },
+                avatar: Icon(
+                  Icons.sync,
+                  size: 16,
+                  color: _isRoundTrip 
+                      ? theme.colorScheme.primary 
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+                selectedColor: theme.colorScheme.primary.withAlpha(40),
+                checkmarkColor: theme.colorScheme.primary,
+                labelStyle: TextStyle(
+                  color: _isRoundTrip ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                  fontWeight: _isRoundTrip ? FontWeight.bold : FontWeight.normal,
+                ),
               ),
             ),
           ],
@@ -365,10 +439,78 @@ class _CopilotResult extends StatelessWidget {
     this.introMessage,
   });
 
+  Future<void> _exportToGoogleMaps(BuildContext context, RouteProvider rp) async {
+    final origin = rp.origin;
+    final destination = rp.destination;
+    if (origin == null || destination == null) return;
+
+    final double oneWayDistance = rp.routeResult?.distanceKm ?? 0.0;
+    
+    // Build waypoints
+    final List<String> waypointCoords = [];
+    final bool isRoundTrip = strategy.stops.any((s) => s.distanceFromOriginKm > oneWayDistance);
+
+    // If it's a round trip:
+    // Outbound stops, then destination itself, then return stops, ending at origin.
+    if (isRoundTrip) {
+      // 1. Outbound stops
+      for (final stop in strategy.stops) {
+        if (stop.distanceFromOriginKm <= oneWayDistance) {
+          waypointCoords.add('${stop.station.latitude},${stop.station.longitude}');
+        }
+      }
+      // 2. The turnaround destination
+      waypointCoords.add('${destination.lat},${destination.lng}');
+      // 3. Return stops
+      for (final stop in strategy.stops) {
+        if (stop.distanceFromOriginKm > oneWayDistance) {
+          waypointCoords.add('${stop.station.latitude},${stop.station.longitude}');
+        }
+      }
+    } else {
+      // One-way: just the stops
+      for (final stop in strategy.stops) {
+        waypointCoords.add('${stop.station.latitude},${stop.station.longitude}');
+      }
+    }
+
+    final String originStr = '${origin.lat},${origin.lng}';
+    final String destinationStr = isRoundTrip ? '${origin.lat},${origin.lng}' : '${destination.lat},${destination.lng}';
+    
+    final String waypointsStr = waypointCoords.join('|');
+    
+    final Uri googleMapsUri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1'
+      '&origin=${Uri.encodeComponent(originStr)}'
+      '&destination=${Uri.encodeComponent(destinationStr)}'
+      '${waypointsStr.isNotEmpty ? '&waypoints=${Uri.encodeComponent(waypointsStr)}' : ''}'
+      '&travelmode=driving'
+    );
+
+    try {
+      if (await canLaunchUrl(googleMapsUri)) {
+        await launchUrl(googleMapsUri, mode: LaunchMode.externalApplication);
+      } else {
+        await launchUrl(googleMapsUri, mode: LaunchMode.platformDefault);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo abrir Google Maps: $e'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final rp = context.read<RouteProvider>();
+    final oneWayDistance = rp.routeResult?.distanceKm ?? 0.0;
 
     Widget buildIntro() {
       if (introMessage == null) {
@@ -403,20 +545,204 @@ class _CopilotResult extends StatelessWidget {
       );
     }
 
-    if (strategy.numberOfStops == 0) {
+    if (!strategy.isProfitable) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: theme.colorScheme.primaryContainer.withAlpha(isDark ? 80 : 40),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.colorScheme.primary.withAlpha(50)),
+          color: theme.colorScheme.errorContainer.withAlpha(isDark ? 50 : 30),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: theme.colorScheme.error.withAlpha(40), width: 1.5),
         ),
         child: Column(
           children: [
-            Icon(Icons.check_circle_outline, color: theme.colorScheme.primary, size: 48),
-            const SizedBox(height: 12),
-            buildIntro(),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.error.withAlpha(20),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.warning_amber_rounded,
+                color: theme.colorScheme.error,
+                size: 40,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Ruta fuera de cobertura',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: theme.colorScheme.onSurface,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'No hay suficientes gasolineras disponibles en la base de datos para planificar esta ruta hasta el final, o tu vehículo no tiene autonomía suficiente para cubrir la distancia entre estaciones.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontSize: 14,
+                height: 1.4,
+              ),
+            ),
+            if (introMessage != null && introMessage!.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface.withAlpha(150),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: theme.colorScheme.outlineVariant.withAlpha(50)),
+                ),
+                child: Text(
+                  introMessage!,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: theme.colorScheme.onSurface,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+            ],
+            if (strategy.stops.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => _exportToGoogleMaps(context, rp),
+                icon: Icon(Icons.navigation_rounded, color: theme.colorScheme.primary),
+                label: const Text('Exportar a Google Maps', style: TextStyle(fontWeight: FontWeight.bold)),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  side: BorderSide(color: theme.colorScheme.primary.withAlpha(150), width: 1.5),
+                  foregroundColor: theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Paradas posibles en zona de cobertura:',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...strategy.stops.asMap().entries.map((e) {
+                final i = e.key;
+                final stop = e.value;
+                final isReturnLeg = oneWayDistance > 0 && stop.distanceFromOriginKm > oneWayDistance;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _StopCard(
+                    stop: stop,
+                    index: i + 1,
+                    isReturnLeg: isReturnLeg,
+                  ),
+                );
+              }),
+            ],
+          ],
+        ),
+      );
+    }
+
+    if (strategy.numberOfStops == 0) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer.withAlpha(isDark ? 50 : 30),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: theme.colorScheme.primary.withAlpha(40), width: 1.5),
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withAlpha(20),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.check_circle_rounded,
+                color: theme.colorScheme.primary,
+                size: 40,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Sin paradas necesarias',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: theme.colorScheme.onSurface,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Tienes combustible suficiente para llegar a tu destino sin necesidad de parar a repostar.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontSize: 14,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface.withAlpha(150),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: theme.colorScheme.outlineVariant.withAlpha(50)),
+              ),
+              child: introMessage == null
+                  ? Shimmer.fromColors(
+                      baseColor: theme.colorScheme.surfaceContainerHighest,
+                      highlightColor: theme.colorScheme.surface,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            height: 10,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            height: 10,
+                            width: 150,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Text(
+                      introMessage!,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.4,
+                        color: theme.colorScheme.onSurface,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+            ),
           ],
         ),
       );
@@ -460,6 +786,18 @@ class _CopilotResult extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: () => _exportToGoogleMaps(context, rp),
+          icon: Icon(Icons.navigation_rounded, color: theme.colorScheme.primary),
+          label: const Text('Exportar a Google Maps', style: TextStyle(fontWeight: FontWeight.bold)),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            side: BorderSide(color: theme.colorScheme.primary.withAlpha(150), width: 1.5),
+            foregroundColor: theme.colorScheme.primary,
+          ),
+        ),
+        const SizedBox(height: 16),
         Text(
           'Estrategia de Paradas',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface),
@@ -468,9 +806,14 @@ class _CopilotResult extends StatelessWidget {
         ...strategy.stops.asMap().entries.map((e) {
           final i = e.key;
           final stop = e.value;
+          final isReturnLeg = oneWayDistance > 0 && stop.distanceFromOriginKm > oneWayDistance;
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: _StopCard(stop: stop, index: i + 1),
+            child: _StopCard(
+              stop: stop,
+              index: i + 1,
+              isReturnLeg: isReturnLeg,
+            ),
           );
         }),
       ],
@@ -481,8 +824,13 @@ class _CopilotResult extends StatelessWidget {
 class _StopCard extends StatelessWidget {
   final RefuelStop stop;
   final int index;
+  final bool isReturnLeg;
 
-  const _StopCard({required this.stop, required this.index});
+  const _StopCard({
+    required this.stop,
+    required this.index,
+    this.isReturnLeg = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -540,12 +888,33 @@ class _StopCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer,
+                  color: isReturnLeg
+                      ? theme.colorScheme.tertiaryContainer
+                      : theme.colorScheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
-                  '${stop.distanceFromOriginKm.toStringAsFixed(0)} km',
-                  style: TextStyle(color: theme.colorScheme.onSecondaryContainer, fontWeight: FontWeight.bold, fontSize: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isReturnLeg ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+                      size: 13,
+                      color: isReturnLeg
+                          ? theme.colorScheme.onTertiaryContainer
+                          : theme.colorScheme.onSecondaryContainer,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${stop.distanceFromOriginKm.toStringAsFixed(0)} km',
+                      style: TextStyle(
+                        color: isReturnLeg
+                            ? theme.colorScheme.onTertiaryContainer
+                            : theme.colorScheme.onSecondaryContainer,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -608,7 +977,7 @@ class _InfoChip extends StatelessWidget {
 /// Compact inline banner shown at the bottom of the map when a route is active
 /// and the copilot has a suggestion ready. Tapping it opens the full sheet.
 class CopilotBanner extends StatelessWidget {
-  final String message;
+  final String? message;
   final DetourAnalysis analysis;
   final GasStation detourStation;
   final GasStation routeStation;
@@ -631,6 +1000,11 @@ class CopilotBanner extends StatelessWidget {
     final profitable = analysis.isProfitable;
     final accentColor =
         profitable ? const Color(0xFF2E7D32) : const Color(0xFFE57373);
+    final isDark = theme.brightness == Brightness.dark;
+    final baseColor =
+        isDark ? const Color(0xFF2A2A2A) : const Color(0xFFE8E8E8);
+    final highlightColor =
+        isDark ? const Color(0xFF3D3D3D) : const Color(0xFFF5F5F5);
 
     return GestureDetector(
       onTap: () => showCopilotSheet(context),
@@ -684,17 +1058,47 @@ class CopilotBanner extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    message,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurface,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      height: 1.3,
-                    ),
-                  ),
+                  message == null
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 4, right: 16),
+                          child: Shimmer.fromColors(
+                            baseColor: baseColor,
+                            highlightColor: highlightColor,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  height: 12,
+                                  width: double.infinity,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  height: 12,
+                                  width: 140,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : Text(
+                          message!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            height: 1.3,
+                          ),
+                        ),
                 ],
               ),
             ),

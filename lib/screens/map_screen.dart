@@ -1051,7 +1051,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 right: 0,
                 bottom: MediaQuery.paddingOf(context).bottom + 8,
                 child: CopilotBanner(
-                  message: routeProvider.copilotMessage!,
+                  message: routeProvider.copilotMessage,
                   analysis: routeProvider.copilotAnalysis!,
                   detourStation: routeProvider.bestDetour!.station,
                   routeStation: routeProvider.routeStation!.station,
