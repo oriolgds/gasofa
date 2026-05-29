@@ -8,7 +8,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:provider/provider.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
@@ -406,17 +405,93 @@ class _CopilotResult extends StatelessWidget {
     if (strategy.numberOfStops == 0) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: theme.colorScheme.primaryContainer.withAlpha(isDark ? 80 : 40),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.colorScheme.primary.withAlpha(50)),
+          color: theme.colorScheme.primaryContainer.withAlpha(isDark ? 50 : 30),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: theme.colorScheme.primary.withAlpha(40), width: 1.5),
         ),
         child: Column(
           children: [
-            Icon(Icons.check_circle_outline, color: theme.colorScheme.primary, size: 48),
-            const SizedBox(height: 12),
-            buildIntro(),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withAlpha(20),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.check_circle_rounded,
+                color: theme.colorScheme.primary,
+                size: 40,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Sin paradas necesarias',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: theme.colorScheme.onSurface,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Tienes combustible suficiente para llegar a tu destino sin necesidad de parar a repostar.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontSize: 14,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface.withAlpha(150),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: theme.colorScheme.outlineVariant.withAlpha(50)),
+              ),
+              child: introMessage == null
+                  ? Shimmer.fromColors(
+                      baseColor: theme.colorScheme.surfaceContainerHighest,
+                      highlightColor: theme.colorScheme.surface,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            height: 10,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            height: 10,
+                            width: 150,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Text(
+                      introMessage!,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.4,
+                        color: theme.colorScheme.onSurface,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+            ),
           ],
         ),
       );
