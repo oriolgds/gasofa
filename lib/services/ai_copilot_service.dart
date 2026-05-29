@@ -258,7 +258,7 @@ class AiCopilotService {
     );
     
     dp[0][startFuelIdx] = const _DpState(0.0, []);
-    const double stopPenalty = 1.50; // penalty of 1.50 € per stop
+    const double stopPenalty = 3.00; // penalty of 3.00 € per stop
     
     for (int i = 0; i <= numStations; i++) {
       // 1. Refuel step at i (only if i is a valid gas station)
@@ -272,6 +272,8 @@ class AiCopilotService {
           
           for (int fuelLeaveIdx = fuelArriveIdx + 1; fuelLeaveIdx <= maxFuelIdx; fuelLeaveIdx++) {
             final double litersToFill = (fuelLeaveIdx - fuelArriveIdx) * step;
+            if (litersToFill < 10.0 && fuelLeaveIdx != maxFuelIdx) continue;
+            
             final double refuelCost = litersToFill * price;
             final double totalCost = stateArrive.cost + refuelCost + stopPenalty;
             

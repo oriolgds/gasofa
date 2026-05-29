@@ -70,6 +70,8 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
       setState(() {
         _tankCapacity = prefs.tankCapacity;
         _consumption = prefs.fuelConsumption;
+        _fuelFraction = prefs.fuelFraction;
+        _isRoundTrip = prefs.isRoundTrip;
         _tankCapacityController.text = _tankCapacity.toString();
         _consumptionController.text = _consumption.toString();
       });
@@ -80,6 +82,8 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
     final prefs = await PreferencesService.getInstance();
     await prefs.setTankCapacity(_tankCapacity);
     await prefs.setFuelConsumption(_consumption);
+    await prefs.setFuelFraction(_fuelFraction);
+    await prefs.setIsRoundTrip(_isRoundTrip);
 
     setState(() => _formSubmitted = true);
 
