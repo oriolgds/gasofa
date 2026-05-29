@@ -160,6 +160,16 @@ class RouteService {
     // Decimate route points to one every ~500m
     final samples = _decimatePoints(routePoints, _sampleEveryMeters);
 
+    final List<double> accumDists = List<double>.filled(samples.length, 0.0);
+    for (int i = 1; i < samples.length; i++) {
+      accumDists[i] = accumDists[i - 1] + _haversineKm(
+        samples[i - 1].latitude,
+        samples[i - 1].longitude,
+        samples[i].latitude,
+        samples[i].longitude,
+      );
+    }
+
     final result = <StationOnRoute>[];
 
     for (final station in stations) {
@@ -167,20 +177,26 @@ class RouteService {
       if (!station.latitude.isFinite || !station.longitude.isFinite) continue;
 
       double minDist = double.infinity;
-      for (final pt in samples) {
+      int closestIdx = 0;
+      for (int i = 0; i < samples.length; i++) {
+        final pt = samples[i];
         final d = _haversineKm(
           station.latitude,
           station.longitude,
           pt.latitude,
           pt.longitude,
         );
-        if (d < minDist) minDist = d;
+        if (d < minDist) {
+          minDist = d;
+          closestIdx = i;
+        }
       }
 
       if (minDist <= radiusKm) {
         result.add(StationOnRoute(
           station: station,
           extraDistanceKm: minDist,
+          distanceFromOriginKm: accumDists[closestIdx],
         ));
       }
     }
@@ -201,13 +217,70 @@ class RouteService {
     return result;
   }
 
-  /// Fetches exact driving distances from origin to the top candidate stations using OSRM table service.
+  /// Fetches exact driving distances from origin to top candidate stations using OSRM table service.
+  /// Spatially distributes candidates along the route to prevent geographic clustering near cheap borders.
   Future<List<StationOnRoute>> enrichWithAccurateDistances(
     LatLng origin,
     List<StationOnRoute> stations, {
-    int limit = 20,
+    int limit = 45,
   }) async {
-    final candidates = stations.take(limit).toList();
+    if (stations.isEmpty) return [];
+
+    // 1. Sort stations by distance from origin to process them sequentially
+    final sortedByDist = List<StationOnRoute>.from(stations);
+    sortedByDist.sort((a, b) => a.distanceFromOriginKm.compareTo(b.distanceFromOriginKm));
+
+    final double maxDist = sortedByDist.last.distanceFromOriginKm;
+
+    // 2. Divide the route into 80 km intervals to guarantee candidate representation along the whole trip
+    final double intervalSize = 80.0;
+    final int numIntervals = (maxDist / intervalSize).ceil();
+
+    final Set<String> selectedIds = {};
+    final List<StationOnRoute> distributedCandidates = [];
+
+    // Create a lookup rank for prices using the original list order (which is sorted by price ascending)
+    final Map<String, int> priceRank = {
+      for (int idx = 0; idx < stations.length; idx++)
+        stations[idx].station.id: idx
+    };
+
+    for (int i = 0; i < numIntervals; i++) {
+      final double start = i * intervalSize;
+      final double end = (i + 1) * intervalSize;
+
+      final intervalStations = sortedByDist
+          .where((s) => s.distanceFromOriginKm >= start && s.distanceFromOriginKm < end)
+          .toList();
+
+      if (intervalStations.isEmpty) continue;
+
+      // Sort by price ascending using price rank
+      intervalStations.sort((a, b) {
+        final ra = priceRank[a.station.id] ?? 999999;
+        final rb = priceRank[b.station.id] ?? 999999;
+        return ra.compareTo(rb);
+      });
+
+      // Select top 2 cheapest stations in this interval
+      for (final s in intervalStations.take(2)) {
+        if (!selectedIds.contains(s.station.id)) {
+          selectedIds.add(s.station.id);
+          distributedCandidates.add(s);
+        }
+      }
+    }
+
+    // 3. Also include the top 10 cheapest stations overall
+    for (final s in stations.take(10)) {
+      if (!selectedIds.contains(s.station.id)) {
+        selectedIds.add(s.station.id);
+        distributedCandidates.add(s);
+      }
+    }
+
+    // Limit to avoid OSRM overload (45 fit in a single OSRM coordinate matrix request)
+    final candidates = distributedCandidates.take(limit).toList();
     if (candidates.isEmpty) return [];
 
     // Max 100 coordinates per request on public OSRM. We use chunks of 50.
@@ -222,7 +295,6 @@ class RouteService {
         if (response.statusCode == 200) {
           final data = jsonDecode(response.body);
           final distances = data['distances'][0] as List<dynamic>;
-          // distances[0] is origin to origin (0.0).
           for (int j = 0; j < chunk.length; j++) {
             final distMeters = (distances[j + 1] as num?)?.toDouble() ?? 0.0;
             candidates[i + j] = StationOnRoute(

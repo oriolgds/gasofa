@@ -402,6 +402,97 @@ class _CopilotResult extends StatelessWidget {
       );
     }
 
+    if (!strategy.isProfitable) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.errorContainer.withAlpha(isDark ? 50 : 30),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: theme.colorScheme.error.withAlpha(40), width: 1.5),
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.error.withAlpha(20),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.warning_amber_rounded,
+                color: theme.colorScheme.error,
+                size: 40,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Ruta fuera de cobertura',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: theme.colorScheme.onSurface,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'No hay suficientes gasolineras disponibles en la base de datos para planificar esta ruta hasta el final, o tu vehículo no tiene autonomía suficiente para cubrir la distancia entre estaciones.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontSize: 14,
+                height: 1.4,
+              ),
+            ),
+            if (introMessage != null && introMessage!.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface.withAlpha(150),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: theme.colorScheme.outlineVariant.withAlpha(50)),
+                ),
+                child: Text(
+                  introMessage!,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: theme.colorScheme.onSurface,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+            ],
+            if (strategy.stops.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Paradas posibles en zona de cobertura:',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...strategy.stops.asMap().entries.map((e) {
+                final i = e.key;
+                final stop = e.value;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _StopCard(stop: stop, index: i + 1),
+                );
+              }),
+            ],
+          ],
+        ),
+      );
+    }
+
     if (strategy.numberOfStops == 0) {
       return Container(
         width: double.infinity,

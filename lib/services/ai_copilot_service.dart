@@ -545,6 +545,9 @@ class AiCopilotService {
   Future<String> getMultiStopIntroMessage({
     required RefuelStrategy strategy,
   }) async {
+    if (!strategy.isProfitable) {
+      return 'Lo sentimos, no hay suficientes gasolineras en nuestra base de datos para planificar este viaje completo, o tu autonomía es insuficiente. Mostramos la cobertura disponible.';
+    }
     final stopsInfo = strategy.stops.map((s) => s.station.name).join(', ');
     
     final userPrompt = 'Datos de la estrategia calculada:\n'
