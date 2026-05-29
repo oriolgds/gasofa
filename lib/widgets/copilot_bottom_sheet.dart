@@ -774,7 +774,7 @@ class _InfoChip extends StatelessWidget {
 /// Compact inline banner shown at the bottom of the map when a route is active
 /// and the copilot has a suggestion ready. Tapping it opens the full sheet.
 class CopilotBanner extends StatelessWidget {
-  final String message;
+  final String? message;
   final DetourAnalysis analysis;
   final GasStation detourStation;
   final GasStation routeStation;
@@ -797,6 +797,11 @@ class CopilotBanner extends StatelessWidget {
     final profitable = analysis.isProfitable;
     final accentColor =
         profitable ? const Color(0xFF2E7D32) : const Color(0xFFE57373);
+    final isDark = theme.brightness == Brightness.dark;
+    final baseColor =
+        isDark ? const Color(0xFF2A2A2A) : const Color(0xFFE8E8E8);
+    final highlightColor =
+        isDark ? const Color(0xFF3D3D3D) : const Color(0xFFF5F5F5);
 
     return GestureDetector(
       onTap: () => showCopilotSheet(context),
@@ -850,17 +855,47 @@ class CopilotBanner extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    message,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurface,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      height: 1.3,
-                    ),
-                  ),
+                  message == null
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 4, right: 16),
+                          child: Shimmer.fromColors(
+                            baseColor: baseColor,
+                            highlightColor: highlightColor,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  height: 12,
+                                  width: double.infinity,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  height: 12,
+                                  width: 140,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : Text(
+                          message!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            height: 1.3,
+                          ),
+                        ),
                 ],
               ),
             ),

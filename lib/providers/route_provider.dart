@@ -61,7 +61,7 @@ class RouteProvider extends ChangeNotifier {
   bool get isActive => _routeMode == RouteMode.active;
   bool get isLoading => _routeMode == RouteMode.loading;
   bool get isInputting => _routeMode == RouteMode.inputting;
-  bool get hasCopilot => _copilotMessage != null && _copilotAnalysis != null;
+  bool get hasCopilot => _copilotAnalysis != null;
 
   // ── Public API ─────────────────────────────────────────────────────────────
 
@@ -276,6 +276,10 @@ class RouteProvider extends ChangeNotifier {
       extraDistanceKm: _bestDetour!.extraDistanceKm,
     );
 
+    // Assign analysis synchronously so the banner can render instantly
+    _copilotAnalysis = analysis;
+    notifyListeners();
+
     // 1. Fetch short message first to show in the banner immediately
     final message = await _copilot.getCopilotMessage(
       analysis: analysis,
@@ -285,7 +289,6 @@ class RouteProvider extends ChangeNotifier {
       extraDistanceKm: _bestDetour!.extraDistanceKm,
     );
 
-    _copilotAnalysis = analysis;
     _copilotMessage = message;
     notifyListeners();
 
