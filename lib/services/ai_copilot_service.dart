@@ -109,8 +109,13 @@ class AiCopilotService {
     double litersToRefuel = defaultLiters,
   }) {
     final grossSavings = (routePrice - detourPrice) * litersToRefuel;
-    final detourCost =
+    final detourFuelCost =
         (extraDistanceKm * consumptionPer100km / 100) * detourPrice;
+    
+    // Time and wear penalty for the deviation (e.g. 0.25€ per extra km)
+    final deviationTimePenalty = extraDistanceKm * 0.25;
+    
+    final detourCost = detourFuelCost + deviationTimePenalty;
     final netSavings = grossSavings - detourCost;
 
     return DetourAnalysis(
@@ -166,6 +171,10 @@ class AiCopilotService {
         ? candidateStations.map((s) => s.station.getPrice(fuelType) ?? 1.6).reduce(max)
         : 1.6;
 
+    final double dpCreditPrice = candidateStations.isNotEmpty 
+        ? candidateStations.map((s) => s.station.getPrice(fuelType) ?? 1.6).reduce(min) + 0.001
+        : 1.6;
+
     final double actualTripDistanceKm = isRoundTrip ? 2 * routeDistanceKm : routeDistanceKm;
     final double step = 0.5;
     
@@ -180,6 +189,7 @@ class AiCopilotService {
       fuelType: fuelType,
       safetyReserveLiters: tankCapacityLiters * 0.15,
       baselinePrice: baselinePrice,
+      dpCreditPrice: dpCreditPrice,
       step: step,
     );
     
@@ -197,6 +207,7 @@ class AiCopilotService {
       fuelType: fuelType,
       safetyReserveLiters: 0.0,
       baselinePrice: baselinePrice,
+      dpCreditPrice: dpCreditPrice,
       step: step,
     );
     
@@ -227,6 +238,7 @@ class AiCopilotService {
     required FuelType fuelType,
     required double safetyReserveLiters,
     required double baselinePrice,
+    required double dpCreditPrice,
     required double step,
   }) {
     final int numStations = sortedStations.length;
@@ -275,7 +287,12 @@ class AiCopilotService {
             if (litersToFill < 10.0 && fuelLeaveIdx != maxFuelIdx) continue;
             
             final double refuelCost = litersToFill * price;
-            final double totalCost = stateArrive.cost + refuelCost + stopPenalty;
+            
+            // Apply time/wear penalty for the extra deviation distance
+            final double timePenalty = sor.extraDistanceKm * 0.25;
+            final double stepPenalty = stopPenalty + timePenalty;
+            
+            final double totalCost = stateArrive.cost + refuelCost + stepPenalty;
             
             final RefuelStop newStop = RefuelStop(
               station: sor.station,
@@ -305,7 +322,10 @@ class AiCopilotService {
         final double fuelLeave = fuelLeaveIdx * step;
         
         for (int j = i + 1; j <= numStations + 1; j++) {
-          final double dist = dists[j] - dists[i];
+          final double extraDistI = (i > 0 && i <= numStations) ? sortedStations[i - 1].extraDistanceKm / 2 : 0.0;
+          final double extraDistJ = (j > 0 && j <= numStations) ? sortedStations[j - 1].extraDistanceKm / 2 : 0.0;
+          
+          final double dist = (dists[j] - dists[i]) + extraDistI + extraDistJ;
           final double fuelConsumed = dist * consumptionPer100km / 100;
           
           final double minArrival = j == numStations + 1 ? 2.0 : actualSafetyReserve;
@@ -327,7 +347,7 @@ class AiCopilotService {
     
     // Choose the best state at the destination (node numStations + 1)
     // We factor in the credit for the fuel arriving at the destination:
-    // netCost = total_purchased_cost - (fuelArrive_destination) * baselinePrice
+    // netCost = total_purchased_cost - (fuelArrive_destination) * dpCreditPrice
     _DpState? bestState;
     double minNetCost = double.infinity;
     for (int fuelIdx = 0; fuelIdx <= maxFuelIdx; fuelIdx++) {
@@ -335,7 +355,7 @@ class AiCopilotService {
       if (state == null) continue;
       
       final double fuelArrive = fuelIdx * step;
-      final double netCost = state.cost - (fuelArrive * baselinePrice);
+      final double netCost = state.cost - (fuelArrive * dpCreditPrice);
       if (netCost < minNetCost) {
         minNetCost = netCost;
         bestState = state;
