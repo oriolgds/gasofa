@@ -443,7 +443,7 @@ class _MainShellState extends State<MainShell> {
         final contentStack = Stack(
           children: [
               PageView(
-                physics: const NeverScrollableScrollPhysics(),
+                physics: _navIndex == 3 ? const NeverScrollableScrollPhysics() : null,
                 controller: _pageController,
                 onPageChanged: (index) {
                   int newNavIndex = index;
