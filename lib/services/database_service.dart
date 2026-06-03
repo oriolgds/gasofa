@@ -51,8 +51,6 @@ class DatabaseService {
       ];
 
       for (int i = 0; i < maxRetries; i++) {
-        // Yield to the event loop before attempting to open the DB to prevent UI hangs during tight retry loops
-        await Future.delayed(Duration.zero);
         try {
           return await Isar.open(
             schemas,
@@ -61,9 +59,13 @@ class DatabaseService {
           );
         } catch (e) {
           final errorStr = e.toString();
-          if (errorStr.contains('MdbxError (11)') || errorStr.contains('Try again') || errorStr.contains('EAGAIN')) {
+          if (errorStr.contains('MdbxError (11)') ||
+              errorStr.contains('Try again') ||
+              errorStr.contains('EAGAIN')) {
             if (i == maxRetries - 1) rethrow;
-            await Future.delayed(Duration(milliseconds: 100 + (i * 50))); // Longer backoff
+            await Future.delayed(
+              Duration(milliseconds: 100 + (i * 50)),
+            ); // Longer backoff
           } else {
             rethrow;
           }
@@ -92,10 +94,10 @@ class DatabaseService {
     await isar.writeTxn(() async {
       await isar.frenchNameEntitys.clear();
       await isar.frenchNameEntitys.putAll(names);
-      
+
       await isar.frenchNameMetadataEntitys.clear();
       await isar.frenchNameMetadataEntitys.put(
-        FrenchNameMetadataEntity()..lastUpdated = DateTime.now()
+        FrenchNameMetadataEntity()..lastUpdated = DateTime.now(),
       );
     });
   }
@@ -137,7 +139,10 @@ class DatabaseService {
       // Delete old stations for all these provinces at once
       await isar.stationEntitys
           .filter()
-          .anyOf(provinceNames, (q, String name) => q.provinceEqualTo(name, caseSensitive: false))
+          .anyOf(
+            provinceNames,
+            (q, String name) => q.provinceEqualTo(name, caseSensitive: false),
+          )
           .deleteAll();
 
       // Insert all new stations at once
@@ -227,7 +232,11 @@ class DatabaseService {
 
   /// Get stations within a bounding box
   Future<List<StationEntity>> getStationsInBounds(
-      double minLat, double maxLat, double minLng, double maxLng) async {
+    double minLat,
+    double maxLat,
+    double minLng,
+    double maxLng,
+  ) async {
     final isar = await db;
     // Uses the composite index on latitude and longitude
     return await isar.stationEntitys
@@ -307,7 +316,6 @@ class DatabaseService {
         .hasTaxesEqualTo(hasTaxes)
         .findAll();
   }
-
 
   // ── History Cache ──────────────────────────────────────────────────────────
 
