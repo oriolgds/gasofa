@@ -99,6 +99,8 @@ class PurchaseProvider extends ChangeNotifier {
   }
 
   Future<void> _onPurchaseUpdated(List<PurchaseDetails> purchaseDetailsList) async {
+    final List<Future<void>> completePurchaseFutures = [];
+
     for (final PurchaseDetails purchaseDetails in purchaseDetailsList) {
       if (purchaseDetails.status == PurchaseStatus.pending) {
         _loading = true;
@@ -119,13 +121,19 @@ class PurchaseProvider extends ChangeNotifier {
         }
         
         if (purchaseDetails.pendingCompletePurchase) {
-          try {
-            await _iap.completePurchase(purchaseDetails);
-          } catch (e) {
-            debugPrint('GASOFA: Error completing purchase: $e');
-          }
+          completePurchaseFutures.add(() async {
+            try {
+              await _iap.completePurchase(purchaseDetails);
+            } catch (e) {
+              debugPrint('GASOFA: Error completing purchase: $e');
+            }
+          }());
         }
       }
+    }
+
+    if (completePurchaseFutures.isNotEmpty) {
+      await Future.wait(completePurchaseFutures);
     }
   }
 
