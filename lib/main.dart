@@ -98,7 +98,13 @@ void main() async {
           ChangeNotifierProvider(create: (_) => TutorialProvider()),
           ChangeNotifierProvider(create: (_) => AnnouncementsProvider(prefs)),
           ChangeNotifierProvider(create: (_) => PurchaseProvider()),
-          ChangeNotifierProvider(create: (_) => RouteProvider()),
+          ChangeNotifierProxyProvider<UserDiscountsProvider, RouteProvider>(
+            create: (_) => RouteProvider(),
+            update: (_, userDiscountsProvider, routeProvider) {
+              routeProvider?.updateUserDiscounts(userDiscountsProvider.discounts);
+              return routeProvider!;
+            },
+          ),
         ],
         child: GasofaApp(isFirstLaunch: prefs.isFirstLaunch),
       ),

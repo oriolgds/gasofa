@@ -16,6 +16,8 @@ import '../services/place_suggestions_service.dart';
 import '../services/route_service.dart';
 import '../services/ai_copilot_service.dart';
 import '../models/refuel_strategy.dart';
+import '../models/user_discount.dart';
+import '../models/discount_applier.dart';
 
 // ─── Route mode state ─────────────────────────────────────────────────────────
 
@@ -43,6 +45,13 @@ class RouteProvider extends ChangeNotifier {
   String? _errorMessage;
   double _radiusKm = 5.0;
 
+  List<UserDiscount> _userDiscounts = [];
+  FuelType _lastFuelType = FuelType.gasolina95;
+  double? _lastTankCapacityLiters;
+  double? _lastConsumptionPer100km;
+  double? _lastCurrentFuelFraction;
+  bool _lastIsRoundTrip = false;
+
   // ── Getters ────────────────────────────────────────────────────────────────
 
   RouteMode get routeMode => _routeMode;
@@ -62,6 +71,59 @@ class RouteProvider extends ChangeNotifier {
   bool get isLoading => _routeMode == RouteMode.loading;
   bool get isInputting => _routeMode == RouteMode.inputting;
   bool get hasCopilot => _copilotAnalysis != null;
+
+  void updateUserDiscounts(List<UserDiscount> discounts) {
+    _userDiscounts = discounts;
+    if (_routeResult != null) {
+      _recalculateCurrentStrategy();
+    }
+  }
+
+  void _recalculateCurrentStrategy() {
+    if (_routeResult == null) return;
+
+    // Re-sort existing stations along route using new user discounts
+    _stationsOnRoute.sort((a, b) {
+      final pa = DiscountApplier.applyDiscounts(
+            a.station,
+            a.station.getPrice(_lastFuelType),
+            _userDiscounts,
+          ) ??
+          a.station.getPrice(_lastFuelType) ??
+          0.0;
+      final pb = DiscountApplier.applyDiscounts(
+            b.station,
+            b.station.getPrice(_lastFuelType),
+            _userDiscounts,
+          ) ??
+          b.station.getPrice(_lastFuelType) ??
+          0.0;
+      return pa.compareTo(pb);
+    });
+
+    final pair = _routeService.getBestDetourPair(_stationsOnRoute);
+    _bestDetour = pair?.detour;
+    _routeStation = pair?.onRoute;
+
+    if (pair != null) {
+      _runCopilotAnalysis(_lastFuelType);
+    }
+
+    if (_refuelStrategy != null &&
+        _lastTankCapacityLiters != null &&
+        _lastConsumptionPer100km != null &&
+        _lastCurrentFuelFraction != null) {
+      generateMultiStopStrategy(
+        tankCapacityLiters: _lastTankCapacityLiters!,
+        consumptionPer100km: _lastConsumptionPer100km!,
+        currentFuelFraction: _lastCurrentFuelFraction!,
+        fuelType: _lastFuelType,
+        isRoundTrip: _lastIsRoundTrip,
+      );
+    } else {
+      notifyListeners();
+    }
+  }
 
   // ── Public API ─────────────────────────────────────────────────────────────
 
@@ -118,6 +180,8 @@ class RouteProvider extends ChangeNotifier {
   }) async {
     if (_origin == null || _destination == null) return;
 
+    _lastFuelType = fuelType;
+
     _routeMode = RouteMode.loading;
     _errorMessage = null;
     _routeResult = null;
@@ -152,6 +216,7 @@ class RouteProvider extends ChangeNotifier {
       routePoints: result.points,
       radiusKm: _radiusKm,
       fuelType: fuelType,
+      userDiscounts: _userDiscounts,
     );
 
     // 3. Pick best pair for copilot
@@ -174,12 +239,14 @@ class RouteProvider extends ChangeNotifier {
     required FuelType fuelType,
   }) async {
     if (_routeResult == null) return;
+    _lastFuelType = fuelType;
 
     _stationsOnRoute = _routeService.getStationsAlongRoute(
       stations: allStations,
       routePoints: _routeResult!.points,
       radiusKm: _radiusKm,
       fuelType: fuelType,
+      userDiscounts: _userDiscounts,
     );
 
     final pair = _routeService.getBestDetourPair(_stationsOnRoute);
@@ -234,6 +301,12 @@ class RouteProvider extends ChangeNotifier {
   }) async {
     if (_routeResult == null || _origin == null) return;
 
+    _lastTankCapacityLiters = tankCapacityLiters;
+    _lastConsumptionPer100km = consumptionPer100km;
+    _lastCurrentFuelFraction = currentFuelFraction;
+    _lastFuelType = fuelType;
+    _lastIsRoundTrip = isRoundTrip;
+
     _copilotDetailedMessage = null;
     _refuelStrategy = null;
     notifyListeners();
@@ -252,6 +325,7 @@ class RouteProvider extends ChangeNotifier {
       currentFuelFraction: currentFuelFraction,
       candidateStations: enrichedStations,
       fuelType: fuelType,
+      userDiscounts: _userDiscounts,
       isRoundTrip: isRoundTrip,
     );
     notifyListeners(); // Show cards immediately
@@ -270,8 +344,18 @@ class RouteProvider extends ChangeNotifier {
   Future<void> _runCopilotAnalysis(FuelType fuelType) async {
     if (_bestDetour == null || _routeStation == null) return;
 
-    final detourPrice = _bestDetour!.station.getPrice(fuelType) ?? 0.0;
-    final routePrice = _routeStation!.station.getPrice(fuelType) ?? 0.0;
+    final detourPrice = DiscountApplier.applyDiscounts(
+          _bestDetour!.station,
+          _bestDetour!.station.getPrice(fuelType),
+          _userDiscounts,
+        ) ??
+        0.0;
+    final routePrice = DiscountApplier.applyDiscounts(
+          _routeStation!.station,
+          _routeStation!.station.getPrice(fuelType),
+          _userDiscounts,
+        ) ??
+        0.0;
 
     final analysis = _copilot.calculateDetour(
       routePrice: routePrice,
