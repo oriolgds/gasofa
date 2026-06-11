@@ -16,6 +16,8 @@ import 'dart:math';
 import '../models/refuel_strategy.dart';
 import '../models/fuel_type.dart';
 import '../services/route_service.dart';
+import '../models/user_discount.dart';
+import '../models/discount_applier.dart';
 
 // ─── Data classes ────────────────────────────────────────────────────────────
 
@@ -133,11 +135,15 @@ class AiCopilotService {
     required double currentFuelFraction, // 0.1 to 1.0
     required List<StationOnRoute> candidateStations,
     required FuelType fuelType,
+    List<UserDiscount> userDiscounts = const [],
     bool isRoundTrip = false,
   }) {
     // 1. Filter out candidate stations with missing prices
     final List<StationOnRoute> baseStations = candidateStations
-        .where((s) => s.station.getPrice(fuelType) != null && s.station.getPrice(fuelType)! > 0)
+        .where((s) {
+          final price = DiscountApplier.applyDiscounts(s.station, s.station.getPrice(fuelType), userDiscounts);
+          return price != null && price > 0;
+        })
         .toList();
 
     // 2. Build the topologically sorted list of stations for the journey
@@ -168,11 +174,11 @@ class AiCopilotService {
     sortedStations.sort((a, b) => a.distanceFromOriginKm.compareTo(b.distanceFromOriginKm));
 
     final double baselinePrice = candidateStations.isNotEmpty 
-        ? candidateStations.map((s) => s.station.getPrice(fuelType) ?? 1.6).reduce(max)
+        ? candidateStations.map((s) => DiscountApplier.applyDiscounts(s.station, s.station.getPrice(fuelType), userDiscounts) ?? 1.6).reduce(max)
         : 1.6;
 
     final double dpCreditPrice = candidateStations.isNotEmpty 
-        ? candidateStations.map((s) => s.station.getPrice(fuelType) ?? 1.6).reduce(min) + 0.001
+        ? candidateStations.map((s) => DiscountApplier.applyDiscounts(s.station, s.station.getPrice(fuelType), userDiscounts) ?? 1.6).reduce(min) + 0.001
         : 1.6;
 
     final double actualTripDistanceKm = isRoundTrip ? 2 * routeDistanceKm : routeDistanceKm;
@@ -191,6 +197,7 @@ class AiCopilotService {
       baselinePrice: baselinePrice,
       dpCreditPrice: dpCreditPrice,
       step: step,
+      userDiscounts: userDiscounts,
     );
     
     if (strategy != null) {
@@ -209,6 +216,7 @@ class AiCopilotService {
       baselinePrice: baselinePrice,
       dpCreditPrice: dpCreditPrice,
       step: step,
+      userDiscounts: userDiscounts,
     );
     
     if (strategy != null) {
@@ -226,6 +234,7 @@ class AiCopilotService {
       fuelType: fuelType,
       baselinePrice: baselinePrice,
       step: step,
+      userDiscounts: userDiscounts,
     );
   }
 
@@ -240,6 +249,7 @@ class AiCopilotService {
     required double baselinePrice,
     required double dpCreditPrice,
     required double step,
+    List<UserDiscount> userDiscounts = const [],
   }) {
     final int numStations = sortedStations.length;
     final List<double> dists = List<double>.filled(numStations + 2, 0.0);
@@ -250,7 +260,11 @@ class AiCopilotService {
     
     for (int i = 0; i < numStations; i++) {
       dists[i + 1] = sortedStations[i].distanceFromOriginKm;
-      prices[i + 1] = sortedStations[i].station.getPrice(fuelType)!;
+      prices[i + 1] = DiscountApplier.applyDiscounts(
+        sortedStations[i].station,
+        sortedStations[i].station.getPrice(fuelType),
+        userDiscounts,
+      ) ?? 0.0;
     }
     
     dists[numStations + 1] = routeDistanceKm;
@@ -386,6 +400,7 @@ class AiCopilotService {
     required FuelType fuelType,
     required double baselinePrice,
     required double step,
+    List<UserDiscount> userDiscounts = const [],
   }) {
     final int numStations = sortedStations.length;
     final List<double> dists = List<double>.filled(numStations + 2, 0.0);
@@ -396,7 +411,11 @@ class AiCopilotService {
     
     for (int i = 0; i < numStations; i++) {
       dists[i + 1] = sortedStations[i].distanceFromOriginKm;
-      prices[i + 1] = sortedStations[i].station.getPrice(fuelType)!;
+      prices[i + 1] = DiscountApplier.applyDiscounts(
+        sortedStations[i].station,
+        sortedStations[i].station.getPrice(fuelType),
+        userDiscounts,
+      ) ?? 0.0;
     }
     
     dists[numStations + 1] = routeDistanceKm;

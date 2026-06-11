@@ -3,6 +3,7 @@ import 'package:gasofa/models/gas_station.dart';
 import 'package:gasofa/models/fuel_type.dart';
 import 'package:gasofa/services/ai_copilot_service.dart';
 import 'package:gasofa/services/route_service.dart';
+import 'package:gasofa/models/user_discount.dart';
 
 void main() {
   group('AiCopilotService.calculateMultiStopStrategy', () {
@@ -226,6 +227,78 @@ void main() {
             'Cost: ${stop.cost.toStringAsFixed(2)} €');
       }
       print('Total stops: ${strategy.numberOfStops}, Total cost: ${strategy.totalCost.toStringAsFixed(2)} €');
+    });
+
+    test('Case 4: Wallet discounts are taken into account in the refuel strategy', () {
+      final double routeDistance = 500.0;
+      final double tankCapacity = 50.0;
+      final double consumption = 10.0; // range 500 km
+      final double currentFuelFraction = 0.4; // 20L, range 200 km (needs stop)
+
+      // Midway station has high raw price (1.80) but a discount rule that gives a huge discount (0.45 euros/liter)
+      // making it cheap (1.35).
+      final station = GasStation(
+        id: '1',
+        name: 'Midway Discount Station',
+        address: '',
+        postalCode: '',
+        locality: '',
+        municipality: '',
+        province: '',
+        municipioId: '',
+        latitude: 0,
+        longitude: 0,
+        schedule: '24H',
+        prices: {FuelType.gasolina95: 1.80},
+      );
+
+      final List<StationOnRoute> candidates = [
+        StationOnRoute(
+          station: station,
+          extraDistanceKm: 0.0,
+          distanceFromOriginKm: 150.0,
+        ),
+      ];
+
+      final List<UserDiscount> userDiscounts = [
+        UserDiscount(
+          title: 'My Custom Discount',
+          isPercentage: false,
+          amount: 45.0, // 45 cents (0.45 euros) discount
+          stationIds: ['1'],
+          isEnabled: true,
+        ),
+      ];
+
+      // If we calculate the strategy without discounts, it will use 1.80
+      final strategyNoDiscount = copilot.calculateMultiStopStrategy(
+        routeDistanceKm: routeDistance,
+        tankCapacityLiters: tankCapacity,
+        consumptionPer100km: consumption,
+        currentFuelFraction: currentFuelFraction,
+        candidateStations: candidates,
+        fuelType: FuelType.gasolina95,
+        userDiscounts: [],
+      );
+
+      // If we calculate with discounts, it should use 1.35
+      final strategyWithDiscount = copilot.calculateMultiStopStrategy(
+        routeDistanceKm: routeDistance,
+        tankCapacityLiters: tankCapacity,
+        consumptionPer100km: consumption,
+        currentFuelFraction: currentFuelFraction,
+        candidateStations: candidates,
+        fuelType: FuelType.gasolina95,
+        userDiscounts: userDiscounts,
+      );
+
+      expect(strategyNoDiscount.stops[0].pricePerLiter, equals(1.80));
+      expect(strategyWithDiscount.stops[0].pricePerLiter, equals(1.35));
+      expect(strategyWithDiscount.totalCost, lessThan(strategyNoDiscount.totalCost));
+
+      print('--- Wallet Discount Test ---');
+      print('Without discount: ${strategyNoDiscount.stops[0].pricePerLiter} €/L, Cost: ${strategyNoDiscount.totalCost} €');
+      print('With discount: ${strategyWithDiscount.stops[0].pricePerLiter} €/L, Cost: ${strategyWithDiscount.totalCost} €');
     });
   });
 }

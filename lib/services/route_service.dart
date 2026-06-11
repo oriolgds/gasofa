@@ -15,6 +15,8 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
+import '../models/user_discount.dart';
+import '../models/discount_applier.dart';
 
 // ─── Data models ─────────────────────────────────────────────────────────────
 
@@ -154,6 +156,7 @@ class RouteService {
     required List<LatLng> routePoints,
     required double radiusKm,
     required FuelType fuelType,
+    List<UserDiscount> userDiscounts = const [],
   }) {
     if (routePoints.isEmpty || stations.isEmpty) return [];
 
@@ -203,8 +206,18 @@ class RouteService {
 
     // Sort by price ascending (cheapest first)
     result.sort((a, b) {
-      final pa = a.station.getPrice(fuelType)!;
-      final pb = b.station.getPrice(fuelType)!;
+      final pa = DiscountApplier.applyDiscounts(
+            a.station,
+            a.station.getPrice(fuelType),
+            userDiscounts,
+          ) ??
+          a.station.getPrice(fuelType)!;
+      final pb = DiscountApplier.applyDiscounts(
+            b.station,
+            b.station.getPrice(fuelType),
+            userDiscounts,
+          ) ??
+          b.station.getPrice(fuelType)!;
       return pa.compareTo(pb);
     });
 
