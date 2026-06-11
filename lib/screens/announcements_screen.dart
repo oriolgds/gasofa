@@ -56,7 +56,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   Widget _buildShimmerLoading(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    
+
     return Shimmer.fromColors(
       baseColor: isDark ? Colors.grey[850]! : Colors.grey[300]!,
       highlightColor: isDark ? Colors.grey[800]! : Colors.grey[100]!,
@@ -121,30 +121,37 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     );
   }
 
-  Widget _buildResponsiveContent(BuildContext context, List<Announcement> items) {
+  Widget _buildResponsiveContent(
+    BuildContext context,
+    List<Announcement> items,
+  ) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final double maxWidth = constraints.maxWidth;
         // Intelligently choose columns based on width (1 for mobile, 2 for large phones/small tablet, 3 for large tablets)
         final int columns = maxWidth > 900 ? 3 : (maxWidth > 600 ? 2 : 1);
-        
+
         if (columns == 1) {
           return ListView.builder(
             padding: const EdgeInsets.all(16),
             itemCount: items.length,
-            itemBuilder: (context, index) => _AnnouncementCard(announcement: items[index]),
+            itemBuilder: (context, index) =>
+                _AnnouncementCard(announcement: items[index]),
           );
         }
 
         // Distribute items sequentially across column arrays to form dynamic Masonry behavior natively
-        final List<List<Announcement>> bucketedItems = List.generate(columns, (_) => []);
+        final List<List<Announcement>> bucketedItems = List.generate(
+          columns,
+          (_) => [],
+        );
         for (int i = 0; i < items.length; i++) {
           bucketedItems[i % columns].add(items[i]);
         }
 
         return SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.all(12), 
+          padding: const EdgeInsets.all(12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: List.generate(columns, (colIndex) {
@@ -249,17 +256,24 @@ class _AnnouncementCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      DateFormat.yMMMd(context.locale.languageCode).format(announcement.createdAt),
+                      DateFormat.yMMMd(
+                        context.locale.languageCode,
+                      ).format(announcement.createdAt),
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                        color: theme.colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.6,
+                        ),
                       ),
                     ),
                     if (announcement.link != null)
                       TextButton(
-                        onPressed: () => _launchUrl(context, announcement.link!),
-                        child: Text(announcement.link == 'gasofa://add_widget' 
-                            ? 'Añadir Widget' 
-                            : 'read_more'.tr()),
+                        onPressed: () =>
+                            _launchUrl(context, announcement.link!),
+                        child: Text(
+                          announcement.link == 'gasofa://add_widget'
+                              ? 'Añadir Widget'
+                              : 'read_more'.tr(),
+                        ),
                       ),
                   ],
                 ),

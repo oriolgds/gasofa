@@ -54,7 +54,9 @@ class AnnouncementModal extends StatelessWidget {
                 if (announcement.title != null) ...[
                   Text(
                     announcement.title!,
-                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 12),

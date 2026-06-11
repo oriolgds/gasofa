@@ -117,15 +117,10 @@ class RouteService {
       final geometry = route['geometry'] as Map<String, dynamic>;
       final coords = geometry['coordinates'] as List<dynamic>;
 
-      final points = coords
-          .map((c) {
-            final pair = c as List<dynamic>;
-            return LatLng(
-              (pair[1] as num).toDouble(),
-              (pair[0] as num).toDouble(),
-            );
-          })
-          .toList();
+      final points = coords.map((c) {
+        final pair = c as List<dynamic>;
+        return LatLng((pair[1] as num).toDouble(), (pair[0] as num).toDouble());
+      }).toList();
 
       if (kDebugMode) {
         debugPrint(
@@ -165,12 +160,14 @@ class RouteService {
 
     final List<double> accumDists = List<double>.filled(samples.length, 0.0);
     for (int i = 1; i < samples.length; i++) {
-      accumDists[i] = accumDists[i - 1] + _haversineKm(
-        samples[i - 1].latitude,
-        samples[i - 1].longitude,
-        samples[i].latitude,
-        samples[i].longitude,
-      );
+      accumDists[i] =
+          accumDists[i - 1] +
+          _haversineKm(
+            samples[i - 1].latitude,
+            samples[i - 1].longitude,
+            samples[i].latitude,
+            samples[i].longitude,
+          );
     }
 
     final result = <StationOnRoute>[];
@@ -196,23 +193,27 @@ class RouteService {
       }
 
       if (minDist <= radiusKm) {
-        result.add(StationOnRoute(
-          station: station,
-          extraDistanceKm: minDist,
-          distanceFromOriginKm: accumDists[closestIdx],
-        ));
+        result.add(
+          StationOnRoute(
+            station: station,
+            extraDistanceKm: minDist,
+            distanceFromOriginKm: accumDists[closestIdx],
+          ),
+        );
       }
     }
 
     // Sort by price ascending (cheapest first)
     result.sort((a, b) {
-      final pa = DiscountApplier.applyDiscounts(
+      final pa =
+          DiscountApplier.applyDiscounts(
             a.station,
             a.station.getPrice(fuelType),
             userDiscounts,
           ) ??
           a.station.getPrice(fuelType)!;
-      final pb = DiscountApplier.applyDiscounts(
+      final pb =
+          DiscountApplier.applyDiscounts(
             b.station,
             b.station.getPrice(fuelType),
             userDiscounts,
@@ -241,7 +242,9 @@ class RouteService {
 
     // 1. Sort stations by distance from origin to process them sequentially
     final sortedByDist = List<StationOnRoute>.from(stations);
-    sortedByDist.sort((a, b) => a.distanceFromOriginKm.compareTo(b.distanceFromOriginKm));
+    sortedByDist.sort(
+      (a, b) => a.distanceFromOriginKm.compareTo(b.distanceFromOriginKm),
+    );
 
     final double maxDist = sortedByDist.last.distanceFromOriginKm;
 
@@ -255,7 +258,7 @@ class RouteService {
     // Create a lookup rank for prices using the original list order (which is sorted by price ascending)
     final Map<String, int> priceRank = {
       for (int idx = 0; idx < stations.length; idx++)
-        stations[idx].station.id: idx
+        stations[idx].station.id: idx,
     };
 
     for (int i = 0; i < numIntervals; i++) {
@@ -263,7 +266,10 @@ class RouteService {
       final double end = (i + 1) * intervalSize;
 
       final intervalStations = sortedByDist
-          .where((s) => s.distanceFromOriginKm >= start && s.distanceFromOriginKm < end)
+          .where(
+            (s) =>
+                s.distanceFromOriginKm >= start && s.distanceFromOriginKm < end,
+          )
           .toList();
 
       if (intervalStations.isEmpty) continue;
@@ -299,9 +305,12 @@ class RouteService {
     // Max 100 coordinates per request on public OSRM. We use chunks of 50.
     for (int i = 0; i < candidates.length; i += 50) {
       final chunk = candidates.sublist(i, min(i + 50, candidates.length));
-      final coords = '${origin.longitude},${origin.latitude};${chunk.map((s) => '${s.station.longitude},${s.station.latitude}').join(';')}';
+      final coords =
+          '${origin.longitude},${origin.latitude};${chunk.map((s) => '${s.station.longitude},${s.station.latitude}').join(';')}';
 
-      final url = Uri.parse('$_osrmBase/table/v1/driving/$coords?sources=0&annotations=distance');
+      final url = Uri.parse(
+        '$_osrmBase/table/v1/driving/$coords?sources=0&annotations=distance',
+      );
 
       try {
         final response = await http.get(url).timeout(_timeout);
@@ -327,7 +336,12 @@ class RouteService {
     return candidates;
   }
 
-  void _fallbackLinearDistances(LatLng origin, List<StationOnRoute> candidates, int startIdx, List<StationOnRoute> chunk) {
+  void _fallbackLinearDistances(
+    LatLng origin,
+    List<StationOnRoute> candidates,
+    int startIdx,
+    List<StationOnRoute> chunk,
+  ) {
     for (int j = 0; j < chunk.length; j++) {
       final distKm = _haversineKm(
         origin.latitude,
@@ -355,10 +369,7 @@ class RouteService {
   ) {
     if (stationsOnRoute.length < 2) return null;
     // Already sorted ascending — cheapest first, most expensive last
-    return (
-      detour: stationsOnRoute.first,
-      onRoute: stationsOnRoute.last,
-    );
+    return (detour: stationsOnRoute.first, onRoute: stationsOnRoute.last);
   }
 
   // ── Private helpers ───────────────────────────────────────────────────────
@@ -369,7 +380,8 @@ class RouteService {
     final sample = <LatLng>[points.first];
     double accumulated = 0.0;
     for (int i = 1; i < points.length; i++) {
-      accumulated += _haversineKm(
+      accumulated +=
+          _haversineKm(
             points[i - 1].latitude,
             points[i - 1].longitude,
             points[i].latitude,
@@ -394,7 +406,8 @@ class RouteService {
     const r = 6371.0;
     final dLat = _toRad(lat2 - lat1);
     final dLng = _toRad(lng2 - lng1);
-    final a = sin(dLat / 2) * sin(dLat / 2) +
+    final a =
+        sin(dLat / 2) * sin(dLat / 2) +
         cos(_toRad(lat1)) * cos(_toRad(lat2)) * sin(dLng / 2) * sin(dLng / 2);
     return r * 2 * atan2(sqrt(a), sqrt(1 - a));
   }

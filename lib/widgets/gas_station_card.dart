@@ -43,7 +43,10 @@ class GasStationCard extends StatelessWidget {
           child: Row(
             children: [
               // Brand logo
-              _BrandLogo(stationName: station.name, countryCode: station.country.code),
+              _BrandLogo(
+                stationName: station.name,
+                countryCode: station.country.code,
+              ),
               const SizedBox(width: 12),
 
               // Station info
@@ -154,7 +157,10 @@ class _BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logoUrl = BrandService().getLogoUrl(stationName, countryCode: countryCode);
+    final logoUrl = BrandService().getLogoUrl(
+      stationName,
+      countryCode: countryCode,
+    );
 
     return SizedBox(
       width: 48,

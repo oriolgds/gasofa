@@ -140,9 +140,11 @@ class ApiService {
     final units = line.codeUnits;
     for (int i = 0; i < units.length; i++) {
       final c = units[i];
-      if (c == 34) { // '"'
+      if (c == 34) {
+        // '"'
         inQuotes = !inQuotes;
-      } else if (c == 44 && !inQuotes) { // ','
+      } else if (c == 44 && !inQuotes) {
+        // ','
         result.add(_cleanCsvField(line.substring(start, i)));
         start = i + 1;
       }

@@ -113,10 +113,10 @@ class AiCopilotService {
     final grossSavings = (routePrice - detourPrice) * litersToRefuel;
     final detourFuelCost =
         (extraDistanceKm * consumptionPer100km / 100) * detourPrice;
-    
+
     // Time and wear penalty for the deviation (e.g. 0.25€ per extra km)
     final deviationTimePenalty = extraDistanceKm * 0.25;
-    
+
     final detourCost = detourFuelCost + deviationTimePenalty;
     final netSavings = grossSavings - detourCost;
 
@@ -139,31 +139,37 @@ class AiCopilotService {
     bool isRoundTrip = false,
   }) {
     // 1. Filter out candidate stations with missing prices
-    final List<StationOnRoute> baseStations = candidateStations
-        .where((s) {
-          final price = DiscountApplier.applyDiscounts(s.station, s.station.getPrice(fuelType), userDiscounts);
-          return price != null && price > 0;
-        })
-        .toList();
+    final List<StationOnRoute> baseStations = candidateStations.where((s) {
+      final price = DiscountApplier.applyDiscounts(
+        s.station,
+        s.station.getPrice(fuelType),
+        userDiscounts,
+      );
+      return price != null && price > 0;
+    }).toList();
 
     // 2. Build the topologically sorted list of stations for the journey
     final List<StationOnRoute> sortedStations = [];
     if (isRoundTrip) {
       // Outbound leg (0 to routeDistanceKm)
       for (final s in baseStations) {
-        sortedStations.add(StationOnRoute(
-          station: s.station,
-          extraDistanceKm: s.extraDistanceKm,
-          distanceFromOriginKm: s.distanceFromOriginKm,
-        ));
+        sortedStations.add(
+          StationOnRoute(
+            station: s.station,
+            extraDistanceKm: s.extraDistanceKm,
+            distanceFromOriginKm: s.distanceFromOriginKm,
+          ),
+        );
       }
       // Return leg (routeDistanceKm to 2 * routeDistanceKm)
       for (final s in baseStations) {
-        sortedStations.add(StationOnRoute(
-          station: s.station,
-          extraDistanceKm: s.extraDistanceKm,
-          distanceFromOriginKm: 2 * routeDistanceKm - s.distanceFromOriginKm,
-        ));
+        sortedStations.add(
+          StationOnRoute(
+            station: s.station,
+            extraDistanceKm: s.extraDistanceKm,
+            distanceFromOriginKm: 2 * routeDistanceKm - s.distanceFromOriginKm,
+          ),
+        );
       }
     } else {
       for (final s in baseStations) {
@@ -171,19 +177,44 @@ class AiCopilotService {
       }
     }
 
-    sortedStations.sort((a, b) => a.distanceFromOriginKm.compareTo(b.distanceFromOriginKm));
+    sortedStations.sort(
+      (a, b) => a.distanceFromOriginKm.compareTo(b.distanceFromOriginKm),
+    );
 
-    final double baselinePrice = candidateStations.isNotEmpty 
-        ? candidateStations.map((s) => DiscountApplier.applyDiscounts(s.station, s.station.getPrice(fuelType), userDiscounts) ?? 1.6).reduce(max)
+    final double baselinePrice = candidateStations.isNotEmpty
+        ? candidateStations
+              .map(
+                (s) =>
+                    DiscountApplier.applyDiscounts(
+                      s.station,
+                      s.station.getPrice(fuelType),
+                      userDiscounts,
+                    ) ??
+                    1.6,
+              )
+              .reduce(max)
         : 1.6;
 
-    final double dpCreditPrice = candidateStations.isNotEmpty 
-        ? candidateStations.map((s) => DiscountApplier.applyDiscounts(s.station, s.station.getPrice(fuelType), userDiscounts) ?? 1.6).reduce(min) + 0.001
+    final double dpCreditPrice = candidateStations.isNotEmpty
+        ? candidateStations
+                  .map(
+                    (s) =>
+                        DiscountApplier.applyDiscounts(
+                          s.station,
+                          s.station.getPrice(fuelType),
+                          userDiscounts,
+                        ) ??
+                        1.6,
+                  )
+                  .reduce(min) +
+              0.001
         : 1.6;
 
-    final double actualTripDistanceKm = isRoundTrip ? 2 * routeDistanceKm : routeDistanceKm;
+    final double actualTripDistanceKm = isRoundTrip
+        ? 2 * routeDistanceKm
+        : routeDistanceKm;
     final double step = 0.5;
-    
+
     // We try to solve with a safety reserve of 15% first.
     // If that fails, we retry with 0% reserve.
     RefuelStrategy? strategy = _tryDpStrategy(
@@ -199,11 +230,11 @@ class AiCopilotService {
       step: step,
       userDiscounts: userDiscounts,
     );
-    
+
     if (strategy != null) {
       return strategy;
     }
-    
+
     // Fallback 1: Retry with 0% safety reserve (run it close to empty if stations are sparse)
     strategy = _tryDpStrategy(
       routeDistanceKm: actualTripDistanceKm,
@@ -218,11 +249,11 @@ class AiCopilotService {
       step: step,
       userDiscounts: userDiscounts,
     );
-    
+
     if (strategy != null) {
       return strategy;
     }
-    
+
     // Fallback 2: If physically impossible to reach the destination due to huge gaps,
     // find the furthest station we can reach and return a best-effort strategy to get there.
     return _bestEffortStrategy(
@@ -254,60 +285,77 @@ class AiCopilotService {
     final int numStations = sortedStations.length;
     final List<double> dists = List<double>.filled(numStations + 2, 0.0);
     final List<double> prices = List<double>.filled(numStations + 2, 0.0);
-    
+
     dists[0] = 0.0;
     prices[0] = 0.0;
-    
+
     for (int i = 0; i < numStations; i++) {
       dists[i + 1] = sortedStations[i].distanceFromOriginKm;
-      prices[i + 1] = DiscountApplier.applyDiscounts(
-        sortedStations[i].station,
-        sortedStations[i].station.getPrice(fuelType),
-        userDiscounts,
-      ) ?? 0.0;
+      prices[i + 1] =
+          DiscountApplier.applyDiscounts(
+            sortedStations[i].station,
+            sortedStations[i].station.getPrice(fuelType),
+            userDiscounts,
+          ) ??
+          0.0;
     }
-    
+
     dists[numStations + 1] = routeDistanceKm;
     prices[numStations + 1] = 0.0;
-    
+
     final int maxFuelIdx = (tankCapacityLiters / step).round();
-    
+
     final double currentVolume = tankCapacityLiters * currentFuelFraction;
     final double actualSafetyReserve = min(safetyReserveLiters, currentVolume);
-    final int minFuelIdx = (actualSafetyReserve / step).round().clamp(0, maxFuelIdx);
-    
-    final int startFuelIdx = (currentVolume / step).round().clamp(0, maxFuelIdx);
-    
+    final int minFuelIdx = (actualSafetyReserve / step).round().clamp(
+      0,
+      maxFuelIdx,
+    );
+
+    final int startFuelIdx = (currentVolume / step).round().clamp(
+      0,
+      maxFuelIdx,
+    );
+
     final List<List<_DpState?>> dp = List.generate(
       numStations + 2,
       (_) => List<_DpState?>.filled(maxFuelIdx + 1, null),
     );
-    
+
     dp[0][startFuelIdx] = const _DpState(0.0, []);
     const double stopPenalty = 3.00; // penalty of 3.00 € per stop
-    
+
     for (int i = 0; i <= numStations; i++) {
       // 1. Refuel step at i (only if i is a valid gas station)
       if (i > 0 && i <= numStations) {
         final double price = prices[i];
         final StationOnRoute sor = sortedStations[i - 1];
-        
-        for (int fuelArriveIdx = 0; fuelArriveIdx <= maxFuelIdx; fuelArriveIdx++) {
+
+        for (
+          int fuelArriveIdx = 0;
+          fuelArriveIdx <= maxFuelIdx;
+          fuelArriveIdx++
+        ) {
           final _DpState? stateArrive = dp[i][fuelArriveIdx];
           if (stateArrive == null) continue;
-          
-          for (int fuelLeaveIdx = fuelArriveIdx + 1; fuelLeaveIdx <= maxFuelIdx; fuelLeaveIdx++) {
+
+          for (
+            int fuelLeaveIdx = fuelArriveIdx + 1;
+            fuelLeaveIdx <= maxFuelIdx;
+            fuelLeaveIdx++
+          ) {
             final double litersToFill = (fuelLeaveIdx - fuelArriveIdx) * step;
             if (litersToFill < 10.0 && fuelLeaveIdx != maxFuelIdx) continue;
-            
+
             final double refuelCost = litersToFill * price;
-            
+
             // Apply time/wear penalty for the extra deviation distance
             final double timePenalty = sor.extraDistanceKm * 0.25;
             final double stepPenalty = stopPenalty + timePenalty;
-            
-            final double totalCost = stateArrive.cost + refuelCost + stepPenalty;
-            
+
+            final double totalCost =
+                stateArrive.cost + refuelCost + stepPenalty;
+
             final RefuelStop newStop = RefuelStop(
               station: sor.station,
               extraDistanceKm: sor.extraDistanceKm,
@@ -316,10 +364,10 @@ class AiCopilotService {
               cost: refuelCost,
               distanceFromOriginKm: sor.distanceFromOriginKm,
             );
-            
+
             final List<RefuelStop> newStops = [...stateArrive.stops, newStop];
             final _DpState candidateState = _DpState(totalCost, newStops);
-            
+
             final _DpState? existing = dp[i][fuelLeaveIdx];
             if (existing == null || candidateState.cost < existing.cost) {
               dp[i][fuelLeaveIdx] = candidateState;
@@ -327,30 +375,46 @@ class AiCopilotService {
           }
         }
       }
-      
+
       // 2. Drive step from i to j
-      for (int fuelLeaveIdx = minFuelIdx; fuelLeaveIdx <= maxFuelIdx; fuelLeaveIdx++) {
+      for (
+        int fuelLeaveIdx = minFuelIdx;
+        fuelLeaveIdx <= maxFuelIdx;
+        fuelLeaveIdx++
+      ) {
         final _DpState? stateLeave = dp[i][fuelLeaveIdx];
         if (stateLeave == null) continue;
-        
+
         final double fuelLeave = fuelLeaveIdx * step;
-        
+
         for (int j = i + 1; j <= numStations + 1; j++) {
-          final double extraDistI = (i > 0 && i <= numStations) ? sortedStations[i - 1].extraDistanceKm / 2 : 0.0;
-          final double extraDistJ = (j > 0 && j <= numStations) ? sortedStations[j - 1].extraDistanceKm / 2 : 0.0;
-          
+          final double extraDistI = (i > 0 && i <= numStations)
+              ? sortedStations[i - 1].extraDistanceKm / 2
+              : 0.0;
+          final double extraDistJ = (j > 0 && j <= numStations)
+              ? sortedStations[j - 1].extraDistanceKm / 2
+              : 0.0;
+
           final double dist = (dists[j] - dists[i]) + extraDistI + extraDistJ;
           final double fuelConsumed = dist * consumptionPer100km / 100;
-          
-          final double minArrival = j == numStations + 1 ? 2.0 : actualSafetyReserve;
+
+          final double minArrival = j == numStations + 1
+              ? 2.0
+              : actualSafetyReserve;
           if (fuelLeave < fuelConsumed + minArrival) {
             continue;
           }
-          
+
           final double fuelArriveJ = fuelLeave - fuelConsumed;
-          final int fuelArriveIdxJ = (fuelArriveJ / step).round().clamp(0, maxFuelIdx);
-          
-          final _DpState candidateState = _DpState(stateLeave.cost, stateLeave.stops);
+          final int fuelArriveIdxJ = (fuelArriveJ / step).round().clamp(
+            0,
+            maxFuelIdx,
+          );
+
+          final _DpState candidateState = _DpState(
+            stateLeave.cost,
+            stateLeave.stops,
+          );
           final _DpState? existing = dp[j][fuelArriveIdxJ];
           if (existing == null || candidateState.cost < existing.cost) {
             dp[j][fuelArriveIdxJ] = candidateState;
@@ -358,7 +422,7 @@ class AiCopilotService {
         }
       }
     }
-    
+
     // Choose the best state at the destination (node numStations + 1)
     // We factor in the credit for the fuel arriving at the destination:
     // netCost = total_purchased_cost - (fuelArrive_destination) * dpCreditPrice
@@ -367,7 +431,7 @@ class AiCopilotService {
     for (int fuelIdx = 0; fuelIdx <= maxFuelIdx; fuelIdx++) {
       final _DpState? state = dp[numStations + 1][fuelIdx];
       if (state == null) continue;
-      
+
       final double fuelArrive = fuelIdx * step;
       final double netCost = state.cost - (fuelArrive * dpCreditPrice);
       if (netCost < minNetCost) {
@@ -375,13 +439,17 @@ class AiCopilotService {
         bestState = state;
       }
     }
-    
+
     if (bestState == null) return null;
-    
-    final double totalLiters = bestState.stops.map((s) => s.litersToFill).fold(0.0, (a, b) => a + b);
-    final double totalCost = bestState.stops.map((s) => s.cost).fold(0.0, (a, b) => a + b);
+
+    final double totalLiters = bestState.stops
+        .map((s) => s.litersToFill)
+        .fold(0.0, (a, b) => a + b);
+    final double totalCost = bestState.stops
+        .map((s) => s.cost)
+        .fold(0.0, (a, b) => a + b);
     final double totalSavings = (baselinePrice * totalLiters) - totalCost;
-    
+
     return RefuelStrategy(
       numberOfStops: bestState.stops.length,
       stops: bestState.stops,
@@ -405,50 +473,64 @@ class AiCopilotService {
     final int numStations = sortedStations.length;
     final List<double> dists = List<double>.filled(numStations + 2, 0.0);
     final List<double> prices = List<double>.filled(numStations + 2, 0.0);
-    
+
     dists[0] = 0.0;
     prices[0] = 0.0;
-    
+
     for (int i = 0; i < numStations; i++) {
       dists[i + 1] = sortedStations[i].distanceFromOriginKm;
-      prices[i + 1] = DiscountApplier.applyDiscounts(
-        sortedStations[i].station,
-        sortedStations[i].station.getPrice(fuelType),
-        userDiscounts,
-      ) ?? 0.0;
+      prices[i + 1] =
+          DiscountApplier.applyDiscounts(
+            sortedStations[i].station,
+            sortedStations[i].station.getPrice(fuelType),
+            userDiscounts,
+          ) ??
+          0.0;
     }
-    
+
     dists[numStations + 1] = routeDistanceKm;
     prices[numStations + 1] = 0.0;
-    
+
     final int maxFuelIdx = (tankCapacityLiters / step).round();
-    
+
     final double currentVolume = tankCapacityLiters * currentFuelFraction;
-    final int startFuelIdx = (currentVolume / step).round().clamp(0, maxFuelIdx);
-    
+    final int startFuelIdx = (currentVolume / step).round().clamp(
+      0,
+      maxFuelIdx,
+    );
+
     final List<List<_DpState?>> dp = List.generate(
       numStations + 2,
       (_) => List<_DpState?>.filled(maxFuelIdx + 1, null),
     );
-    
+
     dp[0][startFuelIdx] = const _DpState(0.0, []);
     const double stopPenalty = 1.50;
-    
+
     for (int i = 0; i <= numStations; i++) {
       // 1. Refuel step at i
       if (i > 0 && i <= numStations) {
         final double price = prices[i];
         final StationOnRoute sor = sortedStations[i - 1];
-        
-        for (int fuelArriveIdx = 0; fuelArriveIdx <= maxFuelIdx; fuelArriveIdx++) {
+
+        for (
+          int fuelArriveIdx = 0;
+          fuelArriveIdx <= maxFuelIdx;
+          fuelArriveIdx++
+        ) {
           final _DpState? stateArrive = dp[i][fuelArriveIdx];
           if (stateArrive == null) continue;
-          
-          for (int fuelLeaveIdx = fuelArriveIdx + 1; fuelLeaveIdx <= maxFuelIdx; fuelLeaveIdx++) {
+
+          for (
+            int fuelLeaveIdx = fuelArriveIdx + 1;
+            fuelLeaveIdx <= maxFuelIdx;
+            fuelLeaveIdx++
+          ) {
             final double litersToFill = (fuelLeaveIdx - fuelArriveIdx) * step;
             final double refuelCost = litersToFill * price;
-            final double totalCost = stateArrive.cost + refuelCost + stopPenalty;
-            
+            final double totalCost =
+                stateArrive.cost + refuelCost + stopPenalty;
+
             final RefuelStop newStop = RefuelStop(
               station: sor.station,
               extraDistanceKm: sor.extraDistanceKm,
@@ -457,10 +539,10 @@ class AiCopilotService {
               cost: refuelCost,
               distanceFromOriginKm: sor.distanceFromOriginKm,
             );
-            
+
             final List<RefuelStop> newStops = [...stateArrive.stops, newStop];
             final _DpState candidateState = _DpState(totalCost, newStops);
-            
+
             final _DpState? existing = dp[i][fuelLeaveIdx];
             if (existing == null || candidateState.cost < existing.cost) {
               dp[i][fuelLeaveIdx] = candidateState;
@@ -468,27 +550,33 @@ class AiCopilotService {
           }
         }
       }
-      
+
       // 2. Drive step from i to j
       for (int fuelLeaveIdx = 0; fuelLeaveIdx <= maxFuelIdx; fuelLeaveIdx++) {
         final _DpState? stateLeave = dp[i][fuelLeaveIdx];
         if (stateLeave == null) continue;
-        
+
         final double fuelLeave = fuelLeaveIdx * step;
-        
+
         for (int j = i + 1; j <= numStations + 1; j++) {
           final double dist = dists[j] - dists[i];
           final double fuelConsumed = dist * consumptionPer100km / 100;
-          
+
           final double minArrival = j == numStations + 1 ? 2.0 : 0.0;
           if (fuelLeave < fuelConsumed + minArrival) {
             continue;
           }
-          
+
           final double fuelArriveJ = fuelLeave - fuelConsumed;
-          final int fuelArriveIdxJ = (fuelArriveJ / step).round().clamp(0, maxFuelIdx);
-          
-          final _DpState candidateState = _DpState(stateLeave.cost, stateLeave.stops);
+          final int fuelArriveIdxJ = (fuelArriveJ / step).round().clamp(
+            0,
+            maxFuelIdx,
+          );
+
+          final _DpState candidateState = _DpState(
+            stateLeave.cost,
+            stateLeave.stops,
+          );
           final _DpState? existing = dp[j][fuelArriveIdxJ];
           if (existing == null || candidateState.cost < existing.cost) {
             dp[j][fuelArriveIdxJ] = candidateState;
@@ -496,7 +584,7 @@ class AiCopilotService {
         }
       }
     }
-    
+
     // Find the furthest reachable node backwards from numStations down to 1
     for (int i = numStations; i >= 1; i--) {
       _DpState? bestState;
@@ -508,10 +596,14 @@ class AiCopilotService {
         }
       }
       if (bestState != null) {
-        final double totalLiters = bestState.stops.map((s) => s.litersToFill).fold(0.0, (a, b) => a + b);
-        final double totalCost = bestState.stops.map((s) => s.cost).fold(0.0, (a, b) => a + b);
+        final double totalLiters = bestState.stops
+            .map((s) => s.litersToFill)
+            .fold(0.0, (a, b) => a + b);
+        final double totalCost = bestState.stops
+            .map((s) => s.cost)
+            .fold(0.0, (a, b) => a + b);
         final double totalSavings = (baselinePrice * totalLiters) - totalCost;
-        
+
         return RefuelStrategy(
           numberOfStops: bestState.stops.length,
           stops: bestState.stops,
@@ -521,7 +613,7 @@ class AiCopilotService {
         );
       }
     }
-    
+
     return const RefuelStrategy(
       numberOfStops: 0,
       stops: [],
@@ -559,10 +651,7 @@ class AiCopilotService {
     );
 
     return aiResponse ??
-        _buildFallback(
-          analysis: analysis,
-          stationName: detourStationName,
-        );
+        _buildFallback(analysis: analysis, stationName: detourStationName);
   }
 
   /// Asks the LLM to redact a detailed markdown analysis from pre-computed data.
@@ -618,8 +707,9 @@ class AiCopilotService {
       return 'Lo sentimos, no hay suficientes gasolineras en nuestra base de datos para planificar este viaje completo, o tu autonomía es insuficiente. Mostramos la cobertura disponible.';
     }
     final stopsInfo = strategy.stops.map((s) => s.station.name).join(', ');
-    
-    final userPrompt = 'Datos de la estrategia calculada:\n'
+
+    final userPrompt =
+        'Datos de la estrategia calculada:\n'
         '- Tipo de trayecto: ${isRoundTrip ? "Ida y vuelta (vuelta en sentido inverso por el mismo camino)" : "Solo ida"}\n'
         '- Paradas: ${strategy.numberOfStops} en $stopsInfo\n'
         '- Coste total: ${strategy.totalCost.toStringAsFixed(2)} €\n'
@@ -632,9 +722,10 @@ class AiCopilotService {
       maxTokens: 100,
     );
 
-    return aiResponse ?? (strategy.numberOfStops == 0
-        ? '¡Tienes combustible de sobra! Disfruta del viaje.'
-        : '¡Hemos encontrado la mejor estrategia para que ahorres al máximo en este viaje! 🚀');
+    return aiResponse ??
+        (strategy.numberOfStops == 0
+            ? '¡Tienes combustible de sobra! Disfruta del viaje.'
+            : '¡Hemos encontrado la mejor estrategia para que ahorres al máximo en este viaje! 🚀');
   }
 
   Future<String?> _fetchAiResponse({
@@ -644,7 +735,8 @@ class AiCopilotService {
   }) async {
     final apiKey = dotenv.env['NVIDIA_NIM'] ?? '';
     if (apiKey.isEmpty) {
-      if (kDebugMode) debugPrint('[AiCopilot] No API key found in .env (NVIDIA_NIM)');
+      if (kDebugMode)
+        debugPrint('[AiCopilot] No API key found in .env (NVIDIA_NIM)');
       return null;
     }
 
@@ -679,7 +771,8 @@ class AiCopilotService {
             'temperature': 0.6,
           });
 
-          if (kDebugMode) debugPrint('[AiCopilot] Calling $model via NVIDIA NIM...');
+          if (kDebugMode)
+            debugPrint('[AiCopilot] Calling $model via NVIDIA NIM...');
 
           final response = await http.post(
             Uri.parse(_endpoint),
@@ -698,7 +791,9 @@ class AiCopilotService {
               final trimmed = message.trim();
               if (trimmed.isNotEmpty) {
                 if (kDebugMode) {
-                  debugPrint('[AiCopilot] AI response received from $model (${trimmed.length} chars)');
+                  debugPrint(
+                    '[AiCopilot] AI response received from $model (${trimmed.length} chars)',
+                  );
                 }
                 if (!completer.isCompleted) {
                   completer.complete(trimmed);
@@ -708,7 +803,9 @@ class AiCopilotService {
             }
           }
           if (kDebugMode) {
-            debugPrint('[AiCopilot] HTTP ${response.statusCode} or empty for $model');
+            debugPrint(
+              '[AiCopilot] HTTP ${response.statusCode} or empty for $model',
+            );
           }
         } catch (e) {
           if (kDebugMode) {
@@ -739,8 +836,7 @@ class AiCopilotService {
   /// Reads the AI model name from Firebase Remote Config.
   String _getModel() {
     try {
-      final model =
-          FirebaseRemoteConfig.instance.getString('copilot_ai_model');
+      final model = FirebaseRemoteConfig.instance.getString('copilot_ai_model');
       return model.isNotEmpty ? model : _defaultModel;
     } catch (_) {
       return _defaultModel;
@@ -773,7 +869,8 @@ class AiCopilotService {
           'Redacta el consejo indicando que puede hacer el viaje sin parar a repostar.';
     }
 
-    String prompt = 'Datos de la estrategia:\n'
+    String prompt =
+        'Datos de la estrategia:\n'
         '- Paradas necesarias: ${strategy.numberOfStops}\n'
         '- Coste total del repostaje: ${strategy.totalCost.toStringAsFixed(2)} €\n'
         '- Ahorro respecto al precio medio: ${strategy.totalSavings.toStringAsFixed(2)} €\n\n'
@@ -781,7 +878,8 @@ class AiCopilotService {
 
     for (int i = 0; i < strategy.stops.length; i++) {
       final stop = strategy.stops[i];
-      prompt += '${i + 1}. ${stop.station.name} (a ${stop.distanceFromOriginKm.toStringAsFixed(0)} km). '
+      prompt +=
+          '${i + 1}. ${stop.station.name} (a ${stop.distanceFromOriginKm.toStringAsFixed(0)} km). '
           'Precio: ${stop.pricePerLiter.toStringAsFixed(3)} €/L. '
           'Llenar: ${stop.litersToFill.toStringAsFixed(1)} Litros.\n';
     }
@@ -834,13 +932,15 @@ class AiCopilotService {
           '¡Tienes combustible de sobra para llegar al destino sin parar!\n';
     }
 
-    String fallback = '### Estrategia de Repostaje Óptima\n\n'
+    String fallback =
+        '### Estrategia de Repostaje Óptima\n\n'
         '- **Coste Total:** ${strategy.totalCost.toStringAsFixed(2)}€\n'
         '- **Ahorro Estimado:** ${strategy.totalSavings.toStringAsFixed(2)}€\n\n'
         '**Paradas Sugeridas:**\n';
 
     for (final stop in strategy.stops) {
-      fallback += '- **${stop.station.name}** (a ${stop.distanceFromOriginKm.toStringAsFixed(0)} km)\n'
+      fallback +=
+          '- **${stop.station.name}** (a ${stop.distanceFromOriginKm.toStringAsFixed(0)} km)\n'
           '  Llena ${stop.litersToFill.toStringAsFixed(1)}L a ${stop.pricePerLiter.toStringAsFixed(3)}€/L.\n';
     }
 

@@ -10,7 +10,12 @@ class PriceBadge extends StatelessWidget {
   final PriceCategory category;
   final String priceUnit;
 
-  const PriceBadge({super.key, required this.price, required this.category, this.priceUnit = '€/L'});
+  const PriceBadge({
+    super.key,
+    required this.price,
+    required this.category,
+    this.priceUnit = '€/L',
+  });
 
   Color get backgroundColor {
     switch (category) {
@@ -63,7 +68,10 @@ class PriceBadge extends StatelessWidget {
           ),
           Text(
             priceUnit,
-            style: TextStyle(color: textColor.withValues(alpha: 0.8), fontSize: 11),
+            style: TextStyle(
+              color: textColor.withValues(alpha: 0.8),
+              fontSize: 11,
+            ),
           ),
         ],
       ),

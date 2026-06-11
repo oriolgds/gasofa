@@ -170,7 +170,6 @@ class _EuStatsScreenState extends State<EuStatsScreen>
     );
   }
 
-
   Widget _buildCurrentStatsList(EuStatsProvider provider, ThemeData theme) {
     final pairs = _mergeStats(
       provider.statsWithTaxes,

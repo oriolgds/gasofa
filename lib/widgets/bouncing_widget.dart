@@ -27,20 +27,18 @@ class _BouncingWidgetState extends State<BouncingWidget>
   void initState() {
     super.initState();
     _controller = AnimationController(
-       vsync: this,
-       duration: widget.duration,
-       reverseDuration: const Duration(milliseconds: 150),
+      vsync: this,
+      duration: widget.duration,
+      reverseDuration: const Duration(milliseconds: 150),
     );
-    _scaleAnimation = Tween<double>(
-       begin: 1.0,
-       end: widget.scaleFactor,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutCirc,
-        reverseCurve: Curves.easeInCirc,
-      ),
-    );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: widget.scaleFactor)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: Curves.easeOutCirc,
+            reverseCurve: Curves.easeInCirc,
+          ),
+        );
   }
 
   @override
@@ -71,14 +69,11 @@ class _BouncingWidgetState extends State<BouncingWidget>
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-       behavior: HitTestBehavior.opaque,
-       onTapDown: _onTapDown,
-       onTapUp: _onTapUp,
-       onTapCancel: _onTapCancel,
-       child: ScaleTransition(
-          scale: _scaleAnimation,
-          child: widget.child,
-       ),
+      behavior: HitTestBehavior.opaque,
+      onTapDown: _onTapDown,
+      onTapUp: _onTapUp,
+      onTapCancel: _onTapCancel,
+      child: ScaleTransition(scale: _scaleAnimation, child: widget.child),
     );
   }
 }

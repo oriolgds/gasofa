@@ -62,9 +62,13 @@ class PurchaseProvider extends ChangeNotifier {
     try {
       _isAvailable = await _iap.isAvailable();
       if (_isAvailable) {
-        final ProductDetailsResponse response = await _iap.queryProductDetails(_kProductIds);
+        final ProductDetailsResponse response = await _iap.queryProductDetails(
+          _kProductIds,
+        );
         if (response.notFoundIDs.isNotEmpty) {
-          debugPrint('GASOFA: In-app purchase products not found: ${response.notFoundIDs}');
+          debugPrint(
+            'GASOFA: In-app purchase products not found: ${response.notFoundIDs}',
+          );
         }
         _products = response.productDetails;
         // Sort products by price ascending
@@ -88,7 +92,9 @@ class PurchaseProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final PurchaseParam purchaseParam = PurchaseParam(productDetails: productDetails);
+      final PurchaseParam purchaseParam = PurchaseParam(
+        productDetails: productDetails,
+      );
       // Donations are consumable so they can be bought multiple times
       await _iap.buyConsumable(purchaseParam: purchaseParam);
     } catch (e) {
@@ -98,7 +104,9 @@ class PurchaseProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> _onPurchaseUpdated(List<PurchaseDetails> purchaseDetailsList) async {
+  Future<void> _onPurchaseUpdated(
+    List<PurchaseDetails> purchaseDetailsList,
+  ) async {
     final List<Future<void>> completePurchaseFutures = [];
 
     for (final PurchaseDetails purchaseDetails in purchaseDetailsList) {
@@ -119,7 +127,7 @@ class PurchaseProvider extends ChangeNotifier {
           _loading = false;
           notifyListeners();
         }
-        
+
         if (purchaseDetails.pendingCompletePurchase) {
           completePurchaseFutures.add(() async {
             try {

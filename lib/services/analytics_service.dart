@@ -10,7 +10,10 @@ class AnalyticsService {
     );
   }
 
-  static Future<void> logFilterChanged(String filterName, [dynamic value]) async {
+  static Future<void> logFilterChanged(
+    String filterName, [
+    dynamic value,
+  ]) async {
     await _analytics.logEvent(
       name: 'filter_changed',
       parameters: {
@@ -34,10 +37,10 @@ class AnalyticsService {
     );
   }
 
-  static Future<void> logEvent(String name, [Map<String, Object>? parameters]) async {
-    await _analytics.logEvent(
-      name: name,
-      parameters: parameters,
-    );
+  static Future<void> logEvent(
+    String name, [
+    Map<String, Object>? parameters,
+  ]) async {
+    await _analytics.logEvent(name: name, parameters: parameters);
   }
 }

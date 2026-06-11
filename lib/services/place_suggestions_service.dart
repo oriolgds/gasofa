@@ -45,12 +45,7 @@ class PlaceSuggestionsService {
       );
 
       final response = await http
-          .get(
-            uri,
-            headers: {
-              'User-Agent': 'Gasofa/1.0 (gasofa.es)',
-            },
-          )
+          .get(uri, headers: {'User-Agent': 'Gasofa/1.0 (gasofa.es)'})
           .timeout(const Duration(seconds: 5));
 
       if (response.statusCode != 200) return [];
@@ -60,7 +55,8 @@ class PlaceSuggestionsService {
 
       return features
           .map((item) {
-            final properties = item['properties'] as Map<String, dynamic>? ?? {};
+            final properties =
+                item['properties'] as Map<String, dynamic>? ?? {};
             final geometry = item['geometry'] as Map<String, dynamic>? ?? {};
 
             final city = properties['name'] as String? ?? '';
@@ -93,7 +89,13 @@ class PlaceSuggestionsService {
               lng: lng,
             );
           })
-          .where((s) => s.lat != 0.0 && s.lng != 0.0 && s.lat.isFinite && s.lng.isFinite)
+          .where(
+            (s) =>
+                s.lat != 0.0 &&
+                s.lng != 0.0 &&
+                s.lat.isFinite &&
+                s.lng.isFinite,
+          )
           .toList();
     } catch (_) {
       return [];

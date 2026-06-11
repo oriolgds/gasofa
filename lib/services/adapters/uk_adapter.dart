@@ -34,14 +34,17 @@ class UkAdapter implements FuelApiAdapter {
   @override
   Future<List<GasStation>> fetchAllStations() async {
     final headers = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+      'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+      'Accept':
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
       'Accept-Language': 'en-GB,en-US;q=0.9,en;q=0.8',
       'Connection': 'keep-alive',
     };
 
     final ioClient = HttpClient()
-      ..badCertificateCallback = ((X509Certificate cert, String host, int port) => true);
+      ..badCertificateCallback =
+          ((X509Certificate cert, String host, int port) => true);
     final client = IOClient(ioClient);
 
     final futures = _ukRetailerUrls.map((url) async {
@@ -54,7 +57,8 @@ class UkAdapter implements FuelApiAdapter {
         } else {
           if (kDebugMode) {
             debugPrint(
-                'UkAdapter: Error fetching $url - Status ${response.statusCode}');
+              'UkAdapter: Error fetching $url - Status ${response.statusCode}',
+            );
           }
         }
       } catch (e) {
@@ -106,7 +110,9 @@ class UkAdapter implements FuelApiAdapter {
             if (loc == null) return null;
 
             final lat = _parseDouble(loc['latitude'] ?? loc['lat']);
-            final lng = _parseDouble(loc['longitude'] ?? loc['lng'] ?? loc['lon']);
+            final lng = _parseDouble(
+              loc['longitude'] ?? loc['lng'] ?? loc['lon'],
+            );
             if (lat == 0.0 || lng == 0.0) return null;
 
             final pricesData = s['prices'] as Map<String, dynamic>?;
@@ -146,9 +152,7 @@ class UkAdapter implements FuelApiAdapter {
               latitude: lat,
               longitude: lng,
               schedule: '',
-              prices: {
-                for (final ft in FuelType.values) ft: prices[ft],
-              },
+              prices: {for (final ft in FuelType.values) ft: prices[ft]},
               country: Country.uk,
             );
           } catch (_) {

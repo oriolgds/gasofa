@@ -43,12 +43,15 @@ class _MainShellState extends State<MainShell> {
   // ── Tutorial GlobalKeys ────────────────────────────────────────────────────
   final GlobalKey _listNavKey = GlobalKey(debugLabel: 'listNav');
   final GlobalKey _favoritesNavKey = GlobalKey(debugLabel: 'favoritesNav');
-  final GlobalKey _fuelSelectorNavKey = GlobalKey(debugLabel: 'fuelSelectorNav');
+  final GlobalKey _fuelSelectorNavKey = GlobalKey(
+    debugLabel: 'fuelSelectorNav',
+  );
   final GlobalKey _mapNavKey = GlobalKey(debugLabel: 'mapNav');
   final GlobalKey _moreNavKey = GlobalKey(debugLabel: 'moreNav');
   final GlobalKey _mapControlsKey = GlobalKey(debugLabel: 'mapControls');
-  final GlobalKey _firstStationCardKey =
-      GlobalKey(debugLabel: 'firstStationCard');
+  final GlobalKey _firstStationCardKey = GlobalKey(
+    debugLabel: 'firstStationCard',
+  );
   final ScrollController _listScrollController = ScrollController();
   late PageController _pageController;
 
@@ -70,7 +73,7 @@ class _MainShellState extends State<MainShell> {
     context.read<TutorialProvider>().addListener(_onTutorialChanged);
     context.read<AnnouncementsProvider>().addListener(_onAnnouncementsChanged);
     context.read<GasStationsProvider>().addListener(_onLocationErrorChanged);
-    
+
     _pageController = PageController(initialPage: _pageIndex);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _loadInitialData();
@@ -93,20 +96,22 @@ class _MainShellState extends State<MainShell> {
 
   void _handleWidgetUri(Uri? uri) {
     if (uri != null && uri.host == 'station') {
-      final stationId = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
+      final stationId = uri.pathSegments.isNotEmpty
+          ? uri.pathSegments.first
+          : null;
       if (stationId != null) {
         final provider = context.read<GasStationsProvider>();
-        
+
         void navigateToStation() {
           try {
-            final station = provider.stations.firstWhere((s) => s.id == stationId);
+            final station = provider.stations.firstWhere(
+              (s) => s.id == stationId,
+            );
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => StationDetailScreen(
-                  station: station,
-                  showTutorial: false,
-                ),
+                builder: (context) =>
+                    StationDetailScreen(station: station, showTutorial: false),
               ),
             );
           } catch (e) {
@@ -114,8 +119,8 @@ class _MainShellState extends State<MainShell> {
           }
         }
 
-        bool isDataLoading() => 
-            provider.loadingState == LoadingState.loading || 
+        bool isDataLoading() =>
+            provider.loadingState == LoadingState.loading ||
             provider.loadingState == LoadingState.syncing;
 
         if (isDataLoading() || provider.stations.isEmpty) {
@@ -191,10 +196,10 @@ class _MainShellState extends State<MainShell> {
         ),
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 80), // Above bottom nav
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        backgroundColor: const Color(0xFFE57373), // AppColors.priceHigh equivalent
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        backgroundColor: const Color(
+          0xFFE57373,
+        ), // AppColors.priceHigh equivalent
         duration: const Duration(seconds: 5),
         action: SnackBarAction(
           label: 'settings'.tr(),
@@ -212,8 +217,12 @@ class _MainShellState extends State<MainShell> {
     // Provider might been already disposed during shutdown
     try {
       context.read<TutorialProvider>().removeListener(_onTutorialChanged);
-      context.read<AnnouncementsProvider>().removeListener(_onAnnouncementsChanged);
-      context.read<GasStationsProvider>().removeListener(_onLocationErrorChanged);
+      context.read<AnnouncementsProvider>().removeListener(
+        _onAnnouncementsChanged,
+      );
+      context.read<GasStationsProvider>().removeListener(
+        _onLocationErrorChanged,
+      );
     } catch (_) {}
     _announcementOverlay?.remove();
     _listScrollController.dispose();
@@ -246,7 +255,8 @@ class _MainShellState extends State<MainShell> {
           curve: Curves.easeOut,
         );
       }
-    } else if (tutorial.isActive && tutorial.currentStep == TutorialStep.tapStation) {
+    } else if (tutorial.isActive &&
+        tutorial.currentStep == TutorialStep.tapStation) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_listScrollController.hasClients) return;
         final ctx = _firstStationCardKey.currentContext;
@@ -440,87 +450,88 @@ class _MainShellState extends State<MainShell> {
       builder: (context, tutorial, routeProvider, _) {
         final size = MediaQuery.sizeOf(context);
         final isLandscape = size.width > size.height;
-        final shouldHideBottomNav = _hideBottomNav || routeProvider.routeMode != RouteMode.none;
+        final shouldHideBottomNav =
+            _hideBottomNav || routeProvider.routeMode != RouteMode.none;
 
         final contentStack = Stack(
           children: [
-              PageView(
-                physics: _navIndex == 3 ? const NeverScrollableScrollPhysics() : null,
-                controller: _pageController,
-                onPageChanged: (index) {
-                  int newNavIndex = index;
-                  if (index == 2) newNavIndex = 3;
-                  if (index == 3) newNavIndex = 4;
-                  if (_navIndex != newNavIndex) {
-                    setState(() => _navIndex = newNavIndex);
-                    _logPageViewForIndex(newNavIndex);
-                  }
-                },
-                children: [
-                  _KeepAlivePage(
-                    child: ListScreenRedesigned(
-                      firstStationCardKey: _firstStationCardKey,
-                      scrollController: _listScrollController,
-                    ),
+            PageView(
+              physics: _navIndex == 3
+                  ? const NeverScrollableScrollPhysics()
+                  : null,
+              controller: _pageController,
+              onPageChanged: (index) {
+                int newNavIndex = index;
+                if (index == 2) newNavIndex = 3;
+                if (index == 3) newNavIndex = 4;
+                if (_navIndex != newNavIndex) {
+                  setState(() => _navIndex = newNavIndex);
+                  _logPageViewForIndex(newNavIndex);
+                }
+              },
+              children: [
+                _KeepAlivePage(
+                  child: ListScreenRedesigned(
+                    firstStationCardKey: _firstStationCardKey,
+                    scrollController: _listScrollController,
                   ),
-                  _KeepAlivePage(
-                    child: FavoritesScreen(isActive: _pageIndex == 1),
+                ),
+                _KeepAlivePage(
+                  child: FavoritesScreen(isActive: _pageIndex == 1),
+                ),
+                _KeepAlivePage(
+                  child: MapScreenRedesigned(
+                    mapControlsKey: _mapControlsKey,
+                    onStationSelected: (isSelected) {
+                      // Only hide the bottom nav in portrait; in landscape the
+                      // side nav is always visible and the bottom nav doesn't exist.
+                      if (mounted &&
+                          _hideBottomNav != isSelected &&
+                          !isLandscape) {
+                        setState(() => _hideBottomNav = isSelected);
+                      } else if (mounted && isLandscape && _hideBottomNav) {
+                        // Reset when switching back to landscape
+                        setState(() => _hideBottomNav = false);
+                      }
+                    },
                   ),
-                  _KeepAlivePage(
-                    child: MapScreenRedesigned(
-                      mapControlsKey: _mapControlsKey,
-                      onStationSelected: (isSelected) {
-                        // Only hide the bottom nav in portrait; in landscape the
-                        // side nav is always visible and the bottom nav doesn't exist.
-                        if (mounted && _hideBottomNav != isSelected && !isLandscape) {
-                          setState(() => _hideBottomNav = isSelected);
-                        } else if (mounted && isLandscape && _hideBottomNav) {
-                          // Reset when switching back to landscape
-                          setState(() => _hideBottomNav = false);
-                        }
-                      },
-                    ),
-                  ),
-                  const _KeepAlivePage(
-                    child: MoreMenuScreen(),
-                  ),
-                ],
+                ),
+                const _KeepAlivePage(child: MoreMenuScreen()),
+              ],
+            ),
+
+            // Persistent Top Bar / Header — only in portrait
+            if (!isLandscape && _navIndex != 4) _buildPersistentTopBar(context),
+
+            if (!isLandscape)
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutCubic,
+                left: 0,
+                right: 0,
+                bottom: shouldHideBottomNav ? -120 : 0,
+                child: _buildFloatingBottomNav(context),
               ),
 
-              // Persistent Top Bar / Header — only in portrait
-              if (!isLandscape && _navIndex != 4)
-                _buildPersistentTopBar(context),
-
-              if (!isLandscape)
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOutCubic,
-                  left: 0,
-                  right: 0,
-                  bottom: shouldHideBottomNav ? -120 : 0,
-                  child: _buildFloatingBottomNav(context),
-                ),
-
-              // ── Tutorial Overlay ────────────────────────────────────────
-              if (tutorial.isActive) ...[
-                () {
-                  final config = _getTutorialConfig(tutorial.currentStep);
-                  if (config != null) {
-                    return TutorialOverlayWidget(
-                      key: ValueKey(tutorial.currentStep),
-                      config: config,
-                      stepIndex: tutorial.currentStepIndex,
-                      totalSteps: tutorial.totalSteps,
-                      onNext: () => tutorial.nextStep(),
-                      onSkip: () => tutorial.skipTutorial(),
-                      onTargetTapped: () =>
-                          _handleTutorialTargetTap(tutorial),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }(),
-              ],
+            // ── Tutorial Overlay ────────────────────────────────────────
+            if (tutorial.isActive) ...[
+              () {
+                final config = _getTutorialConfig(tutorial.currentStep);
+                if (config != null) {
+                  return TutorialOverlayWidget(
+                    key: ValueKey(tutorial.currentStep),
+                    config: config,
+                    stepIndex: tutorial.currentStepIndex,
+                    totalSteps: tutorial.totalSteps,
+                    onNext: () => tutorial.nextStep(),
+                    onSkip: () => tutorial.skipTutorial(),
+                    onTargetTapped: () => _handleTutorialTargetTap(tutorial),
+                  );
+                }
+                return const SizedBox.shrink();
+              }(),
             ],
+          ],
         );
 
         return Scaffold(
@@ -597,18 +608,21 @@ class _MainShellState extends State<MainShell> {
                     onTap: () => _onNavTap(3),
                   ),
                   Consumer2<UpdateService, AnnouncementsProvider>(
-                    builder: (context, updateService, announcementsProvider, _) {
-                      final hasUnseen =
-                          announcementsProvider.unseenAnnouncements.isNotEmpty;
-                      return _NavItem(
-                        key: _moreNavKey,
-                        icon: Icons.menu_rounded,
-                        label: 'more'.tr(),
-                        selected: _navIndex == 4,
-                        hasBadge: updateService.updateAvailable || hasUnseen,
-                        onTap: () => _onNavTap(4),
-                      );
-                    },
+                    builder:
+                        (context, updateService, announcementsProvider, _) {
+                          final hasUnseen = announcementsProvider
+                              .unseenAnnouncements
+                              .isNotEmpty;
+                          return _NavItem(
+                            key: _moreNavKey,
+                            icon: Icons.menu_rounded,
+                            label: 'more'.tr(),
+                            selected: _navIndex == 4,
+                            hasBadge:
+                                updateService.updateAvailable || hasUnseen,
+                            onTap: () => _onNavTap(4),
+                          );
+                        },
                   ),
                 ],
               ),
@@ -785,7 +799,9 @@ class _MainShellState extends State<MainShell> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  provider.selectedFuelType.getLocalizedName(provider.selectedCountry),
+                  provider.selectedFuelType.getLocalizedName(
+                    provider.selectedCountry,
+                  ),
                   style: TextStyle(
                     color: selectorColor,
                     fontWeight: FontWeight.w700,

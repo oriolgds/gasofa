@@ -23,7 +23,8 @@ class MoreMenuScreen extends StatefulWidget {
   State<MoreMenuScreen> createState() => _MoreMenuScreenState();
 }
 
-class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProviderStateMixin {
+class _MoreMenuScreenState extends State<MoreMenuScreen>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _animationController;
 
   @override
@@ -48,347 +49,334 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
     final isLandscape = size.width > size.height;
 
     return Scaffold(
-          backgroundColor: theme.scaffoldBackgroundColor,
-          appBar: isLandscape
-              ? null // In landscape the side nav replaces the app bar
-              : AppBar(
-                  title: Text('more_options'.tr()),
-                  backgroundColor: theme.scaffoldBackgroundColor,
-                  elevation: 0,
-                  scrolledUnderElevation: 0,
-                  surfaceTintColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  centerTitle: true,
-                  titleTextStyle: TextStyle(
-                    color: theme.colorScheme.onSurface,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
+      backgroundColor: theme.scaffoldBackgroundColor,
+      appBar: isLandscape
+          ? null // In landscape the side nav replaces the app bar
+          : AppBar(
+              title: Text('more_options'.tr()),
+              backgroundColor: theme.scaffoldBackgroundColor,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              surfaceTintColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              centerTitle: true,
+              titleTextStyle: TextStyle(
+                color: theme.colorScheme.onSurface,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+      body: Consumer<UpdateService>(
+        builder: (context, updateService, _) {
+          // Split the menu cards into sections
+          final mainMenuCards = <_MenuCardData>[
+            _MenuCardData(
+              title: 'language'.tr(),
+              subtitle: _getLanguageName(context.locale.languageCode),
+              icon: Icons.language_rounded,
+              color: Colors.teal,
+              onTap: () => _showLanguageDialog(context),
+            ),
+            _MenuCardData(
+              title: 'discount_plans'.tr(),
+              subtitle: 'discount_plans_subtitle'.tr(),
+              icon: Icons.local_offer_rounded,
+              color: theme.colorScheme.primary,
+              onTap: () {
+                AnalyticsService.logPageView('discounts');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const DiscountsScreen(),
                   ),
-                ),
-          body: Consumer<UpdateService>(
-            builder: (context, updateService, _) {
-              // Split the menu cards into sections
-              final mainMenuCards = <_MenuCardData>[
-                _MenuCardData(
-                  title: 'language'.tr(),
-                  subtitle: _getLanguageName(context.locale.languageCode),
-                  icon: Icons.language_rounded,
-                  color: Colors.teal,
-                  onTap: () => _showLanguageDialog(context),
-                ),
-                _MenuCardData(
-                  title: 'discount_plans'.tr(),
-                  subtitle: 'discount_plans_subtitle'.tr(),
-                  icon: Icons.local_offer_rounded,
-                  color: theme.colorScheme.primary,
-                  onTap: () {
-                    AnalyticsService.logPageView('discounts');
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const DiscountsScreen(),
-                      ),
-                    );
-                  },
-                ),
-                if (isLandscape)
-                  _MenuCardData(
-                    title: 'announcements'.tr(),
-                    subtitle: 'announcements_subtitle'.tr(),
-                    icon: Icons.card_giftcard_rounded,
-                    color: Colors.pink,
-                    onTap: () {
-                      AnalyticsService.logPageView('announcements');
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const AnnouncementsScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                _MenuCardData(
-                  title: 'eu_stats'.tr(),
-                  subtitle: 'eu_stats_subtitle'.tr(),
-                  icon: Icons.bar_chart_rounded,
-                  color: theme.colorScheme.secondary,
-                  onTap: () {
-                    AnalyticsService.logPageView('eu_stats');
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const EuStatsScreen(),
-                      ),
-                    );
-                  },
-                ),
-                _MenuCardData(
-                  title: 'about_gasofa'.tr(),
-                  subtitle: 'about_gasofa_subtitle'.tr(),
-                  icon: Icons.info_outline_rounded,
-                  color: theme.colorScheme.onSurfaceVariant,
-                  onTap: () {
-                    AnalyticsService.logPageView('about');
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const AboutScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ];
-
-              final communityMenuCards = <_MenuCardData>[
-                _MenuCardData(
-                  title: 'suggestions_feedback'.tr(),
-                  subtitle: 'suggestions_feedback_subtitle'.tr(),
-                  icon: Icons.feedback_outlined,
-                  color: Colors.amber,
-                  onTap: () => _showContactOptionsBottomSheet(context),
-                ),
-                _MenuCardData(
-                  title: 'rate_app'.tr(),
-                  subtitle: 'rate_app_subtitle'.tr(),
-                  icon: Icons.star_outline_rounded,
-                  color: Colors.orange,
-                  onTap: () async {
-                    final Uri url = Uri.parse(
-                      'https://play.google.com/store/apps/details?id=com.oriolgds.gasofa',
-                    );
-                    if (!await launchUrl(
-                      url,
-                      mode: LaunchMode.externalApplication,
-                    )) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('could_not_open_store'.tr()),
-                          ),
-                        );
-                      }
-                    }
-                  },
-                ),
-                _MenuCardData(
-                  title: 'share_with_friends'.tr(),
-                  subtitle: 'share_with_friends_subtitle'.tr(),
-                  icon: Icons.share_rounded,
-                  color: Colors.blueAccent,
-                  onTap: () {
-                    SharePlus.instance.share(
-                      ShareParams(
-                        text: 'share_text'.tr(),
-                        subject: 'share_subject'.tr(),
-                      ),
-                    );
-                  },
-                ),
-                if (isLandscape)
-                  _MenuCardData(
-                    title: 'telegram_bot'.tr(),
-                    subtitle: 'telegram_bot_subtitle'.tr(),
-                    icon: Icons.telegram,
-                    color: const Color(0xFF0088cc),
-                    onTap: () async {
-                      final Uri url = Uri.parse('https://t.me/appgasofa_bot');
-                      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('could_not_open_link'.tr())),
-                          );
-                        }
-                      }
-                    },
-                  ),
-                _MenuCardData(
-                  title: 'replay_tutorial'.tr(),
-                  subtitle: 'replay_tutorial_subtitle'.tr(),
-                  icon: Icons.school_rounded,
-                  color: Colors.deepPurple,
-                  onTap: () async {
-                    final tutorial = context.read<TutorialProvider>();
-                    await tutorial.resetTutorial();
-                    if (!context.mounted) return;
-                    Navigator.of(context).popUntil((route) => route.isFirst);
-                    tutorial.startTutorial();
-                  },
-                ),
-              ];
-
-              if (isLandscape) {
-                // ── Landscape: 2-column grid ────────────────────────────
-                return CustomScrollView(
-                  slivers: [
-                    if (updateService.updateAvailable)
-                      SliverPadding(
-                        padding: EdgeInsets.only(
-                          top: MediaQuery.of(context).padding.top + 12,
-                          left: 16,
-                          right: 16,
-                          bottom: 16,
-                        ),
-                        sliver: SliverToBoxAdapter(
-                          child: _buildUpdateBanner(context, theme, updateService),
-                        ),
-                      ),
-                    SliverPadding(
-                      padding: EdgeInsets.only(
-                        top: updateService.updateAvailable
-                            ? 0
-                            : MediaQuery.of(context).padding.top + 12,
-                        left: 16,
-                        right: 16,
-                        bottom: 16,
-                      ),
-                      sliver: SliverGrid(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: 3.4,
-                        ),
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final card = mainMenuCards[index];
-                            return _buildMenuCard(
-                              context,
-                              title: card.title,
-                              subtitle: card.subtitle,
-                              icon: card.icon,
-                              color: card.color,
-                              onTap: card.onTap,
-                            );
-                          },
-                          childCount: mainMenuCards.length,
-                        ),
-                      ),
-                    ),
-
-                    SliverPadding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        top: 24,
-                        bottom: 12,
-                      ),
-                      sliver: SliverToBoxAdapter(
-                        child: _buildSectionHeader(
-                          context,
-                          'community_and_support'.tr(),
-                        ),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 16,
-                      ),
-                      sliver: SliverToBoxAdapter(
-                        child: _buildDonationBanner(context, theme),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                      ),
-                      sliver: SliverGrid(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: 3.4,
-                        ),
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final card = communityMenuCards[index];
-                            return _buildMenuCard(
-                              context,
-                              title: card.title,
-                              subtitle: card.subtitle,
-                              icon: card.icon,
-                              color: card.color,
-                              onTap: card.onTap,
-                            );
-                          },
-                          childCount: communityMenuCards.length,
-                        ),
-                      ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: MediaQuery.textScalerOf(context).scale(32),
-                      ),
-                    ),
-                  ],
                 );
-              }
+              },
+            ),
+            if (isLandscape)
+              _MenuCardData(
+                title: 'announcements'.tr(),
+                subtitle: 'announcements_subtitle'.tr(),
+                icon: Icons.card_giftcard_rounded,
+                color: Colors.pink,
+                onTap: () {
+                  AnalyticsService.logPageView('announcements');
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const AnnouncementsScreen(),
+                    ),
+                  );
+                },
+              ),
+            _MenuCardData(
+              title: 'eu_stats'.tr(),
+              subtitle: 'eu_stats_subtitle'.tr(),
+              icon: Icons.bar_chart_rounded,
+              color: theme.colorScheme.secondary,
+              onTap: () {
+                AnalyticsService.logPageView('eu_stats');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const EuStatsScreen(),
+                  ),
+                );
+              },
+            ),
+            _MenuCardData(
+              title: 'about_gasofa'.tr(),
+              subtitle: 'about_gasofa_subtitle'.tr(),
+              icon: Icons.info_outline_rounded,
+              color: theme.colorScheme.onSurfaceVariant,
+              onTap: () {
+                AnalyticsService.logPageView('about');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const AboutScreen()),
+                );
+              },
+            ),
+          ];
 
-              // ── Portrait: original single-column list ───────────────
-              return ListView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 24,
-                ),
-                children: [
-                  if (updateService.updateAvailable) ...[
-                    _buildUpdateBanner(context, theme, updateService),
-                    const SizedBox(height: 16),
-                  ],
-                  ...mainMenuCards.expand((card) {
-                    final isAbout = card.title == 'about_gasofa'.tr();
-                    return [
-                      if (isAbout) ...[
-                        _buildTelegramBanner(context, theme),
-                        const SizedBox(height: 16),
-                      ],
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _buildMenuCard(
-                          context,
-                          title: card.title,
-                          subtitle: card.subtitle,
-                          icon: card.icon,
-                          color: card.color,
-                          onTap: card.onTap,
+          final communityMenuCards = <_MenuCardData>[
+            _MenuCardData(
+              title: 'suggestions_feedback'.tr(),
+              subtitle: 'suggestions_feedback_subtitle'.tr(),
+              icon: Icons.feedback_outlined,
+              color: Colors.amber,
+              onTap: () => _showContactOptionsBottomSheet(context),
+            ),
+            _MenuCardData(
+              title: 'rate_app'.tr(),
+              subtitle: 'rate_app_subtitle'.tr(),
+              icon: Icons.star_outline_rounded,
+              color: Colors.orange,
+              onTap: () async {
+                final Uri url = Uri.parse(
+                  'https://play.google.com/store/apps/details?id=com.oriolgds.gasofa',
+                );
+                if (!await launchUrl(
+                  url,
+                  mode: LaunchMode.externalApplication,
+                )) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('could_not_open_store'.tr())),
+                    );
+                  }
+                }
+              },
+            ),
+            _MenuCardData(
+              title: 'share_with_friends'.tr(),
+              subtitle: 'share_with_friends_subtitle'.tr(),
+              icon: Icons.share_rounded,
+              color: Colors.blueAccent,
+              onTap: () {
+                SharePlus.instance.share(
+                  ShareParams(
+                    text: 'share_text'.tr(),
+                    subject: 'share_subject'.tr(),
+                  ),
+                );
+              },
+            ),
+            if (isLandscape)
+              _MenuCardData(
+                title: 'telegram_bot'.tr(),
+                subtitle: 'telegram_bot_subtitle'.tr(),
+                icon: Icons.telegram,
+                color: const Color(0xFF0088cc),
+                onTap: () async {
+                  final Uri url = Uri.parse('https://t.me/appgasofa_bot');
+                  if (!await launchUrl(
+                    url,
+                    mode: LaunchMode.externalApplication,
+                  )) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('could_not_open_link'.tr())),
+                      );
+                    }
+                  }
+                },
+              ),
+            _MenuCardData(
+              title: 'replay_tutorial'.tr(),
+              subtitle: 'replay_tutorial_subtitle'.tr(),
+              icon: Icons.school_rounded,
+              color: Colors.deepPurple,
+              onTap: () async {
+                final tutorial = context.read<TutorialProvider>();
+                await tutorial.resetTutorial();
+                if (!context.mounted) return;
+                Navigator.of(context).popUntil((route) => route.isFirst);
+                tutorial.startTutorial();
+              },
+            ),
+          ];
+
+          if (isLandscape) {
+            // ── Landscape: 2-column grid ────────────────────────────
+            return CustomScrollView(
+              slivers: [
+                if (updateService.updateAvailable)
+                  SliverPadding(
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.of(context).padding.top + 12,
+                      left: 16,
+                      right: 16,
+                      bottom: 16,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: _buildUpdateBanner(context, theme, updateService),
+                    ),
+                  ),
+                SliverPadding(
+                  padding: EdgeInsets.only(
+                    top: updateService.updateAvailable
+                        ? 0
+                        : MediaQuery.of(context).padding.top + 12,
+                    left: 16,
+                    right: 16,
+                    bottom: 16,
+                  ),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 3.4,
                         ),
-                      ),
-                    ];
-                  }),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final card = mainMenuCards[index];
+                      return _buildMenuCard(
+                        context,
+                        title: card.title,
+                        subtitle: card.subtitle,
+                        icon: card.icon,
+                        color: card.color,
+                        onTap: card.onTap,
+                      );
+                    }, childCount: mainMenuCards.length),
+                  ),
+                ),
+
+                SliverPadding(
+                  padding: const EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 24,
+                    bottom: 12,
+                  ),
+                  sliver: SliverToBoxAdapter(
                     child: _buildSectionHeader(
                       context,
                       'community_and_support'.tr(),
                     ),
                   ),
-                  _buildDonationBanner(context, theme),
-                  const SizedBox(height: 24),
-                  ...communityMenuCards.map((card) => Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _buildMenuCard(
-                          context,
-                          title: card.title,
-                          subtitle: card.subtitle,
-                          icon: card.icon,
-                          color: card.color,
-                          onTap: card.onTap,
-                        ),
-                      )),
-                  SizedBox(
-                    height: MediaQuery.textScalerOf(context).scale(100),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    bottom: 16,
                   ),
-                ],
-              );
-            },
-          ),
+                  sliver: SliverToBoxAdapter(
+                    child: _buildDonationBanner(context, theme),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 3.4,
+                        ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final card = communityMenuCards[index];
+                      return _buildMenuCard(
+                        context,
+                        title: card.title,
+                        subtitle: card.subtitle,
+                        icon: card.icon,
+                        color: card.color,
+                        onTap: card.onTap,
+                      );
+                    }, childCount: communityMenuCards.length),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: MediaQuery.textScalerOf(context).scale(32),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          // ── Portrait: original single-column list ───────────────
+          return ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            children: [
+              if (updateService.updateAvailable) ...[
+                _buildUpdateBanner(context, theme, updateService),
+                const SizedBox(height: 16),
+              ],
+              ...mainMenuCards.expand((card) {
+                final isAbout = card.title == 'about_gasofa'.tr();
+                return [
+                  if (isAbout) ...[
+                    _buildTelegramBanner(context, theme),
+                    const SizedBox(height: 16),
+                  ],
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: _buildMenuCard(
+                      context,
+                      title: card.title,
+                      subtitle: card.subtitle,
+                      icon: card.icon,
+                      color: card.color,
+                      onTap: card.onTap,
+                    ),
+                  ),
+                ];
+              }),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: _buildSectionHeader(
+                  context,
+                  'community_and_support'.tr(),
+                ),
+              ),
+              _buildDonationBanner(context, theme),
+              const SizedBox(height: 24),
+              ...communityMenuCards.map(
+                (card) => Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: _buildMenuCard(
+                    context,
+                    title: card.title,
+                    subtitle: card.subtitle,
+                    icon: card.icon,
+                    color: card.color,
+                    onTap: card.onTap,
+                  ),
+                ),
+              ),
+              SizedBox(height: MediaQuery.textScalerOf(context).scale(100)),
+            ],
+          );
+        },
+      ),
     );
   }
-
 
   Widget _buildTelegramBanner(BuildContext context, ThemeData theme) {
     return BouncingWidget(
@@ -396,9 +384,9 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
         final Uri url = Uri.parse('https://t.me/appgasofa_bot');
         if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('could_not_open_link'.tr())),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text('could_not_open_link'.tr())));
           }
         }
       },
@@ -406,10 +394,7 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [
-              Color(0xFF2AABEE),
-              Color(0xFF0088cc),
-            ],
+            colors: [Color(0xFF2AABEE), Color(0xFF0088cc)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -505,10 +490,7 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: Colors.white,
-                  ),
+                  const Icon(Icons.chevron_right_rounded, color: Colors.white),
                 ],
               ),
             ),
@@ -523,19 +505,14 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => const DonationScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const DonationScreen()),
         );
       },
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [
-              Color(0xFFF06292),
-              Color(0xFFE91E63),
-            ],
+            colors: [Color(0xFFF06292), Color(0xFFE91E63)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -622,10 +599,7 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: Colors.white,
-                  ),
+                  const Icon(Icons.chevron_right_rounded, color: Colors.white),
                 ],
               ),
             ),
@@ -881,8 +855,7 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
     final isSelected = context.locale.languageCode == code;
     return ListTile(
       title: Text(name),
-      trailing:
-          isSelected ? const Icon(Icons.check, color: Colors.teal) : null,
+      trailing: isSelected ? const Icon(Icons.check, color: Colors.teal) : null,
       onTap: () async {
         await context.setLocale(Locale(code));
         if (dialogContext.mounted) {
@@ -928,7 +901,9 @@ class _MoreMenuScreenState extends State<MoreMenuScreen> with SingleTickerProvid
                   subtitle: Text('google_form_subtitle'.tr()),
                   onTap: () async {
                     Navigator.pop(bottomSheetContext);
-                    final Uri url = Uri.parse('https://forms.gle/sRTuce1tD5XhEZFd8');
+                    final Uri url = Uri.parse(
+                      'https://forms.gle/sRTuce1tD5XhEZFd8',
+                    );
                     if (!await launchUrl(url)) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(

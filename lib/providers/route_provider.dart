@@ -84,14 +84,16 @@ class RouteProvider extends ChangeNotifier {
 
     // Re-sort existing stations along route using new user discounts
     _stationsOnRoute.sort((a, b) {
-      final pa = DiscountApplier.applyDiscounts(
+      final pa =
+          DiscountApplier.applyDiscounts(
             a.station,
             a.station.getPrice(_lastFuelType),
             _userDiscounts,
           ) ??
           a.station.getPrice(_lastFuelType) ??
           0.0;
-      final pb = DiscountApplier.applyDiscounts(
+      final pb =
+          DiscountApplier.applyDiscounts(
             b.station,
             b.station.getPrice(_lastFuelType),
             _userDiscounts,
@@ -334,7 +336,7 @@ class RouteProvider extends ChangeNotifier {
       strategy: _refuelStrategy!,
       isRoundTrip: isRoundTrip,
     );
-    
+
     _copilotDetailedMessage = introMessage;
     notifyListeners(); // Update UI with LLM intro message
   }
@@ -344,13 +346,15 @@ class RouteProvider extends ChangeNotifier {
   Future<void> _runCopilotAnalysis(FuelType fuelType) async {
     if (_bestDetour == null || _routeStation == null) return;
 
-    final detourPrice = DiscountApplier.applyDiscounts(
+    final detourPrice =
+        DiscountApplier.applyDiscounts(
           _bestDetour!.station,
           _bestDetour!.station.getPrice(fuelType),
           _userDiscounts,
         ) ??
         0.0;
-    final routePrice = DiscountApplier.applyDiscounts(
+    final routePrice =
+        DiscountApplier.applyDiscounts(
           _routeStation!.station,
           _routeStation!.station.getPrice(fuelType),
           _userDiscounts,
@@ -379,21 +383,27 @@ class RouteProvider extends ChangeNotifier {
     _copilotMessage = message;
     notifyListeners();
 
-    // We only compute the basic detailed message here for backward compatibility. 
+    // We only compute the basic detailed message here for backward compatibility.
     // The full multi-stop message is computed on-demand via generateMultiStopStrategy.
-    _copilot.getCopilotDetailedMessage(
-      analysis: analysis,
-      detourStationName: _bestDetour!.station.name,
-      detourPrice: detourPrice,
-      routePrice: routePrice,
-      extraDistanceKm: _bestDetour!.extraDistanceKm,
-    ).then((detailedMessage) {
-      if (_refuelStrategy == null) {
-        _copilotDetailedMessage = detailedMessage;
-        notifyListeners();
-      }
-    }).catchError((e) {
-      if (kDebugMode) debugPrint('[RouteProvider] Error fetching detailed AI message: $e');
-    });
+    _copilot
+        .getCopilotDetailedMessage(
+          analysis: analysis,
+          detourStationName: _bestDetour!.station.name,
+          detourPrice: detourPrice,
+          routePrice: routePrice,
+          extraDistanceKm: _bestDetour!.extraDistanceKm,
+        )
+        .then((detailedMessage) {
+          if (_refuelStrategy == null) {
+            _copilotDetailedMessage = detailedMessage;
+            notifyListeners();
+          }
+        })
+        .catchError((e) {
+          if (kDebugMode)
+            debugPrint(
+              '[RouteProvider] Error fetching detailed AI message: $e',
+            );
+        });
   }
 }

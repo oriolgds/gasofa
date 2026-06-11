@@ -10,7 +10,12 @@ class DistanceService {
   DistanceService._internal();
 
   /// Calculate distance between two coordinates in kilometers using Haversine formula
-  static double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
+  static double calculateDistance(
+    double lat1,
+    double lon1,
+    double lat2,
+    double lon2,
+  ) {
     const r = 6371.0;
     final dLat = _toRad(lat2 - lat1);
     final dLng = _toRad(lon2 - lon1);
@@ -33,7 +38,9 @@ class DistanceService {
 
     const int chunkSize = 1000;
     for (int i = 0; i < stations.length; i += chunkSize) {
-      final end = (i + chunkSize < stations.length) ? i + chunkSize : stations.length;
+      final end = (i + chunkSize < stations.length)
+          ? i + chunkSize
+          : stations.length;
       for (int j = i; j < end; j++) {
         final station = stations[j];
         station.distanceKm = calculateDistance(

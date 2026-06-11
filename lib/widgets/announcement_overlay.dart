@@ -32,10 +32,7 @@ class _AnnouncementOverlayState extends State<AnnouncementOverlay>
     _offsetAnimation = Tween<Offset>(
       begin: const Offset(0.0, -1.0),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOut,
-    ));
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
 
     _controller.forward();
 
@@ -120,7 +117,10 @@ class _AnnouncementOverlayState extends State<AnnouncementOverlay>
                       ),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,7 +139,15 @@ class _AnnouncementOverlayState extends State<AnnouncementOverlay>
                             if (a.description != null)
                               // Only show 2 lines for overlays
                               Text(
-                                a.description!.replaceAll(RegExp(r'<[^>]*>|!\[.*?\]\(.*?\)'), '').replaceAll(RegExp(r'\n+'), ' '), // Strip markdown and html roughly for preview
+                                a.description!
+                                    .replaceAll(
+                                      RegExp(r'<[^>]*>|!\[.*?\]\(.*?\)'),
+                                      '',
+                                    )
+                                    .replaceAll(
+                                      RegExp(r'\n+'),
+                                      ' ',
+                                    ), // Strip markdown and html roughly for preview
                                 style: theme.textTheme.bodyMedium,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,

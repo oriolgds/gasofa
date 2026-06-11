@@ -70,8 +70,10 @@ class PriceHistoryService {
     final meta = await _db.getHistoryCacheMeta(stationId, interval);
     if (meta != null && _isFresh(meta, interval)) {
       if (kDebugMode) {
-        debugPrint('[PriceHistoryService] Cache hit for $stationId/$interval '
-            '(cached ${_age(meta.cachedAt)} ago)');
+        debugPrint(
+          '[PriceHistoryService] Cache hit for $stationId/$interval '
+          '(cached ${_age(meta.cachedAt)} ago)',
+        );
       }
       // Read structured records from Isar — no JSON decode needed
       final records = await _db.getHistoryRecords(stationId, interval);
@@ -80,7 +82,9 @@ class PriceHistoryService {
 
     // 2. Fetch from Lambda API (binary when possible)
     if (kDebugMode) {
-      debugPrint('[PriceHistoryService] Fetching $stationId/$interval from API...');
+      debugPrint(
+        '[PriceHistoryService] Fetching $stationId/$interval from API...',
+      );
     }
     final entries = await _fetchFromApi(stationId, interval);
 
@@ -122,9 +126,11 @@ class PriceHistoryService {
     final prefs = await SharedPreferences.getInstance();
     final cachedToken = prefs.getString('play_integrity_token');
     final tokenTime = prefs.getInt('play_integrity_token_time') ?? 0;
-    
+
     // Cache for 2 hours
-    if (cachedToken != null && DateTime.now().millisecondsSinceEpoch - tokenTime < 2 * 60 * 60 * 1000) {
+    if (cachedToken != null &&
+        DateTime.now().millisecondsSinceEpoch - tokenTime <
+            2 * 60 * 60 * 1000) {
       return cachedToken;
     }
 
@@ -132,11 +138,17 @@ class PriceHistoryService {
       final random = Random.secure();
       final bytes = List<int>.generate(32, (_) => random.nextInt(256));
       final nonce = base64UrlEncode(bytes).replaceAll('=', '');
-      
-      final String? token = await _platform.invokeMethod('requestIntegrityToken', {'nonce': nonce});
+
+      final String? token = await _platform.invokeMethod(
+        'requestIntegrityToken',
+        {'nonce': nonce},
+      );
       if (token != null) {
         await prefs.setString('play_integrity_token', token);
-        await prefs.setInt('play_integrity_token_time', DateTime.now().millisecondsSinceEpoch);
+        await prefs.setInt(
+          'play_integrity_token_time',
+          DateTime.now().millisecondsSinceEpoch,
+        );
       }
       return token;
     } catch (e) {
@@ -168,11 +180,15 @@ class PriceHistoryService {
         headers['X-Play-Integrity'] = integrityToken;
       }
 
-      final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 15));
+      final response = await http
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
         if (kDebugMode) {
-          debugPrint('[PriceHistoryService] HTTP ${response.statusCode} → $uri');
+          debugPrint(
+            '[PriceHistoryService] HTTP ${response.statusCode} → $uri',
+          );
         }
         return [];
       }
@@ -183,12 +199,13 @@ class PriceHistoryService {
       if (contentType.contains('application/x-msgpack')) {
         // Binary response — decode MessagePack
         if (kDebugMode) {
-          debugPrint('[PriceHistoryService] Decoding msgpack '
-              '(${response.bodyBytes.length} bytes)');
+          debugPrint(
+            '[PriceHistoryService] Decoding msgpack '
+            '(${response.bodyBytes.length} bytes)',
+          );
         }
-        final body = msgpack.deserialize(
-          Uint8List.fromList(response.bodyBytes),
-        ) as Map;
+        final body =
+            msgpack.deserialize(Uint8List.fromList(response.bodyBytes)) as Map;
         items = (body['items'] as List?) ?? [];
       } else {
         // JSON fallback
@@ -197,9 +214,7 @@ class PriceHistoryService {
       }
 
       return items
-          .map((e) => HistoricalPriceEntry.fromJson(
-                _toStringDynamicMap(e),
-              ))
+          .map((e) => HistoricalPriceEntry.fromJson(_toStringDynamicMap(e)))
           .where((e) => !e.isEmpty)
           .toList();
     } catch (e) {

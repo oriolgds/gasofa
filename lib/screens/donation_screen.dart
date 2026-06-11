@@ -14,7 +14,8 @@ class DonationScreen extends StatefulWidget {
   State<DonationScreen> createState() => _DonationScreenState();
 }
 
-class _DonationScreenState extends State<DonationScreen> with SingleTickerProviderStateMixin {
+class _DonationScreenState extends State<DonationScreen>
+    with SingleTickerProviderStateMixin {
   late AnimationController _heartController;
   late Animation<double> _heartScale;
 
@@ -29,10 +30,7 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
     )..repeat(reverse: true);
 
     _heartScale = Tween<double>(begin: 1.0, end: 1.2).animate(
-      CurvedAnimation(
-        parent: _heartController,
-        curve: Curves.easeInOutSine,
-      ),
+      CurvedAnimation(parent: _heartController, curve: Curves.easeInOutSine),
     );
 
     // Reset success state on enter
@@ -87,7 +85,10 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
               SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20.0,
+                    vertical: 10.0,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -106,7 +107,9 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
                             ),
                             child: Icon(
                               Icons.favorite_rounded,
-                              color: isDark ? const Color(0xFFFF4081) : const Color(0xFFE91E63),
+                              color: isDark
+                                  ? const Color(0xFFFF4081)
+                                  : const Color(0xFFE91E63),
                               size: 72,
                             ),
                           ),
@@ -120,14 +123,22 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
                           borderRadius: BorderRadius.circular(20),
                           gradient: LinearGradient(
                             colors: isDark
-                                ? [const Color(0xFF1E272C), const Color(0xFF263238)]
-                                : [AppColors.gradientStart, AppColors.gradientEnd],
+                                ? [
+                                    const Color(0xFF1E272C),
+                                    const Color(0xFF263238),
+                                  ]
+                                : [
+                                    AppColors.gradientStart,
+                                    AppColors.gradientEnd,
+                                  ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
+                              color: Colors.black.withOpacity(
+                                isDark ? 0.3 : 0.05,
+                              ),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
                             ),
@@ -140,7 +151,9 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
                               children: [
                                 Icon(
                                   Icons.dns_rounded,
-                                  color: isDark ? AppColors.primaryLight : AppColors.primary,
+                                  color: isDark
+                                      ? AppColors.primaryLight
+                                      : AppColors.primary,
                                   size: 24,
                                 ),
                                 const SizedBox(width: 8),
@@ -160,7 +173,9 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
                               style: TextStyle(
                                 fontSize: 14,
                                 height: 1.5,
-                                color: theme.colorScheme.onSurface.withOpacity(0.85),
+                                color: theme.colorScheme.onSurface.withOpacity(
+                                  0.85,
+                                ),
                               ),
                             ),
                           ],
@@ -177,11 +192,16 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
                             decoration: BoxDecoration(
                               color: AppColors.priceHigh.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.priceHigh.withOpacity(0.3)),
+                              border: Border.all(
+                                color: AppColors.priceHigh.withOpacity(0.3),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.error_outline_rounded, color: AppColors.priceHigh),
+                                const Icon(
+                                  Icons.error_outline_rounded,
+                                  color: AppColors.priceHigh,
+                                ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
@@ -224,9 +244,14 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
                   child: Center(
                     child: Card(
                       color: theme.cardColor,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 24.0),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32.0,
+                          vertical: 24.0,
+                        ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -234,7 +259,9 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
                             const SizedBox(height: 16),
                             Text(
                               tr('donation_loading'),
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
@@ -257,21 +284,30 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
         'title': tr('donation_option_1'),
         'subtitle': tr('donation_option_1_subtitle'),
         'icon': Icons.coffee_rounded,
-        'colors': [const Color(0xFFE6A07E), const Color(0xFFC78261)], // Bronze/Coffee
+        'colors': [
+          const Color(0xFFE6A07E),
+          const Color(0xFFC78261),
+        ], // Bronze/Coffee
       },
       {
         'id': 'soda_2',
         'title': tr('donation_option_2'),
         'subtitle': tr('donation_option_2_subtitle'),
         'icon': Icons.local_drink_rounded,
-        'colors': [const Color(0xFFA8C8A8), const Color(0xFF7CA87C)], // Silver/Soda Green
+        'colors': [
+          const Color(0xFFA8C8A8),
+          const Color(0xFF7CA87C),
+        ], // Silver/Soda Green
       },
       {
         'id': 'menu_5',
         'title': tr('donation_option_5'),
         'subtitle': tr('donation_option_5_subtitle'),
         'icon': Icons.local_dining_rounded,
-        'colors': [const Color(0xFFF9D976), const Color(0xFFE9B646)], // Gold/Combo Meal
+        'colors': [
+          const Color(0xFFF9D976),
+          const Color(0xFFE9B646),
+        ], // Gold/Combo Meal
       },
     ];
 
@@ -286,7 +322,9 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
 
         // Try to match the store product
         final matches = provider.products.where((p) => p.id == productId);
-        final ProductDetails? storeProduct = matches.isNotEmpty ? matches.first : null;
+        final ProductDetails? storeProduct = matches.isNotEmpty
+            ? matches.first
+            : null;
 
         String displayTitle = tier['title'] as String;
         if (storeProduct != null) {
@@ -294,7 +332,9 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
           // to avoid contradiction when showing the actual Google Play store price (which includes taxes)
           final localTitle = tier['title'] as String;
           final parts = localTitle.split(' - ');
-          final cleanLocalTitle = parts.length > 1 ? parts.sublist(1).join(' - ') : localTitle;
+          final cleanLocalTitle = parts.length > 1
+              ? parts.sublist(1).join(' - ')
+              : localTitle;
           displayTitle = '${storeProduct.price} - $cleanLocalTitle';
         }
 
@@ -394,7 +434,9 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
       builder: (BuildContext context) {
         final theme = Theme.of(context);
         return Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Column(
@@ -435,7 +477,10 @@ class _DonationScreenState extends State<DonationScreen> with SingleTickerProvid
                 BouncingWidget(
                   onTap: () => Navigator.pop(context),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 32),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 32,
+                    ),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primary,
                       borderRadius: BorderRadius.circular(12),

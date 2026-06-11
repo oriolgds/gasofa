@@ -25,19 +25,23 @@ Future<void> interactiveCallback(Uri? uri) async {
 
       // Show spinner immediately
       await HomeWidget.saveWidgetData('is_loading', true);
-      await HomeWidget.updateWidget(name: 'GasofaWidgetProvider', iOSName: 'GasofaWidgetProvider');
+      await HomeWidget.updateWidget(
+        name: 'GasofaWidgetProvider',
+        iOSName: 'GasofaWidgetProvider',
+      );
 
       await Future(() async {
         final prefs = await SharedPreferences.getInstance();
         await prefs.reload(); // Force read from disk in background isolate
         final favoriteIds = prefs.getStringList('favorite_station_ids') ?? [];
-        
+
         List<GasStation> favorites = [];
         if (favoriteIds.isNotEmpty) {
           final countryCode = prefs.getString('selected_country') ?? 'es';
           final country = Country.values.firstWhere(
-              (c) => c.code == countryCode,
-              orElse: () => Country.spain);
+            (c) => c.code == countryCode,
+            orElse: () => Country.spain,
+          );
 
           List<GasStation> stations;
           switch (country) {
@@ -56,19 +60,24 @@ Future<void> interactiveCallback(Uri? uri) async {
               stations = await apiService.fetchAllStations();
               break;
           }
-          
-          favorites = stations.where((s) => favoriteIds.contains(s.id)).toList();
+
+          favorites = stations
+              .where((s) => favoriteIds.contains(s.id))
+              .toList();
         }
 
-        final fuelTypeStr = prefs.getString('selected_fuel_type') ?? FuelType.gasolina95.name;
+        final fuelTypeStr =
+            prefs.getString('selected_fuel_type') ?? FuelType.gasolina95.name;
         final selectedFuelType = FuelType.values.firstWhere(
-            (e) => e.name == fuelTypeStr,
-            orElse: () => FuelType.gasolina95);
+          (e) => e.name == fuelTypeStr,
+          orElse: () => FuelType.gasolina95,
+        );
 
         final dbService = DatabaseService();
         final userDiscounts = await dbService.getUserDiscounts();
 
-        final localizedFuelName = await HomeWidget.getWidgetData<String>('fuel_type_name') ?? 'Fuel';
+        final localizedFuelName =
+            await HomeWidget.getWidgetData<String>('fuel_type_name') ?? 'Fuel';
 
         await WidgetSyncService.syncFavorites(
           favoriteStations: favorites,
@@ -84,7 +93,10 @@ Future<void> interactiveCallback(Uri? uri) async {
       debugPrint('Background widget refresh error: $e');
       // Reset loading state on error before the finally block handles update
       await HomeWidget.saveWidgetData('is_loading', false);
-      await HomeWidget.updateWidget(name: 'GasofaWidgetProvider', iOSName: 'GasofaWidgetProvider');
+      await HomeWidget.updateWidget(
+        name: 'GasofaWidgetProvider',
+        iOSName: 'GasofaWidgetProvider',
+      );
     }
   }
 }
@@ -125,7 +137,9 @@ class WidgetSyncService {
         favoritesJson.add({
           'id': station.id,
           'name': station.name,
-          'locality': station.locality.isNotEmpty ? station.locality : station.province,
+          'locality': station.locality.isNotEmpty
+              ? station.locality
+              : station.province,
           'price': formattedPrice,
           'priceUnit': station.country.priceUnit,
           'priceCategory': category.name,
@@ -136,8 +150,11 @@ class WidgetSyncService {
 
       // 3. Save keys via home_widget
       await HomeWidget.saveWidgetData<String>('favorites_json', jsonString);
-      await HomeWidget.saveWidgetData<String>('fuel_type_name', localizedFuelName);
-      
+      await HomeWidget.saveWidgetData<String>(
+        'fuel_type_name',
+        localizedFuelName,
+      );
+
       await HomeWidget.saveWidgetData(
         'last_refresh_date',
         DateFormat('dd/MM HH:mm').format(DateTime.now()),

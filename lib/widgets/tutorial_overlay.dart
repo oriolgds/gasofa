@@ -135,7 +135,10 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
       final ctx = widget.config.targetKey.currentContext;
       if (ctx != null) {
         final box = ctx.findRenderObject() as RenderBox?;
-        if (box != null && box.attached && box.hasSize && box.size != Size.zero) {
+        if (box != null &&
+            box.attached &&
+            box.hasSize &&
+            box.size != Size.zero) {
           _updateTargetPosition();
           return;
         }
@@ -153,7 +156,8 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
     final topPadding = MediaQuery.of(context).padding.top;
 
     // Use a safe fallback rect (bottom-center) if the target hasn't been found yet
-    final effectiveRect = _targetRect ??
+    final effectiveRect =
+        _targetRect ??
         Rect.fromCenter(
           center: Offset(screenSize.width / 2, screenSize.height * 0.75),
           width: 200,
@@ -245,7 +249,8 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
     final tooltipMaxWidth = min(340.0, screenSize.width - tooltipMargin * 2);
 
     // Use the effective rect (with fallback) for positioning
-    final rect = _targetRect ??
+    final rect =
+        _targetRect ??
         Rect.fromCenter(
           center: Offset(screenSize.width / 2, screenSize.height * 0.75),
           width: 200,
@@ -270,7 +275,10 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
 
     // Horizontal centering: try to center on the target
     double tooltipLeft = rect.center.dx - tooltipMaxWidth / 2;
-    tooltipLeft = tooltipLeft.clamp(tooltipMargin, screenSize.width - tooltipMaxWidth - tooltipMargin);
+    tooltipLeft = tooltipLeft.clamp(
+      tooltipMargin,
+      screenSize.width - tooltipMaxWidth - tooltipMargin,
+    );
 
     return Positioned(
       top: tooltipTop,
@@ -396,9 +404,7 @@ class _SpotlightPainter extends CustomPainter {
     if (shape == SpotlightShape.circle) {
       final center = targetRect.center;
       final radius = (targetRect.longestSide / 2) + padding;
-      cutoutPath.addOval(
-        Rect.fromCircle(center: center, radius: radius),
-      );
+      cutoutPath.addOval(Rect.fromCircle(center: center, radius: radius));
     } else {
       cutoutPath.addRRect(
         RRect.fromRectAndRadius(

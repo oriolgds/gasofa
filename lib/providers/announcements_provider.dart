@@ -15,22 +15,26 @@ class AnnouncementsProvider extends ChangeNotifier {
   List<Announcement> get announcements => _announcements;
   bool get isLoading => _isLoading;
 
-  AnnouncementsProvider(this._prefsService) : _remoteConfig = FirebaseRemoteConfig.instance {
+  AnnouncementsProvider(this._prefsService)
+    : _remoteConfig = FirebaseRemoteConfig.instance {
     _init();
   }
 
   Future<void> _init() async {
     try {
       await _remoteConfig.setDefaults({
-        'history_url': 'https://jif5weqh2zuxgm2oaouhhwjwx40opxqg.lambda-url.eu-west-3.on.aws/',
+        'history_url':
+            'https://jif5weqh2zuxgm2oaouhhwjwx40opxqg.lambda-url.eu-west-3.on.aws/',
       });
 
-      await _remoteConfig.setConfigSettings(RemoteConfigSettings(
-        fetchTimeout: const Duration(minutes: 1),
-        minimumFetchInterval: kDebugMode
-            ? const Duration(seconds: 1)
-            : const Duration(days: 1),
-      ));
+      await _remoteConfig.setConfigSettings(
+        RemoteConfigSettings(
+          fetchTimeout: const Duration(minutes: 1),
+          minimumFetchInterval: kDebugMode
+              ? const Duration(seconds: 1)
+              : const Duration(days: 1),
+        ),
+      );
 
       await _remoteConfig.fetchAndActivate();
       await _parseAnnouncements();
@@ -75,9 +79,19 @@ class AnnouncementsProvider extends ChangeNotifier {
 
   bool _isVersionGreaterOrEqual(String appVersion, String requiredVersion) {
     try {
-      final appParts = appVersion.split('+')[0].split('-')[0].split('.').map(int.parse).toList();
-      final reqParts = requiredVersion.split('+')[0].split('-')[0].split('.').map(int.parse).toList();
-      
+      final appParts = appVersion
+          .split('+')[0]
+          .split('-')[0]
+          .split('.')
+          .map(int.parse)
+          .toList();
+      final reqParts = requiredVersion
+          .split('+')[0]
+          .split('-')[0]
+          .split('.')
+          .map(int.parse)
+          .toList();
+
       for (int i = 0; i < 3; i++) {
         final a = i < appParts.length ? appParts[i] : 0;
         final r = i < reqParts.length ? reqParts[i] : 0;

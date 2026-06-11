@@ -11,12 +11,12 @@ import '../services/analytics_service.dart';
 /// Step 5: Force tap on a station card → navigate to detail
 /// Step 6: StationDetailScreen – explain price history
 enum TutorialStep {
-  listNav,      // 0 – informational
+  listNav, // 0 – informational
   favoritesNav, // 1 – informational
   fuelSelector, // 2 – informational
-  mapNav,       // 3 – informational
-  moreNav,      // 4 – informational
-  tapStation,   // 5 – force tap
+  mapNav, // 3 – informational
+  moreNav, // 4 – informational
+  tapStation, // 5 – force tap
   priceHistory, // 6 – informational (on detail screen)
 }
 

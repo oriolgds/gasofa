@@ -92,8 +92,14 @@ class PreferencesService {
     return DateTime.fromMillisecondsSinceEpoch(ms);
   }
 
-  Future<void> setLastHistoricalFetchTime(String stationId, DateTime date) async {
-    await _prefs.setInt('$_keyLastHistoricalFetchPrefix$stationId', date.millisecondsSinceEpoch);
+  Future<void> setLastHistoricalFetchTime(
+    String stationId,
+    DateTime date,
+  ) async {
+    await _prefs.setInt(
+      '$_keyLastHistoricalFetchPrefix$stationId',
+      date.millisecondsSinceEpoch,
+    );
   }
 
   // --- Tutorial Settings ---

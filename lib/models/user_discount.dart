@@ -42,9 +42,5 @@ class DiscountRule {
   String? value;
   String? logicalOperator; // 'AND', 'OR'
 
-  DiscountRule({
-    this.target,
-    this.value,
-    this.logicalOperator,
-  });
+  DiscountRule({this.target, this.value, this.logicalOperator});
 }

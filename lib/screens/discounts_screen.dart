@@ -55,7 +55,8 @@ class _DiscountsScreenState extends State<DiscountsScreen>
     Navigator.push(
       context,
       PageRouteBuilder(
-        pageBuilder: (context, anim, secondaryAnim) => AddDiscountScreen(existing: existing),
+        pageBuilder: (context, anim, secondaryAnim) =>
+            AddDiscountScreen(existing: existing),
         transitionsBuilder: (context, anim, secondaryAnim, child) {
           return SlideTransition(
             position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
@@ -980,11 +981,12 @@ class _WalletCardState extends State<_WalletCard> {
                             ? CachedNetworkImage(
                                 imageUrl: _logoUrl!,
                                 fit: BoxFit.contain,
-                                errorWidget: (context, error, stackTrace) => Icon(
-                                  Icons.credit_card_rounded,
-                                  color: _grad.first,
-                                  size: 24,
-                                ),
+                                errorWidget: (context, error, stackTrace) =>
+                                    Icon(
+                                      Icons.credit_card_rounded,
+                                      color: _grad.first,
+                                      size: 24,
+                                    ),
                               )
                             : Icon(
                                 Icons.style_rounded,
