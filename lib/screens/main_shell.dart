@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../providers/gas_stations_provider.dart';
 import '../providers/tutorial_provider.dart';
+import '../providers/route_provider.dart';
 import '../widgets/fuel_picker_sheet.dart';
 import '../widgets/tutorial_overlay.dart';
 import 'list_screen.dart';
@@ -435,10 +436,11 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<TutorialProvider>(
-      builder: (context, tutorial, _) {
+    return Consumer2<TutorialProvider, RouteProvider>(
+      builder: (context, tutorial, routeProvider, _) {
         final size = MediaQuery.sizeOf(context);
         final isLandscape = size.width > size.height;
+        final shouldHideBottomNav = _hideBottomNav || routeProvider.routeMode != RouteMode.none;
 
         final contentStack = Stack(
           children: [
@@ -495,7 +497,7 @@ class _MainShellState extends State<MainShell> {
                   curve: Curves.easeOutCubic,
                   left: 0,
                   right: 0,
-                  bottom: _hideBottomNav ? -120 : 0,
+                  bottom: shouldHideBottomNav ? -120 : 0,
                   child: _buildFloatingBottomNav(context),
                 ),
 
