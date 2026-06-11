@@ -708,9 +708,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 ),
               ),
 
-            // Search, Filter, and Hide Tags Buttons
-            // Placed as a VERTICAL column on the top-left so they never
-            // overlap the zoom/layers controls column on the right.
+            // Search, Filter, Hide Tags & Route Buttons — left column
             Positioned(
               top: baseTop,
               left: 16,
@@ -721,104 +719,81 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                   Consumer<GasStationsProvider>(
                     builder: (context, prov, _) {
                       final hasFilters = prov.activeAdditionalFiltersCount > 0;
-                      return GestureDetector(
-                        onTap: () {
-                          showFilterSheet(context, prov);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: hasFilters
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.surfaceContainerHighest,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(
-                                  theme.brightness == Brightness.dark ? 25 : 20,
-                                ),
-                                blurRadius: 10,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            Icons.tune_rounded,
-                            color: hasFilters
-                                ? theme.colorScheme.onPrimary
-                                : theme.colorScheme.primary,
-                            size: 22,
-                          ),
+                      return _MapFabButton(
+                        icon: Icons.tune_rounded,
+                        entranceDelay: const Duration(milliseconds: 0),
+                        isActive: hasFilters,
+                        activeGradient: LinearGradient(
+                          colors: [
+                            theme.colorScheme.primary,
+                            theme.colorScheme.tertiary,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
+                        onTap: () => showFilterSheet(context, prov),
+                        badge: hasFilters
+                            ? prov.activeAdditionalFiltersCount.toString()
+                            : null,
                       );
                     },
                   ),
                   const SizedBox(height: 10),
 
                   // Search button
-                  GestureDetector(
-                    onTap: () {
-                      _showSearchDialog(context);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(
-                              theme.brightness == Brightness.dark ? 25 : 20,
-                            ),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.search_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 22,
-                      ),
-                    ),
+                  _MapFabButton(
+                    icon: Icons.search_rounded,
+                    entranceDelay: const Duration(milliseconds: 60),
+                    onTap: () => _showSearchDialog(context),
                   ),
                   const SizedBox(height: 10),
 
                   // Hide tags button
-                  GestureDetector(
+                  _MapFabButton(
+                    icon: _showTags
+                        ? Icons.visibility_rounded
+                        : Icons.visibility_off_rounded,
+                    entranceDelay: const Duration(milliseconds: 120),
+                    isActive: !_showTags,
+                    activeGradient: LinearGradient(
+                      colors: [
+                        theme.colorScheme.onSurfaceVariant,
+                        theme.colorScheme.onSurfaceVariant.withAlpha(180),
+                      ],
+                    ),
                     onTap: () {
                       setState(() {
                         _showTags = !_showTags;
                       });
                     },
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(
-                              theme.brightness == Brightness.dark ? 25 : 20,
-                            ),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        _showTags
-                            ? Icons.visibility_rounded
-                            : Icons.visibility_off_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 22,
-                      ),
-                    ),
                   ),
                   const SizedBox(height: 10),
 
                   // Route Mode button
-                  GestureDetector(
+                  _MapFabButton(
+                    icon: isRouteActive
+                        ? Icons.close_rounded
+                        : Icons.route_rounded,
+                    entranceDelay: const Duration(milliseconds: 180),
+                    isActive: true,
+                    activeGradient: isRouteActive
+                        ? LinearGradient(
+                            colors: [
+                              theme.colorScheme.error,
+                              theme.colorScheme.error.withAlpha(200),
+                            ],
+                          )
+                        : LinearGradient(
+                            colors: [
+                              theme.colorScheme.primary,
+                              theme.colorScheme.tertiary,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                    glowColor: isRouteActive
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.primary,
                     onTap: () {
                       if (isRouteActive) {
                         routeProvider.cancelActiveRoute();
@@ -826,50 +801,12 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         routeProvider.startInputting();
                       }
                     },
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        gradient: isRouteActive
-                            ? LinearGradient(
-                                colors: [
-                                  theme.colorScheme.error.withAlpha(200),
-                                  theme.colorScheme.error.withAlpha(160),
-                                ],
-                              )
-                            : LinearGradient(
-                                colors: [
-                                  theme.colorScheme.primary.withAlpha(200),
-                                  theme.colorScheme.tertiary.withAlpha(180),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: (isRouteActive
-                                    ? theme.colorScheme.error
-                                    : theme.colorScheme.primary)
-                                .withAlpha(70),
-                            blurRadius: 12,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        isRouteActive
-                            ? Icons.close_rounded
-                            : Icons.route_rounded,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                    ),
                   ),
                 ],
               ),
             ),
 
-            // Map Controls (Layers, Zoom, Recenter)
+            // Map Controls (Layers, Zoom, Recenter) — right column
             AnimatedPositioned(
               duration: const Duration(milliseconds: 320),
               curve: Curves.easeOutCubic,
@@ -890,8 +827,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       });
                     },
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(20),
                     ),
+                    elevation: 8,
                     offset: const Offset(-10, 0),
                     itemBuilder: (BuildContext context) {
                       return List<PopupMenuEntry<int>>.generate(
@@ -901,22 +839,33 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                             value: index,
                             child: Row(
                               children: [
-                                Icon(
-                                  index == _selectedLayerIndex
-                                      ? Icons.check_circle_rounded
-                                      : Icons.radio_button_unchecked,
-                                  color: index == _selectedLayerIndex
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurfaceVariant,
-                                  size: 20,
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: index == _selectedLayerIndex
+                                        ? theme.colorScheme.primary
+                                        : Colors.transparent,
+                                    border: Border.all(
+                                      color: index == _selectedLayerIndex
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.outlineVariant,
+                                      width: 1.5,
+                                    ),
+                                  ),
                                 ),
                                 const SizedBox(width: 12),
                                 Text(
                                   _mapLayers[index]['nameKey']!.tr(),
                                   style: TextStyle(
                                     fontWeight: index == _selectedLayerIndex
-                                        ? FontWeight.w600
-                                        : FontWeight.normal,
+                                        ? FontWeight.w700
+                                        : FontWeight.w400,
+                                    color: index == _selectedLayerIndex
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurface,
                                   ),
                                 ),
                               ],
@@ -925,37 +874,23 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         },
                       );
                     },
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(
-                              theme.brightness == Brightness.dark ? 25 : 20,
-                            ),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.layers_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 22,
-                      ),
+                    child: _MapFabButton(
+                      icon: Icons.layers_rounded,
+                      entranceDelay: const Duration(milliseconds: 60),
+                      onTap: null, // handled by PopupMenuButton
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
 
                   // Zoom controls
                   _ZoomControls(mapController: _mapController),
 
                   // Re-center button
                   if (provider.userPosition != null) ...[
-                    const SizedBox(height: 12),
-                    GestureDetector(
+                    const SizedBox(height: 10),
+                    _MapFabButton(
+                      icon: Icons.my_location_rounded,
+                      entranceDelay: const Duration(milliseconds: 0),
                       onTap: () async {
                         if (provider.userPosition != null &&
                             provider.userPosition!.latitude.isFinite &&
@@ -988,27 +923,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                           );
                         }
                       },
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withAlpha(
-                                theme.brightness == Brightness.dark ? 25 : 20,
-                              ),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          Icons.my_location_rounded,
-                          color: theme.colorScheme.primary,
-                          size: 22,
-                        ),
-                      ),
                     ),
                   ],
                 ],
@@ -2001,6 +1915,206 @@ class _AnimatedSearchResult extends StatelessWidget {
   }
 }
 
+/// ─────────────────────────────────────────────────────────────────────────────
+/// Modern, animated map FAB button — glassmorphism + press-scale + glow
+/// ─────────────────────────────────────────────────────────────────────────────
+class _MapFabButton extends StatefulWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+  final bool isActive;
+  final LinearGradient? activeGradient;
+  final Color? glowColor;
+  final String? badge;
+  final Duration entranceDelay;
+
+  const _MapFabButton({
+    required this.icon,
+    required this.onTap,
+    this.isActive = false,
+    this.activeGradient,
+    this.glowColor,
+    this.badge,
+    this.entranceDelay = Duration.zero,
+  });
+
+  @override
+  State<_MapFabButton> createState() => _MapFabButtonState();
+}
+
+class _MapFabButtonState extends State<_MapFabButton>
+    with SingleTickerProviderStateMixin {
+  bool _pressed = false;
+  late final AnimationController _entranceCtrl;
+  late final Animation<double> _entranceFade;
+  late final Animation<Offset> _entranceSlide;
+
+  @override
+  void initState() {
+    super.initState();
+    _entranceCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+    _entranceFade = CurvedAnimation(
+      parent: _entranceCtrl,
+      curve: Curves.easeOutCubic,
+    );
+    _entranceSlide = Tween<Offset>(
+      begin: const Offset(-0.5, 0),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _entranceCtrl,
+      curve: Curves.easeOutCubic,
+    ));
+
+    Future.delayed(widget.entranceDelay, () {
+      if (mounted) _entranceCtrl.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _entranceCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    // Resolve colours
+    final Color glowColor = widget.glowColor ??
+        (widget.isActive
+            ? theme.colorScheme.primary
+            : theme.colorScheme.primary.withAlpha(80));
+
+    final Color iconColor = widget.isActive
+        ? Colors.white
+        : theme.colorScheme.onSurface;
+
+    return FadeTransition(
+      opacity: _entranceFade,
+      child: SlideTransition(
+        position: _entranceSlide,
+        child: GestureDetector(
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapUp: (_) {
+            setState(() => _pressed = false);
+            widget.onTap?.call();
+          },
+          onTapCancel: () => setState(() => _pressed = false),
+          onTap: widget.onTap == null ? null : () {},
+          child: AnimatedScale(
+            scale: _pressed ? 0.88 : 1.0,
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Main button body
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    gradient: widget.isActive
+                        ? widget.activeGradient
+                        : null,
+                    color: widget.isActive
+                        ? null
+                        : (isDark
+                            ? Colors.grey.shade800.withAlpha(230)
+                            : Colors.white.withAlpha(230)),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: widget.isActive
+                          ? Colors.white.withAlpha(60)
+                          : (isDark
+                              ? Colors.white.withAlpha(30)
+                              : Colors.black.withAlpha(18)),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      // Coloured glow when active
+                      if (widget.isActive)
+                        BoxShadow(
+                          color: glowColor.withAlpha(120),
+                          blurRadius: 18,
+                          spreadRadius: 0,
+                          offset: const Offset(0, 4),
+                        ),
+                      // Standard elevation shadow
+                      BoxShadow(
+                        color: Colors.black.withAlpha(isDark ? 60 : 35),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 240),
+                      transitionBuilder: (child, anim) => ScaleTransition(
+                        scale: anim,
+                        child: FadeTransition(opacity: anim, child: child),
+                      ),
+                      child: Icon(
+                        widget.icon,
+                        key: ValueKey(widget.icon),
+                        color: iconColor,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Badge (e.g. filter count)
+                if (widget.badge != null)
+                  Positioned(
+                    top: -2,
+                    right: -2,
+                    child: AnimatedScale(
+                      scale: 1.0,
+                      duration: const Duration(milliseconds: 200),
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.error,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: theme.colorScheme.surface,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            widget.badge!,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              height: 1.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// Zoom controls — pill card with animated press feedback
+/// ─────────────────────────────────────────────────────────────────────────────
 class _ZoomControls extends StatefulWidget {
   final MapController mapController;
 
@@ -2011,112 +2125,108 @@ class _ZoomControls extends StatefulWidget {
 }
 
 class _ZoomControlsState extends State<_ZoomControls> {
-  bool _isExpanded = false;
-  Timer? _collapseTimer;
-
-  void _handleInteraction(VoidCallback action) {
-    setState(() {
-      _isExpanded = true;
-    });
-    action();
-
-    _collapseTimer?.cancel();
-    _collapseTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted) {
-        setState(() {
-          _isExpanded = false;
-        });
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _collapseTimer?.cancel();
-    super.dispose();
-  }
+  bool _plusPressed = false;
+  bool _minusPressed = false;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    const double padding = 12.0;
-    const double iconSize = 22.0;
-    const double dividerWidth = 24.0;
-    const double borderRadius = 20.0;
-    final double iconScale = _isExpanded ? 1.3 : 1.0;
+    final isDark = theme.brightness == Brightness.dark;
 
-    return Container(
+    Widget zoomBtn({
+      required IconData icon,
+      required bool pressed,
+      required VoidCallback onTap,
+      required VoidCallback onTapDown,
+      required VoidCallback onTapUp,
+    }) {
+      return GestureDetector(
+        onTapDown: (_) => onTapDown(),
+        onTapUp: (_) {
+          onTapUp();
+          onTap();
+        },
+        onTapCancel: onTapUp,
+        child: AnimatedScale(
+          scale: pressed ? 0.82 : 1.0,
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOutCubic,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: Icon(
+                icon,
+                size: 24,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(borderRadius),
+        color: isDark
+            ? Colors.grey.shade800.withAlpha(230)
+            : Colors.white.withAlpha(230),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withAlpha(30)
+              : Colors.black.withAlpha(18),
+          width: 1.2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha(
-              theme.brightness == Brightness.dark ? 25 : 20,
-            ),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+            color: Colors.black.withAlpha(isDark ? 60 : 35),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          GestureDetector(
+          zoomBtn(
+            icon: Icons.add_rounded,
+            pressed: _plusPressed,
+            onTapDown: () => setState(() => _plusPressed = true),
+            onTapUp: () => setState(() => _plusPressed = false),
             onTap: () {
-              _handleInteraction(() {
-                final currentZoom = widget.mapController.camera.zoom;
-                if (currentZoom < 18.0) {
-                  widget.mapController.move(
-                    widget.mapController.camera.center,
-                    currentZoom + 1.0,
-                  );
-                }
-              });
+              final currentZoom = widget.mapController.camera.zoom;
+              if (currentZoom < 18.0) {
+                widget.mapController.move(
+                  widget.mapController.camera.center,
+                  currentZoom + 1.0,
+                );
+              }
             },
-            child: Padding(
-              padding: const EdgeInsets.all(padding),
-              child: AnimatedScale(
-                scale: iconScale,
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOutCubic,
-                child: Icon(
-                  Icons.add_rounded,
-                  color: theme.colorScheme.primary,
-                  size: iconSize,
-                ),
-              ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Container(
+              height: 1,
+              color: (isDark ? Colors.white : Colors.black).withAlpha(20),
             ),
           ),
-          Container(
-            height: 1,
-            width: dividerWidth,
-            color: theme.colorScheme.outlineVariant,
-          ),
-          GestureDetector(
+          zoomBtn(
+            icon: Icons.remove_rounded,
+            pressed: _minusPressed,
+            onTapDown: () => setState(() => _minusPressed = true),
+            onTapUp: () => setState(() => _minusPressed = false),
             onTap: () {
-              _handleInteraction(() {
-                final currentZoom = widget.mapController.camera.zoom;
-                if (currentZoom > 3.0) {
-                  widget.mapController.move(
-                    widget.mapController.camera.center,
-                    currentZoom - 1.0,
-                  );
-                }
-              });
+              final currentZoom = widget.mapController.camera.zoom;
+              if (currentZoom > 3.0) {
+                widget.mapController.move(
+                  widget.mapController.camera.center,
+                  currentZoom - 1.0,
+                );
+              }
             },
-            child: Padding(
-              padding: const EdgeInsets.all(padding),
-              child: AnimatedScale(
-                scale: iconScale,
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOutCubic,
-                child: Icon(
-                  Icons.remove_rounded,
-                  color: theme.colorScheme.primary,
-                  size: iconSize,
-                ),
-              ),
-            ),
           ),
         ],
       ),
