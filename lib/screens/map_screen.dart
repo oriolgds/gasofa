@@ -1983,134 +1983,130 @@ class _MapFabButtonState extends State<_MapFabButton>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    // Resolve colours
     final Color glowColor = widget.glowColor ??
         (widget.isActive
             ? theme.colorScheme.primary
             : theme.colorScheme.primary.withAlpha(80));
 
-    final Color iconColor = widget.isActive
-        ? Colors.white
-        : theme.colorScheme.onSurface;
+    final Color iconColor =
+        widget.isActive ? Colors.white : theme.colorScheme.onSurface;
+
+    final Widget buttonBody = AnimatedScale(
+      scale: _pressed ? 0.88 : 1.0,
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOutCubic,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: widget.isActive ? widget.activeGradient : null,
+              color: widget.isActive
+                  ? null
+                  : (isDark
+                      ? Colors.grey.shade800.withAlpha(230)
+                      : Colors.white.withAlpha(230)),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: widget.isActive
+                    ? Colors.white.withAlpha(60)
+                    : (isDark
+                        ? Colors.white.withAlpha(30)
+                        : Colors.black.withAlpha(18)),
+                width: 1.2,
+              ),
+              boxShadow: [
+                if (widget.isActive)
+                  BoxShadow(
+                    color: glowColor.withAlpha(120),
+                    blurRadius: 18,
+                    spreadRadius: 0,
+                    offset: const Offset(0, 4),
+                  ),
+                BoxShadow(
+                  color: Colors.black.withAlpha(isDark ? 60 : 35),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                transitionBuilder: (child, anim) => ScaleTransition(
+                  scale: anim,
+                  child: FadeTransition(opacity: anim, child: child),
+                ),
+                child: Icon(
+                  widget.icon,
+                  key: ValueKey(widget.icon),
+                  color: iconColor,
+                  size: 22,
+                ),
+              ),
+            ),
+          ),
+          if (widget.badge != null)
+            Positioned(
+              top: -2,
+              right: -2,
+              child: Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.error,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: theme.colorScheme.surface,
+                    width: 1.5,
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    widget.badge!,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      height: 1.0,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    // When onTap is null (e.g. used as PopupMenuButton child), skip the
+    // GestureDetector entirely so the parent receives taps unobstructed.
+    final Widget interactive = widget.onTap == null
+        ? buttonBody
+        : GestureDetector(
+            onTapDown: (_) => setState(() => _pressed = true),
+            onTapUp: (_) {
+              setState(() => _pressed = false);
+              widget.onTap!();
+            },
+            onTapCancel: () => setState(() => _pressed = false),
+            onTap: () {},
+            child: buttonBody,
+          );
 
     return FadeTransition(
       opacity: _entranceFade,
       child: SlideTransition(
         position: _entranceSlide,
-        child: GestureDetector(
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapUp: (_) {
-            setState(() => _pressed = false);
-            widget.onTap?.call();
-          },
-          onTapCancel: () => setState(() => _pressed = false),
-          onTap: widget.onTap == null ? null : () {},
-          child: AnimatedScale(
-            scale: _pressed ? 0.88 : 1.0,
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOutCubic,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                // Main button body
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    gradient: widget.isActive
-                        ? widget.activeGradient
-                        : null,
-                    color: widget.isActive
-                        ? null
-                        : (isDark
-                            ? Colors.grey.shade800.withAlpha(230)
-                            : Colors.white.withAlpha(230)),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: widget.isActive
-                          ? Colors.white.withAlpha(60)
-                          : (isDark
-                              ? Colors.white.withAlpha(30)
-                              : Colors.black.withAlpha(18)),
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      // Coloured glow when active
-                      if (widget.isActive)
-                        BoxShadow(
-                          color: glowColor.withAlpha(120),
-                          blurRadius: 18,
-                          spreadRadius: 0,
-                          offset: const Offset(0, 4),
-                        ),
-                      // Standard elevation shadow
-                      BoxShadow(
-                        color: Colors.black.withAlpha(isDark ? 60 : 35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 240),
-                      transitionBuilder: (child, anim) => ScaleTransition(
-                        scale: anim,
-                        child: FadeTransition(opacity: anim, child: child),
-                      ),
-                      child: Icon(
-                        widget.icon,
-                        key: ValueKey(widget.icon),
-                        color: iconColor,
-                        size: 22,
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Badge (e.g. filter count)
-                if (widget.badge != null)
-                  Positioned(
-                    top: -2,
-                    right: -2,
-                    child: AnimatedScale(
-                      scale: 1.0,
-                      duration: const Duration(milliseconds: 200),
-                      child: Container(
-                        width: 18,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.error,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: theme.colorScheme.surface,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            widget.badge!,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              height: 1.0,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+        child: interactive,
       ),
     );
   }
 }
+
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Zoom controls — pill card with animated press feedback
