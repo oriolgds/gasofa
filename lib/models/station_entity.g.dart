@@ -55,43 +55,18 @@ const StationEntitySchema = CollectionSchema(
       name: r'postalCode',
       type: IsarType.string,
     ),
-    r'priceDieselA': PropertySchema(
+    r'prices': PropertySchema(
       id: 10,
-      name: r'priceDieselA',
-      type: IsarType.double,
-    ),
-    r'priceDieselB': PropertySchema(
-      id: 11,
-      name: r'priceDieselB',
-      type: IsarType.double,
-    ),
-    r'priceDieselPremium': PropertySchema(
-      id: 12,
-      name: r'priceDieselPremium',
-      type: IsarType.double,
-    ),
-    r'priceGasolina95': PropertySchema(
-      id: 13,
-      name: r'priceGasolina95',
-      type: IsarType.double,
-    ),
-    r'priceGasolina98': PropertySchema(
-      id: 14,
-      name: r'priceGasolina98',
-      type: IsarType.double,
-    ),
-    r'priceGlp': PropertySchema(
-      id: 15,
-      name: r'priceGlp',
-      type: IsarType.double,
+      name: r'prices',
+      type: IsarType.doubleList,
     ),
     r'province': PropertySchema(
-      id: 16,
+      id: 11,
       name: r'province',
       type: IsarType.string,
     ),
     r'schedule': PropertySchema(
-      id: 17,
+      id: 12,
       name: r'schedule',
       type: IsarType.string,
     ),
@@ -168,32 +143,6 @@ const StationEntitySchema = CollectionSchema(
         ),
       ],
     ),
-    r'priceGasolina95': IndexSchema(
-      id: -6036789868804191301,
-      name: r'priceGasolina95',
-      unique: false,
-      replace: false,
-      properties: [
-        IndexPropertySchema(
-          name: r'priceGasolina95',
-          type: IndexType.value,
-          caseSensitive: false,
-        ),
-      ],
-    ),
-    r'priceDieselA': IndexSchema(
-      id: 2184473707305406409,
-      name: r'priceDieselA',
-      unique: false,
-      replace: false,
-      properties: [
-        IndexPropertySchema(
-          name: r'priceDieselA',
-          type: IndexType.value,
-          caseSensitive: false,
-        ),
-      ],
-    ),
   },
   links: {},
   embeddedSchemas: {},
@@ -218,6 +167,7 @@ int _stationEntityEstimateSize(
   bytesCount += 3 + object.municipioId.length * 3;
   bytesCount += 3 + object.name.length * 3;
   bytesCount += 3 + object.postalCode.length * 3;
+  bytesCount += 3 + object.prices.length * 8;
   bytesCount += 3 + object.province.length * 3;
   bytesCount += 3 + object.schedule.length * 3;
   return bytesCount;
@@ -239,14 +189,9 @@ void _stationEntitySerialize(
   writer.writeString(offsets[7], object.municipioId);
   writer.writeString(offsets[8], object.name);
   writer.writeString(offsets[9], object.postalCode);
-  writer.writeDouble(offsets[10], object.priceDieselA);
-  writer.writeDouble(offsets[11], object.priceDieselB);
-  writer.writeDouble(offsets[12], object.priceDieselPremium);
-  writer.writeDouble(offsets[13], object.priceGasolina95);
-  writer.writeDouble(offsets[14], object.priceGasolina98);
-  writer.writeDouble(offsets[15], object.priceGlp);
-  writer.writeString(offsets[16], object.province);
-  writer.writeString(offsets[17], object.schedule);
+  writer.writeDoubleList(offsets[10], object.prices);
+  writer.writeString(offsets[11], object.province);
+  writer.writeString(offsets[12], object.schedule);
 }
 
 StationEntity _stationEntityDeserialize(
@@ -267,14 +212,9 @@ StationEntity _stationEntityDeserialize(
   object.municipioId = reader.readString(offsets[7]);
   object.name = reader.readString(offsets[8]);
   object.postalCode = reader.readString(offsets[9]);
-  object.priceDieselA = reader.readDoubleOrNull(offsets[10]);
-  object.priceDieselB = reader.readDoubleOrNull(offsets[11]);
-  object.priceDieselPremium = reader.readDoubleOrNull(offsets[12]);
-  object.priceGasolina95 = reader.readDoubleOrNull(offsets[13]);
-  object.priceGasolina98 = reader.readDoubleOrNull(offsets[14]);
-  object.priceGlp = reader.readDoubleOrNull(offsets[15]);
-  object.province = reader.readString(offsets[16]);
-  object.schedule = reader.readString(offsets[17]);
+  object.prices = reader.readDoubleOrNullList(offsets[10]) ?? [];
+  object.province = reader.readString(offsets[11]);
+  object.schedule = reader.readString(offsets[12]);
   return object;
 }
 
@@ -306,20 +246,10 @@ P _stationEntityDeserializeProp<P>(
     case 9:
       return (reader.readString(offset)) as P;
     case 10:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readDoubleOrNullList(offset) ?? []) as P;
     case 11:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 12:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 13:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 14:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 15:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 16:
       return (reader.readString(offset)) as P;
-    case 17:
+    case 12:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -419,22 +349,6 @@ extension StationEntityQueryWhereSort
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         const IndexWhereClause.any(indexName: r'longitude'),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhere> anyPriceGasolina95() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        const IndexWhereClause.any(indexName: r'priceGasolina95'),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhere> anyPriceDieselA() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        const IndexWhereClause.any(indexName: r'priceDieselA'),
       );
     });
   }
@@ -872,258 +786,6 @@ extension StationEntityQueryWhere
               ),
             );
       }
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceGasolina95IsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.equalTo(indexName: r'priceGasolina95', value: [null]),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceGasolina95IsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'priceGasolina95',
-          lower: [null],
-          includeLower: false,
-          upper: [],
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceGasolina95EqualTo(double? priceGasolina95) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.equalTo(
-          indexName: r'priceGasolina95',
-          value: [priceGasolina95],
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceGasolina95NotEqualTo(double? priceGasolina95) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'priceGasolina95',
-                lower: [],
-                upper: [priceGasolina95],
-                includeUpper: false,
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'priceGasolina95',
-                lower: [priceGasolina95],
-                includeLower: false,
-                upper: [],
-              ),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'priceGasolina95',
-                lower: [priceGasolina95],
-                includeLower: false,
-                upper: [],
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'priceGasolina95',
-                lower: [],
-                upper: [priceGasolina95],
-                includeUpper: false,
-              ),
-            );
-      }
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceGasolina95GreaterThan(double? priceGasolina95, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'priceGasolina95',
-          lower: [priceGasolina95],
-          includeLower: include,
-          upper: [],
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceGasolina95LessThan(double? priceGasolina95, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'priceGasolina95',
-          lower: [],
-          upper: [priceGasolina95],
-          includeUpper: include,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceGasolina95Between(
-    double? lowerPriceGasolina95,
-    double? upperPriceGasolina95, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'priceGasolina95',
-          lower: [lowerPriceGasolina95],
-          includeLower: includeLower,
-          upper: [upperPriceGasolina95],
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceDieselAIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.equalTo(indexName: r'priceDieselA', value: [null]),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceDieselAIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'priceDieselA',
-          lower: [null],
-          includeLower: false,
-          upper: [],
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceDieselAEqualTo(double? priceDieselA) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.equalTo(
-          indexName: r'priceDieselA',
-          value: [priceDieselA],
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceDieselANotEqualTo(double? priceDieselA) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'priceDieselA',
-                lower: [],
-                upper: [priceDieselA],
-                includeUpper: false,
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'priceDieselA',
-                lower: [priceDieselA],
-                includeLower: false,
-                upper: [],
-              ),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'priceDieselA',
-                lower: [priceDieselA],
-                includeLower: false,
-                upper: [],
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'priceDieselA',
-                lower: [],
-                upper: [priceDieselA],
-                includeUpper: false,
-              ),
-            );
-      }
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceDieselAGreaterThan(double? priceDieselA, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'priceDieselA',
-          lower: [priceDieselA],
-          includeLower: include,
-          upper: [],
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceDieselALessThan(double? priceDieselA, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'priceDieselA',
-          lower: [],
-          upper: [priceDieselA],
-          includeUpper: include,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  priceDieselABetween(
-    double? lowerPriceDieselA,
-    double? upperPriceDieselA, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'priceDieselA',
-          lower: [lowerPriceDieselA],
-          includeLower: includeLower,
-          upper: [upperPriceDieselA],
-          includeUpper: includeUpper,
-        ),
-      );
     });
   }
 }
@@ -2469,29 +2131,29 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselAIsNull() {
+  pricesElementIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'priceDieselA'),
+        const FilterCondition.elementIsNull(property: r'prices'),
       );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselAIsNotNull() {
+  pricesElementIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'priceDieselA'),
+        const FilterCondition.elementIsNotNull(property: r'prices'),
       );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselAEqualTo(double? value, {double epsilon = Query.epsilon}) {
+  pricesElementEqualTo(double? value, {double epsilon = Query.epsilon}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
-          property: r'priceDieselA',
+          property: r'prices',
           value: value,
 
           epsilon: epsilon,
@@ -2501,7 +2163,7 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselAGreaterThan(
+  pricesElementGreaterThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
@@ -2510,7 +2172,7 @@ extension StationEntityQueryFilter
       return query.addFilterCondition(
         FilterCondition.greaterThan(
           include: include,
-          property: r'priceDieselA',
+          property: r'prices',
           value: value,
 
           epsilon: epsilon,
@@ -2520,7 +2182,7 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselALessThan(
+  pricesElementLessThan(
     double? value, {
     bool include = false,
     double epsilon = Query.epsilon,
@@ -2529,7 +2191,7 @@ extension StationEntityQueryFilter
       return query.addFilterCondition(
         FilterCondition.lessThan(
           include: include,
-          property: r'priceDieselA',
+          property: r'prices',
           value: value,
 
           epsilon: epsilon,
@@ -2539,7 +2201,7 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselABetween(
+  pricesElementBetween(
     double? lower,
     double? upper, {
     bool includeLower = true,
@@ -2549,7 +2211,7 @@ extension StationEntityQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.between(
-          property: r'priceDieselA',
+          property: r'prices',
           lower: lower,
           includeLower: includeLower,
           upper: upper,
@@ -2562,466 +2224,54 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselBIsNull() {
+  pricesLengthEqualTo(int length) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'priceDieselB'),
-      );
+      return query.listLength(r'prices', length, true, length, true);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselBIsNotNull() {
+  pricesIsEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'priceDieselB'),
-      );
+      return query.listLength(r'prices', 0, true, 0, true);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselBEqualTo(double? value, {double epsilon = Query.epsilon}) {
+  pricesIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'priceDieselB',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
+      return query.listLength(r'prices', 0, false, 999999, true);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselBGreaterThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
+  pricesLengthLessThan(int length, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'priceDieselB',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
+      return query.listLength(r'prices', 0, true, length, include);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselBLessThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
+  pricesLengthGreaterThan(int length, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'priceDieselB',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
+      return query.listLength(r'prices', length, include, 999999, true);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselBBetween(
-    double? lower,
-    double? upper, {
+  pricesLengthBetween(
+    int lower,
+    int upper, {
     bool includeLower = true,
     bool includeUpper = true,
-    double epsilon = Query.epsilon,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'priceDieselB',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselPremiumIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'priceDieselPremium'),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselPremiumIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'priceDieselPremium'),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselPremiumEqualTo(double? value, {double epsilon = Query.epsilon}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'priceDieselPremium',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselPremiumGreaterThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'priceDieselPremium',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselPremiumLessThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'priceDieselPremium',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceDieselPremiumBetween(
-    double? lower,
-    double? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'priceDieselPremium',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina95IsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'priceGasolina95'),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina95IsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'priceGasolina95'),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina95EqualTo(double? value, {double epsilon = Query.epsilon}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'priceGasolina95',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina95GreaterThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'priceGasolina95',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina95LessThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'priceGasolina95',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina95Between(
-    double? lower,
-    double? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'priceGasolina95',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina98IsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'priceGasolina98'),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina98IsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'priceGasolina98'),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina98EqualTo(double? value, {double epsilon = Query.epsilon}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'priceGasolina98',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina98GreaterThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'priceGasolina98',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina98LessThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'priceGasolina98',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGasolina98Between(
-    double? lower,
-    double? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'priceGasolina98',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGlpIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'priceGlp'),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGlpIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'priceGlp'),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGlpEqualTo(double? value, {double epsilon = Query.epsilon}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'priceGlp',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGlpGreaterThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'priceGlp',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGlpLessThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'priceGlp',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  priceGlpBetween(
-    double? lower,
-    double? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'priceGlp',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-
-          epsilon: epsilon,
-        ),
+      return query.listLength(
+        r'prices',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
       );
     });
   }
@@ -3445,89 +2695,6 @@ extension StationEntityQuerySortBy
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPriceDieselA() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselA', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPriceDieselADesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselA', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPriceDieselB() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselB', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPriceDieselBDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselB', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPriceDieselPremium() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselPremium', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPriceDieselPremiumDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselPremium', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPriceGasolina95() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGasolina95', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPriceGasolina95Desc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGasolina95', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPriceGasolina98() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGasolina98', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPriceGasolina98Desc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGasolina98', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByPriceGlp() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGlp', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPriceGlpDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGlp', Sort.desc);
-    });
-  }
-
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByProvince() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'province', Sort.asc);
@@ -3697,89 +2864,6 @@ extension StationEntityQuerySortThenBy
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPriceDieselA() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselA', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPriceDieselADesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselA', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPriceDieselB() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselB', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPriceDieselBDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselB', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPriceDieselPremium() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselPremium', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPriceDieselPremiumDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceDieselPremium', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPriceGasolina95() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGasolina95', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPriceGasolina95Desc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGasolina95', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPriceGasolina98() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGasolina98', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPriceGasolina98Desc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGasolina98', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByPriceGlp() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGlp', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPriceGlpDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'priceGlp', Sort.desc);
-    });
-  }
-
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByProvince() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'province', Sort.asc);
@@ -3885,44 +2969,9 @@ extension StationEntityQueryWhereDistinct
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct>
-  distinctByPriceDieselA() {
+  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByPrices() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'priceDieselA');
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QDistinct>
-  distinctByPriceDieselB() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'priceDieselB');
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QDistinct>
-  distinctByPriceDieselPremium() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'priceDieselPremium');
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QDistinct>
-  distinctByPriceGasolina95() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'priceGasolina95');
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QDistinct>
-  distinctByPriceGasolina98() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'priceGasolina98');
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByPriceGlp() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'priceGlp');
+      return query.addDistinctBy(r'prices');
     });
   }
 
@@ -4011,44 +3060,10 @@ extension StationEntityQueryProperty
     });
   }
 
-  QueryBuilder<StationEntity, double?, QQueryOperations>
-  priceDieselAProperty() {
+  QueryBuilder<StationEntity, List<double?>, QQueryOperations>
+  pricesProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'priceDieselA');
-    });
-  }
-
-  QueryBuilder<StationEntity, double?, QQueryOperations>
-  priceDieselBProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'priceDieselB');
-    });
-  }
-
-  QueryBuilder<StationEntity, double?, QQueryOperations>
-  priceDieselPremiumProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'priceDieselPremium');
-    });
-  }
-
-  QueryBuilder<StationEntity, double?, QQueryOperations>
-  priceGasolina95Property() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'priceGasolina95');
-    });
-  }
-
-  QueryBuilder<StationEntity, double?, QQueryOperations>
-  priceGasolina98Property() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'priceGasolina98');
-    });
-  }
-
-  QueryBuilder<StationEntity, double?, QQueryOperations> priceGlpProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'priceGlp');
+      return query.addPropertyName(r'prices');
     });
   }
 

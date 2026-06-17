@@ -29,49 +29,47 @@ class StationEntity {
 
   @Index()
   late double longitude;
+
   late String schedule;
 
-  /// ISO country code (ES, PT, FR, GB, IT)
+  // Store prices as a flat list mapping to the FuelType enum indices
+  late List<double?> prices;
+
   @Index()
   late String countryCode;
 
-  // Prices
-  @Index()
-  double? priceGasolina95;
-  double? priceGasolina98;
-  @Index()
-  double? priceDieselA;
-  double? priceDieselB;
-  double? priceDieselPremium;
-  double? priceGlp;
-
   StationEntity();
 
-  // Helper to convert from Domain Model
-  factory StationEntity.fromGasStation(GasStation station) {
-    return StationEntity()
-      ..ideess = station.id
-      ..name = station.name
-      ..address = station.address
-      ..postalCode = station.postalCode
-      ..locality = station.locality
-      ..municipality = station.municipality
-      ..municipioId = station.municipioId
-      ..province = station.province
-      ..latitude = station.latitude
-      ..longitude = station.longitude
-      ..schedule = station.schedule
-      ..countryCode = station.country.code
-      ..priceGasolina95 = station.prices[FuelType.gasolina95]
-      ..priceGasolina98 = station.prices[FuelType.gasolina98]
-      ..priceDieselA = station.prices[FuelType.dieselA]
-      ..priceDieselB = station.prices[FuelType.dieselB]
-      ..priceDieselPremium = station.prices[FuelType.dieselPremium]
-      ..priceGlp = station.prices[FuelType.glp];
+  StationEntity.fromGasStation(GasStation station) {
+    ideess = station.id;
+    name = station.name;
+    address = station.address;
+    postalCode = station.postalCode;
+    locality = station.locality;
+    municipality = station.municipality;
+    municipioId = station.municipioId;
+    province = station.province;
+    latitude = station.latitude;
+    longitude = station.longitude;
+    schedule = station.schedule;
+    countryCode = station.country.code;
+
+    // Convert Map<FuelType, double?> to a List<double?> where index matches enum value
+    prices = List.filled(FuelType.values.length, null);
+    for (final fuel in FuelType.values) {
+      prices[fuel.index] = station.prices[fuel];
+    }
   }
 
-  // Helper to convert to Domain Model
   GasStation toGasStation() {
+    // Reconstruct the Map<FuelType, double?>
+    final Map<FuelType, double?> pricesMap = {};
+    for (final fuel in FuelType.values) {
+      if (fuel.index < prices.length) {
+        pricesMap[fuel] = prices[fuel.index];
+      }
+    }
+
     return GasStation(
       id: ideess,
       name: name,
@@ -84,16 +82,8 @@ class StationEntity {
       latitude: latitude,
       longitude: longitude,
       schedule: schedule,
+      prices: pricesMap,
       country: Country.fromCode(countryCode) ?? Country.spain,
-      prices: {
-        FuelType.gasolina95: priceGasolina95,
-        FuelType.gasolina98: priceGasolina98,
-        FuelType.dieselA: priceDieselA,
-        FuelType.dieselB: priceDieselB,
-        FuelType.dieselPremium: priceDieselPremium,
-        FuelType.glp: priceGlp,
-      },
-      // Distance is calculated at runtime, not stored
     );
   }
 }
