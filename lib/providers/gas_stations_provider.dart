@@ -1308,17 +1308,9 @@ class GasStationsProvider extends ChangeNotifier {
           .toList();
 
       // Persist to DB
-      final List<StationEntity> entities = [];
-      const int chunkSize = 500;
-      for (int i = 0; i < stations.length; i += chunkSize) {
-        final end = (i + chunkSize < stations.length)
-            ? i + chunkSize
-            : stations.length;
-        for (int j = i; j < end; j++) {
-          entities.add(StationEntity.fromGasStation(stations[j]));
-        }
-        await Future.delayed(Duration.zero);
-      }
+      final List<StationEntity> entities = stations
+          .map((s) => StationEntity.fromGasStation(s))
+          .toList();
       await _databaseService.saveStationsForCountry(
         adapter.country.code,
         entities,
@@ -1510,17 +1502,9 @@ class GasStationsProvider extends ChangeNotifier {
             .where((s) => s.latitude.isFinite && s.longitude.isFinite)
             .toList();
 
-        final List<StationEntity> entities = [];
-        const int chunkSize = 500;
-        for (int i = 0; i < stations.length; i += chunkSize) {
-          final end = (i + chunkSize < stations.length)
-              ? i + chunkSize
-              : stations.length;
-          for (int j = i; j < end; j++) {
-            entities.add(StationEntity.fromGasStation(stations[j]));
-          }
-          await Future.delayed(Duration.zero);
-        }
+        final List<StationEntity> entities = stations
+            .map((s) => StationEntity.fromGasStation(s))
+            .toList();
 
         return {
           'code': provinceCode,
