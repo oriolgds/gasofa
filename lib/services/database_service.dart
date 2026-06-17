@@ -51,8 +51,6 @@ class DatabaseService {
       ];
 
       for (int i = 0; i < maxRetries; i++) {
-        // Yield to the event loop before attempting to open the DB to prevent UI hangs during tight retry loops
-        await Future.delayed(Duration.zero);
         try {
           return await Isar.open(
             schemas,
