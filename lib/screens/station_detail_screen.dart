@@ -3,6 +3,7 @@ library;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../widgets/blinking_cursor.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -45,6 +46,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   String? _trendMessage;
   PriceTrendMetrics? _trendMetrics;
   bool _isLoadingTrend = false;
+  bool _isGeneratingTrend = false;
   bool _trendFetched = false;
 
   @override
@@ -99,14 +101,19 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
     try {
       final provider = context.read<GasStationsProvider>();
       final fuelType = provider.selectedFuelType;
-      
-      final history = await PriceHistoryService().getHistory(widget.station.id, 'month1');
+
+      final history = await PriceHistoryService().getHistory(
+        widget.station.id,
+        'month1',
+      );
       final metrics = PriceTrendService().analyzeTrend(history, fuelType);
-      
+
       if (metrics != null) {
         if (mounted) {
           setState(() {
             _trendMetrics = metrics;
+            _trendMessage = '';
+            _isGeneratingTrend = true;
           });
         }
         final stream = AiCopilotService().getTrendPredictionMessageStream(
@@ -114,26 +121,37 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           stationName: widget.station.name,
           fuelType: fuelType,
         );
-        stream.listen((chunk) {
-          if (mounted) {
-            setState(() {
-              _trendMessage = chunk;
-              _isLoadingTrend = false;
-            });
-          }
-        }, onDone: () {
-          if (mounted) {
-             setState(() { _isLoadingTrend = false; });
-          }
-        }, onError: (e) {
-          if (mounted) {
-             setState(() { _isLoadingTrend = false; });
-          }
-        });
+        stream.listen(
+          (chunk) {
+            if (mounted) {
+              setState(() {
+                _trendMessage = chunk;
+                _isLoadingTrend = false;
+              });
+            }
+          },
+          onDone: () {
+            if (mounted) {
+              setState(() {
+                _isLoadingTrend = false;
+                _isGeneratingTrend = false;
+              });
+            }
+          },
+          onError: (e) {
+            if (mounted) {
+              setState(() {
+                _isLoadingTrend = false;
+                _isGeneratingTrend = false;
+              });
+            }
+          },
+        );
       } else {
         if (mounted) {
           setState(() {
-            _trendMessage = 'No disponemos de suficientes datos recientes para predecir la tendencia.';
+            _trendMessage =
+                'No disponemos de suficientes datos recientes para predecir la tendencia.';
             _isLoadingTrend = false;
           });
         }
@@ -430,7 +448,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: theme.colorScheme.surfaceContainerHighest),
+            border: Border.all(
+              color: theme.colorScheme.surfaceContainerHighest,
+            ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -552,8 +572,17 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                     ),
                   )
                 else if (_trendMessage != null)
-                  Text(
-                    _trendMessage!,
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: _trendMessage!),
+                        if (_isGeneratingTrend)
+                          const WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: BlinkingCursor(),
+                          ),
+                      ],
+                    ),
                     style: TextStyle(
                       fontSize: 14,
                       color: theme.colorScheme.onSurfaceVariant,
@@ -570,9 +599,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
 
   Widget _buildTrendDataRow(ThemeData theme) {
     if (_trendMetrics == null) return const SizedBox.shrink();
-    
+
     final metrics = _trendMetrics!;
-    
+
     String directionStr = '';
     IconData dirIcon;
     Color dirColor;
@@ -599,7 +628,12 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         runSpacing: 8,
         children: [
           _buildChip(theme, dirIcon, directionStr, dirColor),
-          _buildChip(theme, Icons.calendar_today_rounded, 'Día barato: $dayName', theme.colorScheme.primary),
+          _buildChip(
+            theme,
+            Icons.calendar_today_rounded,
+            'Día barato: $dayName',
+            theme.colorScheme.primary,
+          ),
         ],
       ),
     );

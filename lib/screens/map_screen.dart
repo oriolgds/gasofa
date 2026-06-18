@@ -1008,6 +1008,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                   routeStation: routeProvider.routeStation!.station,
                   fuelType: provider.selectedFuelType,
                   extraDistanceKm: routeProvider.bestDetour!.extraDistanceKm,
+                  isGenerating: routeProvider.isCopilotGenerating,
                 ),
               ),
 

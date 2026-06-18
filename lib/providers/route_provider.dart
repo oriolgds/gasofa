@@ -40,6 +40,8 @@ class RouteProvider extends ChangeNotifier {
   StationOnRoute? _routeStation;
   String? _copilotMessage;
   String? _copilotDetailedMessage;
+  bool _isCopilotGenerating = false;
+  bool _isCopilotDetailedGenerating = false;
   DetourAnalysis? _copilotAnalysis;
   RefuelStrategy? _refuelStrategy;
   String? _errorMessage;
@@ -63,6 +65,8 @@ class RouteProvider extends ChangeNotifier {
   StationOnRoute? get routeStation => _routeStation;
   String? get copilotMessage => _copilotMessage;
   String? get copilotDetailedMessage => _copilotDetailedMessage;
+  bool get isCopilotGenerating => _isCopilotGenerating;
+  bool get isCopilotDetailedGenerating => _isCopilotDetailedGenerating;
   DetourAnalysis? get copilotAnalysis => _copilotAnalysis;
   RefuelStrategy? get refuelStrategy => _refuelStrategy;
   String? get errorMessage => _errorMessage;
@@ -192,6 +196,8 @@ class RouteProvider extends ChangeNotifier {
     _routeStation = null;
     _copilotMessage = null;
     _copilotDetailedMessage = null;
+    _isCopilotGenerating = false;
+    _isCopilotDetailedGenerating = false;
     _copilotAnalysis = null;
     _refuelStrategy = null;
     notifyListeners();
@@ -256,6 +262,8 @@ class RouteProvider extends ChangeNotifier {
     _routeStation = pair?.onRoute;
     _copilotMessage = null;
     _copilotDetailedMessage = null;
+    _isCopilotGenerating = false;
+    _isCopilotDetailedGenerating = false;
     _copilotAnalysis = null;
 
     if (pair != null) _runCopilotAnalysis(fuelType);
@@ -270,6 +278,8 @@ class RouteProvider extends ChangeNotifier {
     _routeStation = null;
     _copilotMessage = null;
     _copilotDetailedMessage = null;
+    _isCopilotGenerating = false;
+    _isCopilotDetailedGenerating = false;
     _copilotAnalysis = null;
     _refuelStrategy = null;
     _errorMessage = null;
@@ -286,6 +296,8 @@ class RouteProvider extends ChangeNotifier {
     _routeStation = null;
     _copilotMessage = null;
     _copilotDetailedMessage = null;
+    _isCopilotGenerating = false;
+    _isCopilotDetailedGenerating = false;
     _copilotAnalysis = null;
     _refuelStrategy = null;
     _errorMessage = null;
@@ -310,6 +322,7 @@ class RouteProvider extends ChangeNotifier {
     _lastIsRoundTrip = isRoundTrip;
 
     _copilotDetailedMessage = null;
+    _isCopilotDetailedGenerating = false;
     _refuelStrategy = null;
     notifyListeners();
 
@@ -338,13 +351,22 @@ class RouteProvider extends ChangeNotifier {
     );
 
     _copilotDetailedMessage = '';
-    stream.listen((chunk) {
-      _copilotDetailedMessage = chunk;
-      notifyListeners();
-    }, onError: (e) {
-      if (kDebugMode)
-        debugPrint('[RouteProvider] Error in multi-stop stream: $e');
-    });
+    _isCopilotDetailedGenerating = true;
+    stream.listen(
+      (chunk) {
+        _copilotDetailedMessage = chunk;
+        notifyListeners();
+      },
+      onDone: () {
+        _isCopilotDetailedGenerating = false;
+        notifyListeners();
+      },
+      onError: (e) {
+        _isCopilotDetailedGenerating = false;
+        if (kDebugMode)
+          debugPrint('[RouteProvider] Error in multi-stop stream: $e');
+      },
+    );
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────
@@ -387,13 +409,22 @@ class RouteProvider extends ChangeNotifier {
     );
 
     _copilotMessage = '';
-    messageStream.listen((chunk) {
-      _copilotMessage = chunk;
-      notifyListeners();
-    }, onError: (e) {
-      if (kDebugMode)
-        debugPrint('[RouteProvider] Error in copilot stream: $e');
-    });
+    _isCopilotGenerating = true;
+    messageStream.listen(
+      (chunk) {
+        _copilotMessage = chunk;
+        notifyListeners();
+      },
+      onDone: () {
+        _isCopilotGenerating = false;
+        notifyListeners();
+      },
+      onError: (e) {
+        _isCopilotGenerating = false;
+        if (kDebugMode)
+          debugPrint('[RouteProvider] Error in copilot stream: $e');
+      },
+    );
 
     // We only compute the basic detailed message here for backward compatibility.
     // The full multi-stop message is computed on-demand via generateMultiStopStrategy.
@@ -405,16 +436,23 @@ class RouteProvider extends ChangeNotifier {
       extraDistanceKm: _bestDetour!.extraDistanceKm,
     );
 
-    detailedStream.listen((chunk) {
-      if (_refuelStrategy == null) {
-        _copilotDetailedMessage = chunk;
+    _isCopilotDetailedGenerating = true;
+    detailedStream.listen(
+      (chunk) {
+        if (_refuelStrategy == null) {
+          _copilotDetailedMessage = chunk;
+          notifyListeners();
+        }
+      },
+      onDone: () {
+        _isCopilotDetailedGenerating = false;
         notifyListeners();
-      }
-    }, onError: (e) {
-      if (kDebugMode)
-        debugPrint(
-          '[RouteProvider] Error fetching detailed AI message: $e',
-        );
-    });
+      },
+      onError: (e) {
+        _isCopilotDetailedGenerating = false;
+        if (kDebugMode)
+          debugPrint('[RouteProvider] Error fetching detailed AI message: $e');
+      },
+    );
   }
 }
