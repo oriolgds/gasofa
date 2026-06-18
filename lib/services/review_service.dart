@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'preferences_service.dart';
-import '../widgets/review_dialog.dart';
 
 class ReviewService {
   static const int _minLaunchCount = 5;
@@ -17,8 +16,13 @@ class ReviewService {
     await _prefsService.incrementAppLaunchCount();
 
     if (_shouldShowReviewDialog()) {
-      if (context.mounted) {
-        _showReviewDialog(context);
+      await _prefsService.setReviewDeclinedForever();
+      if (await _inAppReview.isAvailable()) {
+        await _inAppReview.requestReview();
+      } else {
+        await _inAppReview.openStoreListing(
+          appStoreId: 'com.oriolgds.gasofa',
+        );
       }
     }
   }
@@ -45,50 +49,5 @@ class ReviewService {
     }
 
     return true;
-  }
-
-  void _showReviewDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext dialogContext) => ReviewDialog(
-        onPositiveResponse: () async {
-          // They like the app, ask for native review
-          // Mark as declined forever so we don't ask again
-          await _prefsService.setReviewDeclinedForever();
-          if (dialogContext.mounted) {
-            Navigator.of(dialogContext).pop();
-          }
-
-          if (await _inAppReview.isAvailable()) {
-            await _inAppReview.requestReview();
-          } else {
-            await _inAppReview.openStoreListing(
-              appStoreId: 'com.oriolgds.gasofa',
-            );
-          }
-        },
-        onNegativeResponse: () {
-          // They don't like it, we will show suggestions form in the widget.
-          // Don't ask again.
-          _prefsService.setReviewDeclinedForever();
-          if (dialogContext.mounted) {
-            Navigator.of(dialogContext).pop();
-          }
-        },
-        onLater: () {
-          _prefsService.setReviewLaterDate(DateTime.now());
-          if (dialogContext.mounted) {
-            Navigator.of(dialogContext).pop();
-          }
-        },
-        onNever: () {
-          _prefsService.setReviewDeclinedForever();
-          if (dialogContext.mounted) {
-            Navigator.of(dialogContext).pop();
-          }
-        },
-      ),
-    );
   }
 }
