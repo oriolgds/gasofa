@@ -40,6 +40,8 @@ class RouteProvider extends ChangeNotifier {
   StationOnRoute? _routeStation;
   String? _copilotMessage;
   String? _copilotDetailedMessage;
+  bool _isCopilotGenerating = false;
+  bool _isCopilotDetailedGenerating = false;
   DetourAnalysis? _copilotAnalysis;
   RefuelStrategy? _refuelStrategy;
   String? _errorMessage;
@@ -63,6 +65,8 @@ class RouteProvider extends ChangeNotifier {
   StationOnRoute? get routeStation => _routeStation;
   String? get copilotMessage => _copilotMessage;
   String? get copilotDetailedMessage => _copilotDetailedMessage;
+  bool get isCopilotGenerating => _isCopilotGenerating;
+  bool get isCopilotDetailedGenerating => _isCopilotDetailedGenerating;
   DetourAnalysis? get copilotAnalysis => _copilotAnalysis;
   RefuelStrategy? get refuelStrategy => _refuelStrategy;
   String? get errorMessage => _errorMessage;
@@ -192,6 +196,8 @@ class RouteProvider extends ChangeNotifier {
     _routeStation = null;
     _copilotMessage = null;
     _copilotDetailedMessage = null;
+    _isCopilotGenerating = false;
+    _isCopilotDetailedGenerating = false;
     _copilotAnalysis = null;
     _refuelStrategy = null;
     notifyListeners();
@@ -256,6 +262,8 @@ class RouteProvider extends ChangeNotifier {
     _routeStation = pair?.onRoute;
     _copilotMessage = null;
     _copilotDetailedMessage = null;
+    _isCopilotGenerating = false;
+    _isCopilotDetailedGenerating = false;
     _copilotAnalysis = null;
 
     if (pair != null) _runCopilotAnalysis(fuelType);
@@ -270,6 +278,8 @@ class RouteProvider extends ChangeNotifier {
     _routeStation = null;
     _copilotMessage = null;
     _copilotDetailedMessage = null;
+    _isCopilotGenerating = false;
+    _isCopilotDetailedGenerating = false;
     _copilotAnalysis = null;
     _refuelStrategy = null;
     _errorMessage = null;
@@ -286,6 +296,8 @@ class RouteProvider extends ChangeNotifier {
     _routeStation = null;
     _copilotMessage = null;
     _copilotDetailedMessage = null;
+    _isCopilotGenerating = false;
+    _isCopilotDetailedGenerating = false;
     _copilotAnalysis = null;
     _refuelStrategy = null;
     _errorMessage = null;
@@ -310,6 +322,7 @@ class RouteProvider extends ChangeNotifier {
     _lastIsRoundTrip = isRoundTrip;
 
     _copilotDetailedMessage = null;
+    _isCopilotDetailedGenerating = false;
     _refuelStrategy = null;
     notifyListeners();
 
@@ -332,13 +345,28 @@ class RouteProvider extends ChangeNotifier {
     );
     notifyListeners(); // Show cards immediately
 
-    final introMessage = await _copilot.getMultiStopIntroMessage(
+    final stream = _copilot.getMultiStopIntroMessageStream(
       strategy: _refuelStrategy!,
       isRoundTrip: isRoundTrip,
     );
 
-    _copilotDetailedMessage = introMessage;
-    notifyListeners(); // Update UI with LLM intro message
+    _copilotDetailedMessage = '';
+    _isCopilotDetailedGenerating = true;
+    stream.listen(
+      (chunk) {
+        _copilotDetailedMessage = chunk;
+        notifyListeners();
+      },
+      onDone: () {
+        _isCopilotDetailedGenerating = false;
+        notifyListeners();
+      },
+      onError: (e) {
+        _isCopilotDetailedGenerating = false;
+        if (kDebugMode)
+          debugPrint('[RouteProvider] Error in multi-stop stream: $e');
+      },
+    );
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────
@@ -372,7 +400,7 @@ class RouteProvider extends ChangeNotifier {
     notifyListeners();
 
     // 1. Fetch short message first to show in the banner immediately
-    final message = await _copilot.getCopilotMessage(
+    final messageStream = _copilot.getCopilotMessageStream(
       analysis: analysis,
       detourStationName: _bestDetour!.station.name,
       detourPrice: detourPrice,
@@ -380,30 +408,51 @@ class RouteProvider extends ChangeNotifier {
       extraDistanceKm: _bestDetour!.extraDistanceKm,
     );
 
-    _copilotMessage = message;
-    notifyListeners();
+    _copilotMessage = '';
+    _isCopilotGenerating = true;
+    messageStream.listen(
+      (chunk) {
+        _copilotMessage = chunk;
+        notifyListeners();
+      },
+      onDone: () {
+        _isCopilotGenerating = false;
+        notifyListeners();
+      },
+      onError: (e) {
+        _isCopilotGenerating = false;
+        if (kDebugMode)
+          debugPrint('[RouteProvider] Error in copilot stream: $e');
+      },
+    );
 
     // We only compute the basic detailed message here for backward compatibility.
     // The full multi-stop message is computed on-demand via generateMultiStopStrategy.
-    _copilot
-        .getCopilotDetailedMessage(
-          analysis: analysis,
-          detourStationName: _bestDetour!.station.name,
-          detourPrice: detourPrice,
-          routePrice: routePrice,
-          extraDistanceKm: _bestDetour!.extraDistanceKm,
-        )
-        .then((detailedMessage) {
-          if (_refuelStrategy == null) {
-            _copilotDetailedMessage = detailedMessage;
-            notifyListeners();
-          }
-        })
-        .catchError((e) {
-          if (kDebugMode)
-            debugPrint(
-              '[RouteProvider] Error fetching detailed AI message: $e',
-            );
-        });
+    final detailedStream = _copilot.getCopilotDetailedMessageStream(
+      analysis: analysis,
+      detourStationName: _bestDetour!.station.name,
+      detourPrice: detourPrice,
+      routePrice: routePrice,
+      extraDistanceKm: _bestDetour!.extraDistanceKm,
+    );
+
+    _isCopilotDetailedGenerating = true;
+    detailedStream.listen(
+      (chunk) {
+        if (_refuelStrategy == null) {
+          _copilotDetailedMessage = chunk;
+          notifyListeners();
+        }
+      },
+      onDone: () {
+        _isCopilotDetailedGenerating = false;
+        notifyListeners();
+      },
+      onError: (e) {
+        _isCopilotDetailedGenerating = false;
+        if (kDebugMode)
+          debugPrint('[RouteProvider] Error fetching detailed AI message: $e');
+      },
+    );
   }
 }

@@ -638,13 +638,13 @@ class AiCopilotService {
   ///
   /// If the API fails, times out, or returns an error, a static fallback
   /// string is returned immediately — the app **never** blocks.
-  Future<String> getCopilotMessage({
+  Stream<String> getCopilotMessageStream({
     required DetourAnalysis analysis,
     required String detourStationName,
     required double detourPrice,
     required double routePrice,
     required double extraDistanceKm,
-  }) async {
+  }) async* {
     final userPrompt = _buildUserPrompt(
       analysis: analysis,
       stationName: detourStationName,
@@ -653,24 +653,29 @@ class AiCopilotService {
       extraDistanceKm: extraDistanceKm,
     );
 
-    final aiResponse = await _fetchAiResponse(
+    final stream = _fetchAiResponseStream(
       systemPrompt: _systemPrompt,
       userPrompt: userPrompt,
       maxTokens: 150,
     );
 
-    return aiResponse ??
-        _buildFallback(analysis: analysis, stationName: detourStationName);
+    bool hasData = false;
+    await for (final chunk in stream) {
+      hasData = true;
+      yield chunk;
+    }
+    if (!hasData) {
+      yield _buildFallback(analysis: analysis, stationName: detourStationName);
+    }
   }
 
-  /// Asks the LLM to redact a detailed markdown analysis from pre-computed data.
-  Future<String> getCopilotDetailedMessage({
+  Stream<String> getCopilotDetailedMessageStream({
     required DetourAnalysis analysis,
     required String detourStationName,
     required double detourPrice,
     required double routePrice,
     required double extraDistanceKm,
-  }) async {
+  }) async* {
     final userPrompt = _buildUserPrompt(
       analysis: analysis,
       stationName: detourStationName,
@@ -679,41 +684,55 @@ class AiCopilotService {
       extraDistanceKm: extraDistanceKm,
     );
 
-    final aiResponse = await _fetchAiResponse(
+    final stream = _fetchAiResponseStream(
       systemPrompt: _detailedSystemPrompt,
       userPrompt: userPrompt,
       maxTokens: 500,
     );
 
-    return aiResponse ??
-        _buildDetailedFallback(
-          analysis: analysis,
-          stationName: detourStationName,
-        );
+    bool hasData = false;
+    await for (final chunk in stream) {
+      hasData = true;
+      yield chunk;
+    }
+    if (!hasData) {
+      yield _buildDetailedFallback(
+        analysis: analysis,
+        stationName: detourStationName,
+      );
+    }
   }
 
   /// Asks the LLM to redact a detailed markdown analysis for the multi-stop strategy.
-  Future<String> getMultiStopCopilotMessage({
+  Stream<String> getMultiStopCopilotMessageStream({
     required RefuelStrategy strategy,
-  }) async {
+  }) async* {
     final userPrompt = _buildMultiStopUserPrompt(strategy: strategy);
 
-    final aiResponse = await _fetchAiResponse(
+    final stream = _fetchAiResponseStream(
       systemPrompt: _detailedSystemPrompt,
       userPrompt: userPrompt,
       maxTokens: 500,
     );
 
-    return aiResponse ?? _buildMultiStopFallback(strategy: strategy);
+    bool hasData = false;
+    await for (final chunk in stream) {
+      hasData = true;
+      yield chunk;
+    }
+    if (!hasData) {
+      yield _buildMultiStopFallback(strategy: strategy);
+    }
   }
 
   /// Asks the LLM for a short, dynamic intro for the multi-stop strategy (used with UI Cards).
-  Future<String> getMultiStopIntroMessage({
+  Stream<String> getMultiStopIntroMessageStream({
     required RefuelStrategy strategy,
     bool isRoundTrip = false,
-  }) async {
+  }) async* {
     if (!strategy.isProfitable) {
-      return 'Lo sentimos, no hay suficientes gasolineras en nuestra base de datos para planificar este viaje completo, o tu autonomía es insuficiente. Mostramos la cobertura disponible.';
+      yield 'Lo sentimos, no hay suficientes gasolineras en nuestra base de datos para planificar este viaje completo, o tu autonomía es insuficiente. Mostramos la cobertura disponible.';
+      return;
     }
     final stopsInfo = strategy.stops.map((s) => s.station.name).join(', ');
 
@@ -725,24 +744,30 @@ class AiCopilotService {
         '- Ahorro total: ${strategy.totalSavings.toStringAsFixed(2)} €\n'
         'Redacta el mensaje introductorio conversacional.';
 
-    final aiResponse = await _fetchAiResponse(
+    final stream = _fetchAiResponseStream(
       systemPrompt: _introSystemPrompt,
       userPrompt: userPrompt,
       maxTokens: 100,
     );
 
-    return aiResponse ??
-        (strategy.numberOfStops == 0
-            ? '¡Tienes combustible de sobra! Disfruta del viaje.'
-            : '¡Hemos encontrado la mejor estrategia para que ahorres al máximo en este viaje! 🚀');
+    bool hasData = false;
+    await for (final chunk in stream) {
+      hasData = true;
+      yield chunk;
+    }
+    if (!hasData) {
+      yield strategy.numberOfStops == 0
+          ? '¡Tienes combustible de sobra! Disfruta del viaje.'
+          : '¡Hemos encontrado la mejor estrategia para que ahorres al máximo en este viaje! 🚀';
+    }
   }
 
   /// Asks the LLM to redact a trend prediction message based on pre-calculated math.
-  Future<String> getTrendPredictionMessage({
+  Stream<String> getTrendPredictionMessageStream({
     required PriceTrendMetrics metrics,
     required String stationName,
     required FuelType fuelType,
-  }) async {
+  }) async* {
     final String dayName = _getDayName(metrics.bestDayOfWeek);
     final String directionText = metrics.trendDirection == 'up'
         ? 'El precio está subiendo (tendencia de ${metrics.shortTermSlope.toStringAsFixed(4)}€/día).'
@@ -758,14 +783,20 @@ class AiCopilotService {
         '- Día estadísticamente más barato para repostar aquí: $dayName (ahorro medio del ${metrics.maxWeeklySavingsPercent.toStringAsFixed(1)}%).\n\n'
         'Basándote solo en esto, dame un consejo final. ¿Debería repostar hoy o esperar?';
 
-    final aiResponse = await _fetchAiResponse(
+    final stream = _fetchAiResponseStream(
       systemPrompt: _trendSystemPrompt,
       userPrompt: userPrompt,
       maxTokens: 150,
     );
 
-    return aiResponse ??
-        _buildTrendFallback(metrics: metrics, dayName: dayName);
+    bool hasData = false;
+    await for (final chunk in stream) {
+      hasData = true;
+      yield chunk;
+    }
+    if (!hasData) {
+      yield _buildTrendFallback(metrics: metrics, dayName: dayName);
+    }
   }
 
   String _getDayName(int weekday) {
@@ -795,16 +826,16 @@ class AiCopilotService {
     }
   }
 
-  Future<String?> _fetchAiResponse({
+  Stream<String> _fetchAiResponseStream({
     required String systemPrompt,
     required String userPrompt,
     required int maxTokens,
-  }) async {
+  }) async* {
     final apiKey = dotenv.env['NVIDIA_NIM'] ?? '';
     if (apiKey.isEmpty) {
       if (kDebugMode)
         debugPrint('[AiCopilot] No API key found in .env (NVIDIA_NIM)');
-      return null;
+      return;
     }
 
     final modelConfig = _getModel();
@@ -817,85 +848,68 @@ class AiCopilotService {
       models.add(_defaultModel);
     }
 
-    final completer = Completer<String?>();
-    int activeOrPending = models.length;
-
+    // Try models sequentially for streaming.
     for (int i = 0; i < models.length; i++) {
-      if (completer.isCompleted) break;
-
       final model = models[i];
+      try {
+        final request = http.Request('POST', Uri.parse(_endpoint));
+        request.headers.addAll({
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $apiKey',
+        });
+        request.body = jsonEncode({
+          'model': model,
+          'messages': [
+            {'role': 'system', 'content': systemPrompt},
+            {'role': 'user', 'content': userPrompt},
+          ],
+          'max_tokens': maxTokens,
+          'temperature': 0.6,
+          'stream': true,
+        });
 
-      // Fire the request without awaiting it here
-      Future(() async {
-        try {
-          final body = jsonEncode({
-            'model': model,
-            'messages': [
-              {'role': 'system', 'content': systemPrompt},
-              {'role': 'user', 'content': userPrompt},
-            ],
-            'max_tokens': maxTokens,
-            'temperature': 0.6,
-          });
+        if (kDebugMode) {
+          debugPrint('[AiCopilot] Calling $model via NVIDIA NIM (Stream)...');
+        }
 
-          if (kDebugMode)
-            debugPrint('[AiCopilot] Calling $model via NVIDIA NIM...');
+        final client = http.Client();
+        final response = await client.send(request).timeout(const Duration(seconds: 15));
 
-          final response = await http.post(
-            Uri.parse(_endpoint),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $apiKey',
-            },
-            body: body,
-          );
-
-          if (response.statusCode == 200) {
-            final data = jsonDecode(response.body) as Map<String, dynamic>;
-            final choices = data['choices'] as List<dynamic>?;
-            if (choices != null && choices.isNotEmpty) {
-              final message = choices[0]['message']['content'] as String? ?? '';
-              final trimmed = message.trim();
-              if (trimmed.isNotEmpty) {
-                if (kDebugMode) {
-                  debugPrint(
-                    '[AiCopilot] AI response received from $model (${trimmed.length} chars)',
-                  );
+        if (response.statusCode == 200) {
+          String accumulated = '';
+          bool receivedData = false;
+          await for (final line in response.stream
+              .transform(utf8.decoder)
+              .transform(const LineSplitter())) {
+            if (line.startsWith('data: ') && line != 'data: [DONE]') {
+              final dataStr = line.substring(6);
+              try {
+                final data = jsonDecode(dataStr);
+                final choices = data['choices'] as List<dynamic>?;
+                if (choices != null && choices.isNotEmpty) {
+                  final delta = choices[0]['delta'] as Map<String, dynamic>?;
+                  if (delta != null && delta.containsKey('content')) {
+                    accumulated += delta['content'] as String;
+                    receivedData = true;
+                    yield accumulated;
+                  }
                 }
-                if (!completer.isCompleted) {
-                  completer.complete(trimmed);
-                }
-                return;
+              } catch (_) {
+                // ignore partial json parse errors
               }
             }
           }
-          if (kDebugMode) {
-            debugPrint(
-              '[AiCopilot] HTTP ${response.statusCode} or empty for $model',
-            );
-          }
-        } catch (e) {
-          if (kDebugMode) {
-            debugPrint('[AiCopilot] Error for model $model: $e');
-          }
-        } finally {
-          activeOrPending--;
-          if (activeOrPending == 0 && !completer.isCompleted) {
-            completer.complete(null);
+          if (receivedData) {
+            // Success, don't try next model
+            return;
           }
         }
-      });
-
-      // If it's not the last model, wait up to 15 seconds before starting the next one.
-      if (i < models.length - 1) {
-        await Future.any([
-          Future.delayed(const Duration(seconds: 15)),
-          completer.future, // Unblocks immediately if a response arrives
-        ]);
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('[AiCopilot] Error for model $model: $e');
+        }
       }
     }
-
-    return completer.future;
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────

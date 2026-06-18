@@ -18,6 +18,7 @@ import '../providers/route_provider.dart';
 import '../providers/gas_stations_provider.dart';
 import '../screens/station_detail_screen.dart';
 import 'bouncing_widget.dart';
+import 'blinking_cursor.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Shows the copilot bottom sheet as a modal.
@@ -212,6 +213,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                                   key: const ValueKey('result'),
                                   strategy: rp.refuelStrategy!,
                                   introMessage: rp.copilotDetailedMessage,
+                                  isGenerating: rp.isCopilotDetailedGenerating,
                                 )),
                   ),
                 ),
@@ -500,8 +502,14 @@ class _CopilotShimmer extends StatelessWidget {
 class _CopilotResult extends StatelessWidget {
   final RefuelStrategy strategy;
   final String? introMessage;
+  final bool isGenerating;
 
-  const _CopilotResult({super.key, required this.strategy, this.introMessage});
+  const _CopilotResult({
+    super.key,
+    required this.strategy,
+    this.introMessage,
+    this.isGenerating = false,
+  });
 
   Future<void> _exportToGoogleMaps(
     BuildContext context,
@@ -624,8 +632,17 @@ class _CopilotResult extends StatelessWidget {
       }
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
-        child: Text(
-          introMessage!,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: introMessage!),
+              if (isGenerating)
+                const WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: BlinkingCursor(),
+                ),
+            ],
+          ),
           style: TextStyle(
             fontSize: 15,
             height: 1.4,
@@ -695,8 +712,17 @@ class _CopilotResult extends StatelessWidget {
                     color: theme.colorScheme.outlineVariant.withAlpha(50),
                   ),
                 ),
-                child: Text(
-                  introMessage!,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: introMessage!),
+                      if (isGenerating)
+                        const WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: BlinkingCursor(),
+                        ),
+                    ],
+                  ),
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
@@ -1171,6 +1197,7 @@ class CopilotBanner extends StatelessWidget {
   final GasStation routeStation;
   final FuelType fuelType;
   final double extraDistanceKm;
+  final bool isGenerating;
 
   const CopilotBanner({
     super.key,
@@ -1180,6 +1207,7 @@ class CopilotBanner extends StatelessWidget {
     required this.routeStation,
     required this.fuelType,
     required this.extraDistanceKm,
+    this.isGenerating = false,
   });
 
   @override
@@ -1279,8 +1307,17 @@ class CopilotBanner extends StatelessWidget {
                             ),
                           ),
                         )
-                      : Text(
-                          message!,
+                      : Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: message!),
+                              if (isGenerating)
+                                const WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: BlinkingCursor(),
+                                ),
+                            ],
+                          ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
