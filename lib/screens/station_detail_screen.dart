@@ -17,6 +17,10 @@ import '../config/constants.dart';
 import '../widgets/historical_price_chart_widget.dart';
 import '../providers/tutorial_provider.dart';
 import '../widgets/tutorial_overlay.dart';
+import '../services/price_trend_service.dart';
+import '../services/ai_copilot_service.dart';
+import '../services/price_history_service.dart';
+import 'package:shimmer/shimmer.dart';
 
 class StationDetailScreen extends StatefulWidget {
   final GasStation station;
@@ -38,6 +42,11 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   final GlobalKey _chartKey = GlobalKey(debugLabel: 'priceHistoryChart');
   bool _showTutorialOverlay = false;
 
+  String? _trendMessage;
+  PriceTrendMetrics? _trendMetrics;
+  bool _isLoadingTrend = false;
+  bool _trendFetched = false;
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +57,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
     // If tutorial is active, auto-load the chart and schedule tutorial overlay
     if (widget.showTutorial && widget.station.country == Country.spain) {
       _loadChart = true;
+      _fetchTrend();
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         // Scroll to the bottom to reveal the chart
         await Future.delayed(const Duration(milliseconds: 500));
@@ -75,6 +85,55 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
       setState(() {
         _loadChart = true;
       });
+      _fetchTrend();
+    }
+  }
+
+  Future<void> _fetchTrend() async {
+    if (_trendFetched) return;
+    setState(() {
+      _isLoadingTrend = true;
+      _trendFetched = true;
+    });
+
+    try {
+      final provider = context.read<GasStationsProvider>();
+      final fuelType = provider.selectedFuelType;
+      
+      final history = await PriceHistoryService().getHistory(widget.station.id, 'month1');
+      final metrics = PriceTrendService().analyzeTrend(history, fuelType);
+      
+      if (metrics != null) {
+        if (mounted) {
+          setState(() {
+            _trendMetrics = metrics;
+          });
+        }
+        final message = await AiCopilotService().getTrendPredictionMessage(
+          metrics: metrics,
+          stationName: widget.station.name,
+          fuelType: fuelType,
+        );
+        if (mounted) {
+          setState(() {
+            _trendMessage = message;
+            _isLoadingTrend = false;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _trendMessage = 'No disponemos de suficientes datos recientes para predecir la tendencia.';
+            _isLoadingTrend = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingTrend = false;
+        });
+      }
     }
   }
 
@@ -199,14 +258,16 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                                     const SizedBox(height: 24),
                                     if (widget.station.country ==
                                         Country.spain) ...[
-                                      if (_loadChart)
+                                      _buildTrendCard(theme),
+                                      const SizedBox(height: 16),
+                                      if (_loadChart) ...[
                                         Container(
                                           key: _chartKey,
                                           child: HistoricalPriceChartWidget(
                                             station: widget.station,
                                           ),
-                                        )
-                                      else
+                                        ),
+                                      ] else
                                         const SizedBox(height: 240),
                                       const SizedBox(height: 16),
                                     ],
@@ -290,14 +351,16 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                           _buildActionsSection(context, theme),
                           const SizedBox(height: 32),
                           if (widget.station.country == Country.spain) ...[
-                            if (_loadChart)
+                            _buildTrendCard(theme),
+                            const SizedBox(height: 24),
+                            if (_loadChart) ...[
                               Container(
                                 key: _chartKey,
                                 child: HistoricalPriceChartWidget(
                                   station: widget.station,
                                 ),
-                              )
-                            else
+                              ),
+                            ] else
                               const SizedBox(height: 300),
                             const SizedBox(height: 20),
                           ],
@@ -345,6 +408,223 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           ),
       ],
     );
+  }
+
+  Widget _buildTrendCard(ThemeData theme) {
+    if (!_trendFetched || (_isLoadingTrend && _trendMetrics == null)) {
+      return Shimmer.fromColors(
+        baseColor: theme.colorScheme.surfaceContainerHighest,
+        highlightColor: theme.colorScheme.surface,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: theme.colorScheme.surfaceContainerHighest),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 150,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: 200,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_trendMetrics == null && _trendMessage == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.tertiaryContainer.withAlpha(50),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.colorScheme.tertiary.withAlpha(100)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.tertiary.withAlpha(40),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.auto_graph_rounded,
+              color: theme.colorScheme.tertiary,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Consejo del Copiloto (IA)',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildTrendDataRow(theme),
+                if (_isLoadingTrend)
+                  Shimmer.fromColors(
+                    baseColor: theme.colorScheme.surfaceContainerHighest,
+                    highlightColor: theme.colorScheme.surface,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          width: 200,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (_trendMessage != null)
+                  Text(
+                    _trendMessage!,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: theme.colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTrendDataRow(ThemeData theme) {
+    if (_trendMetrics == null) return const SizedBox.shrink();
+    
+    final metrics = _trendMetrics!;
+    
+    String directionStr = '';
+    IconData dirIcon;
+    Color dirColor;
+    if (metrics.trendDirection == 'up') {
+      directionStr = '+${metrics.shortTermSlope.toStringAsFixed(4)}€/día';
+      dirIcon = Icons.trending_up_rounded;
+      dirColor = Colors.redAccent;
+    } else if (metrics.trendDirection == 'down') {
+      directionStr = '${metrics.shortTermSlope.toStringAsFixed(4)}€/día';
+      dirIcon = Icons.trending_down_rounded;
+      dirColor = Colors.green;
+    } else {
+      directionStr = 'Estable';
+      dirIcon = Icons.trending_flat_rounded;
+      dirColor = theme.colorScheme.onSurfaceVariant;
+    }
+
+    final String dayName = _getDayName(metrics.bestDayOfWeek);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _buildChip(theme, dirIcon, directionStr, dirColor),
+          _buildChip(theme, Icons.calendar_today_rounded, 'Día barato: $dayName', theme.colorScheme.primary),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChip(ThemeData theme, IconData icon, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withAlpha(20),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withAlpha(40)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _getDayName(int weekday) {
+    const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    if (weekday >= 1 && weekday <= 7) return days[weekday - 1];
+    return '-';
   }
 
   Widget _buildMiniMap(BuildContext context) {

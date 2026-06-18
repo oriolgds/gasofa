@@ -18,6 +18,7 @@ import '../models/fuel_type.dart';
 import '../services/route_service.dart';
 import '../models/user_discount.dart';
 import '../models/discount_applier.dart';
+import '../services/price_trend_service.dart';
 
 // ─── Data classes ────────────────────────────────────────────────────────────
 
@@ -84,6 +85,14 @@ class AiCopilotService {
       'Escribe un mensaje de introducción MUY CORTO (máximo 2 líneas), dinámico y divertido. '
       'Usa algún emoji y menciona de forma natural alguna de las marcas sugeridas si hay paradas, el coste total o el ahorro. '
       'NO hagas viñetas ni listas. Solo anima al conductor comentando el plan de forma conversacional.';
+
+  static const _trendSystemPrompt =
+      'Eres el copiloto experto en análisis de datos de Gasofa. '
+      'El sistema ya ha calculado matemáticamente la tendencia de precios para esta gasolinera usando los últimos 30 días. '
+      'Tu objetivo es redactar un consejo (máximo 2-3 líneas cortas) para el conductor sobre si le conviene repostar hoy o esperar, '
+      'basado ESTRICTAMENTE en los datos matemáticos proporcionados. '
+      'Usa un tono cercano, amigable y directo. Usa algún emoji que encaje. '
+      'No inventes predicciones más allá de lo que los datos numéricos sugieren. Responde siempre en español.';
 
   // ── Default vehicle parameters ─────────────────────────────────────────────
 
@@ -726,6 +735,64 @@ class AiCopilotService {
         (strategy.numberOfStops == 0
             ? '¡Tienes combustible de sobra! Disfruta del viaje.'
             : '¡Hemos encontrado la mejor estrategia para que ahorres al máximo en este viaje! 🚀');
+  }
+
+  /// Asks the LLM to redact a trend prediction message based on pre-calculated math.
+  Future<String> getTrendPredictionMessage({
+    required PriceTrendMetrics metrics,
+    required String stationName,
+    required FuelType fuelType,
+  }) async {
+    final String dayName = _getDayName(metrics.bestDayOfWeek);
+    final String directionText = metrics.trendDirection == 'up'
+        ? 'El precio está subiendo (tendencia de ${metrics.shortTermSlope.toStringAsFixed(4)}€/día).'
+        : metrics.trendDirection == 'down'
+        ? 'El precio está bajando (tendencia de ${metrics.shortTermSlope.toStringAsFixed(4)}€/día).'
+        : 'El precio se mantiene estable.';
+
+    final String userPrompt =
+        'Datos analizados para la gasolinera $stationName (${fuelType.name}):\n'
+        '- Dirección de la tendencia: $directionText\n'
+        '- Volatilidad (Desviación estándar): ${metrics.standardDeviation.toStringAsFixed(3)}€\n'
+        '- Posición relativa del precio actual respecto a los últimos 30 días: ${(metrics.currentPercentile * 100).toStringAsFixed(1)}% (donde 0% es el mínimo mensual y 100% es el máximo).\n'
+        '- Día estadísticamente más barato para repostar aquí: $dayName (ahorro medio del ${metrics.maxWeeklySavingsPercent.toStringAsFixed(1)}%).\n\n'
+        'Basándote solo en esto, dame un consejo final. ¿Debería repostar hoy o esperar?';
+
+    final aiResponse = await _fetchAiResponse(
+      systemPrompt: _trendSystemPrompt,
+      userPrompt: userPrompt,
+      maxTokens: 150,
+    );
+
+    return aiResponse ??
+        _buildTrendFallback(metrics: metrics, dayName: dayName);
+  }
+
+  String _getDayName(int weekday) {
+    const days = [
+      'Lunes',
+      'Martes',
+      'Miércoles',
+      'Jueves',
+      'Viernes',
+      'Sábado',
+      'Domingo',
+    ];
+    if (weekday >= 1 && weekday <= 7) return days[weekday - 1];
+    return 'Desconocido';
+  }
+
+  String _buildTrendFallback({
+    required PriceTrendMetrics metrics,
+    required String dayName,
+  }) {
+    if (metrics.trendDirection == 'up') {
+      return '📈 El precio tiende a subir. Si necesitas repostar, mejor hazlo cuanto antes. Históricamente, los $dayName suelen ser más baratos aquí.';
+    } else if (metrics.trendDirection == 'down') {
+      return '📉 El precio está bajando. Si no te corre prisa, quizás te interese esperar un poco más.';
+    } else {
+      return '⚖️ Los precios parecen estables últimamente. Como curiosidad, los $dayName suelen ser el mejor día para repostar en esta estación.';
+    }
   }
 
   Future<String?> _fetchAiResponse({
