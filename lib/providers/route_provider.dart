@@ -332,13 +332,19 @@ class RouteProvider extends ChangeNotifier {
     );
     notifyListeners(); // Show cards immediately
 
-    final introMessage = await _copilot.getMultiStopIntroMessage(
+    final stream = _copilot.getMultiStopIntroMessageStream(
       strategy: _refuelStrategy!,
       isRoundTrip: isRoundTrip,
     );
 
-    _copilotDetailedMessage = introMessage;
-    notifyListeners(); // Update UI with LLM intro message
+    _copilotDetailedMessage = '';
+    stream.listen((chunk) {
+      _copilotDetailedMessage = chunk;
+      notifyListeners();
+    }, onError: (e) {
+      if (kDebugMode)
+        debugPrint('[RouteProvider] Error in multi-stop stream: $e');
+    });
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────
@@ -372,7 +378,7 @@ class RouteProvider extends ChangeNotifier {
     notifyListeners();
 
     // 1. Fetch short message first to show in the banner immediately
-    final message = await _copilot.getCopilotMessage(
+    final messageStream = _copilot.getCopilotMessageStream(
       analysis: analysis,
       detourStationName: _bestDetour!.station.name,
       detourPrice: detourPrice,
@@ -380,30 +386,35 @@ class RouteProvider extends ChangeNotifier {
       extraDistanceKm: _bestDetour!.extraDistanceKm,
     );
 
-    _copilotMessage = message;
-    notifyListeners();
+    _copilotMessage = '';
+    messageStream.listen((chunk) {
+      _copilotMessage = chunk;
+      notifyListeners();
+    }, onError: (e) {
+      if (kDebugMode)
+        debugPrint('[RouteProvider] Error in copilot stream: $e');
+    });
 
     // We only compute the basic detailed message here for backward compatibility.
     // The full multi-stop message is computed on-demand via generateMultiStopStrategy.
-    _copilot
-        .getCopilotDetailedMessage(
-          analysis: analysis,
-          detourStationName: _bestDetour!.station.name,
-          detourPrice: detourPrice,
-          routePrice: routePrice,
-          extraDistanceKm: _bestDetour!.extraDistanceKm,
-        )
-        .then((detailedMessage) {
-          if (_refuelStrategy == null) {
-            _copilotDetailedMessage = detailedMessage;
-            notifyListeners();
-          }
-        })
-        .catchError((e) {
-          if (kDebugMode)
-            debugPrint(
-              '[RouteProvider] Error fetching detailed AI message: $e',
-            );
-        });
+    final detailedStream = _copilot.getCopilotDetailedMessageStream(
+      analysis: analysis,
+      detourStationName: _bestDetour!.station.name,
+      detourPrice: detourPrice,
+      routePrice: routePrice,
+      extraDistanceKm: _bestDetour!.extraDistanceKm,
+    );
+
+    detailedStream.listen((chunk) {
+      if (_refuelStrategy == null) {
+        _copilotDetailedMessage = chunk;
+        notifyListeners();
+      }
+    }, onError: (e) {
+      if (kDebugMode)
+        debugPrint(
+          '[RouteProvider] Error fetching detailed AI message: $e',
+        );
+    });
   }
 }

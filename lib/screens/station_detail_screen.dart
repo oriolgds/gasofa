@@ -109,17 +109,27 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             _trendMetrics = metrics;
           });
         }
-        final message = await AiCopilotService().getTrendPredictionMessage(
+        final stream = AiCopilotService().getTrendPredictionMessageStream(
           metrics: metrics,
           stationName: widget.station.name,
           fuelType: fuelType,
         );
-        if (mounted) {
-          setState(() {
-            _trendMessage = message;
-            _isLoadingTrend = false;
-          });
-        }
+        stream.listen((chunk) {
+          if (mounted) {
+            setState(() {
+              _trendMessage = chunk;
+              _isLoadingTrend = false;
+            });
+          }
+        }, onDone: () {
+          if (mounted) {
+             setState(() { _isLoadingTrend = false; });
+          }
+        }, onError: (e) {
+          if (mounted) {
+             setState(() { _isLoadingTrend = false; });
+          }
+        });
       } else {
         if (mounted) {
           setState(() {
