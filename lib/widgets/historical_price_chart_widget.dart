@@ -10,6 +10,7 @@ import '../models/fuel_type.dart';
 import '../models/historical_price_entry.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/price_history_service.dart';
+import '../services/price_trend_service.dart';
 
 enum ChartInterval { week1, month1, month3, month9, year1, year2, year5 }
 
@@ -421,8 +422,7 @@ Widget _buildChart(
   List<LineChartBarData> lines = [];
 
   final double minX = masterData.first.date.millisecondsSinceEpoch.toDouble();
-  final double maxX = masterData.last.date.millisecondsSinceEpoch.toDouble();
-  final double xRange = maxX - minX;
+  double maxX = masterData.last.date.millisecondsSinceEpoch.toDouble();
 
   for (final fuel in selectedFuels) {
     final knownPoints = <FlSpot>[];
@@ -460,12 +460,54 @@ Widget _buildChart(
         ),
       ),
     );
+
+    // FORECAST
+    final metrics = PriceTrendService().analyzeTrend(data, fuel);
+    if (metrics != null && metrics.forecast != null) {
+      final forecast = metrics.forecast!;
+      if (forecast.isNotEmpty) {
+        final lastPoint = knownPoints.isNotEmpty ? knownPoints.last : null;
+        
+        List<FlSpot> forecastSpots = [];
+        if (lastPoint != null) {
+          forecastSpots.add(lastPoint);
+        }
+        
+        for (final p in forecast) {
+          final double fx = p.date.millisecondsSinceEpoch.toDouble();
+          final double fy = p.price;
+          forecastSpots.add(FlSpot(fx, fy));
+          if (fy < minPrice) minPrice = fy;
+          if (fy > maxPrice) maxPrice = fy;
+        }
+        
+        final double futureMaxX = forecast.last.date.millisecondsSinceEpoch.toDouble();
+        if (futureMaxX > maxX) {
+          maxX = futureMaxX;
+        }
+        
+        lines.add(
+          LineChartBarData(
+            spots: forecastSpots,
+            isCurved: true,
+            preventCurveOverShooting: true,
+            color: Colors.grey, // Gray forecast
+            barWidth: 3,
+            isStrokeCapRound: true,
+            dashArray: [5, 5], // Dashed line
+            dotData: const FlDotData(show: false),
+            belowBarData: BarAreaData(show: false),
+          ),
+        );
+      }
+    }
   }
 
   if (lines.isEmpty) {
     return Center(child: Text('no_historical_data'.tr()));
   }
 
+  final double xRange = maxX - minX;
   final yRange = maxPrice - minPrice;
   final yPadding = yRange == 0 ? 0.05 : yRange * 0.2;
   minPrice -= yPadding;
