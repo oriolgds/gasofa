@@ -4,6 +4,12 @@ import 'dart:math';
 import '../models/fuel_type.dart';
 import '../models/historical_price_entry.dart';
 
+class PriceForecast {
+  final DateTime date;
+  final double price;
+  const PriceForecast(this.date, this.price);
+}
+
 class PriceTrendMetrics {
   final double shortTermSlope;
   final double mediumTermSlope;
@@ -12,6 +18,7 @@ class PriceTrendMetrics {
   final int bestDayOfWeek;
   final double maxWeeklySavingsPercent;
   final String trendDirection;
+  final List<PriceForecast>? forecast;
 
   const PriceTrendMetrics({
     required this.shortTermSlope,
@@ -21,6 +28,7 @@ class PriceTrendMetrics {
     required this.bestDayOfWeek,
     required this.maxWeeklySavingsPercent,
     required this.trendDirection,
+    this.forecast,
   });
 }
 
@@ -68,6 +76,9 @@ class PriceTrendService {
       trendDirection = 'down';
     }
 
+    // Calculate financial forecast (Holt's Linear Trend)
+    final forecast = _calculateHoltLinearForecast(last30Days, fuelType);
+
     return PriceTrendMetrics(
       shortTermSlope: shortTermSlope,
       mediumTermSlope: mediumTermSlope,
@@ -76,6 +87,7 @@ class PriceTrendService {
       bestDayOfWeek: weeklyStats.bestDayOfWeek,
       maxWeeklySavingsPercent: weeklyStats.maxSavingsPercent,
       trendDirection: trendDirection,
+      forecast: forecast,
     );
   }
 
@@ -182,6 +194,42 @@ class PriceTrendService {
     }
 
     return _WeeklyStats(bestDay, maxSavingsPercent);
+  }
+
+  List<PriceForecast>? _calculateHoltLinearForecast(
+      List<HistoricalPriceEntry> entries, FuelType fuelType) {
+    if (entries.length < 5) return null;
+
+    // We assume the entries are sorted oldest to newest
+    double alpha = 0.5; // Smoothing factor for level
+    double beta = 0.3; // Smoothing factor for trend
+
+    double level = entries.first.getPrice(fuelType)!;
+    double trend = 0.0;
+
+    // Initialize trend using the first few points
+    if (entries.length > 1) {
+      trend = entries[1].getPrice(fuelType)! - entries[0].getPrice(fuelType)!;
+    }
+
+    for (int i = 1; i < entries.length; i++) {
+      double currentPrice = entries[i].getPrice(fuelType)!;
+      double lastLevel = level;
+      level = alpha * currentPrice + (1 - alpha) * (lastLevel + trend);
+      trend = beta * (level - lastLevel) + (1 - beta) * trend;
+    }
+
+    // Now generate 5-day forecast
+    List<PriceForecast> forecast = [];
+    DateTime lastDate = entries.last.date;
+
+    for (int i = 1; i <= 5; i++) {
+      double forecastPrice = level + (i * trend);
+      forecastPrice = max(0.0, forecastPrice); // Guard against negative prices
+      forecast.add(PriceForecast(lastDate.add(Duration(days: i)), forecastPrice));
+    }
+
+    return forecast;
   }
 }
 
