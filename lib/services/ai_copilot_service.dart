@@ -88,11 +88,11 @@ class AiCopilotService {
 
   static const _trendSystemPrompt =
       'Eres el copiloto experto en análisis de datos de Gasofa. '
-      'El sistema ya ha calculado matemáticamente la tendencia de precios para esta gasolinera usando los últimos 30 días. '
-      'Tu objetivo es redactar un consejo (máximo 2-3 líneas cortas) para el conductor sobre si le conviene repostar hoy o esperar, '
-      'basado ESTRICTAMENTE en los datos matemáticos proporcionados. '
-      'Usa un tono cercano, amigable y directo. Usa algún emoji que encaje. '
-      'No inventes predicciones más allá de lo que los datos numéricos sugieren. Responde siempre en español.';
+      'El sistema ya ha calculado matemáticamente la tendencia de precios para esta gasolinera usando los últimos 30 días y generado una predicción a 5 días. '
+      'Tu objetivo es redactar un consejo MUY CLARO (máximo 2-3 líneas cortas) para el conductor sobre si le conviene repostar hoy o esperar. '
+      'Sé súper directo. Menciona los precios previstos si son relevantes para que quede claro. '
+      'Usa un tono cercano y amigable. Usa algún emoji que encaje. '
+      'No inventes predicciones, básate ESTRICTAMENTE en los datos. Responde siempre en español.';
 
   // ── Default vehicle parameters ─────────────────────────────────────────────
 
@@ -775,13 +775,22 @@ class AiCopilotService {
         ? 'El precio está bajando (tendencia de ${metrics.shortTermSlope.toStringAsFixed(4)}€/día).'
         : 'El precio se mantiene estable.';
 
+    String forecastText = '';
+    if (metrics.forecast != null && metrics.forecast!.isNotEmpty) {
+      forecastText = '- Predicción a 5 días (estimada):\n';
+      for (final p in metrics.forecast!) {
+        forecastText += '  · ${p.date.day}/${p.date.month}: ${p.price.toStringAsFixed(3)}€\n';
+      }
+    }
+
     final String userPrompt =
         'Datos analizados para la gasolinera $stationName (${fuelType.name}):\n'
         '- Dirección de la tendencia: $directionText\n'
         '- Volatilidad (Desviación estándar): ${metrics.standardDeviation.toStringAsFixed(3)}€\n'
-        '- Posición relativa del precio actual respecto a los últimos 30 días: ${(metrics.currentPercentile * 100).toStringAsFixed(1)}% (donde 0% es el mínimo mensual y 100% es el máximo).\n'
-        '- Día estadísticamente más barato para repostar aquí: $dayName (ahorro medio del ${metrics.maxWeeklySavingsPercent.toStringAsFixed(1)}%).\n\n'
-        'Basándote solo en esto, dame un consejo final. ¿Debería repostar hoy o esperar?';
+        '- Posición relativa del precio actual respecto al mes: ${(metrics.currentPercentile * 100).toStringAsFixed(1)}% (0% es mínimo, 100% es máximo).\n'
+        '- Día más barato histórico: $dayName (ahorro medio del ${metrics.maxWeeklySavingsPercent.toStringAsFixed(1)}%).\n'
+        '$forecastText\n'
+        'Basándote solo en esto, dame tu consejo. ¿Debería repostar hoy o esperar? Sé muy claro y justifícalo con la predicción si puedes.';
 
     final stream = _fetchAiResponseStream(
       systemPrompt: _trendSystemPrompt,

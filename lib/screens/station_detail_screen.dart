@@ -575,7 +575,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                   Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(text: _trendMessage!),
+                        ..._parseMarkdown(_trendMessage!, theme),
                         if (_isGeneratingTrend)
                           const WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
@@ -595,6 +595,35 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         ],
       ),
     );
+  }
+
+  List<InlineSpan> _parseMarkdown(String text, ThemeData theme) {
+    final List<InlineSpan> spans = [];
+    final parts = text.split('**');
+    for (int i = 0; i < parts.length; i++) {
+      if (i % 2 == 1 && i != parts.length - 1) {
+        // Bold part
+        spans.add(
+          TextSpan(
+            text: parts[i],
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+        );
+      } else {
+        // Normal part
+        String content = parts[i];
+        if (i % 2 == 1 && i == parts.length - 1) {
+          content = '**$content'; // Unmatched '**' at the end of the string
+        }
+        if (content.isNotEmpty) {
+          spans.add(TextSpan(text: content));
+        }
+      }
+    }
+    return spans;
   }
 
   Widget _buildTrendDataRow(ThemeData theme) {
