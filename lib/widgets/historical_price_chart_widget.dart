@@ -171,6 +171,7 @@ class _HistoricalPriceChartWidgetState
   ChartInterval _selectedInterval = ChartInterval.month1;
   late Set<FuelType> _selectedFuels;
   List<HistoricalPriceEntry>? _chartData;
+  List<HistoricalPriceEntry>? _trendData;
   bool _isLoading = false;
   String? _error;
   final PriceHistoryService _service = PriceHistoryService();
@@ -195,9 +196,19 @@ class _HistoricalPriceChartWidgetState
         widget.station.id,
         _selectedInterval.name,
       );
+      
+      List<HistoricalPriceEntry>? trendData = data;
+      if (_selectedInterval == ChartInterval.week1) {
+        trendData = await _service.getHistory(
+          widget.station.id,
+          ChartInterval.month1.name,
+        );
+      }
+
       if (mounted) {
         setState(() {
           _chartData = data;
+          _trendData = trendData;
           _isLoading = false;
         });
       }
@@ -245,6 +256,7 @@ class _HistoricalPriceChartWidgetState
           theme,
           _selectedInterval,
           widget.station.country.priceUnit,
+          _trendData,
         ),
         if (_isLoading)
           Positioned(
@@ -403,8 +415,9 @@ Widget _buildChart(
   Set<FuelType> selectedFuels,
   ThemeData theme,
   ChartInterval selectedInterval,
-  String priceUnit,
-) {
+  String priceUnit, [
+  List<HistoricalPriceEntry>? trendData,
+]) {
   if (selectedFuels.isEmpty) {
     return Center(child: Text('select_fuel_to_view_chart'.tr()));
   }
@@ -462,43 +475,48 @@ Widget _buildChart(
     );
 
     // FORECAST
-    final metrics = PriceTrendService().analyzeTrend(data, fuel);
-    if (metrics != null && metrics.forecast != null) {
-      final forecast = metrics.forecast!;
-      if (forecast.isNotEmpty) {
-        final lastPoint = knownPoints.isNotEmpty ? knownPoints.last : null;
-        
-        List<FlSpot> forecastSpots = [];
-        if (lastPoint != null) {
-          forecastSpots.add(lastPoint);
+    if (selectedInterval == ChartInterval.week1 ||
+        selectedInterval == ChartInterval.month1 ||
+        selectedInterval == ChartInterval.month3) {
+      final metrics = PriceTrendService().analyzeTrend(trendData ?? data, fuel);
+      if (metrics != null && metrics.forecast != null) {
+        final forecast = metrics.forecast!;
+        if (forecast.isNotEmpty) {
+          final lastPoint = knownPoints.isNotEmpty ? knownPoints.last : null;
+
+          List<FlSpot> forecastSpots = [];
+          if (lastPoint != null) {
+            forecastSpots.add(lastPoint);
+          }
+
+          for (final p in forecast) {
+            final double fx = p.date.millisecondsSinceEpoch.toDouble();
+            final double fy = p.price;
+            forecastSpots.add(FlSpot(fx, fy));
+            if (fy < minPrice) minPrice = fy;
+            if (fy > maxPrice) maxPrice = fy;
+          }
+
+          final double futureMaxX =
+              forecast.last.date.millisecondsSinceEpoch.toDouble();
+          if (futureMaxX > maxX) {
+            maxX = futureMaxX;
+          }
+
+          lines.add(
+            LineChartBarData(
+              spots: forecastSpots,
+              isCurved: true,
+              preventCurveOverShooting: true,
+              color: Colors.grey, // Gray forecast
+              barWidth: 3,
+              isStrokeCapRound: true,
+              dashArray: [5, 5], // Dashed line
+              dotData: const FlDotData(show: false),
+              belowBarData: BarAreaData(show: false),
+            ),
+          );
         }
-        
-        for (final p in forecast) {
-          final double fx = p.date.millisecondsSinceEpoch.toDouble();
-          final double fy = p.price;
-          forecastSpots.add(FlSpot(fx, fy));
-          if (fy < minPrice) minPrice = fy;
-          if (fy > maxPrice) maxPrice = fy;
-        }
-        
-        final double futureMaxX = forecast.last.date.millisecondsSinceEpoch.toDouble();
-        if (futureMaxX > maxX) {
-          maxX = futureMaxX;
-        }
-        
-        lines.add(
-          LineChartBarData(
-            spots: forecastSpots,
-            isCurved: true,
-            preventCurveOverShooting: true,
-            color: Colors.grey, // Gray forecast
-            barWidth: 3,
-            isStrokeCapRound: true,
-            dashArray: [5, 5], // Dashed line
-            dotData: const FlDotData(show: false),
-            belowBarData: BarAreaData(show: false),
-          ),
-        );
       }
     }
   }
@@ -597,11 +615,20 @@ Widget _buildChart(
         touchTooltipData: LineTouchTooltipData(
           getTooltipColor: (touchedSpot) => theme.colorScheme.inverseSurface,
           getTooltipItems: (touchedSpots) {
-            return touchedSpots.map((LineBarSpot touchedSpot) {
+            final seen = <String>{};
+            final result = <LineTooltipItem?>[];
+            for (final touchedSpot in touchedSpots) {
+              final key = '${touchedSpot.x}_${touchedSpot.y}';
+              if (seen.contains(key)) {
+                result.add(null);
+                continue;
+              }
+              seen.add(key);
+
               final date = DateTime.fromMillisecondsSinceEpoch(
                 touchedSpot.x.toInt(),
               );
-              return LineTooltipItem(
+              result.add(LineTooltipItem(
                 '${date.day}/${date.month}/${date.year}\n${touchedSpot.y.toStringAsFixed(3)} $priceUnit',
                 TextStyle(
                   color:
@@ -609,8 +636,9 @@ Widget _buildChart(
                       theme.colorScheme.onInverseSurface,
                   fontWeight: FontWeight.bold,
                 ),
-              );
-            }).toList();
+              ));
+            }
+            return result;
           },
         ),
         handleBuiltInTouches: true,
@@ -640,6 +668,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
   late ChartInterval _selectedInterval;
   late Set<FuelType> _selectedFuels;
   List<HistoricalPriceEntry>? _chartData;
+  List<HistoricalPriceEntry>? _trendData;
   bool _isLoading = false;
   final PriceHistoryService _service = PriceHistoryService();
 
@@ -680,9 +709,19 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
         widget.station.id,
         _selectedInterval.name,
       );
+      
+      List<HistoricalPriceEntry>? trendData = data;
+      if (_selectedInterval == ChartInterval.week1) {
+        trendData = await _service.getHistory(
+          widget.station.id,
+          ChartInterval.month1.name,
+        );
+      }
+
       if (mounted) {
         setState(() {
           _chartData = data;
+          _trendData = trendData;
           _isLoading = false;
         });
       }
@@ -723,6 +762,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
             theme,
             _selectedInterval,
             widget.station.country.priceUnit,
+            _trendData,
           ),
         ),
         if (_isLoading)
