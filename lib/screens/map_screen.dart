@@ -56,6 +56,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   CacheStore? _cacheStore;
   RouteResult? _lastRouteResult;
   bool _lastShouldHideBottomNav = false;
+  bool _isMapReady = false;
 
   bool _showTags = true;
   int _selectedLayerIndex = 0;
@@ -240,21 +241,30 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
 
         if (isRouteActive &&
             routeProvider.routeResult != null &&
-            routeProvider.routeResult != _lastRouteResult) {
+            routeProvider.routeResult != _lastRouteResult &&
+            _isMapReady) {
           _lastRouteResult = routeProvider.routeResult;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && routeProvider.routeResult != null) {
-              _mapController.fitCamera(
-                CameraFit.bounds(
-                  bounds: LatLngBounds.fromPoints(
-                    routeProvider.routeResult!.points,
+              try {
+                final mapSize = _mapController.camera.size;
+                final paddingV = mapSize.height > 240 ? 120.0 : mapSize.height * 0.1;
+                final paddingH = mapSize.width > 96 ? 48.0 : mapSize.width * 0.1;
+
+                _mapController.fitCamera(
+                  CameraFit.bounds(
+                    bounds: LatLngBounds.fromPoints(
+                      routeProvider.routeResult!.points,
+                    ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: paddingH,
+                      vertical: paddingV,
+                    ),
                   ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 48.0,
-                    vertical: 120.0,
-                  ),
-                ),
-              );
+                );
+              } catch (e) {
+                // Ignore if map is not fully initialized
+              }
             }
           });
         } else if (!isRouteActive && _lastRouteResult != null) {
@@ -300,6 +310,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 onMapReady: () {
                   if (mounted) {
                     setState(() {
+                      _isMapReady = true;
                       _currentBounds = _mapController.camera.visibleBounds;
                       _currentZoom = _mapController.camera.zoom;
                     });
