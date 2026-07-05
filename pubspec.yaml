@@ -2,7 +2,7 @@ name: gasofa
 description: "Compara precios de gasolina en tiempo real en España"
 publish_to: 'none'
 
-version: 2.15.3+199
+version: 2.15.4+200
 
 environment:
   sdk: ^3.10.7

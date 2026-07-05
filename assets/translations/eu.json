@@ -39,6 +39,8 @@
   "load_error": "Errorea kargatzean",
   "unexpected_error": "Ezusteko errorea gertatu da",
   "retry": "Saiatu berriro",
+  "retry_countdown": "{} segundotan berriro saiatzen...",
+  "updating_data": "Gasolindegiak eguneratzen...",
   "search_prefix": "Bilatu: \"{}\"",
   "filters_button": "Iragazkiak{}",
   "search_radius_label": "Bilaketaren erradioa: {} km",

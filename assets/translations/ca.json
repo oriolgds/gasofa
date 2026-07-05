@@ -39,6 +39,8 @@
   "load_error": "Error al carregar",
   "unexpected_error": "S'ha produït un error inesperat",
   "retry": "Tornar a intentar",
+  "retry_countdown": "Reintentant en {} segons...",
+  "updating_data": "Actualitzant gasolineres...",
   "search_prefix": "Buscar: \"{}\"",
   "filters_button": "Filtres{}",
   "search_radius_label": "Radi de cerca: {} km",

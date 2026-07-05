@@ -39,6 +39,8 @@
   "load_error": "Erro ao carregar",
   "unexpected_error": "Ocorreu um erro inesperado",
   "retry": "Tentar novamente",
+  "retry_countdown": "Tentando novamente em {} segundos...",
+  "updating_data": "Atualizando postos de gasolina...",
   "search_prefix": "Procurar: \"{}\"",
   "filters_button": "Filtros{}",
   "search_radius_label": "Raio de pesquisa: {} km",

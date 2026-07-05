@@ -583,6 +583,19 @@ class _MainShellState extends State<MainShell> {
                   _NavItem(
                     key: _listNavKey,
                     icon: Icons.format_list_bulleted_rounded,
+                    customIcon: (provider.loadingState == LoadingState.loading ||
+                                 provider.loadingState == LoadingState.syncing)
+                        ? SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: _navIndex == 0
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
+                          )
+                        : null,
                     label: 'list'.tr(),
                     selected: _navIndex == 0,
                     onTap: () => _onNavTap(0),
@@ -859,6 +872,19 @@ class _MainShellState extends State<MainShell> {
                       _NavItem(
                         key: _listNavKey,
                         icon: Icons.format_list_bulleted_rounded,
+                        customIcon: (provider.loadingState == LoadingState.loading ||
+                                     provider.loadingState == LoadingState.syncing)
+                            ? SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: _navIndex == 0
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
+                              )
+                            : null,
                         label: 'list'.tr(),
                         selected: _navIndex == 0,
                         onTap: () => _onNavTap(0),
@@ -920,6 +946,7 @@ class _NavItem extends StatelessWidget {
   final bool selected;
   final bool hasBadge;
   final VoidCallback onTap;
+  final Widget? customIcon;
 
   const _NavItem({
     super.key,
@@ -928,6 +955,7 @@ class _NavItem extends StatelessWidget {
     required this.selected,
     this.hasBadge = false,
     required this.onTap,
+    this.customIcon,
   });
 
   @override
@@ -961,7 +989,7 @@ class _NavItem extends StatelessWidget {
                   isLabelVisible: hasBadge,
                   backgroundColor: Colors.redAccent,
                   smallSize: 8,
-                  child: Icon(icon, size: 24, color: color),
+                  child: customIcon ?? Icon(icon, size: 24, color: color),
                 ),
               ),
             ],
