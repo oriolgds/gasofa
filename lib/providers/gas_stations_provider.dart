@@ -139,6 +139,15 @@ class GasStationsProvider extends ChangeNotifier {
   String? _locationError;
   String? get locationError => _locationError;
 
+  Future<void>? _dbLoadFuture;
+  int _retryCount = 0;
+  int _retryCountdown = 0;
+  Timer? _retryTimer;
+  Timer? _countdownTimer;
+
+  int get retryCountdown => _retryCountdown;
+  int get retryCount => _retryCount;
+
   void clearLocationError() {
     _locationError = null;
     notifyListeners();
@@ -528,7 +537,7 @@ class GasStationsProvider extends ChangeNotifier {
     // Load brand logos in background (non-blocking)
     BrandService().loadBrands();
     // Initial fetch from DB
-    _loadFromDatabase();
+    _dbLoadFuture = _loadFromDatabase();
   }
 
   @override
@@ -536,7 +545,56 @@ class GasStationsProvider extends ChangeNotifier {
     _searchDebounce?.cancel();
     _bgLoadTimer?.cancel();
     _locationSubscription?.cancel();
+    _cancelRetryTimers();
     super.dispose();
+  }
+
+  void _cancelRetryTimers() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    _retryCountdown = 0;
+  }
+
+  void _scheduleRetry() {
+    _cancelRetryTimers();
+
+    _retryCount++;
+
+    // Exponential backoff capped at 60 seconds (5s, 10s, 20s, 40s, 60s...)
+    int delaySeconds = 5;
+    if (_retryCount == 2) {
+      delaySeconds = 10;
+    } else if (_retryCount == 3) {
+      delaySeconds = 20;
+    } else if (_retryCount == 4) {
+      delaySeconds = 40;
+    } else if (_retryCount >= 5) {
+      delaySeconds = 60;
+    }
+
+    _retryCountdown = delaySeconds;
+    notifyListeners();
+
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_retryCountdown > 1) {
+        _retryCountdown--;
+        notifyListeners();
+      } else {
+        _countdownTimer?.cancel();
+        _countdownTimer = null;
+        _retryCountdown = 0;
+        notifyListeners();
+      }
+    });
+
+    _retryTimer = Timer(Duration(seconds: delaySeconds), () {
+      if (kDebugMode) {
+        debugPrint('Auto-retrying fetchStations (attempt #$_retryCount)...');
+      }
+      fetchStations();
+    });
   }
 
   /// Get all stations filtered by search and fuel, but NOT by province (for Map)
@@ -1217,6 +1275,12 @@ class GasStationsProvider extends ChangeNotifier {
   /// Fetch stations — dispatches to Spain's province-based flow
   /// or bulk loading for other countries.
   Future<void> fetchStations() async {
+    _cancelRetryTimers();
+
+    if (_dbLoadFuture != null) {
+      await _dbLoadFuture;
+    }
+
     // Detect target country: prioritize active city search result, then fallback to current selected country
     Country? targetCountry;
 
@@ -1240,6 +1304,12 @@ class GasStationsProvider extends ChangeNotifier {
       await _fetchSpainStations();
     } else {
       await _fetchBulkStations();
+    }
+
+    if (_loadingState == LoadingState.error) {
+      _scheduleRetry();
+    } else {
+      _retryCount = 0;
     }
   }
 

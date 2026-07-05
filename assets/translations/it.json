@@ -39,6 +39,8 @@
   "load_error": "Errore durante il caricamento",
   "unexpected_error": "Si è verificato un errore imprevisto",
   "retry": "Riprova",
+  "retry_countdown": "Riprovo tra {} secondi...",
+  "updating_data": "Aggiornamento stazioni di servizio...",
   "search_prefix": "Cerca: \"{}\"",
   "filters_button": "Filtri{}",
   "search_radius_label": "Raggio di ricerca: {} km",

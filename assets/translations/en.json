@@ -39,6 +39,8 @@
   "load_error": "Error loading",
   "unexpected_error": "An unexpected error occurred",
   "retry": "Retry",
+  "retry_countdown": "Retrying in {} seconds...",
+  "updating_data": "Updating gas stations...",
   "search_prefix": "Look for: \"{}\"",
   "filters_button": "Filters{}",
   "search_radius_label": "Search radius: {} km",

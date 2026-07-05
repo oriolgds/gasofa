@@ -39,6 +39,8 @@
   "load_error": "Erro ao cargar",
   "unexpected_error": "Produciuse un erro inesperado",
   "retry": "Reintentar",
+  "retry_countdown": "Reintentando en {} segundos...",
+  "updating_data": "Actualizando gasolineiras...",
   "search_prefix": "Buscar: \"{}\"",
   "filters_button": "Filtros{}",
   "search_radius_label": "Radio de busca: {} km",

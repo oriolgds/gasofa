@@ -39,6 +39,8 @@
   "load_error": "Erreur de chargement",
   "unexpected_error": "Une erreur inattendue s'est produite",
   "retry": "Réessayer",
+  "retry_countdown": "Nouvelle tentative dans {} secondes...",
+  "updating_data": "Mise à jour des stations-service...",
   "search_prefix": "Chercher : \"{}\"",
   "filters_button": "Filtres{}",
   "search_radius_label": "Rayon de recherche : {} km",

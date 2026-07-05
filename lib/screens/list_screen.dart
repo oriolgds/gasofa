@@ -835,6 +835,17 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                 fontSize: 14,
               ),
             ),
+            if (provider.retryCountdown > 0) ...[
+              const SizedBox(height: 16),
+              Text(
+                'retry_countdown'.tr(args: [provider.retryCountdown.toString()]),
+                style: TextStyle(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: () => provider.fetchStations(),
@@ -862,6 +873,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
       ),
     );
   }
+
 }
 
 class _StationCard extends StatelessWidget {
