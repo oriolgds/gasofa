@@ -842,8 +842,9 @@ class AiCopilotService {
   }) async* {
     final apiKey = dotenv.env['NVIDIA_NIM'] ?? '';
     if (apiKey.isEmpty) {
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('[AiCopilot] No API key found in .env (NVIDIA_NIM)');
+      }
       return;
     }
 

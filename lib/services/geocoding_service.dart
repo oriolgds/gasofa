@@ -21,6 +21,8 @@ class GeocodingService {
   factory GeocodingService() => _instance;
   GeocodingService._internal();
 
+  final Geocoding _geocoding = Geocoding();
+
   /// Geocode a place name to coordinates.
   /// Tries Spain first; falls back to world-wide if not found.
   /// Returns null when nothing is found.
@@ -28,7 +30,7 @@ class GeocodingService {
     if (query.trim().isEmpty) return null;
 
     try {
-      final List<Location> locations = await locationFromAddress(query);
+      final List<Location> locations = await _geocoding.locationFromAddress(query);
 
       if (locations.isEmpty) return null;
 
@@ -37,7 +39,7 @@ class GeocodingService {
       // Reverse-geocode to get a human-readable name
       String displayName = query.trim();
       try {
-        final placemarks = await placemarkFromCoordinates(
+        final placemarks = await _geocoding.placemarkFromCoordinates(
           loc.latitude,
           loc.longitude,
         );
@@ -73,7 +75,7 @@ class GeocodingService {
     double lng,
   ) async {
     try {
-      final placemarks = await placemarkFromCoordinates(lat, lng);
+      final placemarks = await _geocoding.placemarkFromCoordinates(lat, lng);
       if (placemarks.isNotEmpty) {
         final cp = placemarks.first.postalCode;
         if (cp != null && cp.length >= 2) {

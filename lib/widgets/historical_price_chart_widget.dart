@@ -535,7 +535,7 @@ Widget _buildChart(
   final double midY = (minPrice + maxPrice) / 2;
 
   return LineChart(
-    key: ValueKey('${selectedInterval.name}_${minX}_${maxX}'),
+    key: ValueKey('${selectedInterval.name}_${minX}_$maxX'),
     LineChartData(
       baselineX: midX,
       baselineY: midY,
@@ -785,12 +785,13 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
     final theme = Theme.of(context);
 
     // Use WillPopScope to effectively return the result on hardware back button
-    return WillPopScope(
-      onWillPop: () async {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
         Navigator.of(
           context,
         ).pop({'interval': _selectedInterval, 'fuels': _selectedFuels});
-        return false;
       },
       child: Scaffold(
         backgroundColor: theme.colorScheme.surface,

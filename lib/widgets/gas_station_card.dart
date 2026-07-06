@@ -171,7 +171,7 @@ class _BrandLogo extends StatelessWidget {
             ? CachedNetworkImage(
                 imageUrl: logoUrl,
                 fit: BoxFit.contain,
-                errorWidget: (_, __, ___) => Icon(
+                errorWidget: (_, _, _) => Icon(
                   Icons.local_gas_station_rounded,
                   color: Theme.of(
                     context,

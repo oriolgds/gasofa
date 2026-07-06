@@ -363,8 +363,9 @@ class RouteProvider extends ChangeNotifier {
       },
       onError: (e) {
         _isCopilotDetailedGenerating = false;
-        if (kDebugMode)
+        if (kDebugMode) {
           debugPrint('[RouteProvider] Error in multi-stop stream: $e');
+        }
       },
     );
   }
@@ -421,8 +422,9 @@ class RouteProvider extends ChangeNotifier {
       },
       onError: (e) {
         _isCopilotGenerating = false;
-        if (kDebugMode)
+        if (kDebugMode) {
           debugPrint('[RouteProvider] Error in copilot stream: $e');
+        }
       },
     );
 
@@ -450,8 +452,9 @@ class RouteProvider extends ChangeNotifier {
       },
       onError: (e) {
         _isCopilotDetailedGenerating = false;
-        if (kDebugMode)
+        if (kDebugMode) {
           debugPrint('[RouteProvider] Error fetching detailed AI message: $e');
+        }
       },
     );
   }

@@ -613,7 +613,7 @@ class _SearchField extends StatelessWidget {
                             constraints: const BoxConstraints(),
                           ),
                         if (hasText && suffix != null) const SizedBox(width: 4),
-                        if (suffix != null) suffix!,
+                         ?suffix,
                         const SizedBox(width: 8),
                       ],
                     );
@@ -644,7 +644,7 @@ class _SuggestionList extends StatelessWidget {
         shrinkWrap: true,
         padding: const EdgeInsets.symmetric(vertical: 4),
         itemCount: suggestions.length,
-        separatorBuilder: (_, __) => Divider(
+        separatorBuilder: (_, _) => Divider(
           height: 1,
           indent: 48,
           color: theme.colorScheme.outlineVariant.withAlpha(60),

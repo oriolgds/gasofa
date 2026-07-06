@@ -737,12 +737,15 @@ class GasStationsProvider extends ChangeNotifier {
       if (!s.hasPrice(selectedFuelType)) return false;
 
       final price = s.getPrice(selectedFuelType);
-      if (minPriceFilter != null && price != null && price < minPriceFilter)
+      if (minPriceFilter != null && price != null && price < minPriceFilter) {
         return false;
-      if (maxPriceFilter != null && price != null && price > maxPriceFilter)
+      }
+      if (maxPriceFilter != null && price != null && price > maxPriceFilter) {
         return false;
-      if (selectedBrands.isNotEmpty && !selectedBrands.contains(s.brand))
+      }
+      if (selectedBrands.isNotEmpty && !selectedBrands.contains(s.brand)) {
         return false;
+      }
       if (hideCooperatives && s.isCooperative) return false;
       if (isOpen24h && !s.isOpen24H) return false;
 
@@ -993,8 +996,9 @@ class GasStationsProvider extends ChangeNotifier {
         (Position position) async {
           _locationError = null;
           if (!_useLocation) return;
-          if (!position.latitude.isFinite || !position.longitude.isFinite)
+          if (!position.latitude.isFinite || !position.longitude.isFinite) {
             return;
+          }
 
           _userPosition = position;
           _saveUserLocation();

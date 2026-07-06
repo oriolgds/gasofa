@@ -102,8 +102,8 @@ class _DonationScreenState extends State<DonationScreen>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: isDark
-                                  ? Colors.pink.withOpacity(0.1)
-                                  : Colors.pink.withOpacity(0.05),
+                                  ? Colors.pink.withValues(alpha: 0.1)
+                                  : Colors.pink.withValues(alpha: 0.05),
                             ),
                             child: Icon(
                               Icons.favorite_rounded,
@@ -136,9 +136,7 @@ class _DonationScreenState extends State<DonationScreen>
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(
-                                isDark ? 0.3 : 0.05,
-                              ),
+                              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
                             ),
@@ -173,9 +171,7 @@ class _DonationScreenState extends State<DonationScreen>
                               style: TextStyle(
                                 fontSize: 14,
                                 height: 1.5,
-                                color: theme.colorScheme.onSurface.withOpacity(
-                                  0.85,
-                                ),
+                                color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
                               ),
                             ),
                           ],
@@ -190,10 +186,10 @@ class _DonationScreenState extends State<DonationScreen>
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: AppColors.priceHigh.withOpacity(0.1),
+                              color: AppColors.priceHigh.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: AppColors.priceHigh.withOpacity(0.3),
+                                color: AppColors.priceHigh.withValues(alpha: 0.3),
                               ),
                             ),
                             child: Row(
@@ -240,7 +236,7 @@ class _DonationScreenState extends State<DonationScreen>
               // Full Screen Loading Indicator overlay
               if (provider.loading)
                 Container(
-                  color: Colors.black.withOpacity(0.5),
+                  color: Colors.black.withValues(alpha: 0.5),
                   child: Center(
                     child: Card(
                       color: theme.cardColor,
@@ -369,7 +365,7 @@ class _DonationScreenState extends State<DonationScreen>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: (tier['colors'] as List<Color>)[1].withOpacity(0.3),
+                    color: (tier['colors'] as List<Color>)[1].withValues(alpha: 0.3),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),
@@ -380,7 +376,7 @@ class _DonationScreenState extends State<DonationScreen>
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -407,7 +403,7 @@ class _DonationScreenState extends State<DonationScreen>
                           tier['subtitle'] as String,
                           style: TextStyle(
                             fontSize: 13,
-                            color: Colors.white.withOpacity(0.9),
+                            color: Colors.white.withValues(alpha: 0.9),
                           ),
                         ),
                       ],
@@ -447,7 +443,7 @@ class _DonationScreenState extends State<DonationScreen>
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.secondary.withOpacity(0.2),
+                    color: AppColors.secondary.withValues(alpha: 0.2),
                   ),
                   child: const Icon(
                     Icons.check_circle_outline_rounded,
@@ -469,7 +465,7 @@ class _DonationScreenState extends State<DonationScreen>
                   tr('donation_success'),
                   style: TextStyle(
                     fontSize: 15,
-                    color: theme.colorScheme.onSurface.withOpacity(0.8),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
                   ),
                   textAlign: TextAlign.center,
                 ),
