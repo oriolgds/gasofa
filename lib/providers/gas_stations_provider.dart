@@ -1947,98 +1947,98 @@ class GasStationsProvider extends ChangeNotifier {
     required LatLngBounds bounds,
     required double zoom,
   }) {
-    // 1. If strict filtering is active (e.g. searching), just return those
-    // or maybe we still want clustering? Let's clustering always for performance.
-    // actually if user searches "Repsol", they want to see ALL Repsols.
-    // So if search query is active, disable clustering (unless result count is huge).
-
     final sourceList = allFilteredStations; // Use unrestricted list for map
 
     if (_searchQuery.isNotEmpty) {
       if (sourceList.length < 50) return sourceList; // Show all if few
     }
 
-    // 2. Filter by bounds first (coarse filter)
     // Add some padding to bounds to avoid items popping in/out at edges
-    final paddedBounds = LatLngBounds(
-      LatLng(bounds.south - 0.1, bounds.west - 0.1),
-      LatLng(bounds.north + 0.1, bounds.east + 0.1),
-    );
-
-    final minLat = paddedBounds.south;
-    final maxLat = paddedBounds.north;
-    final minLng = paddedBounds.west;
-    final maxLng = paddedBounds.east;
-
-    final visibleStations = sourceList.where((s) {
-      final lat = s.latitude;
-      final lng = s.longitude;
-      return lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng;
-    }).toList();
-
-    // 3. If zoom is high enough, return all visible
-    if (zoom >= 13.0) {
-      return visibleStations;
-    }
-
-    // 4. Grid clustering based on continuous zoom formula
-    // Smoother experience and prevents oversaturation
-
-    // Grid Size Formula: 240.0 / 2^zoom
-    // Z=6 -> 3.75 (Coarse)
-    // Z=10 -> 0.23 (Province)
-    // Z=14 -> 0.015 (Street)
-    final double gridSize = 240.0 / pow(2, zoom);
-
-    // Max Per Cell Formula: Increases as we zoom in
-    // Z=8 -> 2
-    // Z=11 -> 3
-    // Z=14 -> 4
-    // clamped to at least 1
-    final int maxPerCell = max(1, ((zoom - 5) / 3).floor() + 1);
+    final minLat = bounds.south - 0.1;
+    final maxLat = bounds.north + 0.1;
+    final minLng = bounds.west - 0.1;
+    final maxLng = bounds.east + 0.1;
 
     // Trigger background load for visible map areas
     _scheduleMapDataCheck(bounds);
 
-    final Map<String, List<GasStation>> grid = {};
-
-    for (var s in visibleStations) {
-      // Calculate grid key
-      final latKey = (s.latitude / gridSize).floor();
-      final lngKey = (s.longitude / gridSize).floor();
-      final key = '$latKey,$lngKey';
-
-      if (!grid.containsKey(key)) {
-        grid[key] = [];
+    if (zoom >= 13.0) {
+      final List<GasStation> visible = [];
+      for (final s in sourceList) {
+        if (s.latitude >= minLat && s.latitude <= maxLat && s.longitude >= minLng && s.longitude <= maxLng) {
+          visible.add(s);
+        }
       }
-      grid[key]!.add(s);
+      return visible;
+    }
+
+    final double gridSize = 240.0 / pow(2, zoom);
+    final int maxPerCell = max(1, ((zoom - 5) / 3).floor() + 1);
+
+    // Using an integer key instead of string for faster Map operations
+    // Multiply lat and lng by a constant to shift them to positive space
+    // lat is roughly -90 to 90 -> + 90
+    // lng is roughly -180 to 180 -> + 180
+    final Map<int, List<GasStation>> grid = {};
+
+    for (final s in sourceList) {
+      final lat = s.latitude;
+      final lng = s.longitude;
+      
+      if (lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng) {
+        final int latKey = ((lat + 90.0) / gridSize).floor();
+        final int lngKey = ((lng + 180.0) / gridSize).floor();
+        final int key = latKey * 1000000 + lngKey;
+
+        List<GasStation>? cell = grid[key];
+        if (cell == null) {
+          cell = [];
+          grid[key] = cell;
+        }
+        cell.add(s);
+      }
     }
 
     final List<GasStation> result = [];
 
-    grid.forEach((key, stationsInCell) {
+    for (final stationsInCell in grid.values) {
       if (stationsInCell.length <= maxPerCell) {
         result.addAll(stationsInCell);
       } else {
-        final List<(GasStation, double)> stationPrices = [];
+        // Find top N cheapest stations without fully sorting the array (O(N) instead of O(N log N))
+        final List<(GasStation, double)> topK = [];
 
         for (final s in stationsInCell) {
           final basePrice = s.getPrice(_selectedFuelType);
-          final pS =
-              _cachedDiscountedPrices[s.id] ?? (basePrice ?? double.infinity);
-          stationPrices.add((s, pS));
+          final pS = _cachedDiscountedPrices[s.id] ?? (basePrice ?? double.infinity);
+          
+          if (topK.length < maxPerCell) {
+            topK.add((s, pS));
+            if (topK.length == maxPerCell) {
+              topK.sort((a, b) => a.$2.compareTo(b.$2));
+            }
+          } else {
+            // Compare with the most expensive in topK
+            if (pS < topK.last.$2) {
+              topK.removeLast();
+              // Insert in sorted order
+              int insertIdx = topK.length;
+              for (int i = 0; i < topK.length; i++) {
+                if (pS < topK[i].$2) {
+                  insertIdx = i;
+                  break;
+                }
+              }
+              topK.insert(insertIdx, (s, pS));
+            }
+          }
         }
-
-        stationPrices.sort((a, b) => a.$2.compareTo(b.$2));
-
-        final limit = stationPrices.length < maxPerCell
-            ? stationPrices.length
-            : maxPerCell;
-        for (int i = 0; i < limit; i++) {
-          result.add(stationPrices[i].$1);
+        
+        for (final item in topK) {
+          result.add(item.$1);
         }
       }
-    });
+    }
 
     return result;
   }

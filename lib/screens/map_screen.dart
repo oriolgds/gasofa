@@ -459,51 +459,62 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                           ((_currentZoom - 5) / 3).floor() + 1,
                         );
 
-                        final Map<String, List<GasStation>> grid = {};
+                        final Map<int, List<GasStation>> grid = {};
 
-                        for (var s in visibleRouteStations) {
-                          // Calculate grid key
-                          final latKey = (s.latitude / gridSize).floor();
-                          final lngKey = (s.longitude / gridSize).floor();
-                          final key = '$latKey,$lngKey';
+                        for (final s in visibleRouteStations) {
+                          final int latKey = ((s.latitude + 90.0) / gridSize).floor();
+                          final int lngKey = ((s.longitude + 180.0) / gridSize).floor();
+                          final int key = latKey * 1000000 + lngKey;
 
-                          if (!grid.containsKey(key)) {
-                            grid[key] = [];
+                          List<GasStation>? cell = grid[key];
+                          if (cell == null) {
+                            cell = [];
+                            grid[key] = cell;
                           }
-                          grid[key]!.add(s);
+                          cell.add(s);
                         }
 
                         final List<GasStation> result = [];
 
-                        grid.forEach((key, stationsInCell) {
+                        for (final stationsInCell in grid.values) {
                           if (stationsInCell.length <= maxPerCell) {
                             result.addAll(stationsInCell);
                           } else {
-                            final List<(GasStation, double)> stationPrices = [];
+                            final List<(GasStation, double)> topK = [];
 
                             for (final s in stationsInCell) {
-                              final basePrice = s.getPrice(
-                                provider.selectedFuelType,
-                              );
-                              final pS =
-                                  provider.getDiscountedPrice(
-                                    s,
-                                    provider.selectedFuelType,
-                                  ) ??
-                                  (basePrice ?? double.infinity);
-                              stationPrices.add((s, pS));
+                              final basePrice = s.getPrice(provider.selectedFuelType);
+                              final pS = provider.getDiscountedPrice(
+                                        s,
+                                        provider.selectedFuelType,
+                                      ) ??
+                                      (basePrice ?? double.infinity);
+                                      
+                              if (topK.length < maxPerCell) {
+                                topK.add((s, pS));
+                                if (topK.length == maxPerCell) {
+                                  topK.sort((a, b) => a.$2.compareTo(b.$2));
+                                }
+                              } else {
+                                if (pS < topK.last.$2) {
+                                  topK.removeLast();
+                                  int insertIdx = topK.length;
+                                  for (int i = 0; i < topK.length; i++) {
+                                    if (pS < topK[i].$2) {
+                                      insertIdx = i;
+                                      break;
+                                    }
+                                  }
+                                  topK.insert(insertIdx, (s, pS));
+                                }
+                              }
                             }
-
-                            stationPrices.sort((a, b) => a.$2.compareTo(b.$2));
-
-                            final limit = stationsInCell.length < maxPerCell
-                                ? stationsInCell.length
-                                : maxPerCell;
-                            for (int i = 0; i < limit; i++) {
-                              result.add(stationPrices[i].$1);
+                            
+                            for (final item in topK) {
+                              result.add(item.$1);
                             }
                           }
-                        });
+                        }
 
                         stations = result;
                       }
