@@ -57,7 +57,6 @@ class DefaultFirebaseOptions {
     projectId: 'gasofa-oriolgds',
     storageBucket: 'gasofa-oriolgds.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyD3wq1CBOVjy4APf9xL_tFpdjv8h04E7Zs',
     appId: '1:857404000973:ios:a4f84617fd09aaf4a67784',
@@ -66,7 +65,6 @@ class DefaultFirebaseOptions {
     storageBucket: 'gasofa-oriolgds.firebasestorage.app',
     iosBundleId: 'com.example.gasofa',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyD3wq1CBOVjy4APf9xL_tFpdjv8h04E7Zs',
     appId: '1:857404000973:ios:a4f84617fd09aaf4a67784',
