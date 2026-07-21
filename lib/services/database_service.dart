@@ -50,11 +50,21 @@ class DatabaseService {
     ];
 
     try {
-      return await Isar.openAsync(
-        schemas: schemas,
-        directory: dirPath,
-        inspector: kDebugMode,
-      );
+      if (kIsWeb) {
+        await Isar.initialize();
+        return Isar.open(
+          schemas: schemas,
+          directory: dirPath,
+          engine: IsarEngine.sqlite,
+          inspector: kDebugMode,
+        );
+      } else {
+        return await Isar.openAsync(
+          schemas: schemas,
+          directory: dirPath,
+          inspector: kDebugMode,
+        );
+      }
     } catch (e) {
       if (!kIsWeb) {
         debugPrint('Failed to open Isar database, deleting and recreating: $e');
