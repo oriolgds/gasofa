@@ -1464,6 +1464,15 @@ class GasStationsProvider extends ChangeNotifier {
         ];
       } else if (_visibleProvinceCodes.isNotEmpty) {
         nearbyProvinceCodes = _visibleProvinceCodes.toList();
+      } else if (_visibleProvinceNames.isNotEmpty) {
+        // Recover codes from saved names
+        for (final name in _visibleProvinceNames) {
+          final p = allProvinces.firstWhere(
+            (p) => p.name == name,
+            orElse: () => Province(id: '', name: ''),
+          );
+          if (p.id.isNotEmpty) nearbyProvinceCodes.add(p.id);
+        }
       }
 
       // --- 2. Fire GPS location fetch in parallel ---
@@ -1497,6 +1506,16 @@ class GasStationsProvider extends ChangeNotifier {
           ];
           await _fetchAndSaveProvincesBatch(nearbyProvinceCodes, allProvinces);
         }
+      }
+
+      // If we STILL don't have any province codes (e.g. first launch, no GPS, map not loaded)
+      // fallback to a default province (Madrid - '28') so the list isn't empty.
+      if (nearbyProvinceCodes.isEmpty) {
+        nearbyProvinceCodes = [
+          '28',
+          ..._provinceLookupService.getNearbyProvinceCodes('28')
+        ];
+        await _fetchAndSaveProvincesBatch(nearbyProvinceCodes, allProvinces);
       }
 
       // Update visible province names for list filtering based on the final nearby codes

@@ -35,11 +35,13 @@ import '../services/route_service.dart';
 class MapScreenRedesigned extends StatefulWidget {
   final ValueChanged<bool>? onStationSelected;
   final GlobalKey? mapControlsKey;
+  final bool isActive;
 
   const MapScreenRedesigned({
     super.key,
     this.onStationSelected,
     this.mapControlsKey,
+    this.isActive = true,
   });
 
   @override
@@ -57,6 +59,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   RouteResult? _lastRouteResult;
   bool _lastShouldHideBottomNav = false;
   bool _isMapReady = false;
+  bool _hasBeenActive = false;
 
   bool _showTags = true;
   int _selectedLayerIndex = 0;
@@ -211,6 +214,14 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.isActive && !_hasBeenActive) {
+      _hasBeenActive = true;
+    }
+
+    if (!_hasBeenActive) {
+      return const SizedBox.shrink(); // Prevent CanvasKit WebGL crashes when initialized off-screen
+    }
+
     final theme = Theme.of(context);
 
     return Consumer2<GasStationsProvider, RouteProvider>(
