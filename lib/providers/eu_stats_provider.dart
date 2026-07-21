@@ -74,12 +74,12 @@ class EuStatsProvider with ChangeNotifier {
   }
 
   Future<(List<EuStat>, String?)> _fetchAndParse(
-    String url,
+    String targetUrl,
     bool hasTaxes,
   ) async {
-    final response = await http.get(Uri.parse(url));
+    final response = await http.get(Uri.parse(targetUrl));
     if (response.statusCode != 200) {
-      throw Exception('Failed to load data from $url');
+      throw Exception('Failed to load data from $targetUrl');
     }
 
     final bytes = response.bodyBytes;
