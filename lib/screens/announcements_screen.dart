@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -181,10 +182,12 @@ class _AnnouncementCard extends StatelessWidget {
   Future<void> _launchUrl(BuildContext context, String url) async {
     if (url == 'gasofa://add_widget') {
       try {
-        await HomeWidget.requestPinWidget(
-          name: 'GasofaWidgetProvider',
-          androidName: 'GasofaWidgetProvider',
-        );
+        if (!kIsWeb) {
+          await HomeWidget.requestPinWidget(
+            name: 'GasofaWidgetProvider',
+            androidName: 'GasofaWidgetProvider',
+          );
+        }
       } catch (e) {
         debugPrint('Error pinning widget: $e');
       }
