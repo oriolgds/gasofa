@@ -1,3 +1,4 @@
+import 'dart:io' show File;
 import 'package:isar_plus/isar_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/station_entity.dart';
@@ -32,8 +33,8 @@ class DatabaseService {
   Future<Isar> _initDB() async {
     String dirPath = '';
     if (!kIsWeb) {
-      final supportDir = await getApplicationSupportDirectory();
-      dirPath = supportDir.path;
+      final docsDir = await getApplicationDocumentsDirectory();
+      dirPath = docsDir.path;
     }
 
     final schemas = [
@@ -48,11 +49,41 @@ class DatabaseService {
       FrenchNameMetadataEntitySchema,
     ];
 
-    return Isar.openAsync(
-      schemas: schemas,
-      directory: dirPath,
-      inspector: kDebugMode,
-    );
+    try {
+      return await Isar.openAsync(
+        schemas: schemas,
+        directory: dirPath,
+        inspector: kDebugMode,
+      );
+    } catch (e) {
+      if (!kIsWeb) {
+        debugPrint('Failed to open Isar database, deleting and recreating: $e');
+        try {
+          final files = [
+            File('$dirPath/default.isar'),
+            File('$dirPath/default.isar.lock'),
+            File('$dirPath/default.sqlite'),
+            File('$dirPath/default.sqlite-wal'),
+            File('$dirPath/default.sqlite-shm'),
+          ];
+          for (final f in files) {
+            if (f.existsSync()) {
+              f.deleteSync();
+            }
+          }
+        } catch (deleteErr) {
+          debugPrint('Failed to delete old database files: $deleteErr');
+        }
+        
+        // Retry once after deletion
+        return Isar.openAsync(
+          schemas: schemas,
+          directory: dirPath,
+          inspector: kDebugMode,
+        );
+      }
+      rethrow;
+    }
   }
 
   // ── French Names Cache ─────────────────────────────────────────────────────
