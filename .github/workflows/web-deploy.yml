@@ -39,8 +39,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Create .env from template
-        run: cp .env.example .env
+      - name: Create .env file
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: echo "$ENV_FILE" > .env
 
       - name: Build Flutter Web
         run: flutter build web --release
