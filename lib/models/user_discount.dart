@@ -1,10 +1,10 @@
-import 'package:isar_community/isar.dart';
+import 'package:isar_plus/isar_plus.dart';
 
 part 'user_discount.g.dart';
 
 @collection
 class UserDiscount {
-  Id id = Isar.autoIncrement;
+  int id = 0;
 
   String title;
   bool isPercentage; // true = percentage, false = cents (€)

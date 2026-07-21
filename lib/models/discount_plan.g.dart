@@ -3,659 +3,342 @@
 part of 'discount_plan.dart';
 
 // **************************************************************************
-// IsarCollectionGenerator
+// _IsarCollectionGenerator
 // **************************************************************************
 
 // coverage:ignore-file
-// ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types
+// ignore_for_file: duplicate_ignore, invalid_use_of_protected_member, lines_longer_than_80_chars, constant_identifier_names, avoid_js_rounded_ints, no_leading_underscores_for_local_identifiers, require_trailing_commas, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_in_if_null_operators, library_private_types_in_public_api, prefer_const_constructors
+// ignore_for_file: type=lint
 
 extension GetDiscountPlanCollection on Isar {
-  IsarCollection<DiscountPlan> get discountPlans => this.collection();
+  IsarCollection<int, DiscountPlan> get discountPlans => this.collection();
 }
 
-const DiscountPlanSchema = CollectionSchema(
-  name: r'DiscountPlan',
-  id: 8395210603416686725,
-  properties: {
-    r'description': PropertySchema(
-      id: 0,
-      name: r'description',
-      type: IsarType.string,
-    ),
-    r'discountAmount': PropertySchema(
-      id: 1,
-      name: r'discountAmount',
-      type: IsarType.double,
-    ),
-    r'discountType': PropertySchema(
-      id: 2,
-      name: r'discountType',
-      type: IsarType.string,
-    ),
-    r'operatorName': PropertySchema(
-      id: 3,
-      name: r'operatorName',
-      type: IsarType.string,
-    ),
-    r'planName': PropertySchema(
-      id: 4,
-      name: r'planName',
-      type: IsarType.string,
-    ),
-    r'targetAudience': PropertySchema(
-      id: 5,
-      name: r'targetAudience',
-      type: IsarType.string,
-    ),
-    r'validDate': PropertySchema(
-      id: 6,
-      name: r'validDate',
-      type: IsarType.string,
-    ),
-  },
-
-  estimateSize: _discountPlanEstimateSize,
-  serialize: _discountPlanSerialize,
-  deserialize: _discountPlanDeserialize,
-  deserializeProp: _discountPlanDeserializeProp,
-  idName: r'id',
-  indexes: {},
-  links: {},
-  embeddedSchemas: {},
-
-  getId: _discountPlanGetId,
-  getLinks: _discountPlanGetLinks,
-  attach: _discountPlanAttach,
-  version: '3.3.2',
+final DiscountPlanSchema = IsarGeneratedSchema(
+  schema: IsarSchema(
+    name: 'DiscountPlan',
+    idName: 'id',
+    embedded: false,
+    properties: [
+      IsarPropertySchema(name: 'operatorName', type: IsarType.string),
+      IsarPropertySchema(name: 'planName', type: IsarType.string),
+      IsarPropertySchema(name: 'description', type: IsarType.string),
+      IsarPropertySchema(name: 'validDate', type: IsarType.string),
+      IsarPropertySchema(name: 'discountAmount', type: IsarType.double),
+      IsarPropertySchema(name: 'discountType', type: IsarType.string),
+      IsarPropertySchema(name: 'targetAudience', type: IsarType.string),
+    ],
+    indexes: [],
+  ),
+  converter: IsarObjectConverter<int, DiscountPlan>(
+    serialize: serializeDiscountPlan,
+    deserialize: deserializeDiscountPlan,
+    deserializeProperty: deserializeDiscountPlanProp,
+  ),
+  getEmbeddedSchemas: () => [],
 );
 
-int _discountPlanEstimateSize(
-  DiscountPlan object,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  var bytesCount = offsets.last;
-  bytesCount += 3 + object.description.length * 3;
-  bytesCount += 3 + object.discountType.length * 3;
-  bytesCount += 3 + object.operatorName.length * 3;
-  bytesCount += 3 + object.planName.length * 3;
-  bytesCount += 3 + object.targetAudience.length * 3;
-  bytesCount += 3 + object.validDate.length * 3;
-  return bytesCount;
-}
-
-void _discountPlanSerialize(
-  DiscountPlan object,
-  IsarWriter writer,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  writer.writeString(offsets[0], object.description);
-  writer.writeDouble(offsets[1], object.discountAmount);
-  writer.writeString(offsets[2], object.discountType);
-  writer.writeString(offsets[3], object.operatorName);
-  writer.writeString(offsets[4], object.planName);
-  writer.writeString(offsets[5], object.targetAudience);
-  writer.writeString(offsets[6], object.validDate);
-}
-
-DiscountPlan _discountPlanDeserialize(
-  Id id,
-  IsarReader reader,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  final object = DiscountPlan(
-    description: reader.readString(offsets[0]),
-    discountAmount: reader.readDouble(offsets[1]),
-    discountType: reader.readString(offsets[2]),
-    operatorName: reader.readString(offsets[3]),
-    planName: reader.readString(offsets[4]),
-    targetAudience: reader.readString(offsets[5]),
-    validDate: reader.readString(offsets[6]),
-  );
-  object.id = id;
-  return object;
-}
-
-P _discountPlanDeserializeProp<P>(
-  IsarReader reader,
-  int propertyId,
-  int offset,
-  Map<Type, List<int>> allOffsets,
-) {
-  switch (propertyId) {
-    case 0:
-      return (reader.readString(offset)) as P;
-    case 1:
-      return (reader.readDouble(offset)) as P;
-    case 2:
-      return (reader.readString(offset)) as P;
-    case 3:
-      return (reader.readString(offset)) as P;
-    case 4:
-      return (reader.readString(offset)) as P;
-    case 5:
-      return (reader.readString(offset)) as P;
-    case 6:
-      return (reader.readString(offset)) as P;
-    default:
-      throw IsarError('Unknown property with id $propertyId');
-  }
-}
-
-Id _discountPlanGetId(DiscountPlan object) {
+@isarProtected
+int serializeDiscountPlan(IsarWriter writer, DiscountPlan object) {
+  IsarCore.writeString(writer, 1, object.operatorName);
+  IsarCore.writeString(writer, 2, object.planName);
+  IsarCore.writeString(writer, 3, object.description);
+  IsarCore.writeString(writer, 4, object.validDate);
+  IsarCore.writeDouble(writer, 5, object.discountAmount);
+  IsarCore.writeString(writer, 6, object.discountType);
+  IsarCore.writeString(writer, 7, object.targetAudience);
   return object.id;
 }
 
-List<IsarLinkBase<dynamic>> _discountPlanGetLinks(DiscountPlan object) {
-  return [];
+@isarProtected
+DiscountPlan deserializeDiscountPlan(IsarReader reader) {
+  final String _operatorName;
+  _operatorName = IsarCore.readString(reader, 1) ?? '';
+  final String _planName;
+  _planName = IsarCore.readString(reader, 2) ?? '';
+  final String _description;
+  _description = IsarCore.readString(reader, 3) ?? '';
+  final String _validDate;
+  _validDate = IsarCore.readString(reader, 4) ?? '';
+  final double _discountAmount;
+  _discountAmount = IsarCore.readDouble(reader, 5);
+  final String _discountType;
+  _discountType = IsarCore.readString(reader, 6) ?? '';
+  final String _targetAudience;
+  _targetAudience = IsarCore.readString(reader, 7) ?? '';
+  final object = DiscountPlan(
+    operatorName: _operatorName,
+    planName: _planName,
+    description: _description,
+    validDate: _validDate,
+    discountAmount: _discountAmount,
+    discountType: _discountType,
+    targetAudience: _targetAudience,
+  );
+  object.id = IsarCore.readId(reader);
+  return object;
 }
 
-void _discountPlanAttach(
-  IsarCollection<dynamic> col,
-  Id id,
-  DiscountPlan object,
-) {
-  object.id = id;
-}
-
-extension DiscountPlanQueryWhereSort
-    on QueryBuilder<DiscountPlan, DiscountPlan, QWhere> {
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterWhere> anyId() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(const IdWhereClause.any());
-    });
+@isarProtected
+dynamic deserializeDiscountPlanProp(IsarReader reader, int property) {
+  switch (property) {
+    case 0:
+      return IsarCore.readId(reader);
+    case 1:
+      return IsarCore.readString(reader, 1) ?? '';
+    case 2:
+      return IsarCore.readString(reader, 2) ?? '';
+    case 3:
+      return IsarCore.readString(reader, 3) ?? '';
+    case 4:
+      return IsarCore.readString(reader, 4) ?? '';
+    case 5:
+      return IsarCore.readDouble(reader, 5);
+    case 6:
+      return IsarCore.readString(reader, 6) ?? '';
+    case 7:
+      return IsarCore.readString(reader, 7) ?? '';
+    default:
+      throw ArgumentError('Unknown property: $property');
   }
 }
 
-extension DiscountPlanQueryWhere
-    on QueryBuilder<DiscountPlan, DiscountPlan, QWhereClause> {
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterWhereClause> idEqualTo(Id id) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IdWhereClause.between(lower: id, upper: id));
-    });
-  }
+sealed class _DiscountPlanUpdate {
+  bool call({
+    required int id,
+    String? operatorName,
+    String? planName,
+    String? description,
+    String? validDate,
+    double? discountAmount,
+    String? discountType,
+    String? targetAudience,
+  });
+}
 
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterWhereClause> idNotEqualTo(
-    Id id,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IdWhereClause.lessThan(upper: id, includeUpper: false),
-            )
-            .addWhereClause(
-              IdWhereClause.greaterThan(lower: id, includeLower: false),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IdWhereClause.greaterThan(lower: id, includeLower: false),
-            )
-            .addWhereClause(
-              IdWhereClause.lessThan(upper: id, includeUpper: false),
-            );
-      }
-    });
-  }
+class _DiscountPlanUpdateImpl implements _DiscountPlanUpdate {
+  const _DiscountPlanUpdateImpl(this.collection);
 
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterWhereClause> idGreaterThan(
-    Id id, {
-    bool include = false,
+  final IsarCollection<int, DiscountPlan> collection;
+
+  @override
+  bool call({
+    required int id,
+    Object? operatorName = ignore,
+    Object? planName = ignore,
+    Object? description = ignore,
+    Object? validDate = ignore,
+    Object? discountAmount = ignore,
+    Object? discountType = ignore,
+    Object? targetAudience = ignore,
   }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.greaterThan(lower: id, includeLower: include),
-      );
-    });
+    return collection.updateProperties(
+          [id],
+          {
+            if (operatorName != ignore) 1: operatorName as String?,
+            if (planName != ignore) 2: planName as String?,
+            if (description != ignore) 3: description as String?,
+            if (validDate != ignore) 4: validDate as String?,
+            if (discountAmount != ignore) 5: discountAmount as double?,
+            if (discountType != ignore) 6: discountType as String?,
+            if (targetAudience != ignore) 7: targetAudience as String?,
+          },
+        ) >
+        0;
   }
+}
 
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterWhereClause> idLessThan(
-    Id id, {
-    bool include = false,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.lessThan(upper: id, includeUpper: include),
-      );
-    });
-  }
+sealed class _DiscountPlanUpdateAll {
+  int call({
+    required List<int> id,
+    String? operatorName,
+    String? planName,
+    String? description,
+    String? validDate,
+    double? discountAmount,
+    String? discountType,
+    String? targetAudience,
+  });
+}
 
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterWhereClause> idBetween(
-    Id lowerId,
-    Id upperId, {
-    bool includeLower = true,
-    bool includeUpper = true,
+class _DiscountPlanUpdateAllImpl implements _DiscountPlanUpdateAll {
+  const _DiscountPlanUpdateAllImpl(this.collection);
+
+  final IsarCollection<int, DiscountPlan> collection;
+
+  @override
+  int call({
+    required List<int> id,
+    Object? operatorName = ignore,
+    Object? planName = ignore,
+    Object? description = ignore,
+    Object? validDate = ignore,
+    Object? discountAmount = ignore,
+    Object? discountType = ignore,
+    Object? targetAudience = ignore,
   }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.between(
-          lower: lowerId,
-          includeLower: includeLower,
-          upper: upperId,
-          includeUpper: includeUpper,
-        ),
-      );
+    return collection.updateProperties(id, {
+      if (operatorName != ignore) 1: operatorName as String?,
+      if (planName != ignore) 2: planName as String?,
+      if (description != ignore) 3: description as String?,
+      if (validDate != ignore) 4: validDate as String?,
+      if (discountAmount != ignore) 5: discountAmount as double?,
+      if (discountType != ignore) 6: discountType as String?,
+      if (targetAudience != ignore) 7: targetAudience as String?,
     });
   }
+}
+
+extension DiscountPlanUpdate on IsarCollection<int, DiscountPlan> {
+  _DiscountPlanUpdate get update => _DiscountPlanUpdateImpl(this);
+
+  _DiscountPlanUpdateAll get updateAll => _DiscountPlanUpdateAllImpl(this);
+}
+
+sealed class _DiscountPlanQueryUpdate {
+  int call({
+    String? operatorName,
+    String? planName,
+    String? description,
+    String? validDate,
+    double? discountAmount,
+    String? discountType,
+    String? targetAudience,
+  });
+}
+
+class _DiscountPlanQueryUpdateImpl implements _DiscountPlanQueryUpdate {
+  const _DiscountPlanQueryUpdateImpl(this.query, {this.limit});
+
+  final IsarQuery<DiscountPlan> query;
+  final int? limit;
+
+  @override
+  int call({
+    Object? operatorName = ignore,
+    Object? planName = ignore,
+    Object? description = ignore,
+    Object? validDate = ignore,
+    Object? discountAmount = ignore,
+    Object? discountType = ignore,
+    Object? targetAudience = ignore,
+  }) {
+    return query.updateProperties(limit: limit, {
+      if (operatorName != ignore) 1: operatorName as String?,
+      if (planName != ignore) 2: planName as String?,
+      if (description != ignore) 3: description as String?,
+      if (validDate != ignore) 4: validDate as String?,
+      if (discountAmount != ignore) 5: discountAmount as double?,
+      if (discountType != ignore) 6: discountType as String?,
+      if (targetAudience != ignore) 7: targetAudience as String?,
+    });
+  }
+}
+
+extension DiscountPlanQueryUpdate on IsarQuery<DiscountPlan> {
+  _DiscountPlanQueryUpdate get updateFirst =>
+      _DiscountPlanQueryUpdateImpl(this, limit: 1);
+
+  _DiscountPlanQueryUpdate get updateAll => _DiscountPlanQueryUpdateImpl(this);
+}
+
+class _DiscountPlanQueryBuilderUpdateImpl implements _DiscountPlanQueryUpdate {
+  const _DiscountPlanQueryBuilderUpdateImpl(this.query, {this.limit});
+
+  final QueryBuilder<DiscountPlan, DiscountPlan, QOperations> query;
+  final int? limit;
+
+  @override
+  int call({
+    Object? operatorName = ignore,
+    Object? planName = ignore,
+    Object? description = ignore,
+    Object? validDate = ignore,
+    Object? discountAmount = ignore,
+    Object? discountType = ignore,
+    Object? targetAudience = ignore,
+  }) {
+    final q = query.build();
+    try {
+      return q.updateProperties(limit: limit, {
+        if (operatorName != ignore) 1: operatorName as String?,
+        if (planName != ignore) 2: planName as String?,
+        if (description != ignore) 3: description as String?,
+        if (validDate != ignore) 4: validDate as String?,
+        if (discountAmount != ignore) 5: discountAmount as double?,
+        if (discountType != ignore) 6: discountType as String?,
+        if (targetAudience != ignore) 7: targetAudience as String?,
+      });
+    } finally {
+      q.close();
+    }
+  }
+}
+
+extension DiscountPlanQueryBuilderUpdate
+    on QueryBuilder<DiscountPlan, DiscountPlan, QOperations> {
+  _DiscountPlanQueryUpdate get updateFirst =>
+      _DiscountPlanQueryBuilderUpdateImpl(this, limit: 1);
+
+  _DiscountPlanQueryUpdate get updateAll =>
+      _DiscountPlanQueryBuilderUpdateImpl(this);
 }
 
 extension DiscountPlanQueryFilter
     on QueryBuilder<DiscountPlan, DiscountPlan, QFilterCondition> {
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  descriptionEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'description',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  descriptionGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'description',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  descriptionLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'description',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  descriptionBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'description',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  descriptionStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'description',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  descriptionEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'description',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  descriptionContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'description',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  descriptionMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'description',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  descriptionIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'description', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  descriptionIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'description', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountAmountEqualTo(double value, {double epsilon = Query.epsilon}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'discountAmount',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountAmountGreaterThan(
-    double value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'discountAmount',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountAmountLessThan(
-    double value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'discountAmount',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountAmountBetween(
-    double lower,
-    double upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'discountAmount',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountTypeEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'discountType',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountTypeGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'discountType',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountTypeLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'discountType',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountTypeBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'discountType',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountTypeStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'discountType',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountTypeEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'discountType',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountTypeContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'discountType',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountTypeMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'discountType',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountTypeIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'discountType', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  discountTypeIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'discountType', value: ''),
-      );
-    });
-  }
-
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition> idEqualTo(
-    Id value,
+    int value,
   ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'id', value: value),
+        EqualCondition(property: 0, value: value),
       );
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition> idGreaterThan(
-    Id value, {
-    bool include = false,
-  }) {
+    int value,
+  ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'id',
-          value: value,
-        ),
+        GreaterCondition(property: 0, value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  idGreaterThanOrEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(property: 0, value: value),
       );
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition> idLessThan(
-    Id value, {
-    bool include = false,
-  }) {
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(LessCondition(property: 0, value: value));
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  idLessThanOrEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'id',
-          value: value,
-        ),
+        LessOrEqualCondition(property: 0, value: value),
       );
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition> idBetween(
-    Id lower,
-    Id upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
+    int lower,
+    int upper,
+  ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'id',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
+        BetweenCondition(property: 0, lower: lower, upper: upper),
       );
     });
   }
@@ -664,8 +347,17 @@ extension DiscountPlanQueryFilter
   operatorNameEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'operatorName',
+        EqualCondition(property: 1, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  operatorNameGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -674,16 +366,11 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  operatorNameGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  operatorNameGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'operatorName',
+        GreaterOrEqualCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -692,16 +379,20 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  operatorNameLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  operatorNameLessThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'operatorName',
+        LessCondition(property: 1, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  operatorNameLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -710,21 +401,13 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  operatorNameBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
+  operatorNameBetween(String lower, String upper, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'operatorName',
+        BetweenCondition(
+          property: 1,
           lower: lower,
-          includeLower: includeLower,
           upper: upper,
-          includeUpper: includeUpper,
           caseSensitive: caseSensitive,
         ),
       );
@@ -735,8 +418,8 @@ extension DiscountPlanQueryFilter
   operatorNameStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'operatorName',
+        StartsWithCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -748,8 +431,8 @@ extension DiscountPlanQueryFilter
   operatorNameEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'operatorName',
+        EndsWithCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -761,8 +444,8 @@ extension DiscountPlanQueryFilter
   operatorNameContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'operatorName',
+        ContainsCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -774,8 +457,8 @@ extension DiscountPlanQueryFilter
   operatorNameMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'operatorName',
+        MatchesCondition(
+          property: 1,
           wildcard: pattern,
           caseSensitive: caseSensitive,
         ),
@@ -787,7 +470,7 @@ extension DiscountPlanQueryFilter
   operatorNameIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'operatorName', value: ''),
+        const EqualCondition(property: 1, value: ''),
       );
     });
   }
@@ -796,7 +479,7 @@ extension DiscountPlanQueryFilter
   operatorNameIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'operatorName', value: ''),
+        const GreaterCondition(property: 1, value: ''),
       );
     });
   }
@@ -805,8 +488,17 @@ extension DiscountPlanQueryFilter
   planNameEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'planName',
+        EqualCondition(property: 2, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  planNameGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -815,16 +507,11 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  planNameGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  planNameGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'planName',
+        GreaterOrEqualCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -833,16 +520,20 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  planNameLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  planNameLessThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'planName',
+        LessCondition(property: 2, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  planNameLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -851,21 +542,13 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  planNameBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
+  planNameBetween(String lower, String upper, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'planName',
+        BetweenCondition(
+          property: 2,
           lower: lower,
-          includeLower: includeLower,
           upper: upper,
-          includeUpper: includeUpper,
           caseSensitive: caseSensitive,
         ),
       );
@@ -876,8 +559,8 @@ extension DiscountPlanQueryFilter
   planNameStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'planName',
+        StartsWithCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -889,8 +572,8 @@ extension DiscountPlanQueryFilter
   planNameEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'planName',
+        EndsWithCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -902,8 +585,8 @@ extension DiscountPlanQueryFilter
   planNameContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'planName',
+        ContainsCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -915,8 +598,8 @@ extension DiscountPlanQueryFilter
   planNameMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'planName',
+        MatchesCondition(
+          property: 2,
           wildcard: pattern,
           caseSensitive: caseSensitive,
         ),
@@ -928,7 +611,7 @@ extension DiscountPlanQueryFilter
   planNameIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'planName', value: ''),
+        const EqualCondition(property: 2, value: ''),
       );
     });
   }
@@ -937,17 +620,26 @@ extension DiscountPlanQueryFilter
   planNameIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'planName', value: ''),
+        const GreaterCondition(property: 2, value: ''),
       );
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  targetAudienceEqualTo(String value, {bool caseSensitive = true}) {
+  descriptionEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'targetAudience',
+        EqualCondition(property: 3, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  descriptionGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 3,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -956,16 +648,11 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  targetAudienceGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  descriptionGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'targetAudience',
+        GreaterOrEqualCondition(
+          property: 3,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -974,16 +661,20 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  targetAudienceLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  descriptionLessThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'targetAudience',
+        LessCondition(property: 3, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  descriptionLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 3,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -992,21 +683,13 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  targetAudienceBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
+  descriptionBetween(String lower, String upper, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'targetAudience',
+        BetweenCondition(
+          property: 3,
           lower: lower,
-          includeLower: includeLower,
           upper: upper,
-          includeUpper: includeUpper,
           caseSensitive: caseSensitive,
         ),
       );
@@ -1014,11 +697,11 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  targetAudienceStartsWith(String value, {bool caseSensitive = true}) {
+  descriptionStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'targetAudience',
+        StartsWithCondition(
+          property: 3,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1027,11 +710,11 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  targetAudienceEndsWith(String value, {bool caseSensitive = true}) {
+  descriptionEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'targetAudience',
+        EndsWithCondition(
+          property: 3,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1040,11 +723,11 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  targetAudienceContains(String value, {bool caseSensitive = true}) {
+  descriptionContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'targetAudience',
+        ContainsCondition(
+          property: 3,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1053,11 +736,11 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  targetAudienceMatches(String pattern, {bool caseSensitive = true}) {
+  descriptionMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'targetAudience',
+        MatchesCondition(
+          property: 3,
           wildcard: pattern,
           caseSensitive: caseSensitive,
         ),
@@ -1066,19 +749,19 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  targetAudienceIsEmpty() {
+  descriptionIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'targetAudience', value: ''),
+        const EqualCondition(property: 3, value: ''),
       );
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  targetAudienceIsNotEmpty() {
+  descriptionIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'targetAudience', value: ''),
+        const GreaterCondition(property: 3, value: ''),
       );
     });
   }
@@ -1087,8 +770,17 @@ extension DiscountPlanQueryFilter
   validDateEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'validDate',
+        EqualCondition(property: 4, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  validDateGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1097,16 +789,11 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  validDateGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  validDateGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'validDate',
+        GreaterOrEqualCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1115,16 +802,20 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  validDateLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  validDateLessThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'validDate',
+        LessCondition(property: 4, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  validDateLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1133,21 +824,13 @@ extension DiscountPlanQueryFilter
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
-  validDateBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
+  validDateBetween(String lower, String upper, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'validDate',
+        BetweenCondition(
+          property: 4,
           lower: lower,
-          includeLower: includeLower,
           upper: upper,
-          includeUpper: includeUpper,
           caseSensitive: caseSensitive,
         ),
       );
@@ -1158,8 +841,8 @@ extension DiscountPlanQueryFilter
   validDateStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'validDate',
+        StartsWithCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1171,8 +854,8 @@ extension DiscountPlanQueryFilter
   validDateEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'validDate',
+        EndsWithCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1184,8 +867,8 @@ extension DiscountPlanQueryFilter
   validDateContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'validDate',
+        ContainsCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1197,8 +880,8 @@ extension DiscountPlanQueryFilter
   validDateMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'validDate',
+        MatchesCondition(
+          property: 4,
           wildcard: pattern,
           caseSensitive: caseSensitive,
         ),
@@ -1210,7 +893,7 @@ extension DiscountPlanQueryFilter
   validDateIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'validDate', value: ''),
+        const EqualCondition(property: 4, value: ''),
       );
     });
   }
@@ -1219,7 +902,366 @@ extension DiscountPlanQueryFilter
   validDateIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'validDate', value: ''),
+        const GreaterCondition(property: 4, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountAmountEqualTo(double value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 5, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountAmountGreaterThan(double value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(property: 5, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountAmountGreaterThanOrEqualTo(
+    double value, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(property: 5, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountAmountLessThan(double value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 5, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountAmountLessThanOrEqualTo(
+    double value, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(property: 5, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountAmountBetween(
+    double lower,
+    double upper, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 5,
+          lower: lower,
+          upper: upper,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 6, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeLessThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 6, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeBetween(String lower, String upper, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 6,
+          lower: lower,
+          upper: upper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        StartsWithCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EndsWithCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        ContainsCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        MatchesCondition(
+          property: 6,
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const EqualCondition(property: 6, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  discountTypeIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const GreaterCondition(property: 6, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 7, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceGreaterThanOrEqualTo(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceLessThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 7, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceBetween(
+    String lower,
+    String upper, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 7,
+          lower: lower,
+          upper: upper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        StartsWithCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EndsWithCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        ContainsCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        MatchesCondition(
+          property: 7,
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const EqualCondition(property: 7, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterFilterCondition>
+  targetAudienceIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const GreaterCondition(property: 7, value: ''),
       );
     });
   }
@@ -1228,319 +1270,464 @@ extension DiscountPlanQueryFilter
 extension DiscountPlanQueryObject
     on QueryBuilder<DiscountPlan, DiscountPlan, QFilterCondition> {}
 
-extension DiscountPlanQueryLinks
-    on QueryBuilder<DiscountPlan, DiscountPlan, QFilterCondition> {}
-
 extension DiscountPlanQuerySortBy
     on QueryBuilder<DiscountPlan, DiscountPlan, QSortBy> {
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByDescription() {
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortById() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'description', Sort.asc);
+      return query.addSortBy(0);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(0, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByOperatorName({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(1, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
-  sortByDescriptionDesc() {
+  sortByOperatorNameDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'description', Sort.desc);
+      return query.addSortBy(1, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByPlanName({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(2, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByPlanNameDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(2, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByDescription({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByDescriptionDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByValidDate({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(4, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByValidDateDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(4, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
   sortByDiscountAmount() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'discountAmount', Sort.asc);
+      return query.addSortBy(5);
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
   sortByDiscountAmountDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'discountAmount', Sort.desc);
+      return query.addSortBy(5, sort: Sort.desc);
     });
   }
 
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByDiscountType() {
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByDiscountType({
+    bool caseSensitive = true,
+  }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'discountType', Sort.asc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
-  sortByDiscountTypeDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'discountType', Sort.desc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByOperatorName() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'operatorName', Sort.asc);
+      return query.addSortBy(6, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
-  sortByOperatorNameDesc() {
+  sortByDiscountTypeDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'operatorName', Sort.desc);
+      return query.addSortBy(6, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByPlanName() {
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByTargetAudience({
+    bool caseSensitive = true,
+  }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'planName', Sort.asc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByPlanNameDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'planName', Sort.desc);
+      return query.addSortBy(7, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
-  sortByTargetAudience() {
+  sortByTargetAudienceDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'targetAudience', Sort.asc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
-  sortByTargetAudienceDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'targetAudience', Sort.desc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByValidDate() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'validDate', Sort.asc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> sortByValidDateDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'validDate', Sort.desc);
+      return query.addSortBy(7, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 }
 
 extension DiscountPlanQuerySortThenBy
     on QueryBuilder<DiscountPlan, DiscountPlan, QSortThenBy> {
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByDescription() {
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'description', Sort.asc);
+      return query.addSortBy(0);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(0, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByOperatorName({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(1, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
-  thenByDescriptionDesc() {
+  thenByOperatorNameDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'description', Sort.desc);
+      return query.addSortBy(1, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByPlanName({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(2, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByPlanNameDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(2, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByDescription({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByDescriptionDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByValidDate({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(4, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByValidDateDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(4, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
   thenByDiscountAmount() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'discountAmount', Sort.asc);
+      return query.addSortBy(5);
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
   thenByDiscountAmountDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'discountAmount', Sort.desc);
+      return query.addSortBy(5, sort: Sort.desc);
     });
   }
 
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByDiscountType() {
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByDiscountType({
+    bool caseSensitive = true,
+  }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'discountType', Sort.asc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
-  thenByDiscountTypeDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'discountType', Sort.desc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenById() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'id', Sort.asc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByIdDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'id', Sort.desc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByOperatorName() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'operatorName', Sort.asc);
+      return query.addSortBy(6, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
-  thenByOperatorNameDesc() {
+  thenByDiscountTypeDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'operatorName', Sort.desc);
+      return query.addSortBy(6, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByPlanName() {
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByTargetAudience({
+    bool caseSensitive = true,
+  }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'planName', Sort.asc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByPlanNameDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'planName', Sort.desc);
+      return query.addSortBy(7, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
-  thenByTargetAudience() {
+  thenByTargetAudienceDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'targetAudience', Sort.asc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy>
-  thenByTargetAudienceDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'targetAudience', Sort.desc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByValidDate() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'validDate', Sort.asc);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QAfterSortBy> thenByValidDateDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'validDate', Sort.desc);
+      return query.addSortBy(7, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 }
 
 extension DiscountPlanQueryWhereDistinct
     on QueryBuilder<DiscountPlan, DiscountPlan, QDistinct> {
-  QueryBuilder<DiscountPlan, DiscountPlan, QDistinct> distinctByDescription({
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterDistinct>
+  distinctByOperatorName({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'description', caseSensitive: caseSensitive);
+      return query.addDistinctBy(1, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<DiscountPlan, DiscountPlan, QDistinct>
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterDistinct> distinctByPlanName({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(2, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterDistinct>
+  distinctByDescription({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(3, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterDistinct> distinctByValidDate({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(4, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterDistinct>
   distinctByDiscountAmount() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'discountAmount');
+      return query.addDistinctBy(5);
     });
   }
 
-  QueryBuilder<DiscountPlan, DiscountPlan, QDistinct> distinctByDiscountType({
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterDistinct>
+  distinctByDiscountType({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'discountType', caseSensitive: caseSensitive);
+      return query.addDistinctBy(6, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<DiscountPlan, DiscountPlan, QDistinct> distinctByOperatorName({
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<DiscountPlan, DiscountPlan, QAfterDistinct>
+  distinctByTargetAudience({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'operatorName', caseSensitive: caseSensitive);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QDistinct> distinctByPlanName({
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'planName', caseSensitive: caseSensitive);
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QDistinct> distinctByTargetAudience({
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(
-        r'targetAudience',
-        caseSensitive: caseSensitive,
-      );
-    });
-  }
-
-  QueryBuilder<DiscountPlan, DiscountPlan, QDistinct> distinctByValidDate({
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'validDate', caseSensitive: caseSensitive);
+      return query.addDistinctBy(7, caseSensitive: caseSensitive);
     });
   }
 }
 
-extension DiscountPlanQueryProperty
-    on QueryBuilder<DiscountPlan, DiscountPlan, QQueryProperty> {
-  QueryBuilder<DiscountPlan, int, QQueryOperations> idProperty() {
+extension DiscountPlanQueryProperty1
+    on QueryBuilder<DiscountPlan, DiscountPlan, QProperty> {
+  QueryBuilder<DiscountPlan, int, QAfterProperty> idProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'id');
+      return query.addProperty(0);
     });
   }
 
-  QueryBuilder<DiscountPlan, String, QQueryOperations> descriptionProperty() {
+  QueryBuilder<DiscountPlan, String, QAfterProperty> operatorNameProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'description');
+      return query.addProperty(1);
     });
   }
 
-  QueryBuilder<DiscountPlan, double, QQueryOperations>
+  QueryBuilder<DiscountPlan, String, QAfterProperty> planNameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(2);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, String, QAfterProperty> descriptionProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(3);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, String, QAfterProperty> validDateProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(4);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, double, QAfterProperty> discountAmountProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(5);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, String, QAfterProperty> discountTypeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(6);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, String, QAfterProperty> targetAudienceProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(7);
+    });
+  }
+}
+
+extension DiscountPlanQueryProperty2<R>
+    on QueryBuilder<DiscountPlan, R, QAfterProperty> {
+  QueryBuilder<DiscountPlan, (R, int), QAfterProperty> idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(0);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, (R, String), QAfterProperty>
+  operatorNameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(1);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, (R, String), QAfterProperty> planNameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(2);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, (R, String), QAfterProperty>
+  descriptionProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(3);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, (R, String), QAfterProperty> validDateProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(4);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, (R, double), QAfterProperty>
   discountAmountProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'discountAmount');
+      return query.addProperty(5);
     });
   }
 
-  QueryBuilder<DiscountPlan, String, QQueryOperations> discountTypeProperty() {
+  QueryBuilder<DiscountPlan, (R, String), QAfterProperty>
+  discountTypeProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'discountType');
+      return query.addProperty(6);
     });
   }
 
-  QueryBuilder<DiscountPlan, String, QQueryOperations> operatorNameProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'operatorName');
-    });
-  }
-
-  QueryBuilder<DiscountPlan, String, QQueryOperations> planNameProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'planName');
-    });
-  }
-
-  QueryBuilder<DiscountPlan, String, QQueryOperations>
+  QueryBuilder<DiscountPlan, (R, String), QAfterProperty>
   targetAudienceProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'targetAudience');
+      return query.addProperty(7);
+    });
+  }
+}
+
+extension DiscountPlanQueryProperty3<R1, R2>
+    on QueryBuilder<DiscountPlan, (R1, R2), QAfterProperty> {
+  QueryBuilder<DiscountPlan, (R1, R2, int), QOperations> idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(0);
     });
   }
 
-  QueryBuilder<DiscountPlan, String, QQueryOperations> validDateProperty() {
+  QueryBuilder<DiscountPlan, (R1, R2, String), QOperations>
+  operatorNameProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'validDate');
+      return query.addProperty(1);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, (R1, R2, String), QOperations> planNameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(2);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, (R1, R2, String), QOperations>
+  descriptionProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(3);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, (R1, R2, String), QOperations>
+  validDateProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(4);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, (R1, R2, double), QOperations>
+  discountAmountProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(5);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, (R1, R2, String), QOperations>
+  discountTypeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(6);
+    });
+  }
+
+  QueryBuilder<DiscountPlan, (R1, R2, String), QOperations>
+  targetAudienceProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(7);
     });
   }
 }

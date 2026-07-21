@@ -1,4 +1,4 @@
-import 'package:isar_community/isar.dart';
+import 'package:isar_plus/isar_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/station_entity.dart';
 import '../models/brand_entity.dart';
@@ -36,67 +36,47 @@ class DatabaseService {
       dirPath = supportDir.path;
     }
 
-    if (Isar.instanceNames.isEmpty) {
-      int maxRetries = 20; // Increased retries
-      final schemas = [
-        StationEntitySchema,
-        DiscountPlanSchema,
-        EuStatSchema,
-        BrandEntitySchema,
-        UserDiscountSchema,
-        HistoryCacheEntitySchema,
-        HistoricalPriceRecordSchema,
-        FrenchNameEntitySchema,
-        FrenchNameMetadataEntitySchema,
-      ];
+    final schemas = [
+      StationEntitySchema,
+      DiscountPlanSchema,
+      EuStatSchema,
+      BrandEntitySchema,
+      UserDiscountSchema,
+      HistoryCacheEntitySchema,
+      HistoricalPriceRecordSchema,
+      FrenchNameEntitySchema,
+      FrenchNameMetadataEntitySchema,
+    ];
 
-      for (int i = 0; i < maxRetries; i++) {
-        try {
-          return await Isar.open(
-            schemas,
-            directory: dirPath,
-            inspector: kDebugMode,
-          );
-        } catch (e) {
-          final errorStr = e.toString();
-          if (errorStr.contains('MdbxError (11)') ||
-              errorStr.contains('Try again') ||
-              errorStr.contains('EAGAIN')) {
-            if (i == maxRetries - 1) rethrow;
-            await Future.delayed(
-              Duration(milliseconds: 100 + (i * 50)),
-            ); // Longer backoff
-          } else {
-            rethrow;
-          }
-        }
-      }
-    }
-    return Future.value(Isar.getInstance());
+    return Isar.openAsync(
+      schemas: schemas,
+      directory: dirPath,
+      inspector: kDebugMode,
+    );
   }
 
   // ── French Names Cache ─────────────────────────────────────────────────────
 
   Future<DateTime?> getFrenchNamesLastUpdated() async {
     final isar = await db;
-    final meta = await isar.frenchNameMetadataEntitys.where().findFirst();
+    final meta = isar.frenchNameMetadataEntitys.where().findFirst();
     return meta?.lastUpdated;
   }
 
   Future<Map<String, FrenchNameEntity>> getFrenchNames() async {
     final isar = await db;
-    final list = await isar.frenchNameEntitys.where().findAll();
+    final list = isar.frenchNameEntitys.where().findAll();
     return {for (var e in list) e.stationId: e};
   }
 
   Future<void> saveFrenchNames(List<FrenchNameEntity> names) async {
     final isar = await db;
-    await isar.writeTxn(() async {
-      await isar.frenchNameEntitys.clear();
-      await isar.frenchNameEntitys.putAll(names);
+    isar.write((isar) {
+      isar.frenchNameEntitys.clear();
+      isar.frenchNameEntitys.putAll(names);
 
-      await isar.frenchNameMetadataEntitys.clear();
-      await isar.frenchNameMetadataEntitys.put(
+      isar.frenchNameMetadataEntitys.clear();
+      isar.frenchNameMetadataEntitys.put(
         FrenchNameMetadataEntity()..lastUpdated = DateTime.now(),
       );
     });
@@ -107,23 +87,23 @@ class DatabaseService {
   /// Get all cached brands from the database
   Future<List<BrandEntity>> getAllBrands() async {
     final isar = await db;
-    return await isar.brandEntitys.where().findAll();
+    return isar.brandEntitys.where().findAll();
   }
 
   /// Replace all brands in the database with the fetched ones
   Future<void> saveBrands(List<BrandEntity> brands) async {
     final isar = await db;
-    await isar.writeTxn(() async {
-      await isar.brandEntitys.clear();
-      await isar.brandEntitys.putAll(brands);
+    isar.write((isar) {
+      isar.brandEntitys.clear();
+      isar.brandEntitys.putAll(brands);
     });
   }
 
   /// Save a list of stations to the database
   Future<void> saveStations(List<StationEntity> stations) async {
     final isar = await db;
-    await isar.writeTxn(() async {
-      await isar.stationEntitys.putAll(stations);
+    isar.write((isar) {
+      isar.stationEntitys.putAll(stations);
     });
   }
 
@@ -132,21 +112,20 @@ class DatabaseService {
     Map<String, List<StationEntity>> stationsByProvince,
   ) async {
     final isar = await db;
-    await isar.writeTxn(() async {
+    isar.write((isar) {
       final provinceNames = stationsByProvince.keys.toList();
       final allStations = stationsByProvince.values.expand((e) => e).toList();
 
       // Delete old stations for all these provinces at once
-      await isar.stationEntitys
-          .filter()
-          .anyOf(
-            provinceNames,
-            (q, String name) => q.provinceEqualTo(name, caseSensitive: false),
-          )
-          .deleteAll();
+      for (final name in provinceNames) {
+        isar.stationEntitys
+            .where()
+            .provinceEqualTo(name, caseSensitive: false)
+            .deleteAll();
+      }
 
       // Insert all new stations at once
-      await isar.stationEntitys.putAll(allStations);
+      isar.stationEntitys.putAll(allStations);
     });
   }
 
@@ -157,28 +136,28 @@ class DatabaseService {
     String provinceName,
   ) async {
     final isar = await db;
-    await isar.writeTxn(() async {
+    isar.write((isar) {
       // Delete old stations for this province
-      await isar.stationEntitys
-          .filter()
+      isar.stationEntitys
+          .where()
           .provinceEqualTo(provinceName, caseSensitive: false)
           .deleteAll();
       // Insert new stations
-      await isar.stationEntitys.putAll(stations);
+      isar.stationEntitys.putAll(stations);
     });
   }
 
   /// Get all stations
   Future<List<StationEntity>> getAllStations() async {
     final isar = await db;
-    return await isar.stationEntitys.where().findAll();
+    return isar.stationEntitys.where().findAll();
   }
 
   /// Get stations by country code (ES, PT, FR, GB, IT)
   Future<List<StationEntity>> getStationsByCountry(String countryCode) async {
     final isar = await db;
-    return await isar.stationEntitys
-        .filter()
+    return isar.stationEntitys
+        .where()
         .countryCodeEqualTo(countryCode)
         .findAll();
   }
@@ -189,23 +168,23 @@ class DatabaseService {
     List<StationEntity> stations,
   ) async {
     final isar = await db;
-    await isar.writeTxn(() async {
+    isar.write((isar) {
       // Delete old stations for this country
-      await isar.stationEntitys
-          .filter()
+      isar.stationEntitys
+          .where()
           .countryCodeEqualTo(countryCode)
           .deleteAll();
       // Insert new stations
-      await isar.stationEntitys.putAll(stations);
+      isar.stationEntitys.putAll(stations);
     });
   }
 
   /// Clear all stations for a specific country
   Future<void> clearStationsForCountry(String countryCode) async {
     final isar = await db;
-    await isar.writeTxn(() async {
-      await isar.stationEntitys
-          .filter()
+    isar.write((isar) {
+      isar.stationEntitys
+          .where()
           .countryCodeEqualTo(countryCode)
           .deleteAll();
     });
@@ -213,19 +192,9 @@ class DatabaseService {
 
   /// Get stations by province
   Future<List<StationEntity>> getStationsByProvince(String provinceCode) async {
-    // Note: The API returns province names or IDs. We store what the API gives us.
-    // If filtering by ID is needed, ensure the model has it.
-    // For now assuming we filter by filtering the full list or using a query if we had strict IDs.
-    // Since 'province' field in entity is the name, we might need adjustments if we filter by code '08'.
-    // However, the provider often deals with codes. Let's see what the API returns in 'Provincia'.
-    // It returns names usually like "BARCELONA".
-
     final isar = await db;
-    // Simple implementation: return all and let provider filter or implement exact match if we know the string
-    // But optimal is database filtering.
-    // Let's assume for now we want everything and filter in memory or get all.
-    return await isar.stationEntitys
-        .filter()
+    return isar.stationEntitys
+        .where()
         .provinceContains(provinceCode, caseSensitive: false)
         .findAll();
   }
@@ -238,11 +207,10 @@ class DatabaseService {
     double maxLng,
   ) async {
     final isar = await db;
-    // Uses the composite index on latitude and longitude
-    return await isar.stationEntitys
+    return isar.stationEntitys
         .where()
         .latitudeBetween(minLat, maxLat)
-        .filter()
+        .and()
         .longitudeBetween(minLng, maxLng)
         .findAll();
   }
@@ -250,69 +218,68 @@ class DatabaseService {
   /// Clear all data from all collections, except personalized user discounts (wallet).
   Future<void> clearAll() async {
     final isar = await db;
-    await isar.writeTxn(() async {
-      await isar.stationEntitys.clear();
-      await isar.discountPlans.clear();
-      await isar.euStats.clear();
-      await isar.brandEntitys.clear();
-      await isar.historyCacheEntitys.clear();
-      await isar.historicalPriceRecords.clear();
-      await isar.frenchNameEntitys.clear();
-      await isar.frenchNameMetadataEntitys.clear();
+    isar.write((isar) {
+      isar.stationEntitys.clear();
+      isar.discountPlans.clear();
+      isar.euStats.clear();
+      isar.brandEntitys.clear();
+      isar.historyCacheEntitys.clear();
+      isar.historicalPriceRecords.clear();
+      isar.frenchNameEntitys.clear();
+      isar.frenchNameMetadataEntitys.clear();
     });
   }
 
   /// Save discount plans
   Future<void> saveDiscountPlans(List<DiscountPlan> plans) async {
     final isar = await db;
-    await isar.writeTxn(() async {
-      await isar.discountPlans.clear();
-      await isar.discountPlans.putAll(plans);
+    isar.write((isar) {
+      isar.discountPlans.clear();
+      isar.discountPlans.putAll(plans);
     });
   }
 
   /// Save user discounts
   Future<void> saveUserDiscounts(List<UserDiscount> discounts) async {
     final isar = await db;
-    await isar.writeTxn(() async {
-      await isar.userDiscounts.clear();
-      await isar.userDiscounts.putAll(discounts);
+    isar.write((isar) {
+      isar.userDiscounts.clear();
+      isar.userDiscounts.putAll(discounts);
     });
   }
 
   /// Get all user discounts
   Future<List<UserDiscount>> getUserDiscounts() async {
     final isar = await db;
-    return await isar.userDiscounts.where().findAll();
+    return isar.userDiscounts.where().findAll();
   }
 
   /// Get all discount plans
   Future<List<DiscountPlan>> getDiscountPlans() async {
     final isar = await db;
-    return await isar.discountPlans.where().findAll();
+    return isar.discountPlans.where().findAll();
   }
 
   /// Get count of stations
   Future<int> getCount() async {
     final isar = await db;
-    return await isar.stationEntitys.count();
+    return isar.stationEntitys.count();
   }
 
   /// Save EU Stats
   Future<void> saveEuStats(List<EuStat> stats) async {
     final isar = await db;
-    await isar.writeTxn(() async {
-      await isar.euStats.clear(); // Ensure previous stats are removed
-      await isar.euStats.putAll(stats);
+    isar.write((isar) {
+      isar.euStats.clear(); // Ensure previous stats are removed
+      isar.euStats.putAll(stats);
     });
   }
 
   /// Get EU Stats based on taxes flag
   Future<List<EuStat>> getEuStats(bool hasTaxes) async {
     final isar = await db;
-    return await isar.euStats
+    return isar.euStats
         .where()
-        .filter()
         .hasTaxesEqualTo(hasTaxes)
         .findAll();
   }
@@ -329,7 +296,7 @@ class DatabaseService {
     return isar.historyCacheEntitys
         .where()
         .cacheKeyEqualTo(key)
-        .findFirstSync();
+        .findFirst();
   }
 
   /// Get cached price records for [stationId] + [interval], sorted by date.
@@ -340,7 +307,9 @@ class DatabaseService {
     final isar = await db;
     return isar.historicalPriceRecords
         .where()
-        .stationIdIntervalEqualTo(stationId, interval)
+        .stationIdEqualTo(stationId)
+        .and()
+        .intervalEqualTo(interval)
         .sortByDate()
         .findAll();
   }
@@ -352,18 +321,20 @@ class DatabaseService {
     List<HistoricalPriceRecord> records,
   ) async {
     final isar = await db;
-    await isar.writeTxn(() async {
+    isar.write((isar) {
       // Delete old records for this station+interval
-      await isar.historicalPriceRecords
+      isar.historicalPriceRecords
           .where()
-          .stationIdIntervalEqualTo(stationId, interval)
+          .stationIdEqualTo(stationId)
+          .and()
+          .intervalEqualTo(interval)
           .deleteAll();
 
       // Insert new records
-      await isar.historicalPriceRecords.putAll(records);
+      isar.historicalPriceRecords.putAll(records);
 
       // Upsert TTL metadata
-      await isar.historyCacheEntitys.put(
+      isar.historyCacheEntitys.put(
         HistoryCacheEntity()
           ..cacheKey = '${stationId}_$interval'
           ..stationId = stationId
@@ -376,22 +347,22 @@ class DatabaseService {
   /// Clear all cached history entries + records for all stations.
   Future<void> clearAllHistoryCache() async {
     final isar = await db;
-    await isar.writeTxn(() async {
-      await isar.historyCacheEntitys.clear();
-      await isar.historicalPriceRecords.clear();
+    isar.write((isar) {
+      isar.historyCacheEntitys.clear();
+      isar.historicalPriceRecords.clear();
     });
   }
 
   /// Clear all cached history entries + records for a station.
   Future<void> clearHistoryCache(String stationId) async {
     final isar = await db;
-    await isar.writeTxn(() async {
-      await isar.historyCacheEntitys
-          .filter()
+    isar.write((isar) {
+      isar.historyCacheEntitys
+          .where()
           .stationIdEqualTo(stationId)
           .deleteAll();
-      await isar.historicalPriceRecords
-          .filter()
+      isar.historicalPriceRecords
+          .where()
           .stationIdEqualTo(stationId)
           .deleteAll();
     });

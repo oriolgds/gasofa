@@ -8,16 +8,16 @@
 /// (stationId, interval, date) for range lookups.
 library;
 
-import 'package:isar_community/isar.dart';
+import 'package:isar_plus/isar_plus.dart';
 
 part 'historical_price_record.g.dart';
 
 @collection
 class HistoricalPriceRecord {
-  Id id = Isar.autoIncrement;
+  int id = 0;
 
   /// The station this price belongs to (e.g., "12345").
-  @Index(composite: [CompositeIndex('interval')])
+  @Index(composite: ['interval'], hash: true)
   late String stationId;
 
   /// The interval this was fetched for (e.g., "month3", "year5").
