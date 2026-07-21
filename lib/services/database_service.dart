@@ -10,6 +10,7 @@ import '../models/history_cache_entity.dart';
 import '../models/user_discount.dart';
 import '../models/french_name_entity.dart';
 import 'package:flutter/foundation.dart';
+import 'db_helper.dart';
 
 class DatabaseService {
   Future<Isar>? _dbFuture;
@@ -66,8 +67,20 @@ class DatabaseService {
         );
       }
     } catch (e) {
-      if (!kIsWeb) {
-        debugPrint('Failed to open Isar database, deleting and recreating: $e');
+      debugPrint('Failed to open Isar database, deleting and recreating: $e');
+      try {
+        Isar.deleteDatabase(
+          name: Isar.defaultName,
+          directory: dirPath,
+          engine: kIsWeb ? IsarEngine.sqlite : IsarEngine.isar,
+        );
+      } catch (deleteErr) {
+        debugPrint('Failed to delete Isar database via Isar API: $deleteErr');
+      }
+
+      if (kIsWeb) {
+        await deleteWebIndexedDB();
+      } else {
         try {
           final files = [
             File('$dirPath/default.isar'),
@@ -84,15 +97,23 @@ class DatabaseService {
         } catch (deleteErr) {
           debugPrint('Failed to delete old database files: $deleteErr');
         }
-        
-        // Retry once after deletion
-        return Isar.openAsync(
+      }
+
+      // Retry once after deletion
+      if (kIsWeb) {
+        return Isar.open(
+          schemas: schemas,
+          directory: dirPath,
+          engine: IsarEngine.sqlite,
+          inspector: kDebugMode,
+        );
+      } else {
+        return await Isar.openAsync(
           schemas: schemas,
           directory: dirPath,
           inspector: kDebugMode,
         );
       }
-      rethrow;
     }
   }
 

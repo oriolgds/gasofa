@@ -6,6 +6,7 @@ part 'eu_stat.g.dart';
 class EuStat {
   int id = 0;
 
+  @Index()
   final String countryName;
 
   final double gasoline95Price; // Price per liter in EUR

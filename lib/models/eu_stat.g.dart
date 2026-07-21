@@ -30,6 +30,12 @@ final EuStatSchema = IsarGeneratedSchema(
     ],
     indexes: [
       IsarIndexSchema(
+        name: 'countryName',
+        properties: ["countryName"],
+        unique: false,
+        hash: false,
+      ),
+      IsarIndexSchema(
         name: 'hasTaxes_countryName',
         properties: ["hasTaxes", "countryName"],
         unique: false,

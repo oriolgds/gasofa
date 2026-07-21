@@ -164,20 +164,40 @@ class PriceHistoryService {
     String interval,
   ) async {
     String? integrityToken;
-    if (['year1', 'year2', 'year5'].contains(interval)) {
+    if (!kIsWeb && ['year1', 'year2', 'year5'].contains(interval)) {
       integrityToken = await _getPlayIntegrityToken();
     }
 
-    final uri = Uri.parse(
-      '$_apiBaseUrl?stationId=$stationId&interval=$interval',
+    final queryParams = <String, String>{
+      'stationId': stationId,
+      'interval': interval,
+    };
+    if (_appToken.isNotEmpty) {
+      queryParams['token'] = _appToken;
+    }
+
+    final baseUrl = _apiBaseUrl;
+    final baseUri = Uri.parse(baseUrl);
+    final uri = baseUri.replace(
+      queryParameters: {
+        ...baseUri.queryParameters,
+        ...queryParams,
+      },
     );
+
     try {
-      final headers = <String, String>{
-        'Accept': 'application/x-msgpack',
-        'X-App-Token': _appToken,
-      };
-      if (integrityToken != null) {
-        headers['X-Play-Integrity'] = integrityToken;
+      final Map<String, String>? headers;
+      if (kIsWeb) {
+        // On Web, omit custom headers to avoid CORS OPTIONS preflight requests
+        headers = null;
+      } else {
+        headers = <String, String>{
+          'Accept': 'application/x-msgpack',
+          'X-App-Token': _appToken,
+        };
+        if (integrityToken != null) {
+          headers['X-Play-Integrity'] = integrityToken;
+        }
       }
 
       final response = await http
