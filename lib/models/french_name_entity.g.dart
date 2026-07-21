@@ -3,654 +3,260 @@
 part of 'french_name_entity.dart';
 
 // **************************************************************************
-// IsarCollectionGenerator
+// _IsarCollectionGenerator
 // **************************************************************************
 
 // coverage:ignore-file
-// ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types
+// ignore_for_file: duplicate_ignore, invalid_use_of_protected_member, lines_longer_than_80_chars, constant_identifier_names, avoid_js_rounded_ints, no_leading_underscores_for_local_identifiers, require_trailing_commas, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_in_if_null_operators, library_private_types_in_public_api, prefer_const_constructors
+// ignore_for_file: type=lint
 
 extension GetFrenchNameEntityCollection on Isar {
-  IsarCollection<FrenchNameEntity> get frenchNameEntitys => this.collection();
+  IsarCollection<int, FrenchNameEntity> get frenchNameEntitys =>
+      this.collection();
 }
 
-const FrenchNameEntitySchema = CollectionSchema(
-  name: r'FrenchNameEntity',
-  id: 4397669491714987385,
-  properties: {
-    r'brand': PropertySchema(id: 0, name: r'brand', type: IsarType.string),
-    r'name': PropertySchema(id: 1, name: r'name', type: IsarType.string),
-    r'stationId': PropertySchema(
-      id: 2,
-      name: r'stationId',
-      type: IsarType.string,
-    ),
-  },
-
-  estimateSize: _frenchNameEntityEstimateSize,
-  serialize: _frenchNameEntitySerialize,
-  deserialize: _frenchNameEntityDeserialize,
-  deserializeProp: _frenchNameEntityDeserializeProp,
-  idName: r'id',
-  indexes: {
-    r'stationId': IndexSchema(
-      id: 4702835299779894007,
-      name: r'stationId',
-      unique: true,
-      replace: true,
-      properties: [
-        IndexPropertySchema(
-          name: r'stationId',
-          type: IndexType.hash,
-          caseSensitive: true,
-        ),
-      ],
-    ),
-  },
-  links: {},
-  embeddedSchemas: {},
-
-  getId: _frenchNameEntityGetId,
-  getLinks: _frenchNameEntityGetLinks,
-  attach: _frenchNameEntityAttach,
-  version: '3.3.2',
+final FrenchNameEntitySchema = IsarGeneratedSchema(
+  schema: IsarSchema(
+    name: 'FrenchNameEntity',
+    idName: 'id',
+    embedded: false,
+    properties: [
+      IsarPropertySchema(name: 'stationId', type: IsarType.string),
+      IsarPropertySchema(name: 'name', type: IsarType.string),
+      IsarPropertySchema(name: 'brand', type: IsarType.string),
+    ],
+    indexes: [
+      IsarIndexSchema(
+        name: 'stationId',
+        properties: ["stationId"],
+        unique: true,
+        hash: false,
+      ),
+    ],
+  ),
+  converter: IsarObjectConverter<int, FrenchNameEntity>(
+    serialize: serializeFrenchNameEntity,
+    deserialize: deserializeFrenchNameEntity,
+    deserializeProperty: deserializeFrenchNameEntityProp,
+  ),
+  getEmbeddedSchemas: () => [],
 );
 
-int _frenchNameEntityEstimateSize(
-  FrenchNameEntity object,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  var bytesCount = offsets.last;
-  bytesCount += 3 + object.brand.length * 3;
-  bytesCount += 3 + object.name.length * 3;
-  bytesCount += 3 + object.stationId.length * 3;
-  return bytesCount;
-}
-
-void _frenchNameEntitySerialize(
-  FrenchNameEntity object,
-  IsarWriter writer,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  writer.writeString(offsets[0], object.brand);
-  writer.writeString(offsets[1], object.name);
-  writer.writeString(offsets[2], object.stationId);
-}
-
-FrenchNameEntity _frenchNameEntityDeserialize(
-  Id id,
-  IsarReader reader,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  final object = FrenchNameEntity();
-  object.brand = reader.readString(offsets[0]);
-  object.id = id;
-  object.name = reader.readString(offsets[1]);
-  object.stationId = reader.readString(offsets[2]);
-  return object;
-}
-
-P _frenchNameEntityDeserializeProp<P>(
-  IsarReader reader,
-  int propertyId,
-  int offset,
-  Map<Type, List<int>> allOffsets,
-) {
-  switch (propertyId) {
-    case 0:
-      return (reader.readString(offset)) as P;
-    case 1:
-      return (reader.readString(offset)) as P;
-    case 2:
-      return (reader.readString(offset)) as P;
-    default:
-      throw IsarError('Unknown property with id $propertyId');
-  }
-}
-
-Id _frenchNameEntityGetId(FrenchNameEntity object) {
+@isarProtected
+int serializeFrenchNameEntity(IsarWriter writer, FrenchNameEntity object) {
+  IsarCore.writeString(writer, 1, object.stationId);
+  IsarCore.writeString(writer, 2, object.name);
+  IsarCore.writeString(writer, 3, object.brand);
   return object.id;
 }
 
-List<IsarLinkBase<dynamic>> _frenchNameEntityGetLinks(FrenchNameEntity object) {
-  return [];
+@isarProtected
+FrenchNameEntity deserializeFrenchNameEntity(IsarReader reader) {
+  final object = FrenchNameEntity();
+  object.id = IsarCore.readId(reader);
+  object.stationId = IsarCore.readString(reader, 1) ?? '';
+  object.name = IsarCore.readString(reader, 2) ?? '';
+  object.brand = IsarCore.readString(reader, 3) ?? '';
+  return object;
 }
 
-void _frenchNameEntityAttach(
-  IsarCollection<dynamic> col,
-  Id id,
-  FrenchNameEntity object,
-) {
-  object.id = id;
+@isarProtected
+dynamic deserializeFrenchNameEntityProp(IsarReader reader, int property) {
+  switch (property) {
+    case 0:
+      return IsarCore.readId(reader);
+    case 1:
+      return IsarCore.readString(reader, 1) ?? '';
+    case 2:
+      return IsarCore.readString(reader, 2) ?? '';
+    case 3:
+      return IsarCore.readString(reader, 3) ?? '';
+    default:
+      throw ArgumentError('Unknown property: $property');
+  }
 }
 
-extension FrenchNameEntityByIndex on IsarCollection<FrenchNameEntity> {
-  Future<FrenchNameEntity?> getByStationId(String stationId) {
-    return getByIndex(r'stationId', [stationId]);
-  }
+sealed class _FrenchNameEntityUpdate {
+  bool call({required int id, String? stationId, String? name, String? brand});
+}
 
-  FrenchNameEntity? getByStationIdSync(String stationId) {
-    return getByIndexSync(r'stationId', [stationId]);
-  }
+class _FrenchNameEntityUpdateImpl implements _FrenchNameEntityUpdate {
+  const _FrenchNameEntityUpdateImpl(this.collection);
 
-  Future<bool> deleteByStationId(String stationId) {
-    return deleteByIndex(r'stationId', [stationId]);
-  }
+  final IsarCollection<int, FrenchNameEntity> collection;
 
-  bool deleteByStationIdSync(String stationId) {
-    return deleteByIndexSync(r'stationId', [stationId]);
-  }
-
-  Future<List<FrenchNameEntity?>> getAllByStationId(
-    List<String> stationIdValues,
-  ) {
-    final values = stationIdValues.map((e) => [e]).toList();
-    return getAllByIndex(r'stationId', values);
-  }
-
-  List<FrenchNameEntity?> getAllByStationIdSync(List<String> stationIdValues) {
-    final values = stationIdValues.map((e) => [e]).toList();
-    return getAllByIndexSync(r'stationId', values);
-  }
-
-  Future<int> deleteAllByStationId(List<String> stationIdValues) {
-    final values = stationIdValues.map((e) => [e]).toList();
-    return deleteAllByIndex(r'stationId', values);
-  }
-
-  int deleteAllByStationIdSync(List<String> stationIdValues) {
-    final values = stationIdValues.map((e) => [e]).toList();
-    return deleteAllByIndexSync(r'stationId', values);
-  }
-
-  Future<Id> putByStationId(FrenchNameEntity object) {
-    return putByIndex(r'stationId', object);
-  }
-
-  Id putByStationIdSync(FrenchNameEntity object, {bool saveLinks = true}) {
-    return putByIndexSync(r'stationId', object, saveLinks: saveLinks);
-  }
-
-  Future<List<Id>> putAllByStationId(List<FrenchNameEntity> objects) {
-    return putAllByIndex(r'stationId', objects);
-  }
-
-  List<Id> putAllByStationIdSync(
-    List<FrenchNameEntity> objects, {
-    bool saveLinks = true,
+  @override
+  bool call({
+    required int id,
+    Object? stationId = ignore,
+    Object? name = ignore,
+    Object? brand = ignore,
   }) {
-    return putAllByIndexSync(r'stationId', objects, saveLinks: saveLinks);
+    return collection.updateProperties(
+          [id],
+          {
+            if (stationId != ignore) 1: stationId as String?,
+            if (name != ignore) 2: name as String?,
+            if (brand != ignore) 3: brand as String?,
+          },
+        ) >
+        0;
   }
 }
 
-extension FrenchNameEntityQueryWhereSort
-    on QueryBuilder<FrenchNameEntity, FrenchNameEntity, QWhere> {
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterWhere> anyId() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(const IdWhereClause.any());
-    });
-  }
+sealed class _FrenchNameEntityUpdateAll {
+  int call({
+    required List<int> id,
+    String? stationId,
+    String? name,
+    String? brand,
+  });
 }
 
-extension FrenchNameEntityQueryWhere
-    on QueryBuilder<FrenchNameEntity, FrenchNameEntity, QWhereClause> {
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterWhereClause> idEqualTo(
-    Id id,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IdWhereClause.between(lower: id, upper: id));
-    });
-  }
+class _FrenchNameEntityUpdateAllImpl implements _FrenchNameEntityUpdateAll {
+  const _FrenchNameEntityUpdateAllImpl(this.collection);
 
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterWhereClause>
-  idNotEqualTo(Id id) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IdWhereClause.lessThan(upper: id, includeUpper: false),
-            )
-            .addWhereClause(
-              IdWhereClause.greaterThan(lower: id, includeLower: false),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IdWhereClause.greaterThan(lower: id, includeLower: false),
-            )
-            .addWhereClause(
-              IdWhereClause.lessThan(upper: id, includeUpper: false),
-            );
-      }
-    });
-  }
+  final IsarCollection<int, FrenchNameEntity> collection;
 
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterWhereClause>
-  idGreaterThan(Id id, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.greaterThan(lower: id, includeLower: include),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterWhereClause>
-  idLessThan(Id id, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.lessThan(upper: id, includeUpper: include),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterWhereClause> idBetween(
-    Id lowerId,
-    Id upperId, {
-    bool includeLower = true,
-    bool includeUpper = true,
+  @override
+  int call({
+    required List<int> id,
+    Object? stationId = ignore,
+    Object? name = ignore,
+    Object? brand = ignore,
   }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.between(
-          lower: lowerId,
-          includeLower: includeLower,
-          upper: upperId,
-          includeUpper: includeUpper,
-        ),
-      );
+    return collection.updateProperties(id, {
+      if (stationId != ignore) 1: stationId as String?,
+      if (name != ignore) 2: name as String?,
+      if (brand != ignore) 3: brand as String?,
     });
   }
+}
 
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterWhereClause>
-  stationIdEqualTo(String stationId) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.equalTo(indexName: r'stationId', value: [stationId]),
-      );
-    });
-  }
+extension FrenchNameEntityUpdate on IsarCollection<int, FrenchNameEntity> {
+  _FrenchNameEntityUpdate get update => _FrenchNameEntityUpdateImpl(this);
 
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterWhereClause>
-  stationIdNotEqualTo(String stationId) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'stationId',
-                lower: [],
-                upper: [stationId],
-                includeUpper: false,
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'stationId',
-                lower: [stationId],
-                includeLower: false,
-                upper: [],
-              ),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'stationId',
-                lower: [stationId],
-                includeLower: false,
-                upper: [],
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'stationId',
-                lower: [],
-                upper: [stationId],
-                includeUpper: false,
-              ),
-            );
-      }
+  _FrenchNameEntityUpdateAll get updateAll =>
+      _FrenchNameEntityUpdateAllImpl(this);
+}
+
+sealed class _FrenchNameEntityQueryUpdate {
+  int call({String? stationId, String? name, String? brand});
+}
+
+class _FrenchNameEntityQueryUpdateImpl implements _FrenchNameEntityQueryUpdate {
+  const _FrenchNameEntityQueryUpdateImpl(this.query, {this.limit});
+
+  final IsarQuery<FrenchNameEntity> query;
+  final int? limit;
+
+  @override
+  int call({
+    Object? stationId = ignore,
+    Object? name = ignore,
+    Object? brand = ignore,
+  }) {
+    return query.updateProperties(limit: limit, {
+      if (stationId != ignore) 1: stationId as String?,
+      if (name != ignore) 2: name as String?,
+      if (brand != ignore) 3: brand as String?,
     });
   }
+}
+
+extension FrenchNameEntityQueryUpdate on IsarQuery<FrenchNameEntity> {
+  _FrenchNameEntityQueryUpdate get updateFirst =>
+      _FrenchNameEntityQueryUpdateImpl(this, limit: 1);
+
+  _FrenchNameEntityQueryUpdate get updateAll =>
+      _FrenchNameEntityQueryUpdateImpl(this);
+}
+
+class _FrenchNameEntityQueryBuilderUpdateImpl
+    implements _FrenchNameEntityQueryUpdate {
+  const _FrenchNameEntityQueryBuilderUpdateImpl(this.query, {this.limit});
+
+  final QueryBuilder<FrenchNameEntity, FrenchNameEntity, QOperations> query;
+  final int? limit;
+
+  @override
+  int call({
+    Object? stationId = ignore,
+    Object? name = ignore,
+    Object? brand = ignore,
+  }) {
+    final q = query.build();
+    try {
+      return q.updateProperties(limit: limit, {
+        if (stationId != ignore) 1: stationId as String?,
+        if (name != ignore) 2: name as String?,
+        if (brand != ignore) 3: brand as String?,
+      });
+    } finally {
+      q.close();
+    }
+  }
+}
+
+extension FrenchNameEntityQueryBuilderUpdate
+    on QueryBuilder<FrenchNameEntity, FrenchNameEntity, QOperations> {
+  _FrenchNameEntityQueryUpdate get updateFirst =>
+      _FrenchNameEntityQueryBuilderUpdateImpl(this, limit: 1);
+
+  _FrenchNameEntityQueryUpdate get updateAll =>
+      _FrenchNameEntityQueryBuilderUpdateImpl(this);
 }
 
 extension FrenchNameEntityQueryFilter
     on QueryBuilder<FrenchNameEntity, FrenchNameEntity, QFilterCondition> {
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  brandEqualTo(String value, {bool caseSensitive = true}) {
+  idEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'brand',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
+        EqualCondition(property: 0, value: value),
       );
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  brandGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  idGreaterThan(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'brand',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
+        GreaterCondition(property: 0, value: value),
       );
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  brandLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  idGreaterThanOrEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'brand',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
+        GreaterOrEqualCondition(property: 0, value: value),
       );
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  brandBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
+  idLessThan(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(LessCondition(property: 0, value: value));
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  idLessThanOrEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'brand',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
+        LessOrEqualCondition(property: 0, value: value),
       );
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  brandStartsWith(String value, {bool caseSensitive = true}) {
+  idBetween(int lower, int upper) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'brand',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  brandEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'brand',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  brandContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'brand',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  brandMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'brand',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  brandIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'brand', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  brandIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'brand', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  idEqualTo(Id value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'id', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  idGreaterThan(Id value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'id',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  idLessThan(Id value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'id',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  idBetween(
-    Id lower,
-    Id upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'id',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  nameEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'name',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  nameGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'name',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  nameLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'name',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  nameBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'name',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  nameStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'name',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  nameEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'name',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  nameContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'name',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  nameMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'name',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  nameIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'name', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  nameIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'name', value: ''),
+        BetweenCondition(property: 0, lower: lower, upper: upper),
       );
     });
   }
@@ -659,8 +265,17 @@ extension FrenchNameEntityQueryFilter
   stationIdEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'stationId',
+        EqualCondition(property: 1, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  stationIdGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -669,16 +284,11 @@ extension FrenchNameEntityQueryFilter
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  stationIdGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  stationIdGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'stationId',
+        GreaterOrEqualCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -687,16 +297,20 @@ extension FrenchNameEntityQueryFilter
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  stationIdLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  stationIdLessThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'stationId',
+        LessCondition(property: 1, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  stationIdLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -705,21 +319,13 @@ extension FrenchNameEntityQueryFilter
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
-  stationIdBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
+  stationIdBetween(String lower, String upper, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'stationId',
+        BetweenCondition(
+          property: 1,
           lower: lower,
-          includeLower: includeLower,
           upper: upper,
-          includeUpper: includeUpper,
           caseSensitive: caseSensitive,
         ),
       );
@@ -730,8 +336,8 @@ extension FrenchNameEntityQueryFilter
   stationIdStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'stationId',
+        StartsWithCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -743,8 +349,8 @@ extension FrenchNameEntityQueryFilter
   stationIdEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'stationId',
+        EndsWithCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -756,8 +362,8 @@ extension FrenchNameEntityQueryFilter
   stationIdContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'stationId',
+        ContainsCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -769,8 +375,8 @@ extension FrenchNameEntityQueryFilter
   stationIdMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'stationId',
+        MatchesCondition(
+          property: 1,
           wildcard: pattern,
           caseSensitive: caseSensitive,
         ),
@@ -782,7 +388,7 @@ extension FrenchNameEntityQueryFilter
   stationIdIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'stationId', value: ''),
+        const EqualCondition(property: 1, value: ''),
       );
     });
   }
@@ -791,7 +397,289 @@ extension FrenchNameEntityQueryFilter
   stationIdIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'stationId', value: ''),
+        const GreaterCondition(property: 1, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 2, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 2,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 2,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameLessThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 2, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 2,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameBetween(String lower, String upper, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 2,
+          lower: lower,
+          upper: upper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        StartsWithCondition(
+          property: 2,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EndsWithCondition(
+          property: 2,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        ContainsCondition(
+          property: 2,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        MatchesCondition(
+          property: 2,
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const EqualCondition(property: 2, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  nameIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const GreaterCondition(property: 2, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 3, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandLessThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 3, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandBetween(String lower, String upper, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 3,
+          lower: lower,
+          upper: upper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        StartsWithCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EndsWithCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        ContainsCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        MatchesCondition(
+          property: 3,
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const EqualCondition(property: 3, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterFilterCondition>
+  brandIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const GreaterCondition(property: 3, value: ''),
       );
     });
   }
@@ -800,365 +688,437 @@ extension FrenchNameEntityQueryFilter
 extension FrenchNameEntityQueryObject
     on QueryBuilder<FrenchNameEntity, FrenchNameEntity, QFilterCondition> {}
 
-extension FrenchNameEntityQueryLinks
-    on QueryBuilder<FrenchNameEntity, FrenchNameEntity, QFilterCondition> {}
-
 extension FrenchNameEntityQuerySortBy
     on QueryBuilder<FrenchNameEntity, FrenchNameEntity, QSortBy> {
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy> sortByBrand() {
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy> sortById() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'brand', Sort.asc);
+      return query.addSortBy(0);
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy>
-  sortByBrandDesc() {
+  sortByIdDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'brand', Sort.desc);
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy> sortByName() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'name', Sort.asc);
+      return query.addSortBy(0, sort: Sort.desc);
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy>
-  sortByNameDesc() {
+  sortByStationId({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'name', Sort.desc);
+      return query.addSortBy(1, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy>
-  sortByStationId() {
+  sortByStationIdDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'stationId', Sort.asc);
+      return query.addSortBy(1, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy> sortByName({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(2, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy>
-  sortByStationIdDesc() {
+  sortByNameDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'stationId', Sort.desc);
+      return query.addSortBy(2, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy> sortByBrand({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy>
+  sortByBrandDesc({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 }
 
 extension FrenchNameEntityQuerySortThenBy
     on QueryBuilder<FrenchNameEntity, FrenchNameEntity, QSortThenBy> {
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy> thenByBrand() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'brand', Sort.asc);
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy>
-  thenByBrandDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'brand', Sort.desc);
-    });
-  }
-
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'id', Sort.asc);
+      return query.addSortBy(0);
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy>
   thenByIdDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'id', Sort.desc);
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy> thenByName() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'name', Sort.asc);
+      return query.addSortBy(0, sort: Sort.desc);
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy>
-  thenByNameDesc() {
+  thenByStationId({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'name', Sort.desc);
+      return query.addSortBy(1, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy>
-  thenByStationId() {
+  thenByStationIdDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'stationId', Sort.asc);
+      return query.addSortBy(1, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy> thenByName({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(2, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy>
-  thenByStationIdDesc() {
+  thenByNameDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'stationId', Sort.desc);
+      return query.addSortBy(2, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy> thenByBrand({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterSortBy>
+  thenByBrandDesc({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 }
 
 extension FrenchNameEntityQueryWhereDistinct
     on QueryBuilder<FrenchNameEntity, FrenchNameEntity, QDistinct> {
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QDistinct> distinctByBrand({
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'brand', caseSensitive: caseSensitive);
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QDistinct> distinctByName({
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'name', caseSensitive: caseSensitive);
-    });
-  }
-
-  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QDistinct>
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterDistinct>
   distinctByStationId({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'stationId', caseSensitive: caseSensitive);
+      return query.addDistinctBy(1, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterDistinct>
+  distinctByName({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(2, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, FrenchNameEntity, QAfterDistinct>
+  distinctByBrand({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(3, caseSensitive: caseSensitive);
     });
   }
 }
 
-extension FrenchNameEntityQueryProperty
-    on QueryBuilder<FrenchNameEntity, FrenchNameEntity, QQueryProperty> {
-  QueryBuilder<FrenchNameEntity, int, QQueryOperations> idProperty() {
+extension FrenchNameEntityQueryProperty1
+    on QueryBuilder<FrenchNameEntity, FrenchNameEntity, QProperty> {
+  QueryBuilder<FrenchNameEntity, int, QAfterProperty> idProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'id');
+      return query.addProperty(0);
     });
   }
 
-  QueryBuilder<FrenchNameEntity, String, QQueryOperations> brandProperty() {
+  QueryBuilder<FrenchNameEntity, String, QAfterProperty> stationIdProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'brand');
+      return query.addProperty(1);
     });
   }
 
-  QueryBuilder<FrenchNameEntity, String, QQueryOperations> nameProperty() {
+  QueryBuilder<FrenchNameEntity, String, QAfterProperty> nameProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'name');
+      return query.addProperty(2);
     });
   }
 
-  QueryBuilder<FrenchNameEntity, String, QQueryOperations> stationIdProperty() {
+  QueryBuilder<FrenchNameEntity, String, QAfterProperty> brandProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'stationId');
+      return query.addProperty(3);
+    });
+  }
+}
+
+extension FrenchNameEntityQueryProperty2<R>
+    on QueryBuilder<FrenchNameEntity, R, QAfterProperty> {
+  QueryBuilder<FrenchNameEntity, (R, int), QAfterProperty> idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(0);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, (R, String), QAfterProperty>
+  stationIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(1);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, (R, String), QAfterProperty> nameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(2);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, (R, String), QAfterProperty> brandProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(3);
+    });
+  }
+}
+
+extension FrenchNameEntityQueryProperty3<R1, R2>
+    on QueryBuilder<FrenchNameEntity, (R1, R2), QAfterProperty> {
+  QueryBuilder<FrenchNameEntity, (R1, R2, int), QOperations> idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(0);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, (R1, R2, String), QOperations>
+  stationIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(1);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, (R1, R2, String), QOperations> nameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(2);
+    });
+  }
+
+  QueryBuilder<FrenchNameEntity, (R1, R2, String), QOperations>
+  brandProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(3);
     });
   }
 }
 
 // coverage:ignore-file
-// ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types
+// ignore_for_file: duplicate_ignore, invalid_use_of_protected_member, lines_longer_than_80_chars, constant_identifier_names, avoid_js_rounded_ints, no_leading_underscores_for_local_identifiers, require_trailing_commas, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_in_if_null_operators, library_private_types_in_public_api, prefer_const_constructors
+// ignore_for_file: type=lint
 
 extension GetFrenchNameMetadataEntityCollection on Isar {
-  IsarCollection<FrenchNameMetadataEntity> get frenchNameMetadataEntitys =>
+  IsarCollection<int, FrenchNameMetadataEntity> get frenchNameMetadataEntitys =>
       this.collection();
 }
 
-const FrenchNameMetadataEntitySchema = CollectionSchema(
-  name: r'FrenchNameMetadataEntity',
-  id: -6183505316220587543,
-  properties: {
-    r'lastUpdated': PropertySchema(
-      id: 0,
-      name: r'lastUpdated',
-      type: IsarType.dateTime,
-    ),
-  },
-
-  estimateSize: _frenchNameMetadataEntityEstimateSize,
-  serialize: _frenchNameMetadataEntitySerialize,
-  deserialize: _frenchNameMetadataEntityDeserialize,
-  deserializeProp: _frenchNameMetadataEntityDeserializeProp,
-  idName: r'id',
-  indexes: {},
-  links: {},
-  embeddedSchemas: {},
-
-  getId: _frenchNameMetadataEntityGetId,
-  getLinks: _frenchNameMetadataEntityGetLinks,
-  attach: _frenchNameMetadataEntityAttach,
-  version: '3.3.2',
+final FrenchNameMetadataEntitySchema = IsarGeneratedSchema(
+  schema: IsarSchema(
+    name: 'FrenchNameMetadataEntity',
+    idName: 'id',
+    embedded: false,
+    properties: [
+      IsarPropertySchema(name: 'lastUpdated', type: IsarType.dateTime),
+    ],
+    indexes: [],
+  ),
+  converter: IsarObjectConverter<int, FrenchNameMetadataEntity>(
+    serialize: serializeFrenchNameMetadataEntity,
+    deserialize: deserializeFrenchNameMetadataEntity,
+    deserializeProperty: deserializeFrenchNameMetadataEntityProp,
+  ),
+  getEmbeddedSchemas: () => [],
 );
 
-int _frenchNameMetadataEntityEstimateSize(
-  FrenchNameMetadataEntity object,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  var bytesCount = offsets.last;
-  return bytesCount;
-}
-
-void _frenchNameMetadataEntitySerialize(
-  FrenchNameMetadataEntity object,
+@isarProtected
+int serializeFrenchNameMetadataEntity(
   IsarWriter writer,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
+  FrenchNameMetadataEntity object,
 ) {
-  writer.writeDateTime(offsets[0], object.lastUpdated);
-}
-
-FrenchNameMetadataEntity _frenchNameMetadataEntityDeserialize(
-  Id id,
-  IsarReader reader,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  final object = FrenchNameMetadataEntity();
-  object.id = id;
-  object.lastUpdated = reader.readDateTime(offsets[0]);
-  return object;
-}
-
-P _frenchNameMetadataEntityDeserializeProp<P>(
-  IsarReader reader,
-  int propertyId,
-  int offset,
-  Map<Type, List<int>> allOffsets,
-) {
-  switch (propertyId) {
-    case 0:
-      return (reader.readDateTime(offset)) as P;
-    default:
-      throw IsarError('Unknown property with id $propertyId');
-  }
-}
-
-Id _frenchNameMetadataEntityGetId(FrenchNameMetadataEntity object) {
+  IsarCore.writeLong(
+    writer,
+    1,
+    object.lastUpdated.toUtc().microsecondsSinceEpoch,
+  );
   return object.id;
 }
 
-List<IsarLinkBase<dynamic>> _frenchNameMetadataEntityGetLinks(
-  FrenchNameMetadataEntity object,
+@isarProtected
+FrenchNameMetadataEntity deserializeFrenchNameMetadataEntity(
+  IsarReader reader,
 ) {
-  return [];
+  final object = FrenchNameMetadataEntity();
+  object.id = IsarCore.readId(reader);
+  {
+    final value = IsarCore.readLong(reader, 1);
+    if (value == -9223372036854775808) {
+      object.lastUpdated = DateTime.fromMillisecondsSinceEpoch(
+        0,
+        isUtc: true,
+      ).toLocal();
+    } else {
+      object.lastUpdated = DateTime.fromMicrosecondsSinceEpoch(
+        value,
+        isUtc: true,
+      ).toLocal();
+    }
+  }
+  return object;
 }
 
-void _frenchNameMetadataEntityAttach(
-  IsarCollection<dynamic> col,
-  Id id,
-  FrenchNameMetadataEntity object,
+@isarProtected
+dynamic deserializeFrenchNameMetadataEntityProp(
+  IsarReader reader,
+  int property,
 ) {
-  object.id = id;
-}
-
-extension FrenchNameMetadataEntityQueryWhereSort
-    on
-        QueryBuilder<
-          FrenchNameMetadataEntity,
-          FrenchNameMetadataEntity,
-          QWhere
-        > {
-  QueryBuilder<FrenchNameMetadataEntity, FrenchNameMetadataEntity, QAfterWhere>
-  anyId() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(const IdWhereClause.any());
-    });
-  }
-}
-
-extension FrenchNameMetadataEntityQueryWhere
-    on
-        QueryBuilder<
-          FrenchNameMetadataEntity,
-          FrenchNameMetadataEntity,
-          QWhereClause
-        > {
-  QueryBuilder<
-    FrenchNameMetadataEntity,
-    FrenchNameMetadataEntity,
-    QAfterWhereClause
-  >
-  idEqualTo(Id id) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IdWhereClause.between(lower: id, upper: id));
-    });
-  }
-
-  QueryBuilder<
-    FrenchNameMetadataEntity,
-    FrenchNameMetadataEntity,
-    QAfterWhereClause
-  >
-  idNotEqualTo(Id id) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IdWhereClause.lessThan(upper: id, includeUpper: false),
-            )
-            .addWhereClause(
-              IdWhereClause.greaterThan(lower: id, includeLower: false),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IdWhereClause.greaterThan(lower: id, includeLower: false),
-            )
-            .addWhereClause(
-              IdWhereClause.lessThan(upper: id, includeUpper: false),
-            );
+  switch (property) {
+    case 0:
+      return IsarCore.readId(reader);
+    case 1:
+      {
+        final value = IsarCore.readLong(reader, 1);
+        if (value == -9223372036854775808) {
+          return DateTime.fromMillisecondsSinceEpoch(0, isUtc: true).toLocal();
+        } else {
+          return DateTime.fromMicrosecondsSinceEpoch(
+            value,
+            isUtc: true,
+          ).toLocal();
+        }
       }
-    });
+    default:
+      throw ArgumentError('Unknown property: $property');
   }
+}
 
-  QueryBuilder<
-    FrenchNameMetadataEntity,
-    FrenchNameMetadataEntity,
-    QAfterWhereClause
-  >
-  idGreaterThan(Id id, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.greaterThan(lower: id, includeLower: include),
-      );
-    });
-  }
+sealed class _FrenchNameMetadataEntityUpdate {
+  bool call({required int id, DateTime? lastUpdated});
+}
 
-  QueryBuilder<
-    FrenchNameMetadataEntity,
-    FrenchNameMetadataEntity,
-    QAfterWhereClause
-  >
-  idLessThan(Id id, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.lessThan(upper: id, includeUpper: include),
-      );
-    });
-  }
+class _FrenchNameMetadataEntityUpdateImpl
+    implements _FrenchNameMetadataEntityUpdate {
+  const _FrenchNameMetadataEntityUpdateImpl(this.collection);
 
-  QueryBuilder<
-    FrenchNameMetadataEntity,
-    FrenchNameMetadataEntity,
-    QAfterWhereClause
-  >
-  idBetween(
-    Id lowerId,
-    Id upperId, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.between(
-          lower: lowerId,
-          includeLower: includeLower,
-          upper: upperId,
-          includeUpper: includeUpper,
-        ),
-      );
+  final IsarCollection<int, FrenchNameMetadataEntity> collection;
+
+  @override
+  bool call({required int id, Object? lastUpdated = ignore}) {
+    return collection.updateProperties(
+          [id],
+          {if (lastUpdated != ignore) 1: lastUpdated as DateTime?},
+        ) >
+        0;
+  }
+}
+
+sealed class _FrenchNameMetadataEntityUpdateAll {
+  int call({required List<int> id, DateTime? lastUpdated});
+}
+
+class _FrenchNameMetadataEntityUpdateAllImpl
+    implements _FrenchNameMetadataEntityUpdateAll {
+  const _FrenchNameMetadataEntityUpdateAllImpl(this.collection);
+
+  final IsarCollection<int, FrenchNameMetadataEntity> collection;
+
+  @override
+  int call({required List<int> id, Object? lastUpdated = ignore}) {
+    return collection.updateProperties(id, {
+      if (lastUpdated != ignore) 1: lastUpdated as DateTime?,
     });
   }
+}
+
+extension FrenchNameMetadataEntityUpdate
+    on IsarCollection<int, FrenchNameMetadataEntity> {
+  _FrenchNameMetadataEntityUpdate get update =>
+      _FrenchNameMetadataEntityUpdateImpl(this);
+
+  _FrenchNameMetadataEntityUpdateAll get updateAll =>
+      _FrenchNameMetadataEntityUpdateAllImpl(this);
+}
+
+sealed class _FrenchNameMetadataEntityQueryUpdate {
+  int call({DateTime? lastUpdated});
+}
+
+class _FrenchNameMetadataEntityQueryUpdateImpl
+    implements _FrenchNameMetadataEntityQueryUpdate {
+  const _FrenchNameMetadataEntityQueryUpdateImpl(this.query, {this.limit});
+
+  final IsarQuery<FrenchNameMetadataEntity> query;
+  final int? limit;
+
+  @override
+  int call({Object? lastUpdated = ignore}) {
+    return query.updateProperties(limit: limit, {
+      if (lastUpdated != ignore) 1: lastUpdated as DateTime?,
+    });
+  }
+}
+
+extension FrenchNameMetadataEntityQueryUpdate
+    on IsarQuery<FrenchNameMetadataEntity> {
+  _FrenchNameMetadataEntityQueryUpdate get updateFirst =>
+      _FrenchNameMetadataEntityQueryUpdateImpl(this, limit: 1);
+
+  _FrenchNameMetadataEntityQueryUpdate get updateAll =>
+      _FrenchNameMetadataEntityQueryUpdateImpl(this);
+}
+
+class _FrenchNameMetadataEntityQueryBuilderUpdateImpl
+    implements _FrenchNameMetadataEntityQueryUpdate {
+  const _FrenchNameMetadataEntityQueryBuilderUpdateImpl(
+    this.query, {
+    this.limit,
+  });
+
+  final QueryBuilder<
+    FrenchNameMetadataEntity,
+    FrenchNameMetadataEntity,
+    QOperations
+  >
+  query;
+  final int? limit;
+
+  @override
+  int call({Object? lastUpdated = ignore}) {
+    final q = query.build();
+    try {
+      return q.updateProperties(limit: limit, {
+        if (lastUpdated != ignore) 1: lastUpdated as DateTime?,
+      });
+    } finally {
+      q.close();
+    }
+  }
+}
+
+extension FrenchNameMetadataEntityQueryBuilderUpdate
+    on
+        QueryBuilder<
+          FrenchNameMetadataEntity,
+          FrenchNameMetadataEntity,
+          QOperations
+        > {
+  _FrenchNameMetadataEntityQueryUpdate get updateFirst =>
+      _FrenchNameMetadataEntityQueryBuilderUpdateImpl(this, limit: 1);
+
+  _FrenchNameMetadataEntityQueryUpdate get updateAll =>
+      _FrenchNameMetadataEntityQueryBuilderUpdateImpl(this);
 }
 
 extension FrenchNameMetadataEntityQueryFilter
@@ -1173,10 +1133,10 @@ extension FrenchNameMetadataEntityQueryFilter
     FrenchNameMetadataEntity,
     QAfterFilterCondition
   >
-  idEqualTo(Id value) {
+  idEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'id', value: value),
+        EqualCondition(property: 0, value: value),
       );
     });
   }
@@ -1186,14 +1146,10 @@ extension FrenchNameMetadataEntityQueryFilter
     FrenchNameMetadataEntity,
     QAfterFilterCondition
   >
-  idGreaterThan(Id value, {bool include = false}) {
+  idGreaterThan(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'id',
-          value: value,
-        ),
+        GreaterCondition(property: 0, value: value),
       );
     });
   }
@@ -1203,14 +1159,10 @@ extension FrenchNameMetadataEntityQueryFilter
     FrenchNameMetadataEntity,
     QAfterFilterCondition
   >
-  idLessThan(Id value, {bool include = false}) {
+  idGreaterThanOrEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'id',
-          value: value,
-        ),
+        GreaterOrEqualCondition(property: 0, value: value),
       );
     });
   }
@@ -1220,21 +1172,34 @@ extension FrenchNameMetadataEntityQueryFilter
     FrenchNameMetadataEntity,
     QAfterFilterCondition
   >
-  idBetween(
-    Id lower,
-    Id upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
+  idLessThan(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(LessCondition(property: 0, value: value));
+    });
+  }
+
+  QueryBuilder<
+    FrenchNameMetadataEntity,
+    FrenchNameMetadataEntity,
+    QAfterFilterCondition
+  >
+  idLessThanOrEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'id',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
+        LessOrEqualCondition(property: 0, value: value),
+      );
+    });
+  }
+
+  QueryBuilder<
+    FrenchNameMetadataEntity,
+    FrenchNameMetadataEntity,
+    QAfterFilterCondition
+  >
+  idBetween(int lower, int upper) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(property: 0, lower: lower, upper: upper),
       );
     });
   }
@@ -1247,7 +1212,7 @@ extension FrenchNameMetadataEntityQueryFilter
   lastUpdatedEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'lastUpdated', value: value),
+        EqualCondition(property: 1, value: value),
       );
     });
   }
@@ -1257,14 +1222,10 @@ extension FrenchNameMetadataEntityQueryFilter
     FrenchNameMetadataEntity,
     QAfterFilterCondition
   >
-  lastUpdatedGreaterThan(DateTime value, {bool include = false}) {
+  lastUpdatedGreaterThan(DateTime value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'lastUpdated',
-          value: value,
-        ),
+        GreaterCondition(property: 1, value: value),
       );
     });
   }
@@ -1274,14 +1235,10 @@ extension FrenchNameMetadataEntityQueryFilter
     FrenchNameMetadataEntity,
     QAfterFilterCondition
   >
-  lastUpdatedLessThan(DateTime value, {bool include = false}) {
+  lastUpdatedGreaterThanOrEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'lastUpdated',
-          value: value,
-        ),
+        GreaterOrEqualCondition(property: 1, value: value),
       );
     });
   }
@@ -1291,35 +1248,40 @@ extension FrenchNameMetadataEntityQueryFilter
     FrenchNameMetadataEntity,
     QAfterFilterCondition
   >
-  lastUpdatedBetween(
-    DateTime lower,
-    DateTime upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
+  lastUpdatedLessThan(DateTime value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(LessCondition(property: 1, value: value));
+    });
+  }
+
+  QueryBuilder<
+    FrenchNameMetadataEntity,
+    FrenchNameMetadataEntity,
+    QAfterFilterCondition
+  >
+  lastUpdatedLessThanOrEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'lastUpdated',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
+        LessOrEqualCondition(property: 1, value: value),
+      );
+    });
+  }
+
+  QueryBuilder<
+    FrenchNameMetadataEntity,
+    FrenchNameMetadataEntity,
+    QAfterFilterCondition
+  >
+  lastUpdatedBetween(DateTime lower, DateTime upper) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(property: 1, lower: lower, upper: upper),
       );
     });
   }
 }
 
 extension FrenchNameMetadataEntityQueryObject
-    on
-        QueryBuilder<
-          FrenchNameMetadataEntity,
-          FrenchNameMetadataEntity,
-          QFilterCondition
-        > {}
-
-extension FrenchNameMetadataEntityQueryLinks
     on
         QueryBuilder<
           FrenchNameMetadataEntity,
@@ -1335,16 +1297,30 @@ extension FrenchNameMetadataEntityQuerySortBy
           QSortBy
         > {
   QueryBuilder<FrenchNameMetadataEntity, FrenchNameMetadataEntity, QAfterSortBy>
+  sortById() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(0);
+    });
+  }
+
+  QueryBuilder<FrenchNameMetadataEntity, FrenchNameMetadataEntity, QAfterSortBy>
+  sortByIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(0, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<FrenchNameMetadataEntity, FrenchNameMetadataEntity, QAfterSortBy>
   sortByLastUpdated() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'lastUpdated', Sort.asc);
+      return query.addSortBy(1);
     });
   }
 
   QueryBuilder<FrenchNameMetadataEntity, FrenchNameMetadataEntity, QAfterSortBy>
   sortByLastUpdatedDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'lastUpdated', Sort.desc);
+      return query.addSortBy(1, sort: Sort.desc);
     });
   }
 }
@@ -1359,28 +1335,28 @@ extension FrenchNameMetadataEntityQuerySortThenBy
   QueryBuilder<FrenchNameMetadataEntity, FrenchNameMetadataEntity, QAfterSortBy>
   thenById() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'id', Sort.asc);
+      return query.addSortBy(0);
     });
   }
 
   QueryBuilder<FrenchNameMetadataEntity, FrenchNameMetadataEntity, QAfterSortBy>
   thenByIdDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'id', Sort.desc);
+      return query.addSortBy(0, sort: Sort.desc);
     });
   }
 
   QueryBuilder<FrenchNameMetadataEntity, FrenchNameMetadataEntity, QAfterSortBy>
   thenByLastUpdated() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'lastUpdated', Sort.asc);
+      return query.addSortBy(1);
     });
   }
 
   QueryBuilder<FrenchNameMetadataEntity, FrenchNameMetadataEntity, QAfterSortBy>
   thenByLastUpdatedDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'lastUpdated', Sort.desc);
+      return query.addSortBy(1, sort: Sort.desc);
     });
   }
 }
@@ -1392,31 +1368,69 @@ extension FrenchNameMetadataEntityQueryWhereDistinct
           FrenchNameMetadataEntity,
           QDistinct
         > {
-  QueryBuilder<FrenchNameMetadataEntity, FrenchNameMetadataEntity, QDistinct>
+  QueryBuilder<
+    FrenchNameMetadataEntity,
+    FrenchNameMetadataEntity,
+    QAfterDistinct
+  >
   distinctByLastUpdated() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'lastUpdated');
+      return query.addDistinctBy(1);
     });
   }
 }
 
-extension FrenchNameMetadataEntityQueryProperty
+extension FrenchNameMetadataEntityQueryProperty1
     on
         QueryBuilder<
           FrenchNameMetadataEntity,
           FrenchNameMetadataEntity,
-          QQueryProperty
+          QProperty
         > {
-  QueryBuilder<FrenchNameMetadataEntity, int, QQueryOperations> idProperty() {
+  QueryBuilder<FrenchNameMetadataEntity, int, QAfterProperty> idProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'id');
+      return query.addProperty(0);
     });
   }
 
-  QueryBuilder<FrenchNameMetadataEntity, DateTime, QQueryOperations>
+  QueryBuilder<FrenchNameMetadataEntity, DateTime, QAfterProperty>
   lastUpdatedProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'lastUpdated');
+      return query.addProperty(1);
+    });
+  }
+}
+
+extension FrenchNameMetadataEntityQueryProperty2<R>
+    on QueryBuilder<FrenchNameMetadataEntity, R, QAfterProperty> {
+  QueryBuilder<FrenchNameMetadataEntity, (R, int), QAfterProperty>
+  idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(0);
+    });
+  }
+
+  QueryBuilder<FrenchNameMetadataEntity, (R, DateTime), QAfterProperty>
+  lastUpdatedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(1);
+    });
+  }
+}
+
+extension FrenchNameMetadataEntityQueryProperty3<R1, R2>
+    on QueryBuilder<FrenchNameMetadataEntity, (R1, R2), QAfterProperty> {
+  QueryBuilder<FrenchNameMetadataEntity, (R1, R2, int), QOperations>
+  idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(0);
+    });
+  }
+
+  QueryBuilder<FrenchNameMetadataEntity, (R1, R2, DateTime), QOperations>
+  lastUpdatedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(1);
     });
   }
 }

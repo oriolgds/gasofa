@@ -1,10 +1,10 @@
-import 'package:isar_community/isar.dart';
+import 'package:isar_plus/isar_plus.dart';
 
 part 'discount_plan.g.dart';
 
 @collection
 class DiscountPlan {
-  Id id = Isar.autoIncrement;
+  int id = 0;
 
   final String operatorName;
   final String planName;

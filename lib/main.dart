@@ -24,7 +24,9 @@ import 'services/widget_sync_service.dart';
 void main() async {
   HttpOverrides.global = GlobalHttpOverrides();
   WidgetsFlutterBinding.ensureInitialized();
-  HomeWidget.registerInteractivityCallback(interactiveCallback);
+  if (!kIsWeb) {
+    HomeWidget.registerInteractivityCallback(interactiveCallback);
+  }
   await EasyLocalization.ensureInitialized();
   // 1. Inicializar Firebase
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);

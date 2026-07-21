@@ -1,16 +1,16 @@
-import 'package:isar_community/isar.dart';
+import 'package:isar_plus/isar_plus.dart';
 
 part 'eu_stat.g.dart';
 
 @collection
 class EuStat {
-  Id id = Isar.autoIncrement;
+  int id = 0;
 
-  @Index(composite: [CompositeIndex('hasTaxes')])
   final String countryName;
 
   final double gasoline95Price; // Price per liter in EUR
   final double dieselPrice; // Price per liter in EUR
+  @Index(composite: ['countryName'])
   final bool hasTaxes;
   final String reportDate;
 

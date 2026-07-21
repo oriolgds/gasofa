@@ -12,16 +12,16 @@
 /// is highly effective at eliminating redundant API calls.
 library;
 
-import 'package:isar_community/isar.dart';
+import 'package:isar_plus/isar_plus.dart';
 
 part 'history_cache_entity.g.dart';
 
 @collection
 class HistoryCacheEntity {
-  Id id = Isar.autoIncrement;
+  int id = 0;
 
   /// Composite unique key: "stationId_interval" e.g. "12345_month3"
-  @Index(unique: true, replace: true)
+  @Index(unique: true)
   late String cacheKey;
 
   late String stationId;

@@ -1,6 +1,16 @@
 name: Build and Deploy Flutter Web
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'pubspec.yaml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'pubspec.yaml'
   workflow_dispatch:
 
 jobs:
@@ -39,15 +49,25 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Create .env from template
-        run: cp .env.example .env
+      - name: Create .env file
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: echo "$ENV_FILE" > .env
 
       - name: Build Flutter Web
         run: flutter build web --release
 
       - name: Deploy to Cloudflare Pages
+        id: deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy build/web --project-name=gasofapp
+
+      - name: Add Deployment Summary
+        if: steps.deploy.outcome == 'success'
+        run: |
+          echo "### 🚀 Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- **Deployment URL:** ${{ steps.deploy.outputs.deployment-url }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Alias URL:** ${{ steps.deploy.outputs.pages-deployment-alias-url }}" >> $GITHUB_STEP_SUMMARY

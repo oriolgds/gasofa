@@ -1,4 +1,4 @@
-import 'package:isar_community/isar.dart';
+import 'package:isar_plus/isar_plus.dart';
 
 part 'brand_entity.g.dart';
 
@@ -6,9 +6,9 @@ part 'brand_entity.g.dart';
 /// and keywords for matching against station names.
 @collection
 class BrandEntity {
-  Id id = Isar.autoIncrement;
+  int id = 0;
 
-  @Index(unique: true, replace: true)
+  @Index(unique: true)
   late String brandId;
 
   /// The fully resolved URL to downlaod the logo image

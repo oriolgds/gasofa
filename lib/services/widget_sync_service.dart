@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -18,6 +19,7 @@ import '../services/adapters/uk_adapter.dart';
 
 @pragma('vm:entry-point')
 Future<void> interactiveCallback(Uri? uri) async {
+  if (kIsWeb) return;
   if (uri?.host == 'refresh') {
     try {
       WidgetsFlutterBinding.ensureInitialized();
@@ -113,6 +115,7 @@ class WidgetSyncService {
     required String localizedFuelName,
     required PriceCategory Function(GasStation) getCategoryForStation,
   }) async {
+    if (kIsWeb) return;
     try {
       // 1. Take all favorites for scrollable view
       final topFavorites = favoriteStations;

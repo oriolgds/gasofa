@@ -1,4 +1,4 @@
-import 'package:isar_community/isar.dart';
+import 'package:isar_plus/isar_plus.dart';
 import 'gas_station.dart';
 import 'fuel_type.dart';
 import 'country.dart';
@@ -7,9 +7,9 @@ part 'station_entity.g.dart';
 
 @collection
 class StationEntity {
-  Id id = Isar.autoIncrement;
+  int id = 0;
 
-  @Index(unique: true, replace: true)
+  @Index(unique: true)
   late String ideess;
 
   late String name;
@@ -24,10 +24,8 @@ class StationEntity {
   @Index()
   late String province;
 
-  @Index()
   late double latitude;
 
-  @Index()
   late double longitude;
 
   late String schedule;

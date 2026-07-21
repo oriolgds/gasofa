@@ -3,1130 +3,483 @@
 part of 'station_entity.dart';
 
 // **************************************************************************
-// IsarCollectionGenerator
+// _IsarCollectionGenerator
 // **************************************************************************
 
 // coverage:ignore-file
-// ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types
+// ignore_for_file: duplicate_ignore, invalid_use_of_protected_member, lines_longer_than_80_chars, constant_identifier_names, avoid_js_rounded_ints, no_leading_underscores_for_local_identifiers, require_trailing_commas, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_in_if_null_operators, library_private_types_in_public_api, prefer_const_constructors
+// ignore_for_file: type=lint
 
 extension GetStationEntityCollection on Isar {
-  IsarCollection<StationEntity> get stationEntitys => this.collection();
+  IsarCollection<int, StationEntity> get stationEntitys => this.collection();
 }
 
-const StationEntitySchema = CollectionSchema(
-  name: r'StationEntity',
-  id: -8340744117668150026,
-  properties: {
-    r'address': PropertySchema(id: 0, name: r'address', type: IsarType.string),
-    r'countryCode': PropertySchema(
-      id: 1,
-      name: r'countryCode',
-      type: IsarType.string,
-    ),
-    r'ideess': PropertySchema(id: 2, name: r'ideess', type: IsarType.string),
-    r'latitude': PropertySchema(
-      id: 3,
-      name: r'latitude',
-      type: IsarType.double,
-    ),
-    r'locality': PropertySchema(
-      id: 4,
-      name: r'locality',
-      type: IsarType.string,
-    ),
-    r'longitude': PropertySchema(
-      id: 5,
-      name: r'longitude',
-      type: IsarType.double,
-    ),
-    r'municipality': PropertySchema(
-      id: 6,
-      name: r'municipality',
-      type: IsarType.string,
-    ),
-    r'municipioId': PropertySchema(
-      id: 7,
-      name: r'municipioId',
-      type: IsarType.string,
-    ),
-    r'name': PropertySchema(id: 8, name: r'name', type: IsarType.string),
-    r'postalCode': PropertySchema(
-      id: 9,
-      name: r'postalCode',
-      type: IsarType.string,
-    ),
-    r'prices': PropertySchema(
-      id: 10,
-      name: r'prices',
-      type: IsarType.doubleList,
-    ),
-    r'province': PropertySchema(
-      id: 11,
-      name: r'province',
-      type: IsarType.string,
-    ),
-    r'schedule': PropertySchema(
-      id: 12,
-      name: r'schedule',
-      type: IsarType.string,
-    ),
-  },
-
-  estimateSize: _stationEntityEstimateSize,
-  serialize: _stationEntitySerialize,
-  deserialize: _stationEntityDeserialize,
-  deserializeProp: _stationEntityDeserializeProp,
-  idName: r'id',
-  indexes: {
-    r'ideess': IndexSchema(
-      id: -6781880700407169045,
-      name: r'ideess',
-      unique: true,
-      replace: true,
-      properties: [
-        IndexPropertySchema(
-          name: r'ideess',
-          type: IndexType.hash,
-          caseSensitive: true,
-        ),
-      ],
-    ),
-    r'province': IndexSchema(
-      id: -6035047385865569949,
-      name: r'province',
-      unique: false,
-      replace: false,
-      properties: [
-        IndexPropertySchema(
-          name: r'province',
-          type: IndexType.hash,
-          caseSensitive: true,
-        ),
-      ],
-    ),
-    r'latitude': IndexSchema(
-      id: 2839588665230214757,
-      name: r'latitude',
-      unique: false,
-      replace: false,
-      properties: [
-        IndexPropertySchema(
-          name: r'latitude',
-          type: IndexType.value,
-          caseSensitive: false,
-        ),
-      ],
-    ),
-    r'longitude': IndexSchema(
-      id: -7076447437327017580,
-      name: r'longitude',
-      unique: false,
-      replace: false,
-      properties: [
-        IndexPropertySchema(
-          name: r'longitude',
-          type: IndexType.value,
-          caseSensitive: false,
-        ),
-      ],
-    ),
-    r'countryCode': IndexSchema(
-      id: -6124957146481819559,
-      name: r'countryCode',
-      unique: false,
-      replace: false,
-      properties: [
-        IndexPropertySchema(
-          name: r'countryCode',
-          type: IndexType.hash,
-          caseSensitive: true,
-        ),
-      ],
-    ),
-  },
-  links: {},
-  embeddedSchemas: {},
-
-  getId: _stationEntityGetId,
-  getLinks: _stationEntityGetLinks,
-  attach: _stationEntityAttach,
-  version: '3.3.2',
+final StationEntitySchema = IsarGeneratedSchema(
+  schema: IsarSchema(
+    name: 'StationEntity',
+    idName: 'id',
+    embedded: false,
+    properties: [
+      IsarPropertySchema(name: 'ideess', type: IsarType.string),
+      IsarPropertySchema(name: 'name', type: IsarType.string),
+      IsarPropertySchema(name: 'address', type: IsarType.string),
+      IsarPropertySchema(name: 'postalCode', type: IsarType.string),
+      IsarPropertySchema(name: 'locality', type: IsarType.string),
+      IsarPropertySchema(name: 'municipality', type: IsarType.string),
+      IsarPropertySchema(name: 'municipioId', type: IsarType.string),
+      IsarPropertySchema(name: 'province', type: IsarType.string),
+      IsarPropertySchema(name: 'latitude', type: IsarType.double),
+      IsarPropertySchema(name: 'longitude', type: IsarType.double),
+      IsarPropertySchema(name: 'schedule', type: IsarType.string),
+      IsarPropertySchema(name: 'prices', type: IsarType.doubleList),
+      IsarPropertySchema(name: 'countryCode', type: IsarType.string),
+    ],
+    indexes: [
+      IsarIndexSchema(
+        name: 'ideess',
+        properties: ["ideess"],
+        unique: true,
+        hash: false,
+      ),
+      IsarIndexSchema(
+        name: 'province',
+        properties: ["province"],
+        unique: false,
+        hash: false,
+      ),
+      IsarIndexSchema(
+        name: 'countryCode',
+        properties: ["countryCode"],
+        unique: false,
+        hash: false,
+      ),
+    ],
+  ),
+  converter: IsarObjectConverter<int, StationEntity>(
+    serialize: serializeStationEntity,
+    deserialize: deserializeStationEntity,
+    deserializeProperty: deserializeStationEntityProp,
+  ),
+  getEmbeddedSchemas: () => [],
 );
 
-int _stationEntityEstimateSize(
-  StationEntity object,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  var bytesCount = offsets.last;
-  bytesCount += 3 + object.address.length * 3;
-  bytesCount += 3 + object.countryCode.length * 3;
-  bytesCount += 3 + object.ideess.length * 3;
-  bytesCount += 3 + object.locality.length * 3;
-  bytesCount += 3 + object.municipality.length * 3;
-  bytesCount += 3 + object.municipioId.length * 3;
-  bytesCount += 3 + object.name.length * 3;
-  bytesCount += 3 + object.postalCode.length * 3;
-  bytesCount += 3 + object.prices.length * 8;
-  bytesCount += 3 + object.province.length * 3;
-  bytesCount += 3 + object.schedule.length * 3;
-  return bytesCount;
-}
-
-void _stationEntitySerialize(
-  StationEntity object,
-  IsarWriter writer,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  writer.writeString(offsets[0], object.address);
-  writer.writeString(offsets[1], object.countryCode);
-  writer.writeString(offsets[2], object.ideess);
-  writer.writeDouble(offsets[3], object.latitude);
-  writer.writeString(offsets[4], object.locality);
-  writer.writeDouble(offsets[5], object.longitude);
-  writer.writeString(offsets[6], object.municipality);
-  writer.writeString(offsets[7], object.municipioId);
-  writer.writeString(offsets[8], object.name);
-  writer.writeString(offsets[9], object.postalCode);
-  writer.writeDoubleList(offsets[10], object.prices);
-  writer.writeString(offsets[11], object.province);
-  writer.writeString(offsets[12], object.schedule);
-}
-
-StationEntity _stationEntityDeserialize(
-  Id id,
-  IsarReader reader,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  final object = StationEntity();
-  object.address = reader.readString(offsets[0]);
-  object.countryCode = reader.readString(offsets[1]);
-  object.id = id;
-  object.ideess = reader.readString(offsets[2]);
-  object.latitude = reader.readDouble(offsets[3]);
-  object.locality = reader.readString(offsets[4]);
-  object.longitude = reader.readDouble(offsets[5]);
-  object.municipality = reader.readString(offsets[6]);
-  object.municipioId = reader.readString(offsets[7]);
-  object.name = reader.readString(offsets[8]);
-  object.postalCode = reader.readString(offsets[9]);
-  object.prices = reader.readDoubleOrNullList(offsets[10]) ?? [];
-  object.province = reader.readString(offsets[11]);
-  object.schedule = reader.readString(offsets[12]);
-  return object;
-}
-
-P _stationEntityDeserializeProp<P>(
-  IsarReader reader,
-  int propertyId,
-  int offset,
-  Map<Type, List<int>> allOffsets,
-) {
-  switch (propertyId) {
-    case 0:
-      return (reader.readString(offset)) as P;
-    case 1:
-      return (reader.readString(offset)) as P;
-    case 2:
-      return (reader.readString(offset)) as P;
-    case 3:
-      return (reader.readDouble(offset)) as P;
-    case 4:
-      return (reader.readString(offset)) as P;
-    case 5:
-      return (reader.readDouble(offset)) as P;
-    case 6:
-      return (reader.readString(offset)) as P;
-    case 7:
-      return (reader.readString(offset)) as P;
-    case 8:
-      return (reader.readString(offset)) as P;
-    case 9:
-      return (reader.readString(offset)) as P;
-    case 10:
-      return (reader.readDoubleOrNullList(offset) ?? []) as P;
-    case 11:
-      return (reader.readString(offset)) as P;
-    case 12:
-      return (reader.readString(offset)) as P;
-    default:
-      throw IsarError('Unknown property with id $propertyId');
+@isarProtected
+int serializeStationEntity(IsarWriter writer, StationEntity object) {
+  IsarCore.writeString(writer, 1, object.ideess);
+  IsarCore.writeString(writer, 2, object.name);
+  IsarCore.writeString(writer, 3, object.address);
+  IsarCore.writeString(writer, 4, object.postalCode);
+  IsarCore.writeString(writer, 5, object.locality);
+  IsarCore.writeString(writer, 6, object.municipality);
+  IsarCore.writeString(writer, 7, object.municipioId);
+  IsarCore.writeString(writer, 8, object.province);
+  IsarCore.writeDouble(writer, 9, object.latitude);
+  IsarCore.writeDouble(writer, 10, object.longitude);
+  IsarCore.writeString(writer, 11, object.schedule);
+  {
+    final list = object.prices;
+    final listWriter = IsarCore.beginList(writer, 12, list.length);
+    for (var i = 0; i < list.length; i++) {
+      IsarCore.writeDouble(listWriter, i, list[i] ?? double.nan);
+    }
+    IsarCore.endList(writer, listWriter);
   }
-}
-
-Id _stationEntityGetId(StationEntity object) {
+  IsarCore.writeString(writer, 13, object.countryCode);
   return object.id;
 }
 
-List<IsarLinkBase<dynamic>> _stationEntityGetLinks(StationEntity object) {
-  return [];
+@isarProtected
+StationEntity deserializeStationEntity(IsarReader reader) {
+  final object = StationEntity();
+  object.id = IsarCore.readId(reader);
+  object.ideess = IsarCore.readString(reader, 1) ?? '';
+  object.name = IsarCore.readString(reader, 2) ?? '';
+  object.address = IsarCore.readString(reader, 3) ?? '';
+  object.postalCode = IsarCore.readString(reader, 4) ?? '';
+  object.locality = IsarCore.readString(reader, 5) ?? '';
+  object.municipality = IsarCore.readString(reader, 6) ?? '';
+  object.municipioId = IsarCore.readString(reader, 7) ?? '';
+  object.province = IsarCore.readString(reader, 8) ?? '';
+  object.latitude = IsarCore.readDouble(reader, 9);
+  object.longitude = IsarCore.readDouble(reader, 10);
+  object.schedule = IsarCore.readString(reader, 11) ?? '';
+  {
+    final length = IsarCore.readList(reader, 12, IsarCore.readerPtrPtr);
+    {
+      final reader = IsarCore.readerPtr;
+      if (reader.isNull) {
+        object.prices = const <double?>[];
+      } else {
+        final list = List<double?>.filled(length, null, growable: true);
+        for (var i = 0; i < length; i++) {
+          {
+            final value = IsarCore.readDouble(reader, i);
+            if (value.isNaN) {
+              list[i] = null;
+            } else {
+              list[i] = value;
+            }
+          }
+        }
+        IsarCore.freeReader(reader);
+        object.prices = list;
+      }
+    }
+  }
+  object.countryCode = IsarCore.readString(reader, 13) ?? '';
+  return object;
 }
 
-void _stationEntityAttach(
-  IsarCollection<dynamic> col,
-  Id id,
-  StationEntity object,
-) {
-  object.id = id;
-}
-
-extension StationEntityByIndex on IsarCollection<StationEntity> {
-  Future<StationEntity?> getByIdeess(String ideess) {
-    return getByIndex(r'ideess', [ideess]);
-  }
-
-  StationEntity? getByIdeessSync(String ideess) {
-    return getByIndexSync(r'ideess', [ideess]);
-  }
-
-  Future<bool> deleteByIdeess(String ideess) {
-    return deleteByIndex(r'ideess', [ideess]);
-  }
-
-  bool deleteByIdeessSync(String ideess) {
-    return deleteByIndexSync(r'ideess', [ideess]);
-  }
-
-  Future<List<StationEntity?>> getAllByIdeess(List<String> ideessValues) {
-    final values = ideessValues.map((e) => [e]).toList();
-    return getAllByIndex(r'ideess', values);
-  }
-
-  List<StationEntity?> getAllByIdeessSync(List<String> ideessValues) {
-    final values = ideessValues.map((e) => [e]).toList();
-    return getAllByIndexSync(r'ideess', values);
-  }
-
-  Future<int> deleteAllByIdeess(List<String> ideessValues) {
-    final values = ideessValues.map((e) => [e]).toList();
-    return deleteAllByIndex(r'ideess', values);
-  }
-
-  int deleteAllByIdeessSync(List<String> ideessValues) {
-    final values = ideessValues.map((e) => [e]).toList();
-    return deleteAllByIndexSync(r'ideess', values);
-  }
-
-  Future<Id> putByIdeess(StationEntity object) {
-    return putByIndex(r'ideess', object);
-  }
-
-  Id putByIdeessSync(StationEntity object, {bool saveLinks = true}) {
-    return putByIndexSync(r'ideess', object, saveLinks: saveLinks);
-  }
-
-  Future<List<Id>> putAllByIdeess(List<StationEntity> objects) {
-    return putAllByIndex(r'ideess', objects);
-  }
-
-  List<Id> putAllByIdeessSync(
-    List<StationEntity> objects, {
-    bool saveLinks = true,
-  }) {
-    return putAllByIndexSync(r'ideess', objects, saveLinks: saveLinks);
+@isarProtected
+dynamic deserializeStationEntityProp(IsarReader reader, int property) {
+  switch (property) {
+    case 0:
+      return IsarCore.readId(reader);
+    case 1:
+      return IsarCore.readString(reader, 1) ?? '';
+    case 2:
+      return IsarCore.readString(reader, 2) ?? '';
+    case 3:
+      return IsarCore.readString(reader, 3) ?? '';
+    case 4:
+      return IsarCore.readString(reader, 4) ?? '';
+    case 5:
+      return IsarCore.readString(reader, 5) ?? '';
+    case 6:
+      return IsarCore.readString(reader, 6) ?? '';
+    case 7:
+      return IsarCore.readString(reader, 7) ?? '';
+    case 8:
+      return IsarCore.readString(reader, 8) ?? '';
+    case 9:
+      return IsarCore.readDouble(reader, 9);
+    case 10:
+      return IsarCore.readDouble(reader, 10);
+    case 11:
+      return IsarCore.readString(reader, 11) ?? '';
+    case 12:
+      {
+        final length = IsarCore.readList(reader, 12, IsarCore.readerPtrPtr);
+        {
+          final reader = IsarCore.readerPtr;
+          if (reader.isNull) {
+            return const <double?>[];
+          } else {
+            final list = List<double?>.filled(length, null, growable: true);
+            for (var i = 0; i < length; i++) {
+              {
+                final value = IsarCore.readDouble(reader, i);
+                if (value.isNaN) {
+                  list[i] = null;
+                } else {
+                  list[i] = value;
+                }
+              }
+            }
+            IsarCore.freeReader(reader);
+            return list;
+          }
+        }
+      }
+    case 13:
+      return IsarCore.readString(reader, 13) ?? '';
+    default:
+      throw ArgumentError('Unknown property: $property');
   }
 }
 
-extension StationEntityQueryWhereSort
-    on QueryBuilder<StationEntity, StationEntity, QWhere> {
-  QueryBuilder<StationEntity, StationEntity, QAfterWhere> anyId() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(const IdWhereClause.any());
-    });
-  }
+sealed class _StationEntityUpdate {
+  bool call({
+    required int id,
+    String? ideess,
+    String? name,
+    String? address,
+    String? postalCode,
+    String? locality,
+    String? municipality,
+    String? municipioId,
+    String? province,
+    double? latitude,
+    double? longitude,
+    String? schedule,
+    String? countryCode,
+  });
+}
 
-  QueryBuilder<StationEntity, StationEntity, QAfterWhere> anyLatitude() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        const IndexWhereClause.any(indexName: r'latitude'),
-      );
-    });
-  }
+class _StationEntityUpdateImpl implements _StationEntityUpdate {
+  const _StationEntityUpdateImpl(this.collection);
 
-  QueryBuilder<StationEntity, StationEntity, QAfterWhere> anyLongitude() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        const IndexWhereClause.any(indexName: r'longitude'),
-      );
+  final IsarCollection<int, StationEntity> collection;
+
+  @override
+  bool call({
+    required int id,
+    Object? ideess = ignore,
+    Object? name = ignore,
+    Object? address = ignore,
+    Object? postalCode = ignore,
+    Object? locality = ignore,
+    Object? municipality = ignore,
+    Object? municipioId = ignore,
+    Object? province = ignore,
+    Object? latitude = ignore,
+    Object? longitude = ignore,
+    Object? schedule = ignore,
+    Object? countryCode = ignore,
+  }) {
+    return collection.updateProperties(
+          [id],
+          {
+            if (ideess != ignore) 1: ideess as String?,
+            if (name != ignore) 2: name as String?,
+            if (address != ignore) 3: address as String?,
+            if (postalCode != ignore) 4: postalCode as String?,
+            if (locality != ignore) 5: locality as String?,
+            if (municipality != ignore) 6: municipality as String?,
+            if (municipioId != ignore) 7: municipioId as String?,
+            if (province != ignore) 8: province as String?,
+            if (latitude != ignore) 9: latitude as double?,
+            if (longitude != ignore) 10: longitude as double?,
+            if (schedule != ignore) 11: schedule as String?,
+            if (countryCode != ignore) 13: countryCode as String?,
+          },
+        ) >
+        0;
+  }
+}
+
+sealed class _StationEntityUpdateAll {
+  int call({
+    required List<int> id,
+    String? ideess,
+    String? name,
+    String? address,
+    String? postalCode,
+    String? locality,
+    String? municipality,
+    String? municipioId,
+    String? province,
+    double? latitude,
+    double? longitude,
+    String? schedule,
+    String? countryCode,
+  });
+}
+
+class _StationEntityUpdateAllImpl implements _StationEntityUpdateAll {
+  const _StationEntityUpdateAllImpl(this.collection);
+
+  final IsarCollection<int, StationEntity> collection;
+
+  @override
+  int call({
+    required List<int> id,
+    Object? ideess = ignore,
+    Object? name = ignore,
+    Object? address = ignore,
+    Object? postalCode = ignore,
+    Object? locality = ignore,
+    Object? municipality = ignore,
+    Object? municipioId = ignore,
+    Object? province = ignore,
+    Object? latitude = ignore,
+    Object? longitude = ignore,
+    Object? schedule = ignore,
+    Object? countryCode = ignore,
+  }) {
+    return collection.updateProperties(id, {
+      if (ideess != ignore) 1: ideess as String?,
+      if (name != ignore) 2: name as String?,
+      if (address != ignore) 3: address as String?,
+      if (postalCode != ignore) 4: postalCode as String?,
+      if (locality != ignore) 5: locality as String?,
+      if (municipality != ignore) 6: municipality as String?,
+      if (municipioId != ignore) 7: municipioId as String?,
+      if (province != ignore) 8: province as String?,
+      if (latitude != ignore) 9: latitude as double?,
+      if (longitude != ignore) 10: longitude as double?,
+      if (schedule != ignore) 11: schedule as String?,
+      if (countryCode != ignore) 13: countryCode as String?,
     });
   }
 }
 
-extension StationEntityQueryWhere
-    on QueryBuilder<StationEntity, StationEntity, QWhereClause> {
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause> idEqualTo(
-    Id id,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IdWhereClause.between(lower: id, upper: id));
-    });
-  }
+extension StationEntityUpdate on IsarCollection<int, StationEntity> {
+  _StationEntityUpdate get update => _StationEntityUpdateImpl(this);
 
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause> idNotEqualTo(
-    Id id,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IdWhereClause.lessThan(upper: id, includeUpper: false),
-            )
-            .addWhereClause(
-              IdWhereClause.greaterThan(lower: id, includeLower: false),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IdWhereClause.greaterThan(lower: id, includeLower: false),
-            )
-            .addWhereClause(
-              IdWhereClause.lessThan(upper: id, includeUpper: false),
-            );
-      }
-    });
-  }
+  _StationEntityUpdateAll get updateAll => _StationEntityUpdateAllImpl(this);
+}
 
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause> idGreaterThan(
-    Id id, {
-    bool include = false,
+sealed class _StationEntityQueryUpdate {
+  int call({
+    String? ideess,
+    String? name,
+    String? address,
+    String? postalCode,
+    String? locality,
+    String? municipality,
+    String? municipioId,
+    String? province,
+    double? latitude,
+    double? longitude,
+    String? schedule,
+    String? countryCode,
+  });
+}
+
+class _StationEntityQueryUpdateImpl implements _StationEntityQueryUpdate {
+  const _StationEntityQueryUpdateImpl(this.query, {this.limit});
+
+  final IsarQuery<StationEntity> query;
+  final int? limit;
+
+  @override
+  int call({
+    Object? ideess = ignore,
+    Object? name = ignore,
+    Object? address = ignore,
+    Object? postalCode = ignore,
+    Object? locality = ignore,
+    Object? municipality = ignore,
+    Object? municipioId = ignore,
+    Object? province = ignore,
+    Object? latitude = ignore,
+    Object? longitude = ignore,
+    Object? schedule = ignore,
+    Object? countryCode = ignore,
   }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.greaterThan(lower: id, includeLower: include),
-      );
+    return query.updateProperties(limit: limit, {
+      if (ideess != ignore) 1: ideess as String?,
+      if (name != ignore) 2: name as String?,
+      if (address != ignore) 3: address as String?,
+      if (postalCode != ignore) 4: postalCode as String?,
+      if (locality != ignore) 5: locality as String?,
+      if (municipality != ignore) 6: municipality as String?,
+      if (municipioId != ignore) 7: municipioId as String?,
+      if (province != ignore) 8: province as String?,
+      if (latitude != ignore) 9: latitude as double?,
+      if (longitude != ignore) 10: longitude as double?,
+      if (schedule != ignore) 11: schedule as String?,
+      if (countryCode != ignore) 13: countryCode as String?,
     });
   }
+}
 
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause> idLessThan(
-    Id id, {
-    bool include = false,
+extension StationEntityQueryUpdate on IsarQuery<StationEntity> {
+  _StationEntityQueryUpdate get updateFirst =>
+      _StationEntityQueryUpdateImpl(this, limit: 1);
+
+  _StationEntityQueryUpdate get updateAll =>
+      _StationEntityQueryUpdateImpl(this);
+}
+
+class _StationEntityQueryBuilderUpdateImpl
+    implements _StationEntityQueryUpdate {
+  const _StationEntityQueryBuilderUpdateImpl(this.query, {this.limit});
+
+  final QueryBuilder<StationEntity, StationEntity, QOperations> query;
+  final int? limit;
+
+  @override
+  int call({
+    Object? ideess = ignore,
+    Object? name = ignore,
+    Object? address = ignore,
+    Object? postalCode = ignore,
+    Object? locality = ignore,
+    Object? municipality = ignore,
+    Object? municipioId = ignore,
+    Object? province = ignore,
+    Object? latitude = ignore,
+    Object? longitude = ignore,
+    Object? schedule = ignore,
+    Object? countryCode = ignore,
   }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.lessThan(upper: id, includeUpper: include),
-      );
-    });
+    final q = query.build();
+    try {
+      return q.updateProperties(limit: limit, {
+        if (ideess != ignore) 1: ideess as String?,
+        if (name != ignore) 2: name as String?,
+        if (address != ignore) 3: address as String?,
+        if (postalCode != ignore) 4: postalCode as String?,
+        if (locality != ignore) 5: locality as String?,
+        if (municipality != ignore) 6: municipality as String?,
+        if (municipioId != ignore) 7: municipioId as String?,
+        if (province != ignore) 8: province as String?,
+        if (latitude != ignore) 9: latitude as double?,
+        if (longitude != ignore) 10: longitude as double?,
+        if (schedule != ignore) 11: schedule as String?,
+        if (countryCode != ignore) 13: countryCode as String?,
+      });
+    } finally {
+      q.close();
+    }
   }
+}
 
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause> idBetween(
-    Id lowerId,
-    Id upperId, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IdWhereClause.between(
-          lower: lowerId,
-          includeLower: includeLower,
-          upper: upperId,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
+extension StationEntityQueryBuilderUpdate
+    on QueryBuilder<StationEntity, StationEntity, QOperations> {
+  _StationEntityQueryUpdate get updateFirst =>
+      _StationEntityQueryBuilderUpdateImpl(this, limit: 1);
 
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause> ideessEqualTo(
-    String ideess,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.equalTo(indexName: r'ideess', value: [ideess]),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  ideessNotEqualTo(String ideess) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'ideess',
-                lower: [],
-                upper: [ideess],
-                includeUpper: false,
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'ideess',
-                lower: [ideess],
-                includeLower: false,
-                upper: [],
-              ),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'ideess',
-                lower: [ideess],
-                includeLower: false,
-                upper: [],
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'ideess',
-                lower: [],
-                upper: [ideess],
-                includeUpper: false,
-              ),
-            );
-      }
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause> provinceEqualTo(
-    String province,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.equalTo(indexName: r'province', value: [province]),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  provinceNotEqualTo(String province) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'province',
-                lower: [],
-                upper: [province],
-                includeUpper: false,
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'province',
-                lower: [province],
-                includeLower: false,
-                upper: [],
-              ),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'province',
-                lower: [province],
-                includeLower: false,
-                upper: [],
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'province',
-                lower: [],
-                upper: [province],
-                includeUpper: false,
-              ),
-            );
-      }
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause> latitudeEqualTo(
-    double latitude,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.equalTo(indexName: r'latitude', value: [latitude]),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  latitudeNotEqualTo(double latitude) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'latitude',
-                lower: [],
-                upper: [latitude],
-                includeUpper: false,
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'latitude',
-                lower: [latitude],
-                includeLower: false,
-                upper: [],
-              ),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'latitude',
-                lower: [latitude],
-                includeLower: false,
-                upper: [],
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'latitude',
-                lower: [],
-                upper: [latitude],
-                includeUpper: false,
-              ),
-            );
-      }
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  latitudeGreaterThan(double latitude, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'latitude',
-          lower: [latitude],
-          includeLower: include,
-          upper: [],
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  latitudeLessThan(double latitude, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'latitude',
-          lower: [],
-          upper: [latitude],
-          includeUpper: include,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause> latitudeBetween(
-    double lowerLatitude,
-    double upperLatitude, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'latitude',
-          lower: [lowerLatitude],
-          includeLower: includeLower,
-          upper: [upperLatitude],
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  longitudeEqualTo(double longitude) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.equalTo(indexName: r'longitude', value: [longitude]),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  longitudeNotEqualTo(double longitude) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'longitude',
-                lower: [],
-                upper: [longitude],
-                includeUpper: false,
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'longitude',
-                lower: [longitude],
-                includeLower: false,
-                upper: [],
-              ),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'longitude',
-                lower: [longitude],
-                includeLower: false,
-                upper: [],
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'longitude',
-                lower: [],
-                upper: [longitude],
-                includeUpper: false,
-              ),
-            );
-      }
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  longitudeGreaterThan(double longitude, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'longitude',
-          lower: [longitude],
-          includeLower: include,
-          upper: [],
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  longitudeLessThan(double longitude, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'longitude',
-          lower: [],
-          upper: [longitude],
-          includeUpper: include,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  longitudeBetween(
-    double lowerLongitude,
-    double upperLongitude, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.between(
-          indexName: r'longitude',
-          lower: [lowerLongitude],
-          includeLower: includeLower,
-          upper: [upperLongitude],
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  countryCodeEqualTo(String countryCode) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        IndexWhereClause.equalTo(
-          indexName: r'countryCode',
-          value: [countryCode],
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterWhereClause>
-  countryCodeNotEqualTo(String countryCode) {
-    return QueryBuilder.apply(this, (query) {
-      if (query.whereSort == Sort.asc) {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'countryCode',
-                lower: [],
-                upper: [countryCode],
-                includeUpper: false,
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'countryCode',
-                lower: [countryCode],
-                includeLower: false,
-                upper: [],
-              ),
-            );
-      } else {
-        return query
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'countryCode',
-                lower: [countryCode],
-                includeLower: false,
-                upper: [],
-              ),
-            )
-            .addWhereClause(
-              IndexWhereClause.between(
-                indexName: r'countryCode',
-                lower: [],
-                upper: [countryCode],
-                includeUpper: false,
-              ),
-            );
-      }
-    });
-  }
+  _StationEntityQueryUpdate get updateAll =>
+      _StationEntityQueryBuilderUpdateImpl(this);
 }
 
 extension StationEntityQueryFilter
     on QueryBuilder<StationEntity, StationEntity, QFilterCondition> {
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  addressEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'address',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  addressGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'address',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  addressLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'address',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  addressBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'address',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  addressStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'address',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  addressEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'address',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  addressContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'address',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  addressMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'address',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  addressIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'address', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  addressIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'address', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  countryCodeEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'countryCode',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  countryCodeGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'countryCode',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  countryCodeLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'countryCode',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  countryCodeBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'countryCode',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  countryCodeStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'countryCode',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  countryCodeEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'countryCode',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  countryCodeContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'countryCode',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  countryCodeMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'countryCode',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  countryCodeIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'countryCode', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  countryCodeIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'countryCode', value: ''),
-      );
-    });
-  }
-
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition> idEqualTo(
-    Id value,
+    int value,
   ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'id', value: value),
+        EqualCondition(property: 0, value: value),
       );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  idGreaterThan(Id value, {bool include = false}) {
+  idGreaterThan(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'id',
-          value: value,
-        ),
+        GreaterCondition(property: 0, value: value),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  idGreaterThanOrEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(property: 0, value: value),
       );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition> idLessThan(
-    Id value, {
-    bool include = false,
-  }) {
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(LessCondition(property: 0, value: value));
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  idLessThanOrEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'id',
-          value: value,
-        ),
+        LessOrEqualCondition(property: 0, value: value),
       );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition> idBetween(
-    Id lower,
-    Id upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
+    int lower,
+    int upper,
+  ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'id',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
+        BetweenCondition(property: 0, lower: lower, upper: upper),
       );
     });
   }
@@ -1135,8 +488,17 @@ extension StationEntityQueryFilter
   ideessEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'ideess',
+        EqualCondition(property: 1, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  ideessGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1145,16 +507,11 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  ideessGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  ideessGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'ideess',
+        GreaterOrEqualCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1163,16 +520,20 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  ideessLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  ideessLessThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'ideess',
+        LessCondition(property: 1, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  ideessLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1181,21 +542,13 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  ideessBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
+  ideessBetween(String lower, String upper, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'ideess',
+        BetweenCondition(
+          property: 1,
           lower: lower,
-          includeLower: includeLower,
           upper: upper,
-          includeUpper: includeUpper,
           caseSensitive: caseSensitive,
         ),
       );
@@ -1206,8 +559,8 @@ extension StationEntityQueryFilter
   ideessStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'ideess',
+        StartsWithCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1219,8 +572,8 @@ extension StationEntityQueryFilter
   ideessEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'ideess',
+        EndsWithCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1232,8 +585,8 @@ extension StationEntityQueryFilter
   ideessContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'ideess',
+        ContainsCondition(
+          property: 1,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1245,8 +598,8 @@ extension StationEntityQueryFilter
   ideessMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'ideess',
+        MatchesCondition(
+          property: 1,
           wildcard: pattern,
           caseSensitive: caseSensitive,
         ),
@@ -1258,7 +611,7 @@ extension StationEntityQueryFilter
   ideessIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'ideess', value: ''),
+        const EqualCondition(property: 1, value: ''),
       );
     });
   }
@@ -1267,580 +620,7 @@ extension StationEntityQueryFilter
   ideessIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'ideess', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  latitudeEqualTo(double value, {double epsilon = Query.epsilon}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'latitude',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  latitudeGreaterThan(
-    double value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'latitude',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  latitudeLessThan(
-    double value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'latitude',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  latitudeBetween(
-    double lower,
-    double upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'latitude',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  localityEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'locality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  localityGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'locality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  localityLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'locality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  localityBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'locality',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  localityStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'locality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  localityEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'locality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  localityContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'locality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  localityMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'locality',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  localityIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'locality', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  localityIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'locality', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  longitudeEqualTo(double value, {double epsilon = Query.epsilon}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'longitude',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  longitudeGreaterThan(
-    double value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'longitude',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  longitudeLessThan(
-    double value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'longitude',
-          value: value,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  longitudeBetween(
-    double lower,
-    double upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    double epsilon = Query.epsilon,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'longitude',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-
-          epsilon: epsilon,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipalityEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'municipality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipalityGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'municipality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipalityLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'municipality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipalityBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'municipality',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipalityStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'municipality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipalityEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'municipality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipalityContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'municipality',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipalityMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'municipality',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipalityIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'municipality', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipalityIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'municipality', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipioIdEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'municipioId',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipioIdGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'municipioId',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipioIdLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'municipioId',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipioIdBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'municipioId',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipioIdStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'municipioId',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipioIdEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'municipioId',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipioIdContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'municipioId',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipioIdMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'municipioId',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipioIdIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'municipioId', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  municipioIdIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'municipioId', value: ''),
+        const GreaterCondition(property: 1, value: ''),
       );
     });
   }
@@ -1851,8 +631,17 @@ extension StationEntityQueryFilter
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'name',
+        EqualCondition(property: 2, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  nameGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1861,16 +650,11 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  nameGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  nameGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'name',
+        GreaterOrEqualCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1879,16 +663,20 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  nameLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  nameLessThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'name',
+        LessCondition(property: 2, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  nameLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1899,18 +687,14 @@ extension StationEntityQueryFilter
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition> nameBetween(
     String lower,
     String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'name',
+        BetweenCondition(
+          property: 2,
           lower: lower,
-          includeLower: includeLower,
           upper: upper,
-          includeUpper: includeUpper,
           caseSensitive: caseSensitive,
         ),
       );
@@ -1921,8 +705,8 @@ extension StationEntityQueryFilter
   nameStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'name',
+        StartsWithCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1934,8 +718,8 @@ extension StationEntityQueryFilter
   nameEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'name',
+        EndsWithCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1947,8 +731,8 @@ extension StationEntityQueryFilter
   nameContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'name',
+        ContainsCondition(
+          property: 2,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -1962,8 +746,8 @@ extension StationEntityQueryFilter
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'name',
+        MatchesCondition(
+          property: 2,
           wildcard: pattern,
           caseSensitive: caseSensitive,
         ),
@@ -1975,7 +759,7 @@ extension StationEntityQueryFilter
   nameIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'name', value: ''),
+        const EqualCondition(property: 2, value: ''),
       );
     });
   }
@@ -1984,7 +768,148 @@ extension StationEntityQueryFilter
   nameIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'name', value: ''),
+        const GreaterCondition(property: 2, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 3, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressLessThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 3, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressBetween(String lower, String upper, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 3,
+          lower: lower,
+          upper: upper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        StartsWithCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EndsWithCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        ContainsCondition(
+          property: 3,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        MatchesCondition(
+          property: 3,
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const EqualCondition(property: 3, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  addressIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const GreaterCondition(property: 3, value: ''),
       );
     });
   }
@@ -1993,8 +918,17 @@ extension StationEntityQueryFilter
   postalCodeEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'postalCode',
+        EqualCondition(property: 4, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  postalCodeGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2003,16 +937,11 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  postalCodeGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  postalCodeGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'postalCode',
+        GreaterOrEqualCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2021,16 +950,20 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  postalCodeLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  postalCodeLessThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'postalCode',
+        LessCondition(property: 4, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  postalCodeLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2039,21 +972,13 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  postalCodeBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
+  postalCodeBetween(String lower, String upper, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'postalCode',
+        BetweenCondition(
+          property: 4,
           lower: lower,
-          includeLower: includeLower,
           upper: upper,
-          includeUpper: includeUpper,
           caseSensitive: caseSensitive,
         ),
       );
@@ -2064,8 +989,8 @@ extension StationEntityQueryFilter
   postalCodeStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'postalCode',
+        StartsWithCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2077,8 +1002,8 @@ extension StationEntityQueryFilter
   postalCodeEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'postalCode',
+        EndsWithCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2090,8 +1015,8 @@ extension StationEntityQueryFilter
   postalCodeContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'postalCode',
+        ContainsCondition(
+          property: 4,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2103,8 +1028,8 @@ extension StationEntityQueryFilter
   postalCodeMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'postalCode',
+        MatchesCondition(
+          property: 4,
           wildcard: pattern,
           caseSensitive: caseSensitive,
         ),
@@ -2116,7 +1041,7 @@ extension StationEntityQueryFilter
   postalCodeIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'postalCode', value: ''),
+        const EqualCondition(property: 4, value: ''),
       );
     });
   }
@@ -2125,153 +1050,430 @@ extension StationEntityQueryFilter
   postalCodeIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'postalCode', value: ''),
+        const GreaterCondition(property: 4, value: ''),
       );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesElementIsNull() {
+  localityEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.elementIsNull(property: r'prices'),
+        EqualCondition(property: 5, value: value, caseSensitive: caseSensitive),
       );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesElementIsNotNull() {
+  localityGreaterThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.elementIsNotNull(property: r'prices'),
-      );
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesElementEqualTo(double? value, {double epsilon = Query.epsilon}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'prices',
+        GreaterCondition(
+          property: 5,
           value: value,
-
-          epsilon: epsilon,
+          caseSensitive: caseSensitive,
         ),
       );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesElementGreaterThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
+  localityGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'prices',
+        GreaterOrEqualCondition(
+          property: 5,
           value: value,
-
-          epsilon: epsilon,
+          caseSensitive: caseSensitive,
         ),
       );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesElementLessThan(
-    double? value, {
-    bool include = false,
-    double epsilon = Query.epsilon,
-  }) {
+  localityLessThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'prices',
-          value: value,
+        LessCondition(property: 5, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
 
-          epsilon: epsilon,
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  localityLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 5,
+          value: value,
+          caseSensitive: caseSensitive,
         ),
       );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesElementBetween(
-    double? lower,
-    double? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    double epsilon = Query.epsilon,
-  }) {
+  localityBetween(String lower, String upper, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'prices',
+        BetweenCondition(
+          property: 5,
           lower: lower,
-          includeLower: includeLower,
           upper: upper,
-          includeUpper: includeUpper,
-
-          epsilon: epsilon,
+          caseSensitive: caseSensitive,
         ),
       );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesLengthEqualTo(int length) {
+  localityStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'prices', length, true, length, true);
+      return query.addFilterCondition(
+        StartsWithCondition(
+          property: 5,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesIsEmpty() {
+  localityEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'prices', 0, true, 0, true);
+      return query.addFilterCondition(
+        EndsWithCondition(
+          property: 5,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesIsNotEmpty() {
+  localityContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'prices', 0, false, 999999, true);
+      return query.addFilterCondition(
+        ContainsCondition(
+          property: 5,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesLengthLessThan(int length, {bool include = false}) {
+  localityMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'prices', 0, true, length, include);
+      return query.addFilterCondition(
+        MatchesCondition(
+          property: 5,
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesLengthGreaterThan(int length, {bool include = false}) {
+  localityIsEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'prices', length, include, 999999, true);
+      return query.addFilterCondition(
+        const EqualCondition(property: 5, value: ''),
+      );
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  pricesLengthBetween(
-    int lower,
-    int upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
+  localityIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.listLength(
-        r'prices',
-        lower,
-        includeLower,
-        upper,
-        includeUpper,
+      return query.addFilterCondition(
+        const GreaterCondition(property: 5, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 6, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityLessThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 6, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityBetween(String lower, String upper, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 6,
+          lower: lower,
+          upper: upper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        StartsWithCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EndsWithCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        ContainsCondition(
+          property: 6,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        MatchesCondition(
+          property: 6,
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const EqualCondition(property: 6, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipalityIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const GreaterCondition(property: 6, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 7, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdLessThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 7, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdBetween(String lower, String upper, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 7,
+          lower: lower,
+          upper: upper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        StartsWithCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EndsWithCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        ContainsCondition(
+          property: 7,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        MatchesCondition(
+          property: 7,
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const EqualCondition(property: 7, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  municipioIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const GreaterCondition(property: 7, value: ''),
       );
     });
   }
@@ -2280,8 +1482,17 @@ extension StationEntityQueryFilter
   provinceEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'province',
+        EqualCondition(property: 8, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  provinceGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 8,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2290,16 +1501,11 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  provinceGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  provinceGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'province',
+        GreaterOrEqualCondition(
+          property: 8,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2308,16 +1514,20 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  provinceLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  provinceLessThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'province',
+        LessCondition(property: 8, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  provinceLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 8,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2326,21 +1536,13 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  provinceBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
+  provinceBetween(String lower, String upper, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'province',
+        BetweenCondition(
+          property: 8,
           lower: lower,
-          includeLower: includeLower,
           upper: upper,
-          includeUpper: includeUpper,
           caseSensitive: caseSensitive,
         ),
       );
@@ -2351,8 +1553,8 @@ extension StationEntityQueryFilter
   provinceStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'province',
+        StartsWithCondition(
+          property: 8,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2364,8 +1566,8 @@ extension StationEntityQueryFilter
   provinceEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'province',
+        EndsWithCondition(
+          property: 8,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2377,8 +1579,8 @@ extension StationEntityQueryFilter
   provinceContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'province',
+        ContainsCondition(
+          property: 8,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2390,8 +1592,8 @@ extension StationEntityQueryFilter
   provinceMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'province',
+        MatchesCondition(
+          property: 8,
           wildcard: pattern,
           caseSensitive: caseSensitive,
         ),
@@ -2403,7 +1605,7 @@ extension StationEntityQueryFilter
   provinceIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'province', value: ''),
+        const EqualCondition(property: 8, value: ''),
       );
     });
   }
@@ -2412,7 +1614,141 @@ extension StationEntityQueryFilter
   provinceIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'province', value: ''),
+        const GreaterCondition(property: 8, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  latitudeEqualTo(double value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 9, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  latitudeGreaterThan(double value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(property: 9, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  latitudeGreaterThanOrEqualTo(
+    double value, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(property: 9, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  latitudeLessThan(double value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 9, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  latitudeLessThanOrEqualTo(double value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(property: 9, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  latitudeBetween(
+    double lower,
+    double upper, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 9,
+          lower: lower,
+          upper: upper,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  longitudeEqualTo(double value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 10, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  longitudeGreaterThan(double value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(property: 10, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  longitudeGreaterThanOrEqualTo(
+    double value, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(property: 10, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  longitudeLessThan(double value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 10, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  longitudeLessThanOrEqualTo(double value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(property: 10, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  longitudeBetween(
+    double lower,
+    double upper, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 10,
+          lower: lower,
+          upper: upper,
+
+          epsilon: epsilon,
+        ),
       );
     });
   }
@@ -2421,8 +1757,8 @@ extension StationEntityQueryFilter
   scheduleEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'schedule',
+        EqualCondition(
+          property: 11,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2431,16 +1767,11 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  scheduleGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  scheduleGreaterThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'schedule',
+        GreaterCondition(
+          property: 11,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2449,16 +1780,11 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  scheduleLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  scheduleGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'schedule',
+        GreaterOrEqualCondition(
+          property: 11,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2467,21 +1793,35 @@ extension StationEntityQueryFilter
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
-  scheduleBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
+  scheduleLessThan(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'schedule',
+        LessCondition(property: 11, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  scheduleLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 11,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  scheduleBetween(String lower, String upper, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 11,
           lower: lower,
-          includeLower: includeLower,
           upper: upper,
-          includeUpper: includeUpper,
           caseSensitive: caseSensitive,
         ),
       );
@@ -2492,8 +1832,8 @@ extension StationEntityQueryFilter
   scheduleStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'schedule',
+        StartsWithCondition(
+          property: 11,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2505,8 +1845,8 @@ extension StationEntityQueryFilter
   scheduleEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'schedule',
+        EndsWithCondition(
+          property: 11,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2518,8 +1858,8 @@ extension StationEntityQueryFilter
   scheduleContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'schedule',
+        ContainsCondition(
+          property: 11,
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -2531,8 +1871,8 @@ extension StationEntityQueryFilter
   scheduleMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'schedule',
+        MatchesCondition(
+          property: 11,
           wildcard: pattern,
           caseSensitive: caseSensitive,
         ),
@@ -2544,7 +1884,7 @@ extension StationEntityQueryFilter
   scheduleIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'schedule', value: ''),
+        const EqualCondition(property: 11, value: ''),
       );
     });
   }
@@ -2553,7 +1893,254 @@ extension StationEntityQueryFilter
   scheduleIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'schedule', value: ''),
+        const GreaterCondition(property: 11, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  pricesElementIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const EqualCondition(property: 12, value: null),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  pricesElementIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const GreaterCondition(property: 12, value: null),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  pricesElementEqualTo(double? value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 12, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  pricesElementGreaterThan(double? value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(property: 12, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  pricesElementGreaterThanOrEqualTo(
+    double? value, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(property: 12, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  pricesElementLessThan(double? value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 12, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  pricesElementLessThanOrEqualTo(
+    double? value, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(property: 12, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  pricesElementBetween(
+    double? lower,
+    double? upper, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 12,
+          lower: lower,
+          upper: upper,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  pricesIsEmpty() {
+    return not().pricesIsNotEmpty();
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  pricesIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const GreaterOrEqualCondition(property: 12, value: null),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 13,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeGreaterThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 13,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeGreaterThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 13,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeLessThan(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 13, value: value, caseSensitive: caseSensitive),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeLessThanOrEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 13,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeBetween(String lower, String upper, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 13,
+          lower: lower,
+          upper: upper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        StartsWithCondition(
+          property: 13,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EndsWithCondition(
+          property: 13,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        ContainsCondition(
+          property: 13,
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        MatchesCondition(
+          property: 13,
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const EqualCondition(property: 13, value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterFilterCondition>
+  countryCodeIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const GreaterCondition(property: 13, value: ''),
       );
     });
   }
@@ -2562,520 +2149,769 @@ extension StationEntityQueryFilter
 extension StationEntityQueryObject
     on QueryBuilder<StationEntity, StationEntity, QFilterCondition> {}
 
-extension StationEntityQueryLinks
-    on QueryBuilder<StationEntity, StationEntity, QFilterCondition> {}
-
 extension StationEntityQuerySortBy
     on QueryBuilder<StationEntity, StationEntity, QSortBy> {
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByAddress() {
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortById() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.asc);
+      return query.addSortBy(0);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByAddressDesc() {
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByIdDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.desc);
+      return query.addSortBy(0, sort: Sort.desc);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByCountryCode() {
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByIdeess({
+    bool caseSensitive = true,
+  }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'countryCode', Sort.asc);
+      return query.addSortBy(1, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByIdeessDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(1, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByName({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(2, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByNameDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(2, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByAddress({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByAddressDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByPostalCode({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(4, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByCountryCodeDesc() {
+  sortByPostalCodeDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'countryCode', Sort.desc);
+      return query.addSortBy(4, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByIdeess() {
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByLocality({
+    bool caseSensitive = true,
+  }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'ideess', Sort.asc);
+      return query.addSortBy(5, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByIdeessDesc() {
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByLocalityDesc({
+    bool caseSensitive = true,
+  }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'ideess', Sort.desc);
+      return query.addSortBy(5, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByMunicipality({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(6, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
+  sortByMunicipalityDesc({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(6, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByMunicipioId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(7, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
+  sortByMunicipioIdDesc({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(7, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByProvince({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(8, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByProvinceDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(8, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByLatitude() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'latitude', Sort.asc);
+      return query.addSortBy(9);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
   sortByLatitudeDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'latitude', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByLocality() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'locality', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByLocalityDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'locality', Sort.desc);
+      return query.addSortBy(9, sort: Sort.desc);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByLongitude() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'longitude', Sort.asc);
+      return query.addSortBy(10);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
   sortByLongitudeDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'longitude', Sort.desc);
+      return query.addSortBy(10, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortBySchedule({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(11, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByScheduleDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(11, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByCountryCode({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(13, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByMunicipality() {
+  sortByCountryCodeDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'municipality', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByMunicipalityDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'municipality', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByMunicipioId() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'municipioId', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByMunicipioIdDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'municipioId', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByName() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'name', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByNameDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'name', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByPostalCode() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'postalCode', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByPostalCodeDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'postalCode', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortByProvince() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'province', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByProvinceDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'province', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> sortBySchedule() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'schedule', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  sortByScheduleDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'schedule', Sort.desc);
+      return query.addSortBy(13, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 }
 
 extension StationEntityQuerySortThenBy
     on QueryBuilder<StationEntity, StationEntity, QSortThenBy> {
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByAddress() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByAddressDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'address', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByCountryCode() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'countryCode', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByCountryCodeDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'countryCode', Sort.desc);
-    });
-  }
-
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'id', Sort.asc);
+      return query.addSortBy(0);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByIdDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'id', Sort.desc);
+      return query.addSortBy(0, sort: Sort.desc);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByIdeess() {
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByIdeess({
+    bool caseSensitive = true,
+  }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'ideess', Sort.asc);
+      return query.addSortBy(1, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByIdeessDesc() {
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByIdeessDesc({
+    bool caseSensitive = true,
+  }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'ideess', Sort.desc);
+      return query.addSortBy(1, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByName({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(2, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByNameDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(2, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByAddress({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByAddressDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(3, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByPostalCode({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(4, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
+  thenByPostalCodeDesc({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(4, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByLocality({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(5, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByLocalityDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(5, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByMunicipality({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(6, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
+  thenByMunicipalityDesc({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(6, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByMunicipioId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(7, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
+  thenByMunicipioIdDesc({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(7, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByProvince({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(8, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByProvinceDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(8, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByLatitude() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'latitude', Sort.asc);
+      return query.addSortBy(9);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
   thenByLatitudeDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'latitude', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByLocality() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'locality', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByLocalityDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'locality', Sort.desc);
+      return query.addSortBy(9, sort: Sort.desc);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByLongitude() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'longitude', Sort.asc);
+      return query.addSortBy(10);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
   thenByLongitudeDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'longitude', Sort.desc);
+      return query.addSortBy(10, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenBySchedule({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(11, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByScheduleDesc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(11, sort: Sort.desc, caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByCountryCode({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(13, caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByMunicipality() {
+  thenByCountryCodeDesc({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'municipality', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByMunicipalityDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'municipality', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByMunicipioId() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'municipioId', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByMunicipioIdDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'municipioId', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByName() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'name', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByNameDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'name', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByPostalCode() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'postalCode', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByPostalCodeDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'postalCode', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenByProvince() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'province', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByProvinceDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'province', Sort.desc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy> thenBySchedule() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'schedule', Sort.asc);
-    });
-  }
-
-  QueryBuilder<StationEntity, StationEntity, QAfterSortBy>
-  thenByScheduleDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'schedule', Sort.desc);
+      return query.addSortBy(13, sort: Sort.desc, caseSensitive: caseSensitive);
     });
   }
 }
 
 extension StationEntityQueryWhereDistinct
     on QueryBuilder<StationEntity, StationEntity, QDistinct> {
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByAddress({
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct> distinctByIdeess({
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'address', caseSensitive: caseSensitive);
+      return query.addDistinctBy(1, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByCountryCode({
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct> distinctByName({
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'countryCode', caseSensitive: caseSensitive);
+      return query.addDistinctBy(2, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByIdeess({
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct> distinctByAddress({
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'ideess', caseSensitive: caseSensitive);
+      return query.addDistinctBy(3, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByLatitude() {
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct>
+  distinctByPostalCode({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'latitude');
+      return query.addDistinctBy(4, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByLocality({
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct>
+  distinctByLocality({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'locality', caseSensitive: caseSensitive);
+      return query.addDistinctBy(5, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByLongitude() {
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct>
+  distinctByMunicipality({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'longitude');
+      return query.addDistinctBy(6, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByMunicipality({
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct>
+  distinctByMunicipioId({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'municipality', caseSensitive: caseSensitive);
+      return query.addDistinctBy(7, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByMunicipioId({
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct>
+  distinctByProvince({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'municipioId', caseSensitive: caseSensitive);
+      return query.addDistinctBy(8, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByName({
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct>
+  distinctByLatitude() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'name', caseSensitive: caseSensitive);
+      return query.addDistinctBy(9);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByPostalCode({
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct>
+  distinctByLongitude() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'postalCode', caseSensitive: caseSensitive);
+      return query.addDistinctBy(10);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByPrices() {
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct>
+  distinctBySchedule({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'prices');
+      return query.addDistinctBy(11, caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctByProvince({
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct>
+  distinctByPrices() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'province', caseSensitive: caseSensitive);
+      return query.addDistinctBy(12);
     });
   }
 
-  QueryBuilder<StationEntity, StationEntity, QDistinct> distinctBySchedule({
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<StationEntity, StationEntity, QAfterDistinct>
+  distinctByCountryCode({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'schedule', caseSensitive: caseSensitive);
+      return query.addDistinctBy(13, caseSensitive: caseSensitive);
     });
   }
 }
 
-extension StationEntityQueryProperty
-    on QueryBuilder<StationEntity, StationEntity, QQueryProperty> {
-  QueryBuilder<StationEntity, int, QQueryOperations> idProperty() {
+extension StationEntityQueryProperty1
+    on QueryBuilder<StationEntity, StationEntity, QProperty> {
+  QueryBuilder<StationEntity, int, QAfterProperty> idProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'id');
+      return query.addProperty(0);
     });
   }
 
-  QueryBuilder<StationEntity, String, QQueryOperations> addressProperty() {
+  QueryBuilder<StationEntity, String, QAfterProperty> ideessProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'address');
+      return query.addProperty(1);
     });
   }
 
-  QueryBuilder<StationEntity, String, QQueryOperations> countryCodeProperty() {
+  QueryBuilder<StationEntity, String, QAfterProperty> nameProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'countryCode');
+      return query.addProperty(2);
     });
   }
 
-  QueryBuilder<StationEntity, String, QQueryOperations> ideessProperty() {
+  QueryBuilder<StationEntity, String, QAfterProperty> addressProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'ideess');
+      return query.addProperty(3);
     });
   }
 
-  QueryBuilder<StationEntity, double, QQueryOperations> latitudeProperty() {
+  QueryBuilder<StationEntity, String, QAfterProperty> postalCodeProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'latitude');
+      return query.addProperty(4);
     });
   }
 
-  QueryBuilder<StationEntity, String, QQueryOperations> localityProperty() {
+  QueryBuilder<StationEntity, String, QAfterProperty> localityProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'locality');
+      return query.addProperty(5);
     });
   }
 
-  QueryBuilder<StationEntity, double, QQueryOperations> longitudeProperty() {
+  QueryBuilder<StationEntity, String, QAfterProperty> municipalityProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'longitude');
+      return query.addProperty(6);
     });
   }
 
-  QueryBuilder<StationEntity, String, QQueryOperations> municipalityProperty() {
+  QueryBuilder<StationEntity, String, QAfterProperty> municipioIdProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'municipality');
+      return query.addProperty(7);
     });
   }
 
-  QueryBuilder<StationEntity, String, QQueryOperations> municipioIdProperty() {
+  QueryBuilder<StationEntity, String, QAfterProperty> provinceProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'municipioId');
+      return query.addProperty(8);
     });
   }
 
-  QueryBuilder<StationEntity, String, QQueryOperations> nameProperty() {
+  QueryBuilder<StationEntity, double, QAfterProperty> latitudeProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'name');
+      return query.addProperty(9);
     });
   }
 
-  QueryBuilder<StationEntity, String, QQueryOperations> postalCodeProperty() {
+  QueryBuilder<StationEntity, double, QAfterProperty> longitudeProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'postalCode');
+      return query.addProperty(10);
     });
   }
 
-  QueryBuilder<StationEntity, List<double?>, QQueryOperations>
+  QueryBuilder<StationEntity, String, QAfterProperty> scheduleProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(11);
+    });
+  }
+
+  QueryBuilder<StationEntity, List<double?>, QAfterProperty> pricesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(12);
+    });
+  }
+
+  QueryBuilder<StationEntity, String, QAfterProperty> countryCodeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(13);
+    });
+  }
+}
+
+extension StationEntityQueryProperty2<R>
+    on QueryBuilder<StationEntity, R, QAfterProperty> {
+  QueryBuilder<StationEntity, (R, int), QAfterProperty> idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(0);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, String), QAfterProperty> ideessProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(1);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, String), QAfterProperty> nameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(2);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, String), QAfterProperty> addressProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(3);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, String), QAfterProperty>
+  postalCodeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(4);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, String), QAfterProperty> localityProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(5);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, String), QAfterProperty>
+  municipalityProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(6);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, String), QAfterProperty>
+  municipioIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(7);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, String), QAfterProperty> provinceProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(8);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, double), QAfterProperty> latitudeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(9);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, double), QAfterProperty> longitudeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(10);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, String), QAfterProperty> scheduleProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(11);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R, List<double?>), QAfterProperty>
   pricesProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'prices');
+      return query.addProperty(12);
     });
   }
 
-  QueryBuilder<StationEntity, String, QQueryOperations> provinceProperty() {
+  QueryBuilder<StationEntity, (R, String), QAfterProperty>
+  countryCodeProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'province');
+      return query.addProperty(13);
+    });
+  }
+}
+
+extension StationEntityQueryProperty3<R1, R2>
+    on QueryBuilder<StationEntity, (R1, R2), QAfterProperty> {
+  QueryBuilder<StationEntity, (R1, R2, int), QOperations> idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(0);
     });
   }
 
-  QueryBuilder<StationEntity, String, QQueryOperations> scheduleProperty() {
+  QueryBuilder<StationEntity, (R1, R2, String), QOperations> ideessProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'schedule');
+      return query.addProperty(1);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, String), QOperations> nameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(2);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, String), QOperations> addressProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(3);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, String), QOperations>
+  postalCodeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(4);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, String), QOperations>
+  localityProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(5);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, String), QOperations>
+  municipalityProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(6);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, String), QOperations>
+  municipioIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(7);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, String), QOperations>
+  provinceProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(8);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, double), QOperations>
+  latitudeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(9);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, double), QOperations>
+  longitudeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(10);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, String), QOperations>
+  scheduleProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(11);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, List<double?>), QOperations>
+  pricesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(12);
+    });
+  }
+
+  QueryBuilder<StationEntity, (R1, R2, String), QOperations>
+  countryCodeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(13);
     });
   }
 }

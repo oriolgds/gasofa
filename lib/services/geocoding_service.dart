@@ -2,6 +2,7 @@
 /// using the `geocoding` package that is already in pubspec.yaml.
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
 
 class GeocodingResult {
@@ -21,7 +22,16 @@ class GeocodingService {
   factory GeocodingService() => _instance;
   GeocodingService._internal();
 
-  final Geocoding _geocoding = Geocoding();
+  Geocoding? _geocodingInstance;
+  Geocoding? get _geocoding {
+    if (kIsWeb) return null;
+    try {
+      _geocodingInstance ??= Geocoding();
+      return _geocodingInstance;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Geocode a place name to coordinates.
   /// Tries Spain first; falls back to world-wide if not found.
@@ -30,7 +40,9 @@ class GeocodingService {
     if (query.trim().isEmpty) return null;
 
     try {
-      final List<Location> locations = await _geocoding.locationFromAddress(query);
+      final geocoding = _geocoding;
+      if (geocoding == null) return null;
+      final List<Location> locations = await geocoding.locationFromAddress(query);
 
       if (locations.isEmpty) return null;
 
@@ -39,7 +51,7 @@ class GeocodingService {
       // Reverse-geocode to get a human-readable name
       String displayName = query.trim();
       try {
-        final placemarks = await _geocoding.placemarkFromCoordinates(
+        final placemarks = await geocoding.placemarkFromCoordinates(
           loc.latitude,
           loc.longitude,
         );
@@ -75,7 +87,9 @@ class GeocodingService {
     double lng,
   ) async {
     try {
-      final placemarks = await _geocoding.placemarkFromCoordinates(lat, lng);
+      final geocoding = _geocoding;
+      if (geocoding == null) return null;
+      final placemarks = await geocoding.placemarkFromCoordinates(lat, lng);
       if (placemarks.isNotEmpty) {
         final cp = placemarks.first.postalCode;
         if (cp != null && cp.length >= 2) {
