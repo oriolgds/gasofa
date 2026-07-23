@@ -140,6 +140,8 @@ class GasStationsProvider extends ChangeNotifier {
   String? get locationError => _locationError;
 
   Future<void>? _dbLoadFuture;
+  Future<void>? _stationRefreshFuture;
+  bool _stationRefreshRequestedAgain = false;
   int _retryCount = 0;
   int _retryCountdown = 0;
   Timer? _retryTimer;
@@ -158,6 +160,7 @@ class GasStationsProvider extends ChangeNotifier {
   String? _selectedProvinceCode;
   SortMode _sortMode = SortMode.combined;
   Position? _userPosition;
+  String? _restoredLocationProvinceCode;
   bool _useLocation = false;
   String _searchQuery = '';
   final Set<String> _loadedProvinceCodes =
@@ -1054,6 +1057,7 @@ class GasStationsProvider extends ChangeNotifier {
 
   /// Get user's current location
   Future<bool> fetchUserLocation() async {
+    final previousPosition = _userPosition;
     try {
       _userPosition = await _locationService.getCurrentPosition();
       if (_userPosition != null &&
@@ -1072,16 +1076,30 @@ class GasStationsProvider extends ChangeNotifier {
       _useLocation = true;
       _saveUserLocation(); // Cache location
 
-      // Re-detect country from real GPS — the cached/restored location may
-      // have been from a previous session in a different country.
       final detectedCountry =
           Country.fromCoordinates(
             _userPosition!.latitude,
             _userPosition!.longitude,
           ) ??
           Country.spain;
+      final countryChanged = detectedCountry != _selectedCountry;
+      final previousProvinceCode = previousPosition != null
+          ? _provinceLookupService.getProvinceCodeFromCoordinates(
+              previousPosition.latitude,
+              previousPosition.longitude,
+            )
+          : _restoredLocationProvinceCode;
+      final detectedProvinceCode = detectedCountry.usesRegionalLoading
+          ? _provinceLookupService.getProvinceCodeFromCoordinates(
+              _userPosition!.latitude,
+              _userPosition!.longitude,
+            )
+          : null;
+      final hasRegionalChange = detectedCountry.usesRegionalLoading &&
+          detectedProvinceCode != null &&
+          detectedProvinceCode != previousProvinceCode;
 
-      if (detectedCountry != _selectedCountry) {
+      if (countryChanged) {
         // Country changed: seed _listStations with whatever we already have
         // cached for the new country; fetchStations() will refresh it.
         _selectedCountry = detectedCountry;
@@ -1089,9 +1107,8 @@ class GasStationsProvider extends ChangeNotifier {
             .where((s) => s.country == _selectedCountry)
             .toList();
       } else if (_selectedCountry.usesRegionalLoading) {
-        // Still Spain — recalculate which provinces are near the new position.
-        // _fetchSpainStations uses _visibleProvinceNames, which the map updates;
-        // here we just ensure the list is refreshed with what is already loaded.
+        // Still Spain — keep the loaded country slice visible until the
+        // province-aware refresh settles.
         _listStations = _stations
             .where((s) => s.country == Country.spain)
             .toList();
@@ -1110,23 +1127,30 @@ class GasStationsProvider extends ChangeNotifier {
 
       notifyListeners();
       _startLocationUpdates();
+
+      if (countryChanged || hasRegionalChange) {
+        unawaited(fetchStations());
+      }
+
       return true;
     }
     return false;
   }
 
-  /// Load stations from local DB
+  /// Bootstraps the initial load by resolving cached stations and location in
+  /// parallel, then letting any region correction settle through fetchStations().
+  Future<void> bootstrapInitialLoad() async {
+    await Future.wait([fetchUserLocation(), fetchStations()]);
+  }
   Future<void> _loadFromDatabase() async {
     _loadingState = LoadingState.loading;
 
     notifyListeners();
 
     try {
-      // Load preferences first
       final prefs = await SharedPreferences.getInstance();
       final savedFuelType = prefs.getString(_prefsKeyFuelType);
       if (savedFuelType != null) {
-        // Find matching enum value
         try {
           _selectedFuelType = FuelType.values.firstWhere(
             (e) => e.name == savedFuelType,
@@ -1137,7 +1161,7 @@ class GasStationsProvider extends ChangeNotifier {
         }
       }
 
-      // Restore last known location to enable distance calcs immediately
+      // Restore last known location to enable distance calcs immediately.
       await _restoreUserLocation();
 
       final savedProvinces = prefs.getStringList(_prefsKeyVisibleProvinces);
@@ -1150,7 +1174,6 @@ class GasStationsProvider extends ChangeNotifier {
         _favoriteStationIds = savedFavs.toSet();
       }
 
-      // Restore filter states
       _hideCooperatives = prefs.getBool(_prefsKeyHideCooperatives) ?? false;
       _isOpen24h = prefs.getBool(_prefsKeyIsOpen24h) ?? false;
       _minPriceFilter = prefs.getDouble(_prefsKeyMinPriceFilter);
@@ -1172,7 +1195,6 @@ class GasStationsProvider extends ChangeNotifier {
         }
       }
 
-      // Auto-detect country from GPS; fall back to saved/Spain
       Country detectedCountry = Country.spain;
       if (_userPosition != null) {
         detectedCountry =
@@ -1190,10 +1212,7 @@ class GasStationsProvider extends ChangeNotifier {
       _selectedCountry = detectedCountry;
       await prefs.setString(_prefsKeyCountry, detectedCountry.code);
 
-      // Load all cached stations from DB (across all countries)
       final entities = await _databaseService.getAllStations();
-
-      // Parse entities using compute to avoid blocking the UI thread during startup
       final List<GasStation> loadedStations = await compute(
         _mapEntitiesToStations,
         entities,
@@ -1211,9 +1230,7 @@ class GasStationsProvider extends ChangeNotifier {
           );
         }
 
-        // Initial logic to determine List content
         final cachedListIds = prefs.getStringList(_prefsKeyListStationIds);
-
         bool restoredFromCache = false;
         if (cachedListIds != null && cachedListIds.isNotEmpty) {
           final cachedSetIds = cachedListIds.toSet();
@@ -1221,9 +1238,6 @@ class GasStationsProvider extends ChangeNotifier {
               .where((s) => cachedSetIds.contains(s.id))
               .toList();
 
-          // For non-regional countries, filter cached stations to match
-          // the detected country so stale IDs from a previous country
-          // don't prevent foreign stations from appearing.
           if (!_selectedCountry.usesRegionalLoading) {
             cachedStations = cachedStations
                 .where((s) => s.country == _selectedCountry)
@@ -1236,19 +1250,16 @@ class GasStationsProvider extends ChangeNotifier {
                 .map((s) => s.province)
                 .toSet();
 
-            // Sync global visible provinces if empty (first run fallback)
             if (_visibleProvinceNames.isEmpty) {
               _visibleProvinceNames = Set.from(_listVisibleProvinceNames);
             }
 
-            // Sort the manually restored list
             await _sortListStationsAsync();
             restoredFromCache = true;
           }
         }
 
         if (!restoredFromCache) {
-          // Fallback to province filter logic or bulk list logic depending on country type
           if (_selectedCountry.usesRegionalLoading) {
             _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
             await _updateListStationsAndSort();
@@ -1279,6 +1290,33 @@ class GasStationsProvider extends ChangeNotifier {
   /// Fetch stations — dispatches to Spain's province-based flow
   /// or bulk loading for other countries.
   Future<void> fetchStations() async {
+    if (_stationRefreshFuture != null) {
+      _stationRefreshRequestedAgain = true;
+      return _stationRefreshFuture!;
+    }
+
+    final completer = Completer<void>();
+    _stationRefreshFuture = completer.future;
+
+    () async {
+      try {
+        do {
+          _stationRefreshRequestedAgain = false;
+          await _fetchStationsInternal();
+        } while (_stationRefreshRequestedAgain);
+
+        completer.complete();
+      } catch (e, stack) {
+        completer.completeError(e, stack);
+      } finally {
+        _stationRefreshFuture = null;
+      }
+    }();
+
+    return completer.future;
+  }
+
+  Future<void> _fetchStationsInternal() async {
     _cancelRetryTimers();
 
     if (_dbLoadFuture != null) {
@@ -1797,6 +1835,10 @@ class GasStationsProvider extends ChangeNotifier {
           headingAccuracy: 0,
         );
         _useLocation = true;
+        _restoredLocationProvinceCode =
+            Country.fromCoordinates(lat, lng) == null
+            ? null
+            : _provinceLookupService.getProvinceCodeFromCoordinates(lat, lng);
       }
     } catch (e, stack) {
       _logError('Error restoring location', e, stack);

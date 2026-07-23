@@ -278,8 +278,7 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _loadInitialData() async {
     final provider = context.read<GasStationsProvider>();
-    await provider.fetchUserLocation();
-    await provider.fetchStations();
+    await provider.bootstrapInitialLoad();
 
     // Check for updates at startup
     if (mounted) {
