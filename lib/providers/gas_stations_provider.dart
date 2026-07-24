@@ -1276,6 +1276,116 @@ class GasStationsProvider extends ChangeNotifier {
     return entities.map((e) => e.toGasStation()).toList();
   }
 
+  int _initialLoadRequestId = 0;
+
+  /// Optimized initial load strategy:
+  /// 1. Render previously cached gas stations & cached position immediately from DB.
+  /// 2. Concurrently fetch new GPS location and station network data.
+  /// 3. Dynamically handle race conditions:
+  ///    - If location arrives first and region/province changed: adapt & trigger fetch for new location.
+  ///    - If data arrives first: render network stations; when location arrives later, adapt if region changed.
+  Future<void> performOptimizedInitialLoad() async {
+    // 1. Ensure local database restoration completes (cached stations & cached location ready)
+    if (_dbLoadFuture != null) {
+      await _dbLoadFuture;
+    }
+
+    final cachedPosition = _userPosition;
+    final cachedProvinceCode = cachedPosition != null
+        ? _provinceLookupService.getProvinceCodeFromCoordinates(
+            cachedPosition.latitude,
+            cachedPosition.longitude,
+          )
+        : null;
+
+    final cachedCountry = cachedPosition != null
+        ? Country.fromCoordinates(
+            cachedPosition.latitude,
+            cachedPosition.longitude,
+          ) ?? _selectedCountry
+        : _selectedCountry;
+
+    final int currentRequestId = ++_initialLoadRequestId;
+
+    bool dataFinished = false;
+
+    // Fire network stations fetch using cached location state
+    final stationFuture = fetchStations().then((_) {
+      dataFinished = true;
+    }).catchError((e) {
+      dataFinished = true;
+    });
+
+    // Fire GPS location fetch in parallel
+    final locationFuture = fetchUserLocation().then((hasLocation) async {
+      if (currentRequestId != _initialLoadRequestId) return;
+
+      final newPosition = _userPosition;
+      if (newPosition == null) return;
+
+      final newCountry = Country.fromCoordinates(
+        newPosition.latitude,
+        newPosition.longitude,
+      ) ?? _selectedCountry;
+
+      final newProvinceCode = _provinceLookupService.getProvinceCodeFromCoordinates(
+        newPosition.latitude,
+        newPosition.longitude,
+      );
+
+      // Check if user's location shifted to a different province, country or moved > 15km
+      bool regionChanged = false;
+      if (cachedPosition == null) {
+        regionChanged = true;
+      } else if (newCountry != cachedCountry) {
+        regionChanged = true;
+      } else if (cachedCountry.usesRegionalLoading &&
+          newProvinceCode != null &&
+          newProvinceCode != cachedProvinceCode) {
+        regionChanged = true;
+      } else {
+        final distMoved = Geolocator.distanceBetween(
+          cachedPosition.latitude,
+          cachedPosition.longitude,
+          newPosition.latitude,
+          newPosition.longitude,
+        );
+        if (distMoved > 15000) {
+          regionChanged = true;
+        }
+      }
+
+      if (regionChanged) {
+        if (kDebugMode) {
+          debugPrint(
+            'Initial load race: Location arrived ${dataFinished ? "after" : "before"} data, and region CHANGED ($cachedProvinceCode -> $newProvinceCode). Adapting fetch...',
+          );
+        }
+        // Location arrived and region changed: trigger fetch for new location/region
+        _initialLoadRequestId++;
+        await fetchStations();
+      } else {
+        if (kDebugMode) {
+          debugPrint(
+            'Initial load race: Location arrived ${dataFinished ? "after" : "before"} data in SAME region. Recalculating distances...',
+          );
+        }
+        // Location arrived in same region: update distances and re-sort list
+        if (_stations.isNotEmpty) {
+          await _distanceService.calculateDistances(
+            _stations,
+            newPosition.latitude,
+            newPosition.longitude,
+          );
+          await _sortListStationsAsync();
+          notifyListeners();
+        }
+      }
+    });
+
+    await Future.wait([stationFuture, locationFuture]);
+  }
+
   /// Fetch stations — dispatches to Spain's province-based flow
   /// or bulk loading for other countries.
   Future<void> fetchStations() async {
