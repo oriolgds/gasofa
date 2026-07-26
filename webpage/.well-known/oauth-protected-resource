@@ -1,0 +1,15 @@
+{
+  "resource": "https://gasofa.tech",
+  "authorization_servers": [
+    "https://gasofa.tech"
+  ],
+  "scopes_supported": [
+    "openid",
+    "profile",
+    "email",
+    "api"
+  ],
+  "bearer_methods_supported": [
+    "header"
+  ]
+}

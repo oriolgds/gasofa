@@ -1,0 +1,23 @@
+{
+  "serverInfo": {
+    "name": "gasofa-mcp-server",
+    "version": "1.0.0",
+    "description": "Gasofa MCP Server providing Spanish fuel prices, cheapest gas station locator, and savings tips."
+  },
+  "transport": {
+    "type": "http",
+    "endpoint": "https://gasofa.tech/mcp"
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": true
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": true
+    },
+    "prompts": {
+      "listChanged": true
+    }
+  }
+}

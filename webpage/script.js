@@ -136,3 +136,60 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+// --- WebMCP API for AI Agent Tool Discovery ---
+(function initWebMCP() {
+    const tools = [
+        {
+            name: 'search_gas_stations',
+            description: 'Find gas stations with cheapest fuel prices in Spain by location or postal code.',
+            inputSchema: {
+                type: 'object',
+                properties: {
+                    location: { type: 'string', description: 'City, region, or postal code in Spain' },
+                    fuelType: { type: 'string', enum: ['gasolina95', 'diesel', 'glp'], description: 'Type of fuel' }
+                },
+                required: ['location']
+            },
+            execute: async (args) => {
+                return {
+                    success: true,
+                    message: `Searching gas stations near ${args.location}...`,
+                    webAppUrl: 'https://gasofapp.pages.dev/'
+                };
+            }
+        },
+        {
+            name: 'get_fuel_saving_tips',
+            description: 'Get tips and strategies to save money on fuel in Spain.',
+            inputSchema: {
+                type: 'object',
+                properties: {}
+            },
+            execute: async () => {
+                return {
+                    success: true,
+                    tipsUrl: 'https://gasofa.tech/como-ahorrar-gasolina.html'
+                };
+            }
+        }
+    ];
+
+    function registerWebMCP() {
+        if (typeof navigator !== 'undefined' && navigator.modelContext) {
+            if (typeof navigator.modelContext.provideContext === 'function') {
+                navigator.modelContext.provideContext({ tools });
+            }
+            if (typeof navigator.modelContext.registerTool === 'function') {
+                tools.forEach(tool => navigator.modelContext.registerTool(tool));
+            }
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', registerWebMCP);
+    } else {
+        registerWebMCP();
+    }
+})();
+

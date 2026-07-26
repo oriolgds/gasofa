@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "fuel-prices",
+      "type": "skill-md",
+      "description": "Search and compare real-time gasoline, diesel, and LPG prices in Spain.",
+      "url": "https://gasofa.tech/.well-known/agent-skills/fuel-prices/SKILL.md",
+      "digest": "sha256:0ba3e4c4c4f8cb8f657729cd80c7c75d1abc65035b854de27e49ed4c206ca2ed"
+    }
+  ]
+}
