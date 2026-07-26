@@ -32,10 +32,7 @@ class _BlinkingCursorState extends State<BlinkingCursor>
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: _controller,
-      child: Text(
-        '▋',
-        style: widget.style ?? const TextStyle(fontSize: 14),
-      ),
+      child: Text('▋', style: widget.style ?? const TextStyle(fontSize: 14)),
     );
   }
 }

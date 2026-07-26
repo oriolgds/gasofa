@@ -586,8 +586,9 @@ class _MainShellState extends State<MainShell> {
                   _NavItem(
                     key: _listNavKey,
                     icon: Icons.format_list_bulleted_rounded,
-                    customIcon: (provider.loadingState == LoadingState.loading ||
-                                 provider.loadingState == LoadingState.syncing)
+                    customIcon:
+                        (provider.loadingState == LoadingState.loading ||
+                            provider.loadingState == LoadingState.syncing)
                         ? SizedBox(
                             width: 22,
                             height: 22,
@@ -875,8 +876,9 @@ class _MainShellState extends State<MainShell> {
                       _NavItem(
                         key: _listNavKey,
                         icon: Icons.format_list_bulleted_rounded,
-                        customIcon: (provider.loadingState == LoadingState.loading ||
-                                     provider.loadingState == LoadingState.syncing)
+                        customIcon:
+                            (provider.loadingState == LoadingState.loading ||
+                                provider.loadingState == LoadingState.syncing)
                             ? SizedBox(
                                 width: 22,
                                 height: 22,

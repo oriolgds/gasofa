@@ -613,7 +613,7 @@ class _SearchField extends StatelessWidget {
                             constraints: const BoxConstraints(),
                           ),
                         if (hasText && suffix != null) const SizedBox(width: 4),
-                         ?suffix,
+                        ?suffix,
                         const SizedBox(width: 8),
                       ],
                     );

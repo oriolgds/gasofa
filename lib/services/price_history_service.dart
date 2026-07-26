@@ -179,10 +179,7 @@ class PriceHistoryService {
     final baseUrl = _apiBaseUrl;
     final baseUri = Uri.parse(baseUrl);
     final uri = baseUri.replace(
-      queryParameters: {
-        ...baseUri.queryParameters,
-        ...queryParams,
-      },
+      queryParameters: {...baseUri.queryParameters, ...queryParams},
     );
 
     try {
