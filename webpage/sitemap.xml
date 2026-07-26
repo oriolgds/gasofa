@@ -1,26 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
    <url>
-      <loc>https://gasofa.pages.dev/</loc>
-      <lastmod>2024-05-24</lastmod>
+      <loc>https://gasofa.tech/</loc>
+      <lastmod>2026-07-26</lastmod>
       <changefreq>monthly</changefreq>
       <priority>1.0</priority>
    </url>
    <url>
-      <loc>https://gasofa.pages.dev/como-ahorrar-gasolina.html</loc>
-      <lastmod>2024-05-24</lastmod>
+      <loc>https://gasofa.tech/como-ahorrar-gasolina.html</loc>
+      <lastmod>2026-07-26</lastmod>
       <changefreq>monthly</changefreq>
       <priority>0.8</priority>
    </url>
    <url>
-      <loc>https://gasofa.pages.dev/terms.html</loc>
-      <lastmod>2024-05-24</lastmod>
+      <loc>https://gasofa.tech/contacto.html</loc>
+      <lastmod>2026-07-26</lastmod>
+      <changefreq>monthly</changefreq>
+      <priority>0.5</priority>
+   </url>
+   <url>
+      <loc>https://gasofa.tech/terms.html</loc>
+      <lastmod>2026-07-26</lastmod>
       <changefreq>yearly</changefreq>
       <priority>0.3</priority>
    </url>
    <url>
-      <loc>https://gasofa.pages.dev/privacy.html</loc>
-      <lastmod>2024-05-24</lastmod>
+      <loc>https://gasofa.tech/privacy.html</loc>
+      <lastmod>2026-07-26</lastmod>
       <changefreq>yearly</changefreq>
       <priority>0.3</priority>
    </url>
