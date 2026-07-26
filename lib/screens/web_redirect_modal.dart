@@ -18,8 +18,14 @@ class WebRedirectModal extends StatelessWidget {
               final url = Uri.parse(
                 'https://play.google.com/store/apps/details?id=com.oriolgds.gasofa',
               );
-              if (await canLaunchUrl(url)) {
-                await launchUrl(url, mode: LaunchMode.externalApplication);
+              final launched = await launchUrl(
+                url,
+                mode: LaunchMode.externalApplication,
+              );
+              if (!launched && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('web_redirect_message'.tr())),
+                );
               }
             },
             child: Text('web_redirect_button'.tr()),
