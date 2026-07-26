@@ -40,7 +40,8 @@ class LoadingShimmer extends StatelessWidget {
 
 class ShimmerCard extends StatelessWidget {
   final int index;
-  const ShimmerCard({super.key, this.index = 0});
+  final bool isInGrid;
+  const ShimmerCard({super.key, this.index = 0, this.isInGrid = false});
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +53,9 @@ class ShimmerCard extends StatelessWidget {
       // Stagger the period slightly per card for a wave feel
       period: Duration(milliseconds: 1200 + index * 80),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        margin: isInGrid
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,

@@ -294,23 +294,27 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     bool isLandscape,
   ) {
     if (isLandscape) {
-      return SliverGrid(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 8,
-          mainAxisSpacing: 8,
-          childAspectRatio: 3.2,
+      return SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverGrid(
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 520,
+            mainAxisExtent: 114,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          delegate: SliverChildBuilderDelegate((context, index) {
+            final station = stations[index];
+            final priceCategory = provider.getCategoryForStation(station);
+            return _FavoriteStationCard(
+              station: station,
+              fuelType: provider.selectedFuelType,
+              priceCategory: priceCategory,
+              isInGrid: true,
+              onTap: () => _navigateToDetail(context, station),
+            );
+          }, childCount: stations.length),
         ),
-        delegate: SliverChildBuilderDelegate((context, index) {
-          final station = stations[index];
-          final priceCategory = provider.getCategoryForStation(station);
-          return _FavoriteStationCard(
-            station: station,
-            fuelType: provider.selectedFuelType,
-            priceCategory: priceCategory,
-            onTap: () => _navigateToDetail(context, station),
-          );
-        }, childCount: stations.length),
       );
     }
     return SliverList(
@@ -387,12 +391,14 @@ class _FavoriteStationCard extends StatelessWidget {
   final dynamic fuelType;
   final PriceCategory priceCategory;
   final VoidCallback onTap;
+  final bool isInGrid;
 
   const _FavoriteStationCard({
     required this.station,
     required this.fuelType,
     required this.priceCategory,
     required this.onTap,
+    this.isInGrid = false,
   });
 
   Color get priceColor {
@@ -426,8 +432,12 @@ class _FavoriteStationCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        padding: const EdgeInsets.all(14),
+        margin: isInGrid
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: isInGrid
+            ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
+            : const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
