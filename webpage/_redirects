@@ -1,2 +1,1 @@
-# Solo redirigir el subdominio gasofa.pages.dev a gasofa.tech (evita bucle infinito en gasofa.tech)
-https://gasofa.pages.dev/* https://gasofa.tech/:splat 301
+# Redirección 301 gestionada mediante Cloudflare Pages Functions en functions/_middleware.js
