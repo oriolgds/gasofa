@@ -664,14 +664,15 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
       return GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 8,
-          mainAxisSpacing: 8,
-          childAspectRatio: 3.2,
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 520,
+          mainAxisExtent: 114,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
         ),
         itemCount: 6,
-        itemBuilder: (context, index) => ShimmerCard(index: index),
+        itemBuilder: (context, index) =>
+            ShimmerCard(index: index, isInGrid: true),
       );
     }
     return ListView.builder(
@@ -690,24 +691,28 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     final stations = provider.filteredStations;
 
     if (isLandscape) {
-      return SliverGrid(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 8,
-          mainAxisSpacing: 8,
-          childAspectRatio: 3.2,
+      return SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverGrid(
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 520,
+            mainAxisExtent: 114,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          delegate: SliverChildBuilderDelegate((context, index) {
+            final station = stations[index];
+            final priceCategory = provider.getCategoryForStation(station);
+            return _StationCard(
+              key: index == 0 ? widget.firstStationCardKey : null,
+              station: station,
+              fuelType: provider.selectedFuelType,
+              priceCategory: priceCategory,
+              isInGrid: true,
+              onTap: () => _navigateToDetail(context, station),
+            );
+          }, childCount: stations.length),
         ),
-        delegate: SliverChildBuilderDelegate((context, index) {
-          final station = stations[index];
-          final priceCategory = provider.getCategoryForStation(station);
-          return _StationCard(
-            key: index == 0 ? widget.firstStationCardKey : null,
-            station: station,
-            fuelType: provider.selectedFuelType,
-            priceCategory: priceCategory,
-            onTap: () => _navigateToDetail(context, station),
-          );
-        }, childCount: stations.length),
       );
     }
 
@@ -882,6 +887,7 @@ class _StationCard extends StatelessWidget {
   final dynamic fuelType;
   final PriceCategory priceCategory;
   final VoidCallback onTap;
+  final bool isInGrid;
 
   const _StationCard({
     super.key,
@@ -889,6 +895,7 @@ class _StationCard extends StatelessWidget {
     required this.fuelType,
     required this.priceCategory,
     required this.onTap,
+    this.isInGrid = false,
   });
 
   Color get priceColor {
@@ -922,8 +929,12 @@ class _StationCard extends StatelessWidget {
       onTap: onTap,
       scaleFactor: 0.98,
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        padding: const EdgeInsets.all(16),
+        margin: isInGrid
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: isInGrid
+            ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
+            : const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(16),

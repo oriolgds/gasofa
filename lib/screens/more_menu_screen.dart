@@ -243,11 +243,11 @@ class _MoreMenuScreenState extends State<MoreMenuScreen>
                   ),
                   sliver: SliverGrid(
                     gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 450,
+                          mainAxisExtent: 88,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
-                          childAspectRatio: 3.4,
                         ),
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final card = mainMenuCards[index];
@@ -291,11 +291,11 @@ class _MoreMenuScreenState extends State<MoreMenuScreen>
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverGrid(
                     gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 450,
+                          mainAxisExtent: 88,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
-                          childAspectRatio: 3.4,
                         ),
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final card = communityMenuCards[index];
@@ -713,7 +713,7 @@ class _MoreMenuScreenState extends State<MoreMenuScreen>
       key: key,
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(16),

@@ -375,12 +375,15 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                               ),
                               child: LayoutBuilder(
                                 builder: (context, constraints) {
-                                  // Calculate 50% width with accurate spacing math
+                                  final double maxWidth = constraints.maxWidth;
+                                  final int cols = maxWidth > 1200
+                                      ? 3
+                                      : (maxWidth > 600 ? 2 : 1);
                                   final itemWidth =
-                                      (constraints.maxWidth - 16) / 2;
+                                      (maxWidth - (cols - 1) * 16) / cols;
                                   return Wrap(
                                     spacing: 16,
-                                    runSpacing: 0, // uses child's margin
+                                    runSpacing: 16,
                                     children: provider.plans.map((plan) {
                                       return SizedBox(
                                         width: itemWidth,
