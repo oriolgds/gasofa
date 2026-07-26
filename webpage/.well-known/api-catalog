@@ -1,0 +1,13 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://gasofa.tech/",
+      "api-catalog": [
+        {
+          "href": "https://gasofa.tech/.well-known/api-catalog",
+          "type": "application/json"
+        }
+      ]
+    }
+  ]
+}

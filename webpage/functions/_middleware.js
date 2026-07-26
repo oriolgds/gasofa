@@ -8,5 +8,17 @@ export async function onRequest(context) {
   }
 
   // Si se accede desde gasofa.tech, servir la web normalmente
-  return context.next();
+  const response = await context.next();
+
+  if (url.pathname === '/' || url.pathname === '/index.html') {
+    const headers = new Headers(response.headers);
+    headers.append('Link', '</.well-known/api-catalog>; rel="api-catalog"');
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: headers,
+    });
+  }
+
+  return response;
 }
