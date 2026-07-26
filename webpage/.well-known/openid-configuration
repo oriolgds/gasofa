@@ -34,5 +34,30 @@
     "iss",
     "name",
     "email"
-  ]
+  ],
+  "agent_auth": {
+    "skill": "https://gasofa.tech/auth.md",
+    "register_uri": "https://gasofa.tech/agent/register",
+    "identity_types_supported": [
+      "anonymous",
+      "identity_assertion"
+    ],
+    "anonymous": {
+      "credential_types_supported": [
+        "bearer_token"
+      ],
+      "claim_uri": "https://gasofa.tech/agent/claim"
+    },
+    "identity_assertion": {
+      "assertion_types_supported": [
+        "urn:ietf:params:oauth:token-type:id-jag",
+        "verified_email"
+      ],
+      "credential_types_supported": [
+        "bearer_token"
+      ],
+      "claim_uri": "https://gasofa.tech/agent/claim",
+      "revocation_uri": "https://gasofa.tech/agent/revoke"
+    }
+  }
 }
