@@ -232,10 +232,7 @@ class DatabaseService {
     final isar = await db;
     isar.write((isar) {
       // Delete old stations for this country
-      isar.stationEntitys
-          .where()
-          .countryCodeEqualTo(countryCode)
-          .deleteAll();
+      isar.stationEntitys.where().countryCodeEqualTo(countryCode).deleteAll();
       // Insert new stations
       isar.stationEntitys.putAll(stations);
     });
@@ -245,10 +242,7 @@ class DatabaseService {
   Future<void> clearStationsForCountry(String countryCode) async {
     final isar = await db;
     isar.write((isar) {
-      isar.stationEntitys
-          .where()
-          .countryCodeEqualTo(countryCode)
-          .deleteAll();
+      isar.stationEntitys.where().countryCodeEqualTo(countryCode).deleteAll();
     });
   }
 
@@ -340,10 +334,7 @@ class DatabaseService {
   /// Get EU Stats based on taxes flag
   Future<List<EuStat>> getEuStats(bool hasTaxes) async {
     final isar = await db;
-    return isar.euStats
-        .where()
-        .hasTaxesEqualTo(hasTaxes)
-        .findAll();
+    return isar.euStats.where().hasTaxesEqualTo(hasTaxes).findAll();
   }
 
   // ── History Cache ──────────────────────────────────────────────────────────
@@ -355,10 +346,7 @@ class DatabaseService {
   ) async {
     final isar = await db;
     final key = '${stationId}_$interval';
-    return isar.historyCacheEntitys
-        .where()
-        .cacheKeyEqualTo(key)
-        .findFirst();
+    return isar.historyCacheEntitys.where().cacheKeyEqualTo(key).findFirst();
   }
 
   /// Get cached price records for [stationId] + [interval], sorted by date.
@@ -419,10 +407,7 @@ class DatabaseService {
   Future<void> clearHistoryCache(String stationId) async {
     final isar = await db;
     isar.write((isar) {
-      isar.historyCacheEntitys
-          .where()
-          .stationIdEqualTo(stationId)
-          .deleteAll();
+      isar.historyCacheEntitys.where().stationIdEqualTo(stationId).deleteAll();
       isar.historicalPriceRecords
           .where()
           .stationIdEqualTo(stationId)

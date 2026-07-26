@@ -779,7 +779,8 @@ class AiCopilotService {
     if (metrics.forecast != null && metrics.forecast!.isNotEmpty) {
       forecastText = '- Predicción a 5 días (estimada):\n';
       for (final p in metrics.forecast!) {
-        forecastText += '  · ${p.date.day}/${p.date.month}: ${p.price.toStringAsFixed(3)}€\n';
+        forecastText +=
+            '  · ${p.date.day}/${p.date.month}: ${p.price.toStringAsFixed(3)}€\n';
       }
     }
 
@@ -883,14 +884,17 @@ class AiCopilotService {
         }
 
         final client = http.Client();
-        final response = await client.send(request).timeout(const Duration(seconds: 15));
+        final response = await client
+            .send(request)
+            .timeout(const Duration(seconds: 15));
 
         if (response.statusCode == 200) {
           String accumulated = '';
           bool receivedData = false;
-          await for (final line in response.stream
-              .transform(utf8.decoder)
-              .transform(const LineSplitter())) {
+          await for (final line
+              in response.stream
+                  .transform(utf8.decoder)
+                  .transform(const LineSplitter())) {
             if (line.startsWith('data: ') && line != 'data: [DONE]') {
               final dataStr = line.substring(6);
               try {

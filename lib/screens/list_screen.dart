@@ -838,7 +838,9 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             if (provider.retryCountdown > 0) ...[
               const SizedBox(height: 16),
               Text(
-                'retry_countdown'.tr(args: [provider.retryCountdown.toString()]),
+                'retry_countdown'.tr(
+                  args: [provider.retryCountdown.toString()],
+                ),
                 style: TextStyle(
                   color: theme.colorScheme.primary,
                   fontWeight: FontWeight.w500,
@@ -873,7 +875,6 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
       ),
     );
   }
-
 }
 
 class _StationCard extends StatelessWidget {

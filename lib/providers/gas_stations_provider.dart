@@ -1300,9 +1300,10 @@ class GasStationsProvider extends ChangeNotifier {
 
     final cachedCountry = cachedPosition != null
         ? Country.fromCoordinates(
-            cachedPosition.latitude,
-            cachedPosition.longitude,
-          ) ?? _selectedCountry
+                cachedPosition.latitude,
+                cachedPosition.longitude,
+              ) ??
+              _selectedCountry
         : _selectedCountry;
 
     final int currentRequestId = ++_initialLoadRequestId;
@@ -1310,11 +1311,13 @@ class GasStationsProvider extends ChangeNotifier {
     bool dataFinished = false;
 
     // Fire network stations fetch using cached location state
-    final stationFuture = fetchStations().then((_) {
-      dataFinished = true;
-    }).catchError((e) {
-      dataFinished = true;
-    });
+    final stationFuture = fetchStations()
+        .then((_) {
+          dataFinished = true;
+        })
+        .catchError((e) {
+          dataFinished = true;
+        });
 
     // Fire GPS location fetch in parallel
     final locationFuture = fetchUserLocation().then((hasLocation) async {
@@ -1323,15 +1326,18 @@ class GasStationsProvider extends ChangeNotifier {
       final newPosition = _userPosition;
       if (newPosition == null) return;
 
-      final newCountry = Country.fromCoordinates(
-        newPosition.latitude,
-        newPosition.longitude,
-      ) ?? _selectedCountry;
+      final newCountry =
+          Country.fromCoordinates(
+            newPosition.latitude,
+            newPosition.longitude,
+          ) ??
+          _selectedCountry;
 
-      final newProvinceCode = _provinceLookupService.getProvinceCodeFromCoordinates(
-        newPosition.latitude,
-        newPosition.longitude,
-      );
+      final newProvinceCode = _provinceLookupService
+          .getProvinceCodeFromCoordinates(
+            newPosition.latitude,
+            newPosition.longitude,
+          );
 
       // Check if user's location shifted to a different province, country or moved > 15km
       bool regionChanged = false;
@@ -1623,7 +1629,7 @@ class GasStationsProvider extends ChangeNotifier {
       if (nearbyProvinceCodes.isEmpty) {
         nearbyProvinceCodes = [
           '28',
-          ..._provinceLookupService.getNearbyProvinceCodes('28')
+          ..._provinceLookupService.getNearbyProvinceCodes('28'),
         ];
         await _fetchAndSaveProvincesBatch(nearbyProvinceCodes, allProvinces);
       }
@@ -2094,7 +2100,10 @@ class GasStationsProvider extends ChangeNotifier {
     if (zoom >= 13.0) {
       final List<GasStation> visible = [];
       for (final s in sourceList) {
-        if (s.latitude >= minLat && s.latitude <= maxLat && s.longitude >= minLng && s.longitude <= maxLng) {
+        if (s.latitude >= minLat &&
+            s.latitude <= maxLat &&
+            s.longitude >= minLng &&
+            s.longitude <= maxLng) {
           visible.add(s);
         }
       }
@@ -2113,7 +2122,7 @@ class GasStationsProvider extends ChangeNotifier {
     for (final s in sourceList) {
       final lat = s.latitude;
       final lng = s.longitude;
-      
+
       if (lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng) {
         final int latKey = ((lat + 90.0) / gridSize).floor();
         final int lngKey = ((lng + 180.0) / gridSize).floor();
@@ -2139,8 +2148,9 @@ class GasStationsProvider extends ChangeNotifier {
 
         for (final s in stationsInCell) {
           final basePrice = s.getPrice(_selectedFuelType);
-          final pS = _cachedDiscountedPrices[s.id] ?? (basePrice ?? double.infinity);
-          
+          final pS =
+              _cachedDiscountedPrices[s.id] ?? (basePrice ?? double.infinity);
+
           if (topK.length < maxPerCell) {
             topK.add((s, pS));
             if (topK.length == maxPerCell) {
@@ -2162,7 +2172,7 @@ class GasStationsProvider extends ChangeNotifier {
             }
           }
         }
-        
+
         for (final item in topK) {
           result.add(item.$1);
         }

@@ -20,9 +20,7 @@ class ReviewService {
       if (await _inAppReview.isAvailable()) {
         await _inAppReview.requestReview();
       } else {
-        await _inAppReview.openStoreListing(
-          appStoreId: 'com.oriolgds.gasofa',
-        );
+        await _inAppReview.openStoreListing(appStoreId: 'com.oriolgds.gasofa');
       }
     }
   }

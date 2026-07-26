@@ -136,7 +136,9 @@ class _DonationScreenState extends State<DonationScreen>
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.3 : 0.05,
+                              ),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
                             ),
@@ -171,7 +173,9 @@ class _DonationScreenState extends State<DonationScreen>
                               style: TextStyle(
                                 fontSize: 14,
                                 height: 1.5,
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.85,
+                                ),
                               ),
                             ),
                           ],
@@ -189,7 +193,9 @@ class _DonationScreenState extends State<DonationScreen>
                               color: AppColors.priceHigh.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: AppColors.priceHigh.withValues(alpha: 0.3),
+                                color: AppColors.priceHigh.withValues(
+                                  alpha: 0.3,
+                                ),
                               ),
                             ),
                             child: Row(
@@ -365,7 +371,9 @@ class _DonationScreenState extends State<DonationScreen>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: (tier['colors'] as List<Color>)[1].withValues(alpha: 0.3),
+                    color: (tier['colors'] as List<Color>)[1].withValues(
+                      alpha: 0.3,
+                    ),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),

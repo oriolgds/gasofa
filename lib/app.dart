@@ -6,6 +6,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'config/theme.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/main_shell.dart';
+import 'widgets/web_redirect_wrapper.dart';
 
 class GasofaApp extends StatefulWidget {
   final bool isFirstLaunch;
@@ -36,13 +37,15 @@ class _GasofaAppState extends State<GasofaApp> {
       themeMode: ThemeMode.system,
       theme: GasofaTheme.lightTheme,
       darkTheme: GasofaTheme.darkTheme,
-      home: _showOnboarding
-          ? OnboardingScreen(
-              onComplete: () {
-                setState(() => _showOnboarding = false);
-              },
-            )
-          : const MainShell(),
+      home: WebRedirectWrapper(
+        child: _showOnboarding
+            ? OnboardingScreen(
+                onComplete: () {
+                  setState(() => _showOnboarding = false);
+                },
+              )
+            : const MainShell(),
+      ),
     );
   }
 }

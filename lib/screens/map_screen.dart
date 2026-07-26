@@ -259,8 +259,12 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
             if (mounted && routeProvider.routeResult != null) {
               try {
                 final mapSize = _mapController.camera.size;
-                final paddingV = mapSize.height > 240 ? 120.0 : mapSize.height * 0.1;
-                final paddingH = mapSize.width > 96 ? 48.0 : mapSize.width * 0.1;
+                final paddingV = mapSize.height > 240
+                    ? 120.0
+                    : mapSize.height * 0.1;
+                final paddingH = mapSize.width > 96
+                    ? 48.0
+                    : mapSize.width * 0.1;
 
                 _mapController.fitCamera(
                   CameraFit.bounds(
@@ -473,8 +477,10 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         final Map<int, List<GasStation>> grid = {};
 
                         for (final s in visibleRouteStations) {
-                          final int latKey = ((s.latitude + 90.0) / gridSize).floor();
-                          final int lngKey = ((s.longitude + 180.0) / gridSize).floor();
+                          final int latKey = ((s.latitude + 90.0) / gridSize)
+                              .floor();
+                          final int lngKey = ((s.longitude + 180.0) / gridSize)
+                              .floor();
                           final int key = latKey * 1000000 + lngKey;
 
                           List<GasStation>? cell = grid[key];
@@ -494,13 +500,16 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                             final List<(GasStation, double)> topK = [];
 
                             for (final s in stationsInCell) {
-                              final basePrice = s.getPrice(provider.selectedFuelType);
-                              final pS = provider.getDiscountedPrice(
-                                        s,
-                                        provider.selectedFuelType,
-                                      ) ??
-                                      (basePrice ?? double.infinity);
-                                      
+                              final basePrice = s.getPrice(
+                                provider.selectedFuelType,
+                              );
+                              final pS =
+                                  provider.getDiscountedPrice(
+                                    s,
+                                    provider.selectedFuelType,
+                                  ) ??
+                                  (basePrice ?? double.infinity);
+
                               if (topK.length < maxPerCell) {
                                 topK.add((s, pS));
                                 if (topK.length == maxPerCell) {
@@ -520,7 +529,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                                 }
                               }
                             }
-                            
+
                             for (final item in topK) {
                               result.add(item.$1);
                             }

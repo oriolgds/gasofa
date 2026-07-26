@@ -196,7 +196,7 @@ class _HistoricalPriceChartWidgetState
         widget.station.id,
         _selectedInterval.name,
       );
-      
+
       List<HistoricalPriceEntry>? trendData = data;
       if (_selectedInterval == ChartInterval.week1) {
         trendData = await _service.getHistory(
@@ -497,8 +497,8 @@ Widget _buildChart(
             if (fy > maxPrice) maxPrice = fy;
           }
 
-          final double futureMaxX =
-              forecast.last.date.millisecondsSinceEpoch.toDouble();
+          final double futureMaxX = forecast.last.date.millisecondsSinceEpoch
+              .toDouble();
           if (futureMaxX > maxX) {
             maxX = futureMaxX;
           }
@@ -628,15 +628,17 @@ Widget _buildChart(
               final date = DateTime.fromMillisecondsSinceEpoch(
                 touchedSpot.x.toInt(),
               );
-              result.add(LineTooltipItem(
-                '${date.day}/${date.month}/${date.year}\n${touchedSpot.y.toStringAsFixed(3)} $priceUnit',
-                TextStyle(
-                  color:
-                      touchedSpot.bar.color ??
-                      theme.colorScheme.onInverseSurface,
-                  fontWeight: FontWeight.bold,
+              result.add(
+                LineTooltipItem(
+                  '${date.day}/${date.month}/${date.year}\n${touchedSpot.y.toStringAsFixed(3)} $priceUnit',
+                  TextStyle(
+                    color:
+                        touchedSpot.bar.color ??
+                        theme.colorScheme.onInverseSurface,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ));
+              );
             }
             return result;
           },
@@ -709,7 +711,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
         widget.station.id,
         _selectedInterval.name,
       );
-      
+
       List<HistoricalPriceEntry>? trendData = data;
       if (_selectedInterval == ChartInterval.week1) {
         trendData = await _service.getHistory(

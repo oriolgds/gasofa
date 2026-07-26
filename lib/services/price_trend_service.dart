@@ -38,12 +38,15 @@ class PriceTrendService {
   PriceTrendService._internal();
 
   PriceTrendMetrics? analyzeTrend(
-      List<HistoricalPriceEntry> history, FuelType fuelType) {
+    List<HistoricalPriceEntry> history,
+    FuelType fuelType,
+  ) {
     if (history.isEmpty) return null;
 
     // Filter valid prices
-    final validEntries =
-        history.where((e) => e.getPrice(fuelType) != null).toList();
+    final validEntries = history
+        .where((e) => e.getPrice(fuelType) != null)
+        .toList();
     if (validEntries.length < 7) return null; // Need at least some data
 
     // Sort by date (oldest first for calculations)
@@ -54,10 +57,12 @@ class PriceTrendService {
     final sevenDaysAgo = now.subtract(const Duration(days: 7));
 
     // Filter for intervals
-    final last30Days =
-        validEntries.where((e) => e.date.isAfter(thirtyDaysAgo)).toList();
-    final last7Days =
-        validEntries.where((e) => e.date.isAfter(sevenDaysAgo)).toList();
+    final last30Days = validEntries
+        .where((e) => e.date.isAfter(thirtyDaysAgo))
+        .toList();
+    final last7Days = validEntries
+        .where((e) => e.date.isAfter(sevenDaysAgo))
+        .toList();
 
     if (last30Days.isEmpty || last7Days.isEmpty) return null;
 
@@ -92,7 +97,9 @@ class PriceTrendService {
   }
 
   double _calculateSlope(
-      List<HistoricalPriceEntry> entries, FuelType fuelType) {
+    List<HistoricalPriceEntry> entries,
+    FuelType fuelType,
+  ) {
     if (entries.length < 2) return 0.0;
 
     // x = days since oldest entry in the list
@@ -120,7 +127,9 @@ class PriceTrendService {
   }
 
   double _calculateStandardDeviation(
-      List<HistoricalPriceEntry> entries, FuelType fuelType) {
+    List<HistoricalPriceEntry> entries,
+    FuelType fuelType,
+  ) {
     if (entries.isEmpty) return 0.0;
 
     double sum = 0;
@@ -139,7 +148,9 @@ class PriceTrendService {
   }
 
   double _calculatePercentile(
-      List<HistoricalPriceEntry> entries, FuelType fuelType) {
+    List<HistoricalPriceEntry> entries,
+    FuelType fuelType,
+  ) {
     if (entries.isEmpty) return 0.0;
 
     double minPrice = double.infinity;
@@ -158,7 +169,9 @@ class PriceTrendService {
   }
 
   _WeeklyStats _calculateWeeklyStats(
-      List<HistoricalPriceEntry> entries, FuelType fuelType) {
+    List<HistoricalPriceEntry> entries,
+    FuelType fuelType,
+  ) {
     final Map<int, List<double>> pricesByDay = {};
     for (int i = 1; i <= 7; i++) {
       pricesByDay[i] = [];
@@ -197,7 +210,9 @@ class PriceTrendService {
   }
 
   List<PriceForecast>? _calculateHoltLinearForecast(
-      List<HistoricalPriceEntry> entries, FuelType fuelType) {
+    List<HistoricalPriceEntry> entries,
+    FuelType fuelType,
+  ) {
     if (entries.length < 5) return null;
 
     // We assume the entries are sorted oldest to newest
@@ -226,7 +241,9 @@ class PriceTrendService {
     for (int i = 1; i <= 5; i++) {
       double forecastPrice = level + (i * trend);
       forecastPrice = max(0.0, forecastPrice); // Guard against negative prices
-      forecast.add(PriceForecast(lastDate.add(Duration(days: i)), forecastPrice));
+      forecast.add(
+        PriceForecast(lastDate.add(Duration(days: i)), forecastPrice),
+      );
     }
 
     return forecast;

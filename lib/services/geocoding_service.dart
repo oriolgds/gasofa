@@ -42,7 +42,9 @@ class GeocodingService {
     try {
       final geocoding = _geocoding;
       if (geocoding == null) return null;
-      final List<Location> locations = await geocoding.locationFromAddress(query);
+      final List<Location> locations = await geocoding.locationFromAddress(
+        query,
+      );
 
       if (locations.isEmpty) return null;
 

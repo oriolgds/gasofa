@@ -1,4 +1,7 @@
 {
+  "web_redirect_title": "App Available",
+  "web_redirect_message": "Please download the GASOFA app from the Play Store for the best experience on your Android device.",
+  "web_redirect_button": "Go to Play Store",
   "language": "Language",
   "more_options": "More Options",
   "discount_plans": "Discount Plans",
