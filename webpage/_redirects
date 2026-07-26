@@ -1,2 +1,2 @@
-# Redirección 301 permanente hacia gasofa.tech
-/* https://gasofa.tech/:splat 301
+# Solo redirigir el subdominio gasofa.pages.dev a gasofa.tech (evita bucle infinito en gasofa.tech)
+https://gasofa.pages.dev/* https://gasofa.tech/:splat 301
