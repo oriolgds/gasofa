@@ -77,7 +77,15 @@ jobs:
         run: echo "$ENV_FILE" > .env
 
       - name: Build Android App Bundle
-        run: flutter build appbundle --release
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release &
+          build_pid=$!
+          while kill -0 "$build_pid" 2>/dev/null; do
+            echo "AAB build in progress..."
+            sleep 60
+          done
+          wait "$build_pid"
 
       - name: Upload to Google Play
         uses: r0adkll/upload-google-play@v1
