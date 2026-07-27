@@ -31,8 +31,173 @@
 
   <title>Gasofa - Precios de Gasolina</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    .ios-pwa-modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 999999;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      animation: fadeInIosPwa 0.3s ease;
+    }
+    
+    .ios-pwa-modal {
+      background: #ffffff;
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      padding: 24px 20px 32px 20px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 -10px 25px rgba(0,0,0,0.15);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      color: #1c1c1e;
+      animation: slideUpIosPwa 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .ios-pwa-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .ios-pwa-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0175C2;
+      margin: 0;
+    }
+
+    .ios-pwa-close {
+      background: #f2f2f7;
+      border: none;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-size: 16px;
+      cursor: pointer;
+      color: #8e8e93;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ios-pwa-steps {
+      list-style: none;
+      padding: 0;
+      margin: 16px 0;
+    }
+
+    .ios-pwa-steps li {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .ios-pwa-icon {
+      width: 34px;
+      height: 34px;
+      background: #eef6fc;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+
+    .ios-pwa-btn {
+      width: 100%;
+      background: #0175C2;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    @keyframes slideUpIosPwa {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    @keyframes fadeInIosPwa {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    (function() {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || 
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      
+      const isStandalone = window.navigator.standalone || 
+        window.matchMedia('(display-mode: standalone)').matches;
+
+      const isDismissed = localStorage.getItem('gasofa_ios_prompt_dismissed');
+
+      if (isIOS && !isStandalone && !isDismissed) {
+        window.addEventListener('DOMContentLoaded', () => {
+          setTimeout(showIosPwaModal, 2500);
+        });
+      }
+
+      function showIosPwaModal() {
+        if (document.getElementById('iosPwaOverlay')) return;
+
+        const modalHtml = `
+          <div class="ios-pwa-modal-overlay" id="iosPwaOverlay">
+            <div class="ios-pwa-modal">
+              <div class="ios-pwa-header">
+                <h3 class="ios-pwa-title">Añade Gasofa a tu iPhone</h3>
+                <button class="ios-pwa-close" onclick="closeIosPwaModal()">&times;</button>
+              </div>
+              <p style="font-size: 14px; color: #666; margin: 0 0 12px 0;">Accede rápido a los precios de gasolina añadiendo la app a tu pantalla de inicio:</p>
+              <ul class="ios-pwa-steps">
+                <li>
+                  <div class="ios-pwa-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0175C2" stroke-width="2">
+                      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/>
+                    </svg>
+                  </div>
+                  <span>1. Toca el botón <strong>Compartir</strong> en la barra inferior de Safari.</span>
+                </li>
+                <li>
+                  <div class="ios-pwa-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0175C2" stroke-width="2">
+                      <rect x="3" y="3" width="18" height="18" rx="4"/>
+                      <path d="M12 8v8M8 12h8"/>
+                    </svg>
+                  </div>
+                  <span>2. Selecciona <strong>"Añadir a la pantalla de inicio"</strong>.</span>
+                </li>
+              </ul>
+              <button class="ios-pwa-btn" onclick="closeIosPwaModal()">Entendido</button>
+            </div>
+          </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+      }
+
+      window.closeIosPwaModal = function() {
+        const overlay = document.getElementById('iosPwaOverlay');
+        if (overlay) overlay.remove();
+        localStorage.setItem('gasofa_ios_prompt_dismissed', 'true');
+      };
+    })();
+  </script>
 </body>
 </html>
