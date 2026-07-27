@@ -12,6 +12,7 @@ jobs:
   build:
     name: Build AAB file
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout code
@@ -24,7 +25,7 @@ jobs:
           java-version: '17'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Configure Gradle Build Cache
         run: |
@@ -79,7 +80,7 @@ jobs:
       - name: Build Android App Bundle
         run: |
           set -euo pipefail
-          flutter build appbundle --release &
+          flutter build appbundle --release --no-pub &
           build_pid=$!
           while kill -0 "$build_pid" 2>/dev/null; do
             echo "AAB build in progress..."
