@@ -31,6 +31,7 @@ jobs:
           mkdir -p ~/.gradle
           echo "org.gradle.caching=true" >> ~/.gradle/gradle.properties
           echo "org.gradle.parallel=true" >> ~/.gradle/gradle.properties
+          echo "org.gradle.vfs.watch=false" >> ~/.gradle/gradle.properties
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
