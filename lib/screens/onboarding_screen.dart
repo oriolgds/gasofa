@@ -91,7 +91,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ],
             ),
             child: const Center(
-              child: Text('⛽', style: TextStyle(fontSize: 50)),
+              child: Icon(
+                Icons.local_gas_station_rounded,
+                size: 60,
+                color: Colors.white,
+              ),
             ),
           ),
           const SizedBox(height: 40),
