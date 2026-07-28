@@ -226,5 +226,6 @@
   "donation_success": "Eskerrik asko bihotzez! Zure dohaintza ondo burutu da.",
   "donation_error": "Ezin izan da dohaintza egin. Saiatu berriro geroago.",
   "donation_store_unavailable": "Dohaintzak ez daude erabilgarri gailu honetan.",
-  "close": "Itxi"
+  "close": "Itxi",
+  "web_use_web_version": "Erabili web bertsioa (ez gomendatua)"
 }

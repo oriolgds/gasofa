@@ -226,5 +226,6 @@
   "donation_success": "Muito obrigado! Sua doação foi processada com sucesso.",
   "donation_error": "Não foi possível realizar a doação. Tente novamente mais tarde.",
   "donation_store_unavailable": "As doações não estão disponíveis neste dispositivo.",
-  "close": "Fechar"
+  "close": "Fechar",
+  "web_use_web_version": "Usar a versão web (não recomendado)"
 }

@@ -226,5 +226,6 @@
   "donation_success": "Moltes gràcies! La teva donació s'ha processat correctament.",
   "donation_error": "No s'ha pogut realitzar la donación. Torna-ho a provar més tard.",
   "donation_store_unavailable": "Les donacions no estan disponibles en aquest dispositiu.",
-  "close": "Tancar"
+  "close": "Tancar",
+  "web_use_web_version": "Usar la versió web (no recomanat)"
 }

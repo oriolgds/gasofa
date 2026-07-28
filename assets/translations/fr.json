@@ -226,5 +226,6 @@
   "donation_success": "Merci beaucoup ! Votre don a été traité avec succès.",
   "donation_error": "Impossible de traiter le don. Veuillez réessayer plus tard.",
   "donation_store_unavailable": "Les dons ne sont pas disponibles sur cet appareil.",
-  "close": "Fermer"
+  "close": "Fermer",
+  "web_use_web_version": "Utiliser la version web (non recommandé)"
 }

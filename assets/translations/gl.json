@@ -226,5 +226,6 @@
   "donation_success": "Moitas grazas! A túa doazón procesouse con éxito.",
   "donation_error": "Non se puido realizar la doazón. Volve intentalo máis tarde.",
   "donation_store_unavailable": "As doazóns non están dispoñibles neste dispositivo.",
-  "close": "Pechar"
+  "close": "Pechar",
+  "web_use_web_version": "Usar a versión web (non recomendado)"
 }
