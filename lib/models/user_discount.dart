@@ -1,4 +1,5 @@
 import 'package:isar_plus/isar_plus.dart';
+import 'fast_hash.dart';
 
 part 'user_discount.g.dart';
 
@@ -33,7 +34,10 @@ class UserDiscount {
     this.brandId,
     this.isEnabled = true,
     this.colorIndex,
-  });
+    int? id,
+  }) {
+    this.id = id ?? fastHash('${title}_${amount}_${brandId}_${DateTime.now().microsecondsSinceEpoch}');
+  }
 }
 
 @embedded

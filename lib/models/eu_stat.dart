@@ -1,4 +1,5 @@
 import 'package:isar_plus/isar_plus.dart';
+import 'fast_hash.dart';
 
 part 'eu_stat.g.dart';
 
@@ -21,7 +22,10 @@ class EuStat {
     required this.dieselPrice,
     this.hasTaxes = false,
     this.reportDate = '',
-  });
+    int? id,
+  }) {
+    this.id = id ?? fastHash('${countryName}_$hasTaxes');
+  }
 
   // Helper mapping for flags
   String get flagEmoji {

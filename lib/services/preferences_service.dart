@@ -102,6 +102,25 @@ class PreferencesService {
     );
   }
 
+  // --- Station Data Cache Timestamps ---
+  static const String _keyStationCachePrefix = 'last_station_fetch_';
+
+  DateTime? getStationCacheTimestamp(String key) {
+    final ms = _prefs.getInt('$_keyStationCachePrefix$key');
+    if (ms == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> setStationCacheTimestamp(
+    String key,
+    DateTime date,
+  ) async {
+    await _prefs.setInt(
+      '$_keyStationCachePrefix$key',
+      date.millisecondsSinceEpoch,
+    );
+  }
+
   // --- Tutorial Settings ---
 
   static const String _keyTutorialCompleted = 'tutorial_completed';

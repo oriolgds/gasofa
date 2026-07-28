@@ -1,4 +1,5 @@
 import 'package:isar_plus/isar_plus.dart';
+import 'fast_hash.dart';
 
 part 'discount_plan.g.dart';
 
@@ -22,7 +23,10 @@ class DiscountPlan {
     required this.discountAmount,
     required this.discountType,
     required this.targetAudience,
-  });
+    int? id,
+  }) {
+    this.id = id ?? fastHash('${operatorName}_${planName}_$description');
+  }
 
   factory DiscountPlan.fromCsvRow(List<String> row) {
     return DiscountPlan(
