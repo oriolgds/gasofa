@@ -1,11 +1,10 @@
-/// FNV-1a 64-bit hash algorithm to generate a unique 64-bit integer ID for Isar collections from a String key.
+/// FNV-1a 32-bit hash algorithm to generate a unique integer ID for Isar collections from a String key.
+/// Compatible with both native 64-bit VM and Web (dart2js 53-bit integer limit).
 int fastHash(String string) {
-  var hash = 0xcbf29ce484222325;
-  var i = 0;
-  while (i < string.length) {
-    final codeUnit = string.codeUnitAt(i++);
-    hash ^= codeUnit;
-    hash *= 0x100000001b3;
+  var hash = 0x811c9dc5;
+  for (var i = 0; i < string.length; i++) {
+    hash ^= string.codeUnitAt(i);
+    hash = (hash * 0x01000193) & 0xFFFFFFFF;
   }
-  return hash.toSigned(64);
+  return hash.toSigned(32);
 }
