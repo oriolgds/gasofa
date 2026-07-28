@@ -63,6 +63,16 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Create .env file
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -n "$ENV_FILE" ]; then
+            echo "$ENV_FILE" > .env
+          elif [ ! -f .env ]; then
+            touch .env
+          fi
+
       - name: Analyze code
         run: flutter analyze
 
@@ -86,12 +96,6 @@ jobs:
           keyAlias=$KEY_ALIAS
           storeFile=upload-keystore.jks
           EOF
-
-      - name: Create .env from secret
-        if: github.event_name != 'pull_request'
-        env:
-          ENV_FILE: ${{ secrets.ENV_FILE }}
-        run: echo "$ENV_FILE" > .env
 
       - name: Build Android App Bundle
         if: github.event_name != 'pull_request'
