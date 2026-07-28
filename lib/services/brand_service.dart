@@ -6,6 +6,7 @@ library;
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/brand_entity.dart';
+import '../models/fast_hash.dart';
 import 'database_service.dart';
 
 class BrandService {
@@ -83,6 +84,7 @@ class BrandService {
           final countries = List<String>.from(map['country'] as List? ?? []);
 
           return BrandEntity()
+            ..id = fastHash(id)
             ..brandId = id
             ..logoUrl = '$baseUrl$file'
             ..keywords = keywords

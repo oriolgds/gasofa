@@ -8,6 +8,7 @@ import '../../models/country.dart';
 import '../../models/fuel_type.dart';
 import '../../models/gas_station.dart';
 import '../../models/french_name_entity.dart';
+import '../../models/fast_hash.dart';
 import '../database_service.dart';
 import 'fuel_api_adapter.dart';
 
@@ -36,6 +37,7 @@ class FranceAdapter implements FuelApiAdapter {
             if (info is Map<String, dynamic>) {
               entities.add(
                 FrenchNameEntity()
+                  ..id = fastHash(id)
                   ..stationId = id
                   ..name = info['name']?.toString() ?? ''
                   ..brand = info['brand']?.toString() ?? '',

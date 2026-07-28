@@ -9,6 +9,7 @@ import '../models/historical_price_record.dart';
 import '../models/history_cache_entity.dart';
 import '../models/user_discount.dart';
 import '../models/french_name_entity.dart';
+import '../models/fast_hash.dart';
 import 'package:flutter/foundation.dart';
 import 'db_helper.dart';
 
@@ -386,6 +387,7 @@ class DatabaseService {
       // Upsert TTL metadata
       isar.historyCacheEntitys.put(
         HistoryCacheEntity()
+          ..id = fastHash('${stationId}_$interval')
           ..cacheKey = '${stationId}_$interval'
           ..stationId = stationId
           ..interval = interval

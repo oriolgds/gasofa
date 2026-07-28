@@ -2,6 +2,7 @@ import 'package:isar_plus/isar_plus.dart';
 import 'gas_station.dart';
 import 'fuel_type.dart';
 import 'country.dart';
+import 'fast_hash.dart';
 
 part 'station_entity.g.dart';
 
@@ -39,6 +40,7 @@ class StationEntity {
   StationEntity();
 
   StationEntity.fromGasStation(GasStation station) {
+    id = fastHash(station.id);
     ideess = station.id;
     name = station.name;
     address = station.address;

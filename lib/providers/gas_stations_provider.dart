@@ -31,6 +31,7 @@ import '../models/discount_applier.dart';
 import '../models/user_discount.dart';
 import '../services/analytics_service.dart';
 import '../services/widget_sync_service.dart';
+import '../services/preferences_service.dart';
 
 enum SortMode { price, distance, combined }
 
@@ -1198,9 +1199,40 @@ class GasStationsProvider extends ChangeNotifier {
         _mapEntitiesToStations,
         entities,
       );
-      _stations = loadedStations;
+
+      final prefService = await PreferencesService.getInstance();
+      final DateTime now = DateTime.now();
+
+      // Filter cached stations by cache age (< 24 hours)
+      final List<GasStation> validCachedStations = [];
+      for (final s in loadedStations) {
+        final cacheKey = s.country.usesRegionalLoading ? s.province : s.country.code;
+        var timestamp = prefService.getStationCacheTimestamp(cacheKey);
+        timestamp ??= prefService.getStationCacheTimestamp('all');
+
+        if (timestamp == null || now.difference(timestamp).inHours < 24) {
+          validCachedStations.add(s);
+        }
+      }
+
+      _stations = validCachedStations;
 
       if (_stations.isNotEmpty) {
+        // Pre-populate loaded province codes & countries from valid cache for immediate Map/List rendering
+        for (final s in _stations) {
+          if (s.country == Country.spain) {
+            final pCode = _provinceLookupService.getProvinceCodeFromCoordinates(
+              s.latitude,
+              s.longitude,
+            );
+            if (pCode != null) {
+              _loadedProvinceCodes.add(pCode);
+            }
+          } else {
+            _sessionFetchedCountries.add(s.country);
+          }
+        }
+
         await _updateCachedPrices();
 
         if (_userPosition != null) {
@@ -1502,6 +1534,11 @@ class GasStationsProvider extends ChangeNotifier {
         entities,
       );
 
+      final prefService = await PreferencesService.getInstance();
+      final now = DateTime.now();
+      await prefService.setStationCacheTimestamp('all', now);
+      await prefService.setStationCacheTimestamp(adapter.country.code, now);
+
       // Merge into shared station list (remove old entries for this country, add new)
       _stations.removeWhere((s) => s.country == adapter!.country);
       _stations.addAll(stations);
@@ -1753,6 +1790,16 @@ class GasStationsProvider extends ChangeNotifier {
     if (hasUpdates) {
       await _databaseService.saveStationsForProvinces(stationsByProvince);
       _loadedProvinceCodes.addAll(loadedCodes);
+
+      final prefService = await PreferencesService.getInstance();
+      final now = DateTime.now();
+      await prefService.setStationCacheTimestamp('all', now);
+      for (final pName in stationsByProvince.keys) {
+        await prefService.setStationCacheTimestamp(pName, now);
+      }
+      for (final pCode in loadedCodes) {
+        await prefService.setStationCacheTimestamp(pCode, now);
+      }
     }
 
     // 4. Update in-memory list and recalculate distances exactly once (if any updates occurred)

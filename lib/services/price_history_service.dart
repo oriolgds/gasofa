@@ -25,6 +25,7 @@ import 'package:firebase_remote_config/firebase_remote_config.dart';
 import '../models/historical_price_entry.dart';
 import '../models/historical_price_record.dart';
 import '../models/history_cache_entity.dart';
+import '../models/fast_hash.dart';
 import 'database_service.dart';
 
 class PriceHistoryService {
@@ -272,6 +273,7 @@ class PriceHistoryService {
     String interval,
   ) {
     return HistoricalPriceRecord()
+      ..id = fastHash('${stationId}_${interval}_${e.date.millisecondsSinceEpoch}')
       ..stationId = stationId
       ..interval = interval
       ..date = e.date
