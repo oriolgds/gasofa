@@ -181,6 +181,25 @@ class _MoreMenuScreenState extends State<MoreMenuScreen>
                 );
               },
             ),
+            _MenuCardData(
+              title: 'official_website'.tr(),
+              subtitle: 'official_website_subtitle'.tr(),
+              icon: Icons.public_rounded,
+              color: Colors.teal,
+              onTap: () async {
+                final Uri url = Uri.parse('https://gasofa.tech');
+                if (!await launchUrl(
+                  url,
+                  mode: LaunchMode.externalApplication,
+                )) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('could_not_open_link'.tr())),
+                    );
+                  }
+                }
+              },
+            ),
             if (isLandscape)
               _MenuCardData(
                 title: 'telegram_bot'.tr(),
