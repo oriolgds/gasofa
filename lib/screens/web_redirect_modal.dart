@@ -30,6 +30,12 @@ class WebRedirectModal extends StatelessWidget {
             },
             child: Text('web_redirect_button'.tr()),
           ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            child: Text('web_use_web_version'.tr()),
+          ),
         ],
       ),
     );

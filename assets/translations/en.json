@@ -226,5 +226,6 @@
   "donation_success": "Thank you so much! Your donation was successful.",
   "donation_error": "Could not complete the donation. Please try again later.",
   "donation_store_unavailable": "In-app purchases are not available on this device.",
-  "close": "Close"
+  "close": "Close",
+  "web_use_web_version": "Use the web version (not recommended)"
 }
