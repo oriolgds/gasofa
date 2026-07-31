@@ -27,6 +27,7 @@ import '../models/historical_price_record.dart';
 import '../models/history_cache_entity.dart';
 import '../models/fast_hash.dart';
 import 'database_service.dart';
+import 'cloudflare_verification_service.dart';
 
 class PriceHistoryService {
   static final PriceHistoryService _instance = PriceHistoryService._internal();
@@ -165,7 +166,12 @@ class PriceHistoryService {
     String interval,
   ) async {
     String? integrityToken;
-    if (!kIsWeb && ['year1', 'year2', 'year5'].contains(interval)) {
+    String? cloudflareToken;
+    final isLongInterval = ['year1', 'year2', 'year5'].contains(interval);
+
+    if (kIsWeb) {
+      cloudflareToken = await CloudflareVerificationService().getCloudflareToken();
+    } else if (isLongInterval) {
       integrityToken = await _getPlayIntegrityToken();
     }
 
@@ -175,6 +181,9 @@ class PriceHistoryService {
     };
     if (_appToken.isNotEmpty) {
       queryParams['token'] = _appToken;
+    }
+    if (kIsWeb && cloudflareToken != null && cloudflareToken.isNotEmpty) {
+      queryParams['cf_token'] = cloudflareToken;
     }
 
     final baseUrl = _apiBaseUrl;
@@ -186,16 +195,15 @@ class PriceHistoryService {
     try {
       final Map<String, String>? headers;
       if (kIsWeb) {
-        // On Web, omit custom headers to avoid CORS OPTIONS preflight requests
+        // On Web, omit custom headers to execute simple GET requests without CORS preflight failures.
         headers = null;
       } else {
         headers = <String, String>{
           'Accept': 'application/x-msgpack',
-          'X-App-Token': _appToken,
+          if (_appToken.isNotEmpty) 'X-App-Token': _appToken,
+          if (integrityToken != null && integrityToken.isNotEmpty)
+            'X-Play-Integrity': integrityToken,
         };
-        if (integrityToken != null) {
-          headers['X-Play-Integrity'] = integrityToken;
-        }
       }
 
       final response = await http

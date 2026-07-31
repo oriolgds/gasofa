@@ -918,6 +918,40 @@ class AiCopilotService {
             return;
           }
         }
+
+        // Fallback for Web: if streaming yields no data due to browser response streaming limitations, execute standard POST
+        if (kIsWeb) {
+          final res = await http.post(
+            Uri.parse(_endpoint),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $apiKey',
+            },
+            body: jsonEncode({
+              'model': model,
+              'messages': [
+                {'role': 'system', 'content': systemPrompt},
+                {'role': 'user', 'content': userPrompt},
+              ],
+              'max_tokens': maxTokens,
+              'temperature': 0.6,
+              'stream': false,
+            }),
+          ).timeout(const Duration(seconds: 15));
+
+          if (res.statusCode == 200) {
+            final data = jsonDecode(res.body);
+            final choices = data['choices'] as List<dynamic>?;
+            if (choices != null && choices.isNotEmpty) {
+              final message = choices[0]['message'] as Map<String, dynamic>?;
+              final content = message?['content'] as String?;
+              if (content != null && content.isNotEmpty) {
+                yield content;
+                return;
+              }
+            }
+          }
+        }
       } catch (e) {
         if (kDebugMode) {
           debugPrint('[AiCopilot] Error for model $model: $e');
