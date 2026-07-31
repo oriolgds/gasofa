@@ -32,6 +32,7 @@ import '../models/user_discount.dart';
 import '../services/analytics_service.dart';
 import '../services/widget_sync_service.dart';
 import '../services/preferences_service.dart';
+import '../config/constants.dart';
 
 enum SortMode { price, distance, combined }
 
@@ -1091,11 +1092,28 @@ class GasStationsProvider extends ChangeNotifier {
             .toList();
       } else if (_selectedCountry.usesRegionalLoading) {
         // Still Spain — recalculate which provinces are near the new position.
-        // _fetchSpainStations uses _visibleProvinceNames, which the map updates;
-        // here we just ensure the list is refreshed with what is already loaded.
-        _listStations = _stations
-            .where((s) => s.country == Country.spain)
-            .toList();
+        final pCode = _provinceLookupService.getProvinceCodeFromCoordinates(
+          _userPosition!.latitude,
+          _userPosition!.longitude,
+        );
+        if (pCode != null) {
+          final nearby = [
+            pCode,
+            ..._provinceLookupService.getNearbyProvinceCodes(pCode),
+          ];
+          _visibleProvinceCodes = nearby.toSet();
+          _visibleProvinceNames.clear();
+          for (final code in nearby) {
+            final pName = provincesCodes[code];
+            if (pName != null) {
+              _visibleProvinceNames.add(pName);
+            } else {
+              _visibleProvinceNames.add(code);
+            }
+          }
+          _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
+        }
+        await _updateListStationsAndSort();
       }
 
       if (_stations.isNotEmpty) {
@@ -1625,11 +1643,16 @@ class GasStationsProvider extends ChangeNotifier {
       } else if (_visibleProvinceNames.isNotEmpty) {
         // Recover codes from saved names
         for (final name in _visibleProvinceNames) {
-          final p = allProvinces.firstWhere(
-            (p) => p.name == name,
-            orElse: () => Province(id: '', name: ''),
-          );
-          if (p.id.isNotEmpty) nearbyProvinceCodes.add(p.id);
+          final code = _provinceLookupService.getProvinceCodeFromName(name);
+          if (code != null) {
+            nearbyProvinceCodes.add(code);
+          } else {
+            final p = allProvinces.firstWhere(
+              (p) => p.name.toLowerCase() == name.toLowerCase(),
+              orElse: () => Province(id: '', name: ''),
+            );
+            if (p.id.isNotEmpty) nearbyProvinceCodes.add(p.id);
+          }
         }
       }
 
@@ -1655,9 +1678,9 @@ class GasStationsProvider extends ChangeNotifier {
         return;
       }
 
-      // Only course correct to GPS if we don't have a map center or city filter active
-      if (targetProvinceCode == null &&
-          _userPosition != null &&
+      // Course correct to real GPS if map center/city filter isn't overriding,
+      // and real GPS province isn't already included in nearbyProvinceCodes
+      if (_userPosition != null &&
           _cityFilterLat == null &&
           _mapCenterLat == null) {
         final realProvinceCode = _provinceLookupService
@@ -1666,7 +1689,8 @@ class GasStationsProvider extends ChangeNotifier {
               _userPosition!.longitude,
             );
 
-        if (realProvinceCode != null) {
+        if (realProvinceCode != null &&
+            !nearbyProvinceCodes.contains(realProvinceCode)) {
           nearbyProvinceCodes = [
             realProvinceCode,
             ..._provinceLookupService.getNearbyProvinceCodes(realProvinceCode),
@@ -1887,15 +1911,34 @@ class GasStationsProvider extends ChangeNotifier {
       }
     }
 
-    // STRICT Province Filtering
-    // Normalize string set for case-insensitive check if needed, but typically inputs are consistent.
-    // We'll trust exact match for now, or use loose match.
-    // API returns Uppercase usually.
+    // Robust Province Filtering using province codes and normalized strings
+    final Set<String> visibleCodes = {};
+    final Set<String> visibleNormNames = {};
+    for (final name in _listVisibleProvinceNames) {
+      final code = _provinceLookupService.getProvinceCodeFromName(name);
+      if (code != null) visibleCodes.add(code);
+      visibleNormNames.add(ProvinceLookupService.normalizeProvinceName(name));
+    }
 
     final filtered = _stations.where((s) {
+      if (s.country != Country.spain) return true;
+
+      // 1. Direct province code check
+      final sCode = _provinceLookupService.getProvinceCodeFromName(s.province) ??
+          _provinceLookupService.getProvinceCodeFromCoordinates(
+            s.latitude,
+            s.longitude,
+          );
+
+      if (sCode != null && visibleCodes.contains(sCode)) {
+        return true;
+      }
+
+      // 2. Name check (exact or normalized)
       if (_listVisibleProvinceNames.contains(s.province)) return true;
-      // Backup check: Case insensitive
-      // Optimization: likely strict match works if data sources are consistent.
+      final normSProvince = ProvinceLookupService.normalizeProvinceName(s.province);
+      if (visibleNormNames.contains(normSProvince)) return true;
+
       return false;
     }).toList();
 
