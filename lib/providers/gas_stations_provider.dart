@@ -1206,7 +1206,9 @@ class GasStationsProvider extends ChangeNotifier {
       // Filter cached stations by cache age (< 24 hours)
       final List<GasStation> validCachedStations = [];
       for (final s in loadedStations) {
-        final cacheKey = s.country.usesRegionalLoading ? s.province : s.country.code;
+        final cacheKey = s.country.usesRegionalLoading
+            ? s.province
+            : s.country.code;
         var timestamp = prefService.getStationCacheTimestamp(cacheKey);
         timestamp ??= prefService.getStationCacheTimestamp('all');
 
@@ -1424,10 +1426,13 @@ class GasStationsProvider extends ChangeNotifier {
     await Future.wait([stationFuture, locationFuture]);
   }
 
+  int _fetchRequestId = 0;
+
   /// Fetch stations — dispatches to Spain's province-based flow
   /// or bulk loading for other countries.
   Future<void> fetchStations() async {
     _cancelRetryTimers();
+    final int currentFetchId = ++_fetchRequestId;
 
     if (_dbLoadFuture != null) {
       await _dbLoadFuture;
@@ -1453,7 +1458,7 @@ class GasStationsProvider extends ChangeNotifier {
     }
 
     if (_selectedCountry == Country.spain) {
-      await _fetchSpainStations();
+      await _fetchSpainStations(currentFetchId);
     } else {
       await _fetchBulkStations();
     }
@@ -1577,7 +1582,7 @@ class GasStationsProvider extends ChangeNotifier {
   }
 
   /// Spain-specific fetch: province-by-province optimized strategy.
-  Future<void> _fetchSpainStations() async {
+  Future<void> _fetchSpainStations([int? fetchId]) async {
     if (kDebugMode) {
       debugPrint('Fetching stations for Spain (regional)...');
     }
@@ -1640,6 +1645,15 @@ class GasStationsProvider extends ChangeNotifier {
 
       // --- 4. Await Real GPS and Check if course correction is needed ---
       await locationFuture;
+
+      if (fetchId != null && fetchId != _fetchRequestId) {
+        if (kDebugMode) {
+          debugPrint(
+            'Aborting stale Spain fetch request ($fetchId vs $_fetchRequestId)',
+          );
+        }
+        return;
+      }
 
       // Only course correct to GPS if we don't have a map center or city filter active
       if (targetProvinceCode == null &&
