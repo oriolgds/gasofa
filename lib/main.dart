@@ -22,7 +22,9 @@ import 'package:home_widget/home_widget.dart';
 import 'services/widget_sync_service.dart';
 
 void main() async {
-  HttpOverrides.global = GlobalHttpOverrides();
+  if (!kIsWeb) {
+    HttpOverrides.global = GlobalHttpOverrides();
+  }
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb) {
     HomeWidget.registerInteractivityCallback(interactiveCallback);
