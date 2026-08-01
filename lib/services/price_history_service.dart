@@ -22,6 +22,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:msgpack_dart/msgpack_dart.dart' as msgpack;
 import 'package:firebase_remote_config/firebase_remote_config.dart';
+import '../models/gas_station.dart';
+import '../models/fuel_type.dart';
 import '../models/historical_price_entry.dart';
 import '../models/historical_price_record.dart';
 import '../models/history_cache_entity.dart';
@@ -108,6 +110,58 @@ class PriceHistoryService {
   ) async {
     await _db.clearHistoryCache(stationId);
     return getHistory(stationId, interval);
+  }
+
+  /// Appends or updates the current day's price from [station] into [history].
+  List<HistoricalPriceEntry> appendCurrentPrice(
+    List<HistoricalPriceEntry> history,
+    GasStation station,
+  ) {
+    final hasAnyPrice = FuelType.values.any((f) => station.getPrice(f) != null);
+    if (!hasAnyPrice) return history;
+
+    final now = DateTime.now();
+    final todayDate = DateTime(now.year, now.month, now.day);
+
+    final todayEntry = HistoricalPriceEntry(
+      date: todayDate,
+      g95: station.getPrice(FuelType.gasolina95),
+      g98: station.getPrice(FuelType.gasolina98),
+      diesel: station.getPrice(FuelType.dieselA),
+      dieselB: station.getPrice(FuelType.dieselB),
+      dieselPremium: station.getPrice(FuelType.dieselPremium),
+      glp: station.getPrice(FuelType.glp),
+      gnc: station.getPrice(FuelType.gnc),
+    );
+
+    final updated = List<HistoricalPriceEntry>.from(history);
+
+    final existingIndex = updated.indexWhere(
+      (e) =>
+          e.date.year == todayDate.year &&
+          e.date.month == todayDate.month &&
+          e.date.day == todayDate.day,
+    );
+
+    if (existingIndex != -1) {
+      final existing = updated[existingIndex];
+      updated[existingIndex] = HistoricalPriceEntry(
+        date: existing.date,
+        g95: station.getPrice(FuelType.gasolina95) ?? existing.g95,
+        g98: station.getPrice(FuelType.gasolina98) ?? existing.g98,
+        diesel: station.getPrice(FuelType.dieselA) ?? existing.diesel,
+        dieselB: station.getPrice(FuelType.dieselB) ?? existing.dieselB,
+        dieselPremium:
+            station.getPrice(FuelType.dieselPremium) ?? existing.dieselPremium,
+        glp: station.getPrice(FuelType.glp) ?? existing.glp,
+        gnc: station.getPrice(FuelType.gnc) ?? existing.gnc,
+      );
+    } else {
+      updated.add(todayEntry);
+    }
+
+    updated.sort((a, b) => a.date.compareTo(b.date));
+    return updated;
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────

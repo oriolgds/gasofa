@@ -192,17 +192,19 @@ class _HistoricalPriceChartWidgetState
     });
 
     try {
-      final data = await _service.getHistory(
+      final rawData = await _service.getHistory(
         widget.station.id,
         _selectedInterval.name,
       );
+      final data = _service.appendCurrentPrice(rawData, widget.station);
 
       List<HistoricalPriceEntry>? trendData = data;
       if (_selectedInterval == ChartInterval.week1) {
-        trendData = await _service.getHistory(
+        final rawTrendData = await _service.getHistory(
           widget.station.id,
           ChartInterval.month1.name,
         );
+        trendData = _service.appendCurrentPrice(rawTrendData, widget.station);
       }
 
       if (mounted) {
@@ -612,12 +614,119 @@ Widget _buildChart(
       borderData: FlBorderData(show: false),
       lineBarsData: lines,
       lineTouchData: LineTouchData(
+        getTouchedSpotIndicator: (LineChartBarData barData, List<int> spotIndexes) {
+          final isForecast =
+              barData.dashArray != null && barData.dashArray!.isNotEmpty;
+          final double maxDataX =
+              masterData.last.date.millisecondsSinceEpoch.toDouble();
+
+          return spotIndexes.map((spotIndex) {
+            final spot = barData.spots[spotIndex];
+
+            // If this is a forecast spot at or before today's actual data date,
+            // suppress indicator so it does not draw a grey dot over today's fuel-colored data dot.
+            if (isForecast) {
+              if (spot.x <= maxDataX + 43200000) {
+                return TouchedSpotIndicatorData(
+                  const FlLine(color: Colors.transparent, strokeWidth: 0),
+                  const FlDotData(show: false),
+                );
+              }
+              return TouchedSpotIndicatorData(
+                FlLine(color: Colors.grey[400]!, strokeWidth: 1.5),
+                FlDotData(
+                  show: true,
+                  getDotPainter: (spot, percent, barData, index) {
+                    return FlDotCirclePainter(
+                      radius: 6,
+                      color: Colors.grey[400]!,
+                      strokeWidth: 2,
+                      strokeColor: theme.colorScheme.surface,
+                    );
+                  },
+                ),
+              );
+            }
+
+            final color = barData.color ?? theme.colorScheme.primary;
+            return TouchedSpotIndicatorData(
+              FlLine(color: color.withAlpha(150), strokeWidth: 1.5),
+              FlDotData(
+                show: true,
+                getDotPainter: (spot, percent, barData, index) {
+                  return FlDotCirclePainter(
+                    radius: 6,
+                    color: color,
+                    strokeWidth: 2,
+                    strokeColor: theme.colorScheme.surface,
+                  );
+                },
+              ),
+            );
+          }).toList();
+        },
         touchTooltipData: LineTouchTooltipData(
           getTooltipColor: (touchedSpot) => theme.colorScheme.inverseSurface,
           getTooltipItems: (touchedSpots) {
+            if (touchedSpots.isEmpty) return [];
+
+            // Separate actual data spots (solid lines) from prediction spots (dashed lines).
+            final dataSpots = <LineBarSpot>[];
+            final forecastSpots = <LineBarSpot>[];
+
+            for (final spot in touchedSpots) {
+              if (spot.bar.dashArray != null &&
+                  spot.bar.dashArray!.isNotEmpty) {
+                forecastSpots.add(spot);
+              } else {
+                dataSpots.add(spot);
+              }
+            }
+
+            // Max data X is the latest historical date (e.g. Today 1/8)
+            double maxDataX = 0;
+            if (dataSpots.isNotEmpty) {
+              maxDataX = dataSpots.map((s) => s.x).reduce(math.max);
+            }
+
+            // Check if touch is in the future/forecast region (> 12h past max data date)
+            final futureForecastSpots = forecastSpots
+                .where((s) => s.x > maxDataX + 43200000)
+                .toList();
+
+            final Set<LineBarSpot> keptSpots = {};
+
+            if (futureForecastSpots.isNotEmpty) {
+              // User touched in the prediction region (e.g. 2/8, 3/8...).
+              // Keep prediction spots for that target future date, filter out solid line endpoint fallbacks.
+              final double targetX = futureForecastSpots.first.x;
+              for (final s in forecastSpots) {
+                if ((s.x - targetX).abs() < 43200000) {
+                  keptSpots.add(s);
+                }
+              }
+            } else if (dataSpots.isNotEmpty) {
+              // User touched in the data region (past days up to today 1/8).
+              // Keep data spots matching the touched historical date, filter out prediction spots.
+              final double targetX = dataSpots.first.x;
+              for (final s in dataSpots) {
+                if ((s.x - targetX).abs() < 43200000) {
+                  keptSpots.add(s);
+                }
+              }
+            } else {
+              keptSpots.addAll(touchedSpots);
+            }
+
             final seen = <String>{};
             final result = <LineTooltipItem?>[];
+
             for (final touchedSpot in touchedSpots) {
+              if (!keptSpots.contains(touchedSpot)) {
+                result.add(null);
+                continue;
+              }
+
               final key = '${touchedSpot.x}_${touchedSpot.y}';
               if (seen.contains(key)) {
                 result.add(null);
@@ -707,17 +816,19 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final data = await _service.getHistory(
+      final rawData = await _service.getHistory(
         widget.station.id,
         _selectedInterval.name,
       );
+      final data = _service.appendCurrentPrice(rawData, widget.station);
 
       List<HistoricalPriceEntry>? trendData = data;
       if (_selectedInterval == ChartInterval.week1) {
-        trendData = await _service.getHistory(
+        final rawTrendData = await _service.getHistory(
           widget.station.id,
           ChartInterval.month1.name,
         );
+        trendData = _service.appendCurrentPrice(rawTrendData, widget.station);
       }
 
       if (mounted) {

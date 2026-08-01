@@ -102,9 +102,13 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
       final provider = context.read<GasStationsProvider>();
       final fuelType = provider.selectedFuelType;
 
-      final history = await PriceHistoryService().getHistory(
+      final rawHistory = await PriceHistoryService().getHistory(
         widget.station.id,
         'month1',
+      );
+      final history = PriceHistoryService().appendCurrentPrice(
+        rawHistory,
+        widget.station,
       );
       final metrics = PriceTrendService().analyzeTrend(history, fuelType);
 
