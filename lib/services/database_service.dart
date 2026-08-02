@@ -448,14 +448,25 @@ class DatabaseService {
   }
 
   /// Returns a map of verified community price overrides: `stationId -> { fuelType -> price }`.
+  /// Uses highest likes count as primary criteria, and most recent createdAt as tie-breaker.
   Future<Map<String, Map<String, double>>> getVerifiedCommunityPricesMap() async {
     final isar = await db;
     final allList = isar.communityPriceEntitys.where().findAll();
     final verifiedList = allList.where((e) => !e.isExpired && (e.isVerified || e.likes >= 3)).toList();
 
+    // Sort by likes desc, then createdAt desc as tie-breaker
+    verifiedList.sort((a, b) {
+      final likesComp = b.likes.compareTo(a.likes);
+      if (likesComp != 0) return likesComp;
+      return b.createdAt.compareTo(a.createdAt);
+    });
+
     final Map<String, Map<String, double>> resultMap = {};
     for (final entity in verifiedList) {
-      resultMap.putIfAbsent(entity.stationId, () => {})[entity.fuelType] = entity.price;
+      resultMap.putIfAbsent(entity.stationId, () => {});
+      if (!resultMap[entity.stationId]!.containsKey(entity.fuelType)) {
+        resultMap[entity.stationId]![entity.fuelType] = entity.price;
+      }
     }
     return resultMap;
   }

@@ -951,11 +951,17 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         ...FuelType.values.map((fuelType) {
           final originalPrice = widget.station.getPrice(fuelType);
 
-          // Check if community has verified price (>= 3 likes)
-          final verifiedCommunity = _communityPrices.cast<CommunityPriceEntity?>().firstWhere(
-            (c) => c != null && c.fuelType == fuelType.name && (c.isVerified || c.likes >= 3),
-            orElse: () => null,
-          );
+          // Check if community has verified price (>= 3 likes), picking most liked / newest as tie-breaker
+          final matchingVerified = _communityPrices
+              .where((c) => c.fuelType == fuelType.name && (c.isVerified || c.likes >= 3))
+              .toList()
+            ..sort((a, b) {
+              final likesComp = b.likes.compareTo(a.likes);
+              if (likesComp != 0) return likesComp;
+              return b.createdAt.compareTo(a.createdAt);
+            });
+
+          final verifiedCommunity = matchingVerified.isNotEmpty ? matchingVerified.first : null;
 
           final effectiveOriginalPrice = verifiedCommunity?.price ?? originalPrice;
 
