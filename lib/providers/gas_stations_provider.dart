@@ -32,6 +32,7 @@ import '../models/user_discount.dart';
 import '../services/analytics_service.dart';
 import '../services/widget_sync_service.dart';
 import '../services/preferences_service.dart';
+import '../services/community_price_service.dart';
 import '../config/constants.dart';
 
 enum SortMode { price, distance, combined }
@@ -256,6 +257,48 @@ class GasStationsProvider extends ChangeNotifier {
       if (_needsPriceUpdate) {
         _updateCachedPrices().then((_) => notifyListeners());
       }
+    }
+  }
+
+  /// Syncs verified community prices once from backend and applies them to all station models.
+  Future<void> _syncAndApplyCommunityPrices() async {
+    try {
+      await CommunityPriceService().syncVerifiedPrices(country: _selectedCountry.code);
+      await _applyVerifiedCommunityPrices();
+    } catch (e, stack) {
+      _logError('Error syncing community prices', e, stack);
+    }
+  }
+
+  /// Applies active verified community prices stored in Isar to in-memory station models.
+  Future<void> _applyVerifiedCommunityPrices() async {
+    try {
+      final verifiedMap = await _databaseService.getVerifiedCommunityPricesMap();
+      if (verifiedMap.isEmpty) return;
+
+      bool updatedAny = false;
+      for (final station in _stations) {
+        final overrides = verifiedMap[station.id];
+        if (overrides != null && overrides.isNotEmpty) {
+          for (final entry in overrides.entries) {
+            final fuelType = FuelType.values.firstWhere(
+              (f) => f.name == entry.key,
+              orElse: () => FuelType.gasolina95,
+            );
+            if (entry.value > 0 && station.prices[fuelType] != entry.value) {
+              station.prices[fuelType] = entry.value;
+              updatedAny = true;
+            }
+          }
+        }
+      }
+
+      if (updatedAny) {
+        await _updateCachedPrices();
+        notifyListeners();
+      }
+    } catch (e, stack) {
+      _logError('Error applying verified community prices', e, stack);
     }
   }
 
@@ -1313,6 +1356,7 @@ class GasStationsProvider extends ChangeNotifier {
         }
 
         _loadingState = LoadingState.loaded;
+        _applyVerifiedCommunityPrices();
       } else {
         _loadingState = LoadingState.idle;
       }
@@ -1485,6 +1529,7 @@ class GasStationsProvider extends ChangeNotifier {
       _scheduleRetry();
     } else {
       _retryCount = 0;
+      _syncAndApplyCommunityPrices();
     }
   }
 

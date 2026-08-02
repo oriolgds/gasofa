@@ -51,8 +51,14 @@ class PriceHistoryService {
   // ── API ────────────────────────────────────────────────────────────────────
 
   String get _apiBaseUrl {
-    final url = FirebaseRemoteConfig.instance.getString('history_url');
-    return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
+    String url = FirebaseRemoteConfig.instance.getString('api_url');
+    if (url.endsWith('/')) {
+      url = url.substring(0, url.length - 1);
+    }
+    if (!url.endsWith('/history')) {
+      url = '$url/history';
+    }
+    return url;
   }
 
   String get _appToken =>

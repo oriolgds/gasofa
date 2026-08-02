@@ -21,6 +21,9 @@ import '../widgets/tutorial_overlay.dart';
 import '../services/price_trend_service.dart';
 import '../services/ai_copilot_service.dart';
 import '../services/price_history_service.dart';
+import '../models/community_price_entity.dart';
+import '../services/community_price_service.dart';
+import '../widgets/report_price_dialog.dart';
 import 'package:shimmer/shimmer.dart';
 
 class StationDetailScreen extends StatefulWidget {
@@ -49,9 +52,12 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   bool _isGeneratingTrend = false;
   bool _trendFetched = false;
 
+  List<CommunityPriceEntity> _communityPrices = [];
+
   @override
   void initState() {
     super.initState();
+    _fetchCommunityPrices();
     if (widget.station.country == Country.spain) {
       _scrollController.addListener(_onScroll);
     }
@@ -88,6 +94,15 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         _loadChart = true;
       });
       _fetchTrend();
+    }
+  }
+
+  Future<void> _fetchCommunityPrices() async {
+    final prices = await CommunityPriceService().getCommunityPrices(widget.station.id);
+    if (mounted) {
+      setState(() {
+        _communityPrices = prices;
+      });
     }
   }
 
@@ -935,6 +950,15 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         const SizedBox(height: 12),
         ...FuelType.values.map((fuelType) {
           final originalPrice = widget.station.getPrice(fuelType);
+
+          // Check if community has verified price (>= 3 likes)
+          final verifiedCommunity = _communityPrices.cast<CommunityPriceEntity?>().firstWhere(
+            (c) => c != null && c.fuelType == fuelType.name && (c.isVerified || c.likes >= 3),
+            orElse: () => null,
+          );
+
+          final effectiveOriginalPrice = verifiedCommunity?.price ?? originalPrice;
+
           final discountedPrice = provider.getDiscountedPrice(
             widget.station,
             fuelType,
@@ -967,24 +991,39 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    fuelType.getLocalizedName(widget.station.country),
-                    style: TextStyle(
-                      color: isSelected
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurface,
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.normal,
-                    ),
+                  child: Row(
+                    children: [
+                      Text(
+                        fuelType.getLocalizedName(widget.station.country),
+                        style: TextStyle(
+                          color: isSelected
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.onSurface,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                        ),
+                      ),
+                      if (verifiedCommunity != null) ...[
+                        const SizedBox(width: 6),
+                        Tooltip(
+                          message: 'Precio verificado por la comunidad',
+                          child: Icon(
+                            Icons.verified_rounded,
+                            size: 16,
+                            color: Colors.green,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    if (isDiscounted && originalPrice != null)
+                    if (isDiscounted && effectiveOriginalPrice != null)
                       Text(
-                        '${originalPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
+                        '${effectiveOriginalPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
                         style: TextStyle(
                           color: theme.colorScheme.onSurfaceVariant.withAlpha(
                             120,
@@ -1002,13 +1041,15 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                         child: Text(
                           discountedPrice != null
                               ? '${discountedPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}'
-                              : '-',
+                              : (effectiveOriginalPrice != null
+                                  ? '${effectiveOriginalPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}'
+                                  : '-'),
                           style: TextStyle(
                             color: isDiscounted
                                 ? (theme.brightness == Brightness.dark
                                       ? const Color(0xFF90C0ED)
                                       : const Color(0xFF2C72B8))
-                                : (originalPrice != null
+                                : (effectiveOriginalPrice != null
                                       ? (isSelected
                                             ? theme.colorScheme.primary
                                             : theme.colorScheme.onSurface)
@@ -1026,6 +1067,182 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             ),
           );
         }),
+        _buildCommunityPricesSection(theme),
+      ],
+    );
+  }
+
+  Widget _buildCommunityPricesSection(ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Precios de la comunidad',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final result = await ReportPriceDialog.show(context, widget.station);
+                if (result != null) {
+                  _fetchCommunityPrices();
+                }
+              },
+              icon: const Icon(Icons.edit_note_rounded, size: 18),
+              label: const Text('Reportar precio'),
+              style: OutlinedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_communityPrices.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          ..._communityPrices.map((report) {
+            final fuelType = FuelType.values.cast<FuelType?>().firstWhere(
+              (f) => f?.name == report.fuelType,
+              orElse: () => null,
+            );
+            final fuelName = fuelType?.getLocalizedName(widget.station.country) ?? report.fuelType;
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest.withAlpha(80),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: report.isVerified
+                      ? Colors.green.withAlpha(120)
+                      : theme.colorScheme.outlineVariant.withAlpha(60),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    report.isVerified ? Icons.verified_rounded : Icons.people_outline_rounded,
+                    size: 20,
+                    color: report.isVerified ? Colors.green : theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              fuelName,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                            if (report.isVerified) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.withAlpha(30),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'Oficial (Verificado)',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.green,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        Text(
+                          '${report.price.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  InkWell(
+                    onTap: report.isLikedByMe
+                        ? null
+                        : () async {
+                            final updated = await CommunityPriceService().likePrice(report);
+                            setState(() {
+                              final idx = _communityPrices.indexWhere((c) => c.reportId == updated.reportId);
+                              if (idx != -1) {
+                                _communityPrices[idx] = updated;
+                              }
+                            });
+                          },
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: report.isLikedByMe
+                            ? theme.colorScheme.primary.withAlpha(40)
+                            : theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: report.isLikedByMe
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.outlineVariant,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            report.isLikedByMe ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                            size: 16,
+                            color: report.isLikedByMe ? Colors.redAccent : theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${report.likes}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: report.isLikedByMe ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ] else ...[
+          const SizedBox(height: 6),
+          Text(
+            '¿Ves un precio incorrecto? Sé el primero en reportarlo.',
+            style: TextStyle(
+              fontSize: 12,
+              color: theme.colorScheme.onSurfaceVariant,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ],
       ],
     );
   }

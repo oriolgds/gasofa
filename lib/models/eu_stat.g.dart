@@ -65,6 +65,8 @@ int serializeEuStat(IsarWriter writer, EuStat object) {
 
 @isarProtected
 EuStat deserializeEuStat(IsarReader reader) {
+  final int _id;
+  _id = IsarCore.readId(reader);
   final String _countryName;
   _countryName = IsarCore.readString(reader, 1) ?? '';
   final double _gasoline95Price;
@@ -76,13 +78,13 @@ EuStat deserializeEuStat(IsarReader reader) {
   final String _reportDate;
   _reportDate = IsarCore.readString(reader, 5) ?? '';
   final object = EuStat(
+    id: _id,
     countryName: _countryName,
     gasoline95Price: _gasoline95Price,
     dieselPrice: _dieselPrice,
     hasTaxes: _hasTaxes,
     reportDate: _reportDate,
   );
-  object.id = IsarCore.readId(reader);
   return object;
 }
 

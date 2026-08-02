@@ -8,6 +8,7 @@ import '../models/eu_stat.dart';
 import '../models/historical_price_record.dart';
 import '../models/history_cache_entity.dart';
 import '../models/user_discount.dart';
+import '../models/community_price_entity.dart';
 import '../models/french_name_entity.dart';
 import '../models/fast_hash.dart';
 import 'package:flutter/foundation.dart';
@@ -49,6 +50,7 @@ class DatabaseService {
       HistoricalPriceRecordSchema,
       FrenchNameEntitySchema,
       FrenchNameMetadataEntitySchema,
+      CommunityPriceEntitySchema,
     ];
 
     try {
@@ -415,5 +417,46 @@ class DatabaseService {
           .stationIdEqualTo(stationId)
           .deleteAll();
     });
+  }
+
+  // ── Community Prices ──────────────────────────────────────────────────────
+
+  /// Get cached community prices for [stationId] (filtering out expired >5 days).
+  Future<List<CommunityPriceEntity>> getCommunityPrices(String stationId) async {
+    final isar = await db;
+    final list = isar.communityPriceEntitys
+        .where()
+        .stationIdEqualTo(stationId)
+        .findAll();
+    return list.where((e) => !e.isExpired).toList();
+  }
+
+  /// Save or update community price entities for a station.
+  Future<void> saveCommunityPrices(List<CommunityPriceEntity> prices) async {
+    final isar = await db;
+    isar.write((isar) {
+      isar.communityPriceEntitys.putAll(prices);
+    });
+  }
+
+  /// Save a single community price entity.
+  Future<void> saveCommunityPrice(CommunityPriceEntity price) async {
+    final isar = await db;
+    isar.write((isar) {
+      isar.communityPriceEntitys.put(price);
+    });
+  }
+
+  /// Returns a map of verified community price overrides: `stationId -> { fuelType -> price }`.
+  Future<Map<String, Map<String, double>>> getVerifiedCommunityPricesMap() async {
+    final isar = await db;
+    final allList = isar.communityPriceEntitys.where().findAll();
+    final verifiedList = allList.where((e) => !e.isExpired && (e.isVerified || e.likes >= 3)).toList();
+
+    final Map<String, Map<String, double>> resultMap = {};
+    for (final entity in verifiedList) {
+      resultMap.putIfAbsent(entity.stationId, () => {})[entity.fuelType] = entity.price;
+    }
+    return resultMap;
   }
 }
