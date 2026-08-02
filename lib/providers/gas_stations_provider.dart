@@ -295,6 +295,12 @@ class GasStationsProvider extends ChangeNotifier {
 
       if (updatedAny) {
         await _updateCachedPrices();
+        if (_selectedCountry.usesRegionalLoading) {
+          await _updateListStationsAndSort();
+        } else {
+          _listStations = _stations.where((s) => s.country == _selectedCountry).toList();
+          await _sortListStationsAsync();
+        }
         notifyListeners();
       }
     } catch (e, stack) {
@@ -1356,7 +1362,8 @@ class GasStationsProvider extends ChangeNotifier {
         }
 
         _loadingState = LoadingState.loaded;
-        _applyVerifiedCommunityPrices();
+        await _applyVerifiedCommunityPrices();
+        _syncAndApplyCommunityPrices();
       } else {
         _loadingState = LoadingState.idle;
       }

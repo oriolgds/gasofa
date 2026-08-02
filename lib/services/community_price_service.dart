@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import '../models/country.dart';
 import '../models/fuel_type.dart';
 import '../models/community_price_entity.dart';
@@ -37,6 +38,25 @@ class CommunityPriceService {
       FirebaseRemoteConfig.instance.getString('history_app_token');
 
   Future<String> _getUserId() async {
+    try {
+      final deviceInfo = DeviceInfoPlugin();
+      if (kIsWeb) {
+        final webInfo = await deviceInfo.webBrowserInfo;
+        final raw = '${webInfo.vendor}_${webInfo.userAgent}_${webInfo.hardwareConcurrency}_${webInfo.platform}';
+        return 'web_${fastHash(raw)}';
+      } else if (defaultTargetPlatform == TargetPlatform.android) {
+        final androidInfo = await deviceInfo.androidInfo;
+        final rawId = androidInfo.id.isNotEmpty ? androidInfo.id : androidInfo.fingerprint;
+        return 'android_${fastHash(rawId)}';
+      } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+        final iosInfo = await deviceInfo.iosInfo;
+        final rawId = iosInfo.identifierForVendor ?? 'ios_device';
+        return 'ios_${fastHash(rawId)}';
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('[CommunityPriceService] Device info error: $e');
+    }
+
     final prefs = await SharedPreferences.getInstance();
     String? uid = prefs.getString('user_device_id');
     if (uid == null || uid.isEmpty) {
@@ -205,7 +225,7 @@ class CommunityPriceService {
         'user_id': userId,
       });
 
-      await http
+      final response = await http
           .post(
             uri,
             headers: {
@@ -215,6 +235,16 @@ class CommunityPriceService {
             body: body,
           )
           .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode >= 400) {
+        if (kDebugMode) {
+          debugPrint('[CommunityPriceService] Like rejected by server: ${response.statusCode} ${response.body}');
+        }
+        // Server rejected vote (e.g. duplicate vote from device/IP) -> revert optimistic count
+        entity.likes = (entity.likes - 1).clamp(1, 999999);
+        entity.isLikedByMe = true;
+        await _db.saveCommunityPrice(entity);
+      }
     } catch (e) {
       if (kDebugMode) debugPrint('[CommunityPriceService] Like sync error: $e');
     }
