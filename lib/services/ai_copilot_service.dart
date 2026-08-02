@@ -60,8 +60,16 @@ class AiCopilotService {
 
   // ── Constants ──────────────────────────────────────────────────────────────
 
-  static const _endpoint =
-      'https://integrate.api.nvidia.com/v1/chat/completions';
+  static String get _endpoint {
+    if (kIsWeb) {
+      final origin = Uri.base.origin;
+      if (origin.contains('gasofa.tech') || origin.contains('pages.dev')) {
+        return '$origin/api/copilot';
+      }
+      return 'https://app.gasofa.tech/api/copilot';
+    }
+    return 'https://app.gasofa.tech/api/copilot';
+  }
 
   static const _defaultModel = 'meta/llama-3.1-8b-instruct';
 
@@ -842,11 +850,11 @@ class AiCopilotService {
     required int maxTokens,
   }) async* {
     final apiKey = dotenv.env['NVIDIA_NIM'] ?? '';
-    if (apiKey.isEmpty) {
-      if (kDebugMode) {
-        debugPrint('[AiCopilot] No API key found in .env (NVIDIA_NIM)');
-      }
-      return;
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+    };
+    if (apiKey.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $apiKey';
     }
 
     final modelConfig = _getModel();
@@ -864,10 +872,7 @@ class AiCopilotService {
       final model = models[i];
       try {
         final request = http.Request('POST', Uri.parse(_endpoint));
-        request.headers.addAll({
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $apiKey',
-        });
+        request.headers.addAll(headers);
         request.body = jsonEncode({
           'model': model,
           'messages': [
@@ -880,7 +885,7 @@ class AiCopilotService {
         });
 
         if (kDebugMode) {
-          debugPrint('[AiCopilot] Calling $model via NVIDIA NIM (Stream)...');
+          debugPrint('[AiCopilot] Calling $model via proxy endpoint ($_endpoint)...');
         }
 
         final client = http.Client();
@@ -923,10 +928,7 @@ class AiCopilotService {
         if (kIsWeb) {
           final res = await http.post(
             Uri.parse(_endpoint),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $apiKey',
-            },
+            headers: headers,
             body: jsonEncode({
               'model': model,
               'messages': [
