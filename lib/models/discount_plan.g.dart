@@ -52,6 +52,8 @@ int serializeDiscountPlan(IsarWriter writer, DiscountPlan object) {
 
 @isarProtected
 DiscountPlan deserializeDiscountPlan(IsarReader reader) {
+  final int _id;
+  _id = IsarCore.readId(reader);
   final String _operatorName;
   _operatorName = IsarCore.readString(reader, 1) ?? '';
   final String _planName;
@@ -67,6 +69,7 @@ DiscountPlan deserializeDiscountPlan(IsarReader reader) {
   final String _targetAudience;
   _targetAudience = IsarCore.readString(reader, 7) ?? '';
   final object = DiscountPlan(
+    id: _id,
     operatorName: _operatorName,
     planName: _planName,
     description: _description,
@@ -75,7 +78,6 @@ DiscountPlan deserializeDiscountPlan(IsarReader reader) {
     discountType: _discountType,
     targetAudience: _targetAudience,
   );
-  object.id = IsarCore.readId(reader);
   return object;
 }
 

@@ -23,7 +23,7 @@ class AnnouncementsProvider extends ChangeNotifier {
   Future<void> _init() async {
     try {
       await _remoteConfig.setDefaults({
-        'history_url':
+        'api_url':
             'https://jif5weqh2zuxgm2oaouhhwjwx40opxqg.lambda-url.eu-west-3.on.aws/',
       });
 

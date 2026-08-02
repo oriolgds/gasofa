@@ -22,9 +22,9 @@ class EuStat {
     required this.dieselPrice,
     this.hasTaxes = false,
     this.reportDate = '',
-    int? id,
+    int id = 0,
   }) {
-    this.id = id ?? fastHash('${countryName}_$hasTaxes');
+    this.id = id != 0 ? id : fastHash('${countryName}_$hasTaxes');
   }
 
   // Helper mapping for flags

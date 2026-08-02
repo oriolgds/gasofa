@@ -84,6 +84,8 @@ int serializeUserDiscount(IsarWriter writer, UserDiscount object) {
 
 @isarProtected
 UserDiscount deserializeUserDiscount(IsarReader reader) {
+  final int _id;
+  _id = IsarCore.readId(reader);
   final String _title;
   _title = IsarCore.readString(reader, 1) ?? '';
   final bool _isPercentage;
@@ -164,6 +166,7 @@ UserDiscount deserializeUserDiscount(IsarReader reader) {
     }
   }
   final object = UserDiscount(
+    id: _id,
     title: _title,
     isPercentage: _isPercentage,
     amount: _amount,
@@ -173,7 +176,6 @@ UserDiscount deserializeUserDiscount(IsarReader reader) {
     isEnabled: _isEnabled,
     colorIndex: _colorIndex,
   );
-  object.id = IsarCore.readId(reader);
   return object;
 }
 
