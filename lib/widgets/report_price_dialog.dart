@@ -222,16 +222,16 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer.withAlpha(80),
+                  color: theme.colorScheme.primaryContainer.withAlpha(60),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: theme.colorScheme.secondary.withAlpha(50)),
+                  border: Border.all(color: theme.colorScheme.primary.withAlpha(60)),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.info_outline_rounded,
                       size: 20,
-                      color: theme.colorScheme.secondary,
+                      color: theme.colorScheme.primary,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -239,7 +239,8 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
                         'Tu precio se publicará para la comunidad. Si recibe 3 me gusta se mostrará como el precio oficial. Expira a los 5 días.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: theme.colorScheme.onSecondaryContainer,
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w500,
                           height: 1.3,
                         ),
                       ),

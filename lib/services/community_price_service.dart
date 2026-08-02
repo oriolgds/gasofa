@@ -221,4 +221,62 @@ class CommunityPriceService {
 
     return entity;
   }
+
+  /// Bulk fetch and sync verified community prices for [country] into local Isar DB.
+  /// Made once per station list load / sync to ensure high performance with 1 network call.
+  Future<List<CommunityPriceEntity>> syncVerifiedPrices({String country = 'ES'}) async {
+    try {
+      final baseUrl = _apiBaseUrl;
+      final uri = Uri.parse(baseUrl).replace(queryParameters: {
+        'verifiedOnly': 'true',
+        'country': country,
+        if (_appToken.isNotEmpty) 'token': _appToken,
+      });
+
+      final response = await http
+          .get(uri, headers: {
+            if (_appToken.isNotEmpty) 'X-App-Token': _appToken,
+          })
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body) as Map<String, dynamic>;
+        final items = (data['items'] as List<dynamic>?) ?? [];
+        final userId = await _getUserId();
+
+        final entities = items.map((raw) {
+          final item = raw as Map<String, dynamic>;
+          final stationId = item['station_id']?.toString() ?? '';
+          final reportId = item['report_id']?.toString() ?? '${stationId}_${item['fuel_type']}';
+          final voters = (item['voters'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [];
+          final likes = item['likes'] as int? ?? 1;
+
+          return CommunityPriceEntity()
+            ..id = fastHash(reportId)
+            ..reportId = reportId
+            ..stationId = stationId
+            ..countryCode = item['country']?.toString() ?? country
+            ..fuelType = item['fuel_type']?.toString() ?? 'g95'
+            ..price = (item['price'] as num?)?.toDouble() ?? 0.0
+            ..likes = likes
+            ..isLikedByMe = voters.contains(userId)
+            ..isVerified = (item['is_verified'] as bool?) ?? (likes >= 3)
+            ..createdAt = DateTime.fromMillisecondsSinceEpoch(
+                ((item['created_at'] as num?)?.toInt() ?? 0) * 1000)
+            ..updatedAt = DateTime.now();
+        }).where((e) => !e.isExpired && e.price > 0 && e.stationId.isNotEmpty).toList();
+
+        if (entities.isNotEmpty) {
+          await _db.saveCommunityPrices(entities);
+          if (kDebugMode) {
+            debugPrint('[CommunityPriceService] Synced ${entities.length} verified community prices into Isar');
+          }
+        }
+        return entities;
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('[CommunityPriceService] syncVerifiedPrices error: $e');
+    }
+    return [];
+  }
 }

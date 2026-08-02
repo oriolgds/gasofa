@@ -446,4 +446,17 @@ class DatabaseService {
       isar.communityPriceEntitys.put(price);
     });
   }
+
+  /// Returns a map of verified community price overrides: `stationId -> { fuelType -> price }`.
+  Future<Map<String, Map<String, double>>> getVerifiedCommunityPricesMap() async {
+    final isar = await db;
+    final allList = isar.communityPriceEntitys.where().findAll();
+    final verifiedList = allList.where((e) => !e.isExpired && (e.isVerified || e.likes >= 3)).toList();
+
+    final Map<String, Map<String, double>> resultMap = {};
+    for (final entity in verifiedList) {
+      resultMap.putIfAbsent(entity.stationId, () => {})[entity.fuelType] = entity.price;
+    }
+    return resultMap;
+  }
 }
