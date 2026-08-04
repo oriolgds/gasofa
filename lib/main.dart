@@ -20,6 +20,7 @@ import 'firebase_options.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:home_widget/home_widget.dart';
 import 'services/widget_sync_service.dart';
+import 'services/analytics_service.dart';
 
 void main() async {
   if (!kIsWeb) {
@@ -32,6 +33,7 @@ void main() async {
   await EasyLocalization.ensureInitialized();
   // 1. Inicializar Firebase
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await AnalyticsService.init();
 
   // 2. Pass unexpected errors to Firebase (Crashlytics) only in release mode
   if (!kIsWeb) {

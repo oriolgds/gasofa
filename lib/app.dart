@@ -2,11 +2,13 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'config/theme.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/main_shell.dart';
 import 'widgets/web_redirect_wrapper.dart';
+import 'services/analytics_service.dart';
 
 class GasofaApp extends StatefulWidget {
   final bool isFirstLaunch;
@@ -29,6 +31,9 @@ class _GasofaAppState extends State<GasofaApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorObservers: [
+        FirebaseAnalyticsObserver(analytics: AnalyticsService.analytics),
+      ],
       localizationsDelegates: context.localizationDelegates,
       supportedLocales: context.supportedLocales,
       locale: context.locale,

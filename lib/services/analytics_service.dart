@@ -3,6 +3,13 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 class AnalyticsService {
   static final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
 
+  static FirebaseAnalytics get analytics => _analytics;
+
+  static Future<void> init() async {
+    await _analytics.setAnalyticsCollectionEnabled(true);
+    await _analytics.logAppOpen();
+  }
+
   static Future<void> logPageView(String pageName) async {
     await _analytics.logEvent(
       name: 'page_view',
