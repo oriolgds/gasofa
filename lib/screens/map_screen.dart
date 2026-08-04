@@ -582,9 +582,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                           ) ??
                           double.infinity;
 
-                      final priceComp = priceB.compareTo(priceA);
-                      if (priceComp != 0) return priceComp;
-
                       const order = {
                         PriceCategory.high: 0,
                         PriceCategory.unknown: 1,
@@ -592,7 +589,10 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         PriceCategory.low: 3,
                         PriceCategory.excellent: 4,
                       };
-                      return order[a.category]!.compareTo(order[b.category]!);
+                      final catComp = order[a.category]!.compareTo(order[b.category]!);
+                      if (catComp != 0) return catComp;
+
+                      return priceB.compareTo(priceA);
                     });
 
                     return stationsWithCategory

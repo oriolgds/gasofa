@@ -249,7 +249,7 @@ class GasStationsProvider extends ChangeNotifier {
       _cachedDiscountedPrices = result['prices'] as Map<String, double>;
       _excellentStationIds.clear();
       _excellentStationIds.addAll(result['excellentIds'] as Set<String>);
-      _updateLowHighThresholds();
+      updateLowHighThresholds();
     } catch (e, stack) {
       _logError('Error calculating prices', e, stack);
     } finally {
@@ -339,7 +339,8 @@ class GasStationsProvider extends ChangeNotifier {
     final Map<String, List<GasStation>> provinceGroups = {};
     for (final s in stations) {
       if (s.hasPrice(fuelType)) {
-        provinceGroups.putIfAbsent(s.province, () => []).add(s);
+        final key = '${s.country.code}_${s.province}';
+        provinceGroups.putIfAbsent(key, () => []).add(s);
       }
     }
 
@@ -391,8 +392,8 @@ class GasStationsProvider extends ChangeNotifier {
   // Pre-calculated thresholds for the current LIST list (not global)
   // ensuring O(1) checks in list rendering instead of O(N)
   final Set<String> _excellentStationIds = {};
-  double? _lowPriceThreshold;
-  double? _highPriceThreshold;
+  final Map<Country, double> _lowPriceThresholdsByCountry = {};
+  final Map<Country, double> _highPriceThresholdsByCountry = {};
 
   // Getters
   List<GasStation> get stations => _stations;
@@ -580,9 +581,19 @@ class GasStationsProvider extends ChangeNotifier {
     _syncWidget();
   }
 
-  // Public thresholds
-  double? get lowPriceThreshold => _lowPriceThreshold;
-  double? get highPriceThreshold => _highPriceThreshold;
+  // Public thresholds per country
+  double? getLowPriceThreshold([Country? country]) {
+    final targetCountry = country ?? _selectedCountry;
+    return _lowPriceThresholdsByCountry[targetCountry];
+  }
+
+  double? getHighPriceThreshold([Country? country]) {
+    final targetCountry = country ?? _selectedCountry;
+    return _highPriceThresholdsByCountry[targetCountry];
+  }
+
+  double? get lowPriceThreshold => getLowPriceThreshold();
+  double? get highPriceThreshold => getHighPriceThreshold();
 
   GasStationsProvider() {
     // Load brand logos in background (non-blocking)
@@ -755,7 +766,7 @@ class GasStationsProvider extends ChangeNotifier {
         'sortMode': _sortMode,
         'cachedPrices': _cachedDiscountedPrices,
       });
-      _updateLowHighThresholds();
+      updateLowHighThresholds();
     } catch (e, stack) {
       _logError('Error filtering stations', e, stack);
     } finally {
@@ -2451,44 +2462,50 @@ class GasStationsProvider extends ChangeNotifier {
     }
   }
 
-  /// Calculate price thresholds for the current station list and fuel type
+  /// Calculate price thresholds per country for loaded stations and fuel type
   /// This is O(N) but only runs once when data/filter changes, not per item
-  void _updateLowHighThresholds() {
-    final currentStations = _listStations;
-    if (currentStations.isEmpty) {
-      // Calculate thresholds based on what's visible, not global
-      _lowPriceThreshold = null;
-      _highPriceThreshold = null;
-      return;
+  void updateLowHighThresholds() {
+    _lowPriceThresholdsByCountry.clear();
+    _highPriceThresholdsByCountry.clear();
+
+    final stationsToProcess = _stations.isNotEmpty ? _stations : _listStations;
+    if (stationsToProcess.isEmpty) return;
+
+    final Map<Country, List<double>> pricesByCountry = {};
+    for (final s in stationsToProcess) {
+      if (!s.hasPrice(_selectedFuelType)) continue;
+      final price =
+          _cachedDiscountedPrices[s.id] ?? s.getPrice(_selectedFuelType);
+      if (price != null) {
+        pricesByCountry.putIfAbsent(s.country, () => []).add(price);
+      }
     }
 
-    final prices = currentStations
-        .map(
-          (s) => _cachedDiscountedPrices[s.id] ?? s.getPrice(_selectedFuelType),
-        )
-        .whereType<double>()
-        .toList();
-
-    if (prices.isEmpty) {
-      _lowPriceThreshold = null;
-      _highPriceThreshold = null;
-      return;
+    for (final entry in pricesByCountry.entries) {
+      final country = entry.key;
+      final prices = entry.value;
+      if (prices.isEmpty) continue;
+      prices.sort();
+      _lowPriceThresholdsByCountry[country] =
+          prices[(prices.length * 0.33).floor()];
+      _highPriceThresholdsByCountry[country] =
+          prices[(prices.length * 0.66).floor()];
     }
-
-    prices.sort();
-    _lowPriceThreshold = prices[(prices.length * 0.33).floor()];
-    _highPriceThreshold = prices[(prices.length * 0.66).floor()];
   }
 
-  /// Get price category using pre-calculated thresholds (O(1))
-  PriceCategory getCategoryForPrice(double? price) {
+  /// Get price category using pre-calculated per-country thresholds (O(1))
+  PriceCategory getCategoryForPrice(double? price, [Country? country]) {
     if (price == null) return PriceCategory.unknown;
-    if (_lowPriceThreshold == null || _highPriceThreshold == null) {
+    final targetCountry = country ?? _selectedCountry;
+    final low = _lowPriceThresholdsByCountry[targetCountry];
+    final high = _highPriceThresholdsByCountry[targetCountry];
+
+    if (low == null || high == null) {
       return PriceCategory.medium;
     }
 
-    if (price <= _lowPriceThreshold!) return PriceCategory.low;
-    if (price >= _highPriceThreshold!) return PriceCategory.high;
+    if (price <= low) return PriceCategory.low;
+    if (price >= high) return PriceCategory.high;
     return PriceCategory.medium;
   }
 
@@ -2500,7 +2517,10 @@ class GasStationsProvider extends ChangeNotifier {
       return PriceCategory.excellent;
     }
 
-    return getCategoryForPrice(getDiscountedPrice(station, _selectedFuelType));
+    return getCategoryForPrice(
+      getDiscountedPrice(station, _selectedFuelType),
+      station.country,
+    );
   }
 
   /// Get the discounted price for a station and fuel type.
