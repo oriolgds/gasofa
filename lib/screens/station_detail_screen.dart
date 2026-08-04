@@ -1288,7 +1288,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
     GasStationsProvider provider,
   ) {
     final price = widget.station.getPrice(provider.selectedFuelType);
-    final highPrice = provider.highPriceThreshold;
+    final highPrice = provider.getHighPriceThreshold(widget.station.country);
     if (price == null || highPrice == null || price >= highPrice) {
       return const SizedBox.shrink();
     }
