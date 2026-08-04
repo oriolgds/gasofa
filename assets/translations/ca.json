@@ -227,5 +227,8 @@
   "donation_error": "No s'ha pogut realitzar la donación. Torna-ho a provar més tard.",
   "donation_store_unavailable": "Les donacions no estan disponibles en aquest dispositiu.",
   "close": "Tancar",
-  "web_use_web_version": "Usar la versió web (no recomanat)"
+  "web_use_web_version": "Usar la versió web (no recomanat)",
+  "community_error_daily_limit": "Has assolit el límit diari de 5 publicacions o m'agrada.",
+  "community_error_already_voted": "Ja has votat per aquesta publicació.",
+  "community_error_generic": "No s'ha pogut enviar el teu vot o report. Torna-ho a intentar."
 }

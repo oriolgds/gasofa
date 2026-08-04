@@ -13,6 +13,22 @@ import '../models/community_price_entity.dart';
 import '../models/fast_hash.dart';
 import 'database_service.dart';
 
+enum CommunityPriceErrorType {
+  dailyLimitExceeded,
+  alreadyVoted,
+  generic,
+}
+
+class CommunityPriceException implements Exception {
+  final CommunityPriceErrorType type;
+  final String message;
+
+  const CommunityPriceException(this.type, [this.message = '']);
+
+  @override
+  String toString() => 'CommunityPriceException: $type ($message)';
+}
+
 class CommunityPriceService {
   static final CommunityPriceService _instance = CommunityPriceService._internal();
   factory CommunityPriceService() => _instance;
@@ -64,6 +80,24 @@ class CommunityPriceService {
       await prefs.setString('user_device_id', uid);
     }
     return uid;
+  }
+
+  Never _handleErrorResponse(http.Response response) {
+    String code = '';
+    String errorMsg = '';
+    try {
+      final data = json.decode(response.body) as Map<String, dynamic>;
+      code = data['code']?.toString() ?? '';
+      errorMsg = data['error']?.toString() ?? '';
+    } catch (_) {}
+
+    if (response.statusCode == 429 || code == 'DAILY_LIMIT_EXCEEDED') {
+      throw CommunityPriceException(CommunityPriceErrorType.dailyLimitExceeded, errorMsg);
+    } else if (response.statusCode == 409 || code == 'ALREADY_VOTED') {
+      throw CommunityPriceException(CommunityPriceErrorType.alreadyVoted, errorMsg);
+    } else {
+      throw CommunityPriceException(CommunityPriceErrorType.generic, errorMsg);
+    }
   }
 
   /// Get active community prices for [stationId].
@@ -163,9 +197,6 @@ class CommunityPriceService {
       ..createdAt = DateTime.now()
       ..updatedAt = DateTime.now();
 
-    // Save to local Isar DB immediately (optimistic update)
-    await _db.saveCommunityPrice(entity);
-
     try {
       final baseUrl = _apiBaseUrl;
       final uri = Uri.parse(baseUrl).replace(queryParameters: {
@@ -180,7 +211,7 @@ class CommunityPriceService {
         'user_id': userId,
       });
 
-      await http
+      final response = await http
           .post(
             uri,
             headers: {
@@ -190,11 +221,23 @@ class CommunityPriceService {
             body: body,
           )
           .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode >= 400) {
+        if (kDebugMode) {
+          debugPrint('[CommunityPriceService] Report rejected: ${response.statusCode} ${response.body}');
+        }
+        _handleErrorResponse(response);
+      }
+
+      // Save to local Isar DB on success
+      await _db.saveCommunityPrice(entity);
+      return entity;
+    } on CommunityPriceException {
+      rethrow;
     } catch (e) {
       if (kDebugMode) debugPrint('[CommunityPriceService] Report sync error: $e');
+      throw const CommunityPriceException(CommunityPriceErrorType.generic);
     }
-
-    return entity;
   }
 
   /// Like/vote for a community price report.
@@ -202,6 +245,9 @@ class CommunityPriceService {
     if (entity.isLikedByMe) return entity;
 
     final userId = await _getUserId();
+    final originalLikes = entity.likes;
+    final originalLiked = entity.isLikedByMe;
+
     entity.likes++;
     entity.isLikedByMe = true;
     if (entity.likes >= 3) {
@@ -238,15 +284,23 @@ class CommunityPriceService {
 
       if (response.statusCode >= 400) {
         if (kDebugMode) {
-          debugPrint('[CommunityPriceService] Like rejected by server: ${response.statusCode} ${response.body}');
+          debugPrint('[CommunityPriceService] Like rejected: ${response.statusCode} ${response.body}');
         }
-        // Server rejected vote (e.g. duplicate vote from device/IP) -> revert optimistic count
-        entity.likes = (entity.likes - 1).clamp(1, 999999);
-        entity.isLikedByMe = true;
+        // Revert optimistic count and state
+        entity.likes = originalLikes;
+        entity.isLikedByMe = originalLiked;
         await _db.saveCommunityPrice(entity);
+
+        _handleErrorResponse(response);
       }
+    } on CommunityPriceException {
+      rethrow;
     } catch (e) {
       if (kDebugMode) debugPrint('[CommunityPriceService] Like sync error: $e');
+      entity.likes = originalLikes;
+      entity.isLikedByMe = originalLiked;
+      await _db.saveCommunityPrice(entity);
+      throw const CommunityPriceException(CommunityPriceErrorType.generic);
     }
 
     return entity;
