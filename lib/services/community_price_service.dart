@@ -12,6 +12,7 @@ import '../models/fuel_type.dart';
 import '../models/community_price_entity.dart';
 import '../models/fast_hash.dart';
 import 'database_service.dart';
+import 'analytics_service.dart';
 
 enum CommunityPriceErrorType {
   dailyLimitExceeded,
@@ -231,11 +232,33 @@ class CommunityPriceService {
 
       // Save to local Isar DB on success
       await _db.saveCommunityPrice(entity);
+
+      AnalyticsService.logCommunityPriceReported(
+        stationId: stationId,
+        fuelType: fuelType.name,
+        price: price,
+        country: country.code,
+      );
+
       return entity;
-    } on CommunityPriceException {
+    } on CommunityPriceException catch (e) {
+      AnalyticsService.logCommunityPriceError(
+        action: 'report',
+        errorType: e.type.name,
+        stationId: stationId,
+        fuelType: fuelType.name,
+        errorMessage: e.message,
+      );
       rethrow;
     } catch (e) {
       if (kDebugMode) debugPrint('[CommunityPriceService] Report sync error: $e');
+      AnalyticsService.logCommunityPriceError(
+        action: 'report',
+        errorType: CommunityPriceErrorType.generic.name,
+        stationId: stationId,
+        fuelType: fuelType.name,
+        errorMessage: e.toString(),
+      );
       throw const CommunityPriceException(CommunityPriceErrorType.generic);
     }
   }
@@ -293,13 +316,34 @@ class CommunityPriceService {
 
         _handleErrorResponse(response);
       }
-    } on CommunityPriceException {
+
+      AnalyticsService.logCommunityPriceLiked(
+        stationId: entity.stationId,
+        fuelType: entity.fuelType,
+        reportId: entity.reportId,
+        likesCount: entity.likes,
+      );
+    } on CommunityPriceException catch (e) {
+      AnalyticsService.logCommunityPriceError(
+        action: 'like',
+        errorType: e.type.name,
+        stationId: entity.stationId,
+        fuelType: entity.fuelType,
+        errorMessage: e.message,
+      );
       rethrow;
     } catch (e) {
       if (kDebugMode) debugPrint('[CommunityPriceService] Like sync error: $e');
       entity.likes = originalLikes;
       entity.isLikedByMe = originalLiked;
       await _db.saveCommunityPrice(entity);
+      AnalyticsService.logCommunityPriceError(
+        action: 'like',
+        errorType: CommunityPriceErrorType.generic.name,
+        stationId: entity.stationId,
+        fuelType: entity.fuelType,
+        errorMessage: e.toString(),
+      );
       throw const CommunityPriceException(CommunityPriceErrorType.generic);
     }
 
