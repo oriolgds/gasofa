@@ -1570,10 +1570,6 @@ class GasStationsProvider extends ChangeNotifier {
           .toList();
       notifyListeners();
       shouldFetch = true;
-    } else if (country != null && country.usesRegionalLoading) {
-      // Even if country hasn't changed, trigger a fetch so regional countries
-      // (Spain/France) can load new provinces/departments if we panned into them
-      shouldFetch = true;
     }
 
     if (shouldFetch) {

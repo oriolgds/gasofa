@@ -553,49 +553,49 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       }
                     }
 
-                    // Add price category to each station for sorting
-                    final userDiscounts = context
-                        .watch<UserDiscountsProvider>()
-                        .discounts;
-                    final stationsWithCategory = stations.map((station) {
-                      final priceCategory = provider.getCategoryForStation(
+                    // Pre-compute station info (category, discounted price) once per station
+                    // to avoid repeated heavy discount parsing during sort and marker creation.
+                    final stationsWithInfo = stations.map((station) {
+                      final category = provider.getCategoryForStation(station);
+                      final originalPrice = station.getPrice(provider.selectedFuelType);
+                      final discountedPrice = provider.getDiscountedPrice(
                         station,
+                        provider.selectedFuelType,
                       );
-                      return (station: station, category: priceCategory);
+                      final isDiscounted = provider.isDiscounted(
+                        station,
+                        provider.selectedFuelType,
+                      );
+
+                      return (
+                        station: station,
+                        category: category,
+                        originalPrice: originalPrice,
+                        discountedPrice: discountedPrice,
+                        isDiscounted: isDiscounted,
+                      );
                     }).toList();
 
                     // Sort by discounted price DESCENDING so cheaper ones are last (on top)
                     // If prices are equal (or unknown), fallback to category
-                    stationsWithCategory.sort((a, b) {
-                      final priceA =
-                          DiscountApplier.applyDiscounts(
-                            a.station,
-                            a.station.getPrice(provider.selectedFuelType),
-                            userDiscounts,
-                          ) ??
-                          double.infinity;
-                      final priceB =
-                          DiscountApplier.applyDiscounts(
-                            b.station,
-                            b.station.getPrice(provider.selectedFuelType),
-                            userDiscounts,
-                          ) ??
-                          double.infinity;
+                    const order = {
+                      PriceCategory.high: 0,
+                      PriceCategory.unknown: 1,
+                      PriceCategory.medium: 2,
+                      PriceCategory.low: 3,
+                      PriceCategory.excellent: 4,
+                    };
 
-                      const order = {
-                        PriceCategory.high: 0,
-                        PriceCategory.unknown: 1,
-                        PriceCategory.medium: 2,
-                        PriceCategory.low: 3,
-                        PriceCategory.excellent: 4,
-                      };
+                    stationsWithInfo.sort((a, b) {
                       final catComp = order[a.category]!.compareTo(order[b.category]!);
                       if (catComp != 0) return catComp;
 
+                      final priceA = a.discountedPrice ?? double.infinity;
+                      final priceB = b.discountedPrice ?? double.infinity;
                       return priceB.compareTo(priceA);
                     });
 
-                    return stationsWithCategory
+                    return stationsWithInfo
                         .where(
                           (item) =>
                               item.station.latitude.isFinite &&
@@ -630,32 +630,14 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                                 }
                               },
                               child: _PriceMarker(
-                                price: item.station.getPrice(
-                                  provider.selectedFuelType,
-                                ),
+                                price: item.originalPrice,
                                 category: item.category,
                                 isSelected:
                                     _selectedStation?.id == item.station.id,
                                 stationName: item.station.name,
                                 countryCode: item.station.country.code,
-                                isDiscounted:
-                                    DiscountApplier.applyDiscounts(
-                                      item.station,
-                                      item.station.getPrice(
-                                        provider.selectedFuelType,
-                                      ),
-                                      userDiscounts,
-                                    ) !=
-                                    item.station.getPrice(
-                                      provider.selectedFuelType,
-                                    ),
-                                discountedPrice: DiscountApplier.applyDiscounts(
-                                  item.station,
-                                  item.station.getPrice(
-                                    provider.selectedFuelType,
-                                  ),
-                                  userDiscounts,
-                                ),
+                                isDiscounted: item.isDiscounted,
+                                discountedPrice: item.discountedPrice,
                               ),
                             ),
                           );
