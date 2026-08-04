@@ -43,4 +43,57 @@ class AnalyticsService {
   ]) async {
     await _analytics.logEvent(name: name, parameters: parameters);
   }
+
+  static Future<void> logCommunityPriceReported({
+    required String stationId,
+    required String fuelType,
+    required double price,
+    required String country,
+  }) async {
+    await _analytics.logEvent(
+      name: 'community_price_reported',
+      parameters: {
+        'station_id': stationId,
+        'fuel_type': fuelType,
+        'price': price,
+        'country': country,
+      },
+    );
+  }
+
+  static Future<void> logCommunityPriceLiked({
+    required String stationId,
+    required String fuelType,
+    required String reportId,
+    required int likesCount,
+  }) async {
+    await _analytics.logEvent(
+      name: 'community_price_liked',
+      parameters: {
+        'station_id': stationId,
+        'fuel_type': fuelType,
+        'report_id': reportId,
+        'likes_count': likesCount,
+      },
+    );
+  }
+
+  static Future<void> logCommunityPriceError({
+    required String action,
+    required String errorType,
+    String? stationId,
+    String? fuelType,
+    String? errorMessage,
+  }) async {
+    await _analytics.logEvent(
+      name: 'community_price_error',
+      parameters: {
+        'action': action,
+        'error_type': errorType,
+        'station_id': ?stationId,
+        'fuel_type': ?fuelType,
+        if (errorMessage != null && errorMessage.isNotEmpty) 'error_message': errorMessage,
+      },
+    );
+  }
 }
