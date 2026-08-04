@@ -1191,13 +1191,42 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                     onTap: report.isLikedByMe
                         ? null
                         : () async {
-                            final updated = await CommunityPriceService().likePrice(report);
-                            setState(() {
-                              final idx = _communityPrices.indexWhere((c) => c.reportId == updated.reportId);
-                              if (idx != -1) {
-                                _communityPrices[idx] = updated;
+                            try {
+                              final updated = await CommunityPriceService().likePrice(report);
+                              if (mounted) {
+                                setState(() {
+                                  final idx = _communityPrices.indexWhere((c) => c.reportId == updated.reportId);
+                                  if (idx != -1) {
+                                    _communityPrices[idx] = updated;
+                                  }
+                                });
                               }
-                            });
+                            } on CommunityPriceException catch (e) {
+                              if (mounted) {
+                                final msgKey = switch (e.type) {
+                                  CommunityPriceErrorType.dailyLimitExceeded => 'community_error_daily_limit',
+                                  CommunityPriceErrorType.alreadyVoted => 'community_error_already_voted',
+                                  CommunityPriceErrorType.generic => 'community_error_generic',
+                                };
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(msgKey.tr()),
+                                    behavior: SnackBarBehavior.floating,
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('community_error_generic'.tr()),
+                                    behavior: SnackBarBehavior.floating,
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                              }
+                            }
                           },
                     borderRadius: BorderRadius.circular(20),
                     child: Container(

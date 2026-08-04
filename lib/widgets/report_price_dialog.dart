@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
 import '../models/community_price_entity.dart';
@@ -74,15 +75,48 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
       _errorMessage = null;
     });
 
-    final entity = await CommunityPriceService().reportPrice(
-      stationId: widget.station.id,
-      country: widget.station.country,
-      fuelType: _selectedFuelType,
-      price: price,
-    );
+    try {
+      final entity = await CommunityPriceService().reportPrice(
+        stationId: widget.station.id,
+        country: widget.station.country,
+        fuelType: _selectedFuelType,
+        price: price,
+      );
 
-    if (mounted) {
-      Navigator.pop(context, entity);
+      if (mounted) {
+        Navigator.pop(context, entity);
+      }
+    } on CommunityPriceException catch (e) {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+        final msgKey = switch (e.type) {
+          CommunityPriceErrorType.dailyLimitExceeded => 'community_error_daily_limit',
+          CommunityPriceErrorType.alreadyVoted => 'community_error_already_voted',
+          CommunityPriceErrorType.generic => 'community_error_generic',
+        };
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(msgKey.tr()),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('community_error_generic'.tr()),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
     }
   }
 

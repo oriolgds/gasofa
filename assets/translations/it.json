@@ -227,5 +227,8 @@
   "donation_error": "Impossibile completare la donazione. Riprova più tardi.",
   "donation_store_unavailable": "Le donazioni non sono disponibili su questo dispositivo.",
   "close": "Chiudi",
-  "web_use_web_version": "Usa la versione web (non consigliato)"
+  "web_use_web_version": "Usa la versione web (non consigliato)",
+  "community_error_daily_limit": "Hai raggiunto il limite giornaliero di 5 pubblicazioni o mi piace.",
+  "community_error_already_voted": "Hai già votato per questo post.",
+  "community_error_generic": "Impossibile inviare il tuo voto o segnalazione. Riprova."
 }
