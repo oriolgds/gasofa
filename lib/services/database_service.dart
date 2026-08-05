@@ -182,12 +182,10 @@ class DatabaseService {
       final allStations = stationsByProvince.values.expand((e) => e).toList();
 
       // Delete old stations for all these provinces at once
-      for (final name in provinceNames) {
-        isar.stationEntitys
-            .where()
-            .provinceEqualTo(name, caseSensitive: false)
-            .deleteAll();
-      }
+      isar.stationEntitys
+          .filter()
+          .anyOf(provinceNames, (q, String name) => q.provinceEqualTo(name, caseSensitive: false))
+          .deleteAll();
 
       // Insert all new stations at once
       isar.stationEntitys.putAll(allStations);
