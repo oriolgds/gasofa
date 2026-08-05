@@ -183,7 +183,7 @@ class DatabaseService {
 
       // Delete old stations for all these provinces at once
       isar.stationEntitys
-          .filter()
+          .where()
           .anyOf(provinceNames, (q, String name) => q.provinceEqualTo(name, caseSensitive: false))
           .deleteAll();
 
