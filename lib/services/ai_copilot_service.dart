@@ -844,6 +844,9 @@ class AiCopilotService {
     }
   }
 
+  static const _speedTxtUrl =
+      'https://raw.githubusercontent.com/MauroDruwel/NIMStats/refs/heads/main/top/speed.txt';
+
   Stream<String> _fetchAiResponseStream({
     required String systemPrompt,
     required String userPrompt,
@@ -857,12 +860,29 @@ class AiCopilotService {
       headers['Authorization'] = 'Bearer $apiKey';
     }
 
+    final List<String> models = [];
+
+    if (_isSpeedModelEnabled()) {
+      final speedModels = await _fetchSpeedModels();
+      for (final m in speedModels) {
+        if (!models.contains(m)) {
+          models.add(m);
+        }
+      }
+    }
+
     final modelConfig = _getModel();
-    final models = modelConfig
+    final firebaseModels = modelConfig
         .split(',')
         .map((m) => m.trim())
         .where((m) => m.isNotEmpty)
         .toList();
+    for (final m in firebaseModels) {
+      if (!models.contains(m)) {
+        models.add(m);
+      }
+    }
+
     if (models.isEmpty) {
       models.add(_defaultModel);
     }
@@ -963,6 +983,52 @@ class AiCopilotService {
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────
+
+  /// Checks whether fetching the speed model from remote TXT is enabled.
+  /// Controlled by Remote Config boolean key: `copilot_use_speed_model`.
+  /// Defaults to `true` in Firebase Remote Config.
+  bool _isSpeedModelEnabled() {
+    try {
+      final config = FirebaseRemoteConfig.instance;
+      final val = config.getValue('copilot_use_speed_model');
+      if (val.source != ValueSource.valueStatic) {
+        return val.asBool();
+      }
+      return config.getBool('copilot_use_speed_model');
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Fetches model names from the speed TXT endpoint.
+  Future<List<String>> _fetchSpeedModels() async {
+    try {
+      final response = await http
+          .get(Uri.parse(_speedTxtUrl))
+          .timeout(const Duration(seconds: 5));
+      if (response.statusCode == 200) {
+        final content = response.body.trim();
+        if (content.isNotEmpty) {
+          final lines = content
+              .split(RegExp(r'[\r\n]+'))
+              .map((line) => line.trim())
+              .where((line) => line.isNotEmpty && !line.startsWith('#'))
+              .toList();
+          if (lines.isNotEmpty) {
+            if (kDebugMode) {
+              debugPrint('[AiCopilot] Speed TXT model(s): $lines');
+            }
+            return lines;
+          }
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AiCopilot] Failed to fetch speed TXT model: $e');
+      }
+    }
+    return [];
+  }
 
   /// Reads the AI model name from Firebase Remote Config.
   String _getModel() {

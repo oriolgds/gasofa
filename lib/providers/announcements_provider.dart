@@ -24,7 +24,8 @@ class AnnouncementsProvider extends ChangeNotifier {
     try {
       await _remoteConfig.setDefaults({
         'api_url':
-            'https://jif5weqh2zuxgm2oaouhhwjwx40opxqg.lambda-url.eu-west-3.on.aws/',
+            'https://d25kv2u6jwyslle7x4nzj34piy0axsvm.lambda-url.eu-west-3.on.aws/',
+        'copilot_use_speed_model': true,
       });
 
       await _remoteConfig.setConfigSettings(
