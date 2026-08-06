@@ -22,6 +22,7 @@ class GasStation {
   final double longitude;
   final String schedule;
   final Map<FuelType, double?> prices;
+  final Map<FuelType, double?> officialPrices;
   final Country country;
   double? distanceKm;
 
@@ -43,9 +44,10 @@ class GasStation {
     required this.longitude,
     required this.schedule,
     required this.prices,
+    Map<FuelType, double?>? officialPrices,
     this.country = Country.spain,
     this.distanceKm,
-  });
+  }) : officialPrices = officialPrices ?? Map<FuelType, double?>.from(prices);
 
   factory GasStation.fromJson(Map<String, dynamic> json) {
     return GasStation(
@@ -86,6 +88,9 @@ class GasStation {
 
   /// Get price for a specific fuel type
   double? getPrice(FuelType fuelType) => prices[fuelType];
+
+  /// Get official price for a specific fuel type (unaffected by community overrides)
+  double? getOfficialPrice(FuelType fuelType) => officialPrices[fuelType] ?? prices[fuelType];
 
   /// Check if station has price for a specific fuel type
   bool hasPrice(FuelType fuelType) => prices[fuelType] != null;

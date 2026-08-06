@@ -949,7 +949,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         ),
         const SizedBox(height: 12),
         ...FuelType.values.map((fuelType) {
-          final originalPrice = widget.station.getPrice(fuelType);
+          final officialPrice = widget.station.getOfficialPrice(fuelType);
+          final currentPrice = widget.station.getPrice(fuelType);
 
           // Check if community has verified price (>= 3 likes), picking most liked / newest as tie-breaker
           final matchingVerified = _communityPrices
@@ -963,7 +964,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
 
           final verifiedCommunity = matchingVerified.isNotEmpty ? matchingVerified.first : null;
 
-          final effectiveOriginalPrice = verifiedCommunity?.price ?? originalPrice;
+          final effectiveOriginalPrice = verifiedCommunity?.price ?? currentPrice;
+          final hasCommunityPrice = verifiedCommunity != null ||
+              (officialPrice != null && effectiveOriginalPrice != null && (officialPrice - effectiveOriginalPrice).abs() > 0.0001);
 
           final discountedPrice = provider.getDiscountedPrice(
             widget.station,
@@ -1024,20 +1027,47 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                     ],
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (isDiscounted && effectiveOriginalPrice != null)
+                    if (hasCommunityPrice && officialPrice != null && (effectiveOriginalPrice == null || (officialPrice - effectiveOriginalPrice).abs() > 0.0001)) ...[
+                      Tooltip(
+                        message: 'Precio oficial del ministerio',
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: 'Ministerio: ',
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              TextSpan(
+                                text: '${officialPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurfaceVariant.withAlpha(140),
+                                  fontSize: 16,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ] else if (isDiscounted && effectiveOriginalPrice != null) ...[
                       Text(
                         '${effectiveOriginalPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
                         style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant.withAlpha(
-                            120,
-                          ),
-                          fontSize: 10,
+                          color: theme.colorScheme.onSurfaceVariant.withAlpha(140),
+                          fontSize: 16,
                           decoration: TextDecoration.lineThrough,
                         ),
                       ),
+                      const SizedBox(width: 8),
+                    ],
                     Hero(
                       tag: isSelected
                           ? 'price_${widget.station.id}'
@@ -1121,6 +1151,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               orElse: () => null,
             );
             final fuelName = fuelType?.getLocalizedName(widget.station.country) ?? report.fuelType;
+            final officialPrice = fuelType != null ? widget.station.getOfficialPrice(fuelType) : null;
 
             return Container(
               margin: const EdgeInsets.only(bottom: 8),
@@ -1165,7 +1196,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: const Text(
-                                  'Oficial (Verificado)',
+                                  'Verificado por la comunidad',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
@@ -1176,13 +1207,43 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                             ],
                           ],
                         ),
-                        Text(
-                          '${report.price.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
-                          ),
+                        Row(
+                          children: [
+                            if (officialPrice != null && (officialPrice - report.price).abs() > 0.0001) ...[
+                              Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: 'Ministerio: ',
+                                      style: TextStyle(
+                                        color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: '${officialPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        color: theme.colorScheme.onSurfaceVariant.withAlpha(140),
+                                        decoration: TextDecoration.lineThrough,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Text(
+                              '${report.price.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
