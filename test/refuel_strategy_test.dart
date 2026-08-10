@@ -338,5 +338,120 @@ void main() {
         );
       },
     );
+
+    test(
+      'Case 5: Barcelona-Marseille (Cross-border) fills to max in Spain before crossing to France and avoids French stops',
+      () {
+        final double routeDistance = 500.0;
+        final double tankCapacity = 50.0;
+        final double consumption = 6.5;
+        final double currentFuelFraction = 0.5; // 25L, initial range = 384.6 km
+
+        final List<StationOnRoute> candidates = [
+          StationOnRoute(
+            station: GasStation(
+              id: '1',
+              name: 'Barcelona Start Station',
+              address: '',
+              postalCode: '',
+              locality: '',
+              municipality: '',
+              province: '',
+              municipioId: '',
+              latitude: 0,
+              longitude: 0,
+              schedule: '24H',
+              prices: {FuelType.gasolina95: 1.40},
+            ),
+            extraDistanceKm: 0.1,
+            distanceFromOriginKm: 5.0,
+          ),
+          StationOnRoute(
+            station: GasStation(
+              id: '2',
+              name: 'La Jonquera Border (Spain)',
+              address: '',
+              postalCode: '',
+              locality: '',
+              municipality: '',
+              province: '',
+              municipioId: '',
+              latitude: 0,
+              longitude: 0,
+              schedule: '24H',
+              prices: {FuelType.gasolina95: 1.42},
+            ),
+            extraDistanceKm: 0.2,
+            distanceFromOriginKm: 150.0,
+          ),
+          StationOnRoute(
+            station: GasStation(
+              id: '3',
+              name: 'Perpignan (France)',
+              address: '',
+              postalCode: '',
+              locality: '',
+              municipality: '',
+              province: '',
+              municipioId: '',
+              latitude: 0,
+              longitude: 0,
+              schedule: '24H',
+              prices: {FuelType.gasolina95: 1.95},
+            ),
+            extraDistanceKm: 0.5,
+            distanceFromOriginKm: 200.0,
+          ),
+          StationOnRoute(
+            station: GasStation(
+              id: '4',
+              name: 'Montpellier (France)',
+              address: '',
+              postalCode: '',
+              locality: '',
+              municipality: '',
+              province: '',
+              municipioId: '',
+              latitude: 0,
+              longitude: 0,
+              schedule: '24H',
+              prices: {FuelType.gasolina95: 1.98},
+            ),
+            extraDistanceKm: 0.5,
+            distanceFromOriginKm: 330.0,
+          ),
+        ];
+
+        final strategy = copilot.calculateMultiStopStrategy(
+          routeDistanceKm: routeDistance,
+          tankCapacityLiters: tankCapacity,
+          consumptionPer100km: consumption,
+          currentFuelFraction: currentFuelFraction,
+          candidateStations: candidates,
+          fuelType: FuelType.gasolina95,
+        );
+
+        print('--- Barcelona - Marseille Stops Plan ---');
+        for (final stop in strategy.stops) {
+          print(
+            'Stop at ${stop.station.name} (${stop.distanceFromOriginKm} km): '
+            'Fill ${stop.litersToFill.toStringAsFixed(1)}L at ${stop.pricePerLiter} €/L. '
+            'Cost: ${stop.cost.toStringAsFixed(2)} €',
+          );
+        }
+        print(
+          'Total stops: ${strategy.numberOfStops}, Total cost: ${strategy.totalCost.toStringAsFixed(2)} €',
+        );
+
+        // Verify that stops are only made in Spain (Station 1 or Station 2) and NONE in France (Station 3 or 4)
+        final frenchStops = strategy.stops.where(
+          (s) => s.station.name.contains('France') || s.pricePerLiter > 1.80,
+        );
+        expect(frenchStops, isEmpty);
+        expect(strategy.numberOfStops, greaterThan(0));
+        expect(strategy.stops.last.pricePerLiter, lessThan(1.50));
+      },
+    );
   });
 }
+

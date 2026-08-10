@@ -212,8 +212,13 @@ class AiCopilotService {
               .reduce(max)
         : 1.6;
 
-    final double dpCreditPrice = candidateStations.isNotEmpty
-        ? candidateStations
+    final double dpCreditPrice = sortedStations.isNotEmpty
+        ? (DiscountApplier.applyDiscounts(
+                sortedStations.last.station,
+                sortedStations.last.station.getPrice(fuelType),
+                userDiscounts,
+              ) ??
+              sortedStations
                   .map(
                     (s) =>
                         DiscountApplier.applyDiscounts(
@@ -223,8 +228,7 @@ class AiCopilotService {
                         ) ??
                         1.6,
                   )
-                  .reduce(min) +
-              0.001
+                  .reduce(max))
         : 1.6;
 
     final double actualTripDistanceKm = isRoundTrip
