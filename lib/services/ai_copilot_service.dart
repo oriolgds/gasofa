@@ -8,10 +8,12 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:math';
 import '../models/refuel_strategy.dart';
 import '../models/fuel_type.dart';
@@ -77,7 +79,7 @@ class AiCopilotService {
     return 'https://app.gasofa.tech/api/copilot';
   }
 
-  static const _defaultModel = 'meta/llama-3.1-8b-instruct';
+  static const _defaultModel = 'nvidia/nemotron-3-super-120b-a12b';
 
   static const _systemPrompt =
       'Eres el copiloto de Gasofa, una app española de precios de gasolineras. '
@@ -854,8 +856,8 @@ class AiCopilotService {
     }
   }
 
-  static const _speedTxtUrl =
-      'https://raw.githubusercontent.com/MauroDruwel/NIMStats/refs/heads/main/top/speed.txt';
+  static const _historyDbUrl =
+      'https://raw.githubusercontent.com/MauroDruwel/NIMStats/refs/heads/main/history.db';
 
   Stream<String> _fetchAiResponseStream({
     required String systemPrompt,
@@ -872,40 +874,152 @@ class AiCopilotService {
       headers['Authorization'] = 'Bearer $apiKey';
     }
 
-    final List<String> models = [];
+    // 1. Get top models from NIMStats history.db
+    final List<String> speedModels = await _fetchSpeedModels();
+    final List<String> topModels = [];
 
-    if (_isSpeedModelEnabled()) {
-      final speedModels = await _fetchSpeedModels();
-      for (final m in speedModels) {
-        if (!models.contains(m)) {
-          models.add(m);
+    for (final m in speedModels) {
+      if (!topModels.contains(m)) {
+        topModels.add(m);
+      }
+      if (topModels.length >= 5) break;
+    }
+
+    if (topModels.isEmpty) {
+      topModels.add(_defaultModel);
+    }
+
+    if (kDebugMode) {
+      debugPrint('[AiCopilot] Stagger-racing top ${topModels.length} models: $topModels');
+    }
+
+    final completer = Completer<String>();
+
+    void launchModel(String model) {
+      _callSingleModel(
+        model: model,
+        headers: headers,
+        systemPrompt: systemPrompt,
+        userPrompt: userPrompt,
+        maxTokens: maxTokens,
+      ).then((result) {
+        if (result != null && result.isNotEmpty && !completer.isCompleted) {
+          if (kDebugMode) {
+            debugPrint(
+              '[AiCopilot] Fastest response received from model: $model!',
+            );
+          }
+          completer.complete(result);
+        }
+      }).catchError((e) {
+        if (kDebugMode) {
+          debugPrint('[AiCopilot] Error from model $model: $e');
+        }
+      });
+    }
+
+    // 2. Staggered launches: launch next model after 8s if previous hasn't responded, without cancelling previous calls
+    for (int i = 0; i < topModels.length; i++) {
+      if (completer.isCompleted) break;
+
+      final model = topModels[i];
+      launchModel(model);
+
+      if (i < topModels.length - 1) {
+        // Wait up to 8 seconds for any active model to complete
+        final resInTime = await completer.future
+            .timeout(const Duration(seconds: 8), onTimeout: () => '');
+        if (resInTime.isNotEmpty || completer.isCompleted) {
+          break;
+        }
+        if (kDebugMode) {
+          debugPrint(
+            '[AiCopilot] Model $model did not respond in 8s. Staggering next model (${topModels[i + 1]}) in parallel without cancelling...',
+          );
         }
       }
     }
 
-    final modelConfig = _getModel();
-    final firebaseModels = modelConfig
-        .split(',')
-        .map((m) => m.trim())
-        .where((m) => m.isNotEmpty)
-        .toList();
-    for (final m in firebaseModels) {
-      if (!models.contains(m)) {
-        models.add(m);
+    // 3. Wait for the fastest response to arrive
+    try {
+      final String finalResult = await completer.future
+          .timeout(const Duration(seconds: 15));
+      if (finalResult.isNotEmpty) {
+        yield finalResult;
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AiCopilot] Staggered model race timed out or failed: $e');
       }
     }
+  }
 
-    if (models.isEmpty) {
-      models.add(_defaultModel);
-    }
+  /// Calls a single NIM model (streaming first, then non-streaming fallback) and returns the completed text.
+  Future<String?> _callSingleModel({
+    required String model,
+    required Map<String, String> headers,
+    required String systemPrompt,
+    required String userPrompt,
+    required int maxTokens,
+  }) async {
+    try {
+      if (kDebugMode) {
+        debugPrint('[AiCopilot] Launching $model via endpoint ($_endpoint)...');
+      }
 
-    // Try models sequentially for streaming.
-    for (int i = 0; i < models.length; i++) {
-      final model = models[i];
-      try {
-        final request = http.Request('POST', Uri.parse(_endpoint));
-        request.headers.addAll(headers);
-        request.body = jsonEncode({
+      // 1. Try streaming request
+      final request = http.Request('POST', Uri.parse(_endpoint));
+      request.headers.addAll(headers);
+      request.body = jsonEncode({
+        'model': model,
+        'messages': [
+          {'role': 'system', 'content': systemPrompt},
+          {'role': 'user', 'content': userPrompt},
+        ],
+        'max_tokens': maxTokens,
+        'temperature': 0.6,
+        'stream': true,
+      });
+
+      final client = http.Client();
+      final response = await client
+          .send(request)
+          .timeout(const Duration(seconds: 12));
+
+      if (response.statusCode == 200) {
+        String accumulated = '';
+        bool receivedData = false;
+        await for (final line
+            in response.stream
+                .transform(utf8.decoder)
+                .transform(const LineSplitter())) {
+          if (line.startsWith('data: ') && line != 'data: [DONE]') {
+            final dataStr = line.substring(6);
+            try {
+              final data = jsonDecode(dataStr);
+              final choices = data['choices'] as List<dynamic>?;
+              if (choices != null && choices.isNotEmpty) {
+                final delta = choices[0]['delta'] as Map<String, dynamic>?;
+                if (delta != null && delta.containsKey('content')) {
+                  accumulated += delta['content'] as String;
+                  receivedData = true;
+                }
+              }
+            } catch (_) {
+              // ignore partial JSON parse errors
+            }
+          }
+        }
+        if (receivedData && accumulated.trim().isNotEmpty) {
+          return accumulated;
+        }
+      }
+
+      // 2. Fallback to standard non-streaming POST
+      final res = await http.post(
+        Uri.parse(_endpoint),
+        headers: headers,
+        body: jsonEncode({
           'model': model,
           'messages': [
             {'role': 'system', 'content': systemPrompt},
@@ -913,142 +1027,101 @@ class AiCopilotService {
           ],
           'max_tokens': maxTokens,
           'temperature': 0.6,
-          'stream': true,
-        });
+          'stream': false,
+        }),
+      ).timeout(const Duration(seconds: 12));
 
-        if (kDebugMode) {
-          debugPrint('[AiCopilot] Calling $model via endpoint ($_endpoint)...');
-        }
-
-        final client = http.Client();
-        final response = await client
-            .send(request)
-            .timeout(const Duration(seconds: 8));
-
-        if (response.statusCode == 200) {
-          String accumulated = '';
-          bool receivedData = false;
-          await for (final line
-              in response.stream
-                  .transform(utf8.decoder)
-                  .transform(const LineSplitter())) {
-            if (line.startsWith('data: ') && line != 'data: [DONE]') {
-              final dataStr = line.substring(6);
-              try {
-                final data = jsonDecode(dataStr);
-                final choices = data['choices'] as List<dynamic>?;
-                if (choices != null && choices.isNotEmpty) {
-                  final delta = choices[0]['delta'] as Map<String, dynamic>?;
-                  if (delta != null && delta.containsKey('content')) {
-                    accumulated += delta['content'] as String;
-                    receivedData = true;
-                    yield accumulated;
-                  }
-                }
-              } catch (_) {
-                // ignore partial json parse errors
-              }
-            }
-          }
-          if (receivedData) {
-            // Success, don't try next model
-            return;
-          }
-        }
-
-        // Fallback (for Web & Native Android/iOS): if streaming yields no data or times out, execute standard non-streaming POST
-        final res = await http.post(
-          Uri.parse(_endpoint),
-          headers: headers,
-          body: jsonEncode({
-            'model': model,
-            'messages': [
-              {'role': 'system', 'content': systemPrompt},
-              {'role': 'user', 'content': userPrompt},
-            ],
-            'max_tokens': maxTokens,
-            'temperature': 0.6,
-            'stream': false,
-          }),
-        ).timeout(const Duration(seconds: 8));
-
-        if (res.statusCode == 200) {
-          final data = jsonDecode(res.body);
-          final choices = data['choices'] as List<dynamic>?;
-          if (choices != null && choices.isNotEmpty) {
-            final message = choices[0]['message'] as Map<String, dynamic>?;
-            final content = message?['content'] as String?;
-            if (content != null && content.isNotEmpty) {
-              yield content;
-              return;
-            }
-          }
-        }
-      } catch (e) {
-        if (kDebugMode) {
-          debugPrint('[AiCopilot] Error for model $model: $e');
-        }
-      }
-    }
-  }
-
-  // ── Private helpers ────────────────────────────────────────────────────────
-
-  /// Checks whether fetching the speed model from remote TXT is enabled.
-  /// Controlled by Remote Config boolean key: `copilot_use_speed_model`.
-  /// Defaults to `true` in Firebase Remote Config.
-  bool _isSpeedModelEnabled() {
-    try {
-      final config = FirebaseRemoteConfig.instance;
-      final val = config.getValue('copilot_use_speed_model');
-      if (val.source != ValueSource.valueStatic) {
-        return val.asBool();
-      }
-      return config.getBool('copilot_use_speed_model');
-    } catch (_) {
-      return true;
-    }
-  }
-
-  /// Fetches model names from the speed TXT endpoint.
-  Future<List<String>> _fetchSpeedModels() async {
-    try {
-      final response = await http
-          .get(Uri.parse(_speedTxtUrl))
-          .timeout(const Duration(seconds: 5));
-      if (response.statusCode == 200) {
-        final content = response.body.trim();
-        if (content.isNotEmpty) {
-          final lines = content
-              .split(RegExp(r'[\r\n]+'))
-              .map((line) => line.trim())
-              .where((line) => line.isNotEmpty && !line.startsWith('#'))
-              .toList();
-          if (lines.isNotEmpty) {
-            if (kDebugMode) {
-              debugPrint('[AiCopilot] Speed TXT model(s): $lines');
-            }
-            return lines;
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final choices = data['choices'] as List<dynamic>?;
+        if (choices != null && choices.isNotEmpty) {
+          final message = choices[0]['message'] as Map<String, dynamic>?;
+          final content = message?['content'] as String?;
+          if (content != null && content.isNotEmpty) {
+            return content;
           }
         }
       }
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[AiCopilot] Failed to fetch speed TXT model: $e');
+        debugPrint('[AiCopilot] Error for model $model: $e');
       }
     }
+    return null;
+  }
+
+  /// Fetches model names from NIMStats history.db, cached hourly in SharedPreferences.
+  Future<List<String>> _fetchSpeedModels() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now().toUtc();
+      final hourKey =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}-${now.hour.toString().padLeft(2, '0')}';
+
+      final cachedHour = prefs.getString('copilot_fastest_models_hour');
+      final cachedModelsJson = prefs.getString('copilot_fastest_models_list');
+
+      if (cachedHour == hourKey &&
+          cachedModelsJson != null &&
+          cachedModelsJson.isNotEmpty) {
+        final List<dynamic> list = jsonDecode(cachedModelsJson);
+        final List<String> cachedList = list.cast<String>();
+        if (cachedList.isNotEmpty) {
+          if (kDebugMode) {
+            debugPrint(
+              '[AiCopilot] Using hourly cached fastest model(s) for $hourKey: $cachedList',
+            );
+          }
+          return cachedList;
+        }
+      }
+
+      // Hourly cache miss or expired: fetch history.db over HTTP
+      if (kDebugMode) {
+        debugPrint('[AiCopilot] Fetching NIMStats history.db for hour $hourKey...');
+      }
+
+      final response = await http
+          .get(Uri.parse(_historyDbUrl))
+          .timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 200) {
+        final List<String> parsedModels =
+            _parseFastestModelsFromSqlite(response.bodyBytes);
+        if (parsedModels.isNotEmpty) {
+          if (kDebugMode) {
+            debugPrint(
+              '[AiCopilot] Parsed ${parsedModels.length} fastest model(s) from history.db for $hourKey: $parsedModels',
+            );
+          }
+          await prefs.setString('copilot_fastest_models_hour', hourKey);
+          await prefs.setString(
+            'copilot_fastest_models_list',
+            jsonEncode(parsedModels),
+          );
+          return parsedModels;
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AiCopilot] Failed to fetch/parse history.db: $e');
+      }
+    }
+
+    // Fallback: Return previously cached models if available
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedModelsJson = prefs.getString('copilot_fastest_models_list');
+      if (cachedModelsJson != null && cachedModelsJson.isNotEmpty) {
+        final List<dynamic> list = jsonDecode(cachedModelsJson);
+        return list.cast<String>();
+      }
+    } catch (_) {}
+
     return [];
   }
 
-  /// Reads the AI model name from Firebase Remote Config.
-  String _getModel() {
-    try {
-      final model = FirebaseRemoteConfig.instance.getString('copilot_ai_model');
-      return model.isNotEmpty ? model : _defaultModel;
-    } catch (_) {
-      return _defaultModel;
-    }
-  }
+
 
   /// Builds the user prompt with all pre-computed data.
   String _buildUserPrompt({
@@ -1159,4 +1232,203 @@ class _DpState {
   final double cost;
   final List<RefuelStop> stops;
   const _DpState(this.cost, this.stops);
+}
+
+// ─── Pure Dart SQLite Parser for NIMStats history.db ─────────────────────────
+
+class _NimParsedRecord {
+  final int rowId;
+  final List<dynamic> values;
+  _NimParsedRecord(this.rowId, this.values);
+}
+
+class _NimRunRecord {
+  final int runId;
+  final String timestamp;
+  final int fastestModelId;
+  final int fastestTime;
+  _NimRunRecord({
+    required this.runId,
+    required this.timestamp,
+    required this.fastestModelId,
+    required this.fastestTime,
+  });
+}
+
+class _NimVarint {
+  final int value;
+  final int nextOffset;
+  _NimVarint(this.value, this.nextOffset);
+}
+
+_NimVarint _readNimVarint(Uint8List data, int offset) {
+  int res = 0;
+  for (int i = 0; i < 9; i++) {
+    if (offset + i >= data.length) {
+      return _NimVarint(res, offset + i);
+    }
+    final int b = data[offset + i];
+    if (i == 8) {
+      res = (res << 8) | b;
+      return _NimVarint(res, offset + 9);
+    }
+    res = (res << 7) | (b & 0x7F);
+    if ((b & 0x80) == 0) {
+      return _NimVarint(res, offset + i + 1);
+    }
+  }
+  return _NimVarint(res, offset + 9);
+}
+
+_NimParsedRecord? _parseNimRecord(Uint8List data, int offset) {
+  int curr = offset;
+  final payloadVar = _readNimVarint(data, curr);
+  curr = payloadVar.nextOffset;
+
+  final rowIdVar = _readNimVarint(data, curr);
+  final int rowId = rowIdVar.value;
+  curr = rowIdVar.nextOffset;
+
+  final int recordStart = curr;
+
+  final hdrSizeVar = _readNimVarint(data, curr);
+  final int hdrSize = hdrSizeVar.value;
+  curr = hdrSizeVar.nextOffset;
+
+  final List<int> serialTypes = [];
+  while (curr < recordStart + hdrSize && curr < data.length) {
+    final stVar = _readNimVarint(data, curr);
+    serialTypes.add(stVar.value);
+    curr = stVar.nextOffset;
+  }
+
+  curr = recordStart + hdrSize;
+  final List<dynamic> values = [];
+
+  for (final st in serialTypes) {
+    if (curr > data.length) break;
+    if (st == 0) {
+      values.add(null);
+    } else if (st == 1) {
+      values.add(data[curr] > 127 ? data[curr] - 256 : data[curr]);
+      curr += 1;
+    } else if (st == 2) {
+      final bd = ByteData.sublistView(data, curr, curr + 2);
+      values.add(bd.getInt16(0));
+      curr += 2;
+    } else if (st == 3) {
+      int v = (data[curr] << 16) | (data[curr + 1] << 8) | data[curr + 2];
+      if (v & 0x800000 != 0) v |= 0xFF000000;
+      values.add(v);
+      curr += 3;
+    } else if (st == 4) {
+      final bd = ByteData.sublistView(data, curr, curr + 4);
+      values.add(bd.getInt32(0));
+      curr += 4;
+    } else if (st == 5) {
+      int v = 0;
+      for (int b = 0; b < 6; b++) {
+        v = (v << 8) | data[curr + b];
+      }
+      if (v & 0x800000000000 != 0) v |= 0xFFFF000000000000;
+      values.add(v);
+      curr += 6;
+    } else if (st == 6) {
+      final bd = ByteData.sublistView(data, curr, curr + 8);
+      values.add(bd.getInt64(0));
+      curr += 8;
+    } else if (st == 7) {
+      final bd = ByteData.sublistView(data, curr, curr + 8);
+      values.add(bd.getFloat64(0));
+      curr += 8;
+    } else if (st == 8) {
+      values.add(0);
+    } else if (st == 9) {
+      values.add(1);
+    } else if (st >= 12 && st % 2 == 0) {
+      final int len = (st - 12) ~/ 2;
+      curr += len;
+      values.add(null);
+    } else if (st >= 13 && st % 2 == 1) {
+      final int len = (st - 13) ~/ 2;
+      if (curr + len <= data.length) {
+        final strBytes = data.sublist(curr, curr + len);
+        values.add(utf8.decode(strBytes, allowMalformed: true));
+      } else {
+        values.add('');
+      }
+      curr += len;
+    }
+  }
+
+  return _NimParsedRecord(rowId, values);
+}
+
+List<String> _parseFastestModelsFromSqlite(Uint8List bytes) {
+  if (bytes.length < 100) return [];
+  final bd = ByteData.sublistView(bytes);
+  final int pageSize = bd.getUint16(16);
+  if (pageSize == 0) return [];
+
+  final Map<int, String> models = {};
+  final List<_NimRunRecord> runs = [];
+
+  final int pageCount = bytes.length ~/ pageSize;
+  for (int p = 0; p < pageCount; p++) {
+    final int pageStart = p * pageSize;
+    final int pageHdr = p > 0 ? pageStart : pageStart + 100;
+    if (pageHdr >= bytes.length) break;
+
+    final int pType = bytes[pageHdr];
+    if (pType == 13) {
+      final int nCells = bd.getUint16(pageHdr + 3);
+      final int ptrOffset = pageHdr + 8;
+
+      for (int c = 0; c < nCells; c++) {
+        if (ptrOffset + c * 2 + 2 > bytes.length) break;
+        final int cellPtr = bd.getUint16(ptrOffset + c * 2);
+        final int cellOffset = pageStart + cellPtr;
+        if (cellOffset >= bytes.length) continue;
+
+        try {
+          final rec = _parseNimRecord(bytes, cellOffset);
+          if (rec != null) {
+            for (final v in rec.values) {
+              if (v is String &&
+                  v.contains('/') &&
+                  !v.startsWith('SELECT') &&
+                  !v.startsWith('CREATE') &&
+                  !v.startsWith('HTTP') &&
+                  !v.contains(' ')) {
+                models[rec.rowId] = v;
+              }
+            }
+            if (rec.values.length >= 5 &&
+                rec.values[1] is String &&
+                (rec.values[1] as String).contains('T') &&
+                rec.values[3] is int &&
+                rec.values[4] is int) {
+              runs.add(_NimRunRecord(
+                runId: rec.rowId,
+                timestamp: rec.values[1] as String,
+                fastestModelId: rec.values[3] as int,
+                fastestTime: rec.values[4] as int,
+              ));
+            }
+          }
+        } catch (_) {}
+      }
+    }
+  }
+
+  runs.sort((a, b) => b.runId.compareTo(a.runId));
+
+  final List<String> result = [];
+  for (final run in runs) {
+    final mName = models[run.fastestModelId];
+    if (mName != null && !result.contains(mName)) {
+      result.add(mName);
+    }
+  }
+  return result;
 }
