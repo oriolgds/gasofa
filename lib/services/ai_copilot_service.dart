@@ -61,6 +61,12 @@ class AiCopilotService {
   // ── Constants ──────────────────────────────────────────────────────────────
 
   static String get _endpoint {
+    final apiKey =
+        dotenv.env['NVIDIA_NIM'] ??
+        const String.fromEnvironment('NVIDIA_NIM');
+    if (!kIsWeb && apiKey.isNotEmpty) {
+      return 'https://integrate.api.nvidia.com/v1/chat/completions';
+    }
     if (kIsWeb) {
       final origin = Uri.base.origin;
       if (origin.contains('gasofa.tech') || origin.contains('pages.dev')) {
@@ -856,7 +862,9 @@ class AiCopilotService {
     required String userPrompt,
     required int maxTokens,
   }) async* {
-    final apiKey = dotenv.env['NVIDIA_NIM'] ?? '';
+    final apiKey =
+        dotenv.env['NVIDIA_NIM'] ??
+        const String.fromEnvironment('NVIDIA_NIM');
     final headers = <String, String>{
       'Content-Type': 'application/json',
     };
@@ -909,13 +917,13 @@ class AiCopilotService {
         });
 
         if (kDebugMode) {
-          debugPrint('[AiCopilot] Calling $model via proxy endpoint ($_endpoint)...');
+          debugPrint('[AiCopilot] Calling $model via endpoint ($_endpoint)...');
         }
 
         final client = http.Client();
         final response = await client
             .send(request)
-            .timeout(const Duration(seconds: 15));
+            .timeout(const Duration(seconds: 8));
 
         if (response.statusCode == 200) {
           String accumulated = '';
@@ -948,33 +956,31 @@ class AiCopilotService {
           }
         }
 
-        // Fallback for Web: if streaming yields no data due to browser response streaming limitations, execute standard POST
-        if (kIsWeb) {
-          final res = await http.post(
-            Uri.parse(_endpoint),
-            headers: headers,
-            body: jsonEncode({
-              'model': model,
-              'messages': [
-                {'role': 'system', 'content': systemPrompt},
-                {'role': 'user', 'content': userPrompt},
-              ],
-              'max_tokens': maxTokens,
-              'temperature': 0.6,
-              'stream': false,
-            }),
-          ).timeout(const Duration(seconds: 15));
+        // Fallback (for Web & Native Android/iOS): if streaming yields no data or times out, execute standard non-streaming POST
+        final res = await http.post(
+          Uri.parse(_endpoint),
+          headers: headers,
+          body: jsonEncode({
+            'model': model,
+            'messages': [
+              {'role': 'system', 'content': systemPrompt},
+              {'role': 'user', 'content': userPrompt},
+            ],
+            'max_tokens': maxTokens,
+            'temperature': 0.6,
+            'stream': false,
+          }),
+        ).timeout(const Duration(seconds: 8));
 
-          if (res.statusCode == 200) {
-            final data = jsonDecode(res.body);
-            final choices = data['choices'] as List<dynamic>?;
-            if (choices != null && choices.isNotEmpty) {
-              final message = choices[0]['message'] as Map<String, dynamic>?;
-              final content = message?['content'] as String?;
-              if (content != null && content.isNotEmpty) {
-                yield content;
-                return;
-              }
+        if (res.statusCode == 200) {
+          final data = jsonDecode(res.body);
+          final choices = data['choices'] as List<dynamic>?;
+          if (choices != null && choices.isNotEmpty) {
+            final message = choices[0]['message'] as Map<String, dynamic>?;
+            final content = message?['content'] as String?;
+            if (content != null && content.isNotEmpty) {
+              yield content;
+              return;
             }
           }
         }
