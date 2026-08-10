@@ -8,10 +8,8 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:math';
@@ -86,21 +84,24 @@ class AiCopilotService {
       'Redacta un consejo de 1 o 2 frases, breve y útil, avisando al conductor '
       'sobre si merece la pena desviarse a una gasolinera más barata. '
       'Usa un tono cercano y directo. No inventes datos: usa solo los que se te '
-      'proporcionan. Responde siempre en español.';
+      'proporcionan. Responde siempre en español. '
+      'IMPORTANTE: Responde ÚNICAMENTE en español. NUNCA incluyas tu pensamiento, razonamiento ni texto en inglés.';
 
   static const _detailedSystemPrompt =
       'Eres el copiloto de Gasofa. El conductor quiere saber la mejor estrategia de repostaje para su viaje. '
       'No escribas un informe formal ni largo. Devuelve un análisis MUY VISUAL y SÚPER CONCISO en Markdown. '
       'Usa emojis, frases cortas y viñetas (bullet points). Destaca en negrita los datos clave (paradas sugeridas, litros a llenar, ahorro). '
       'La estructura debe ser: un titular directo, 3 viñetas al grano con la estrategia de paradas y los números, y una conclusión de una sola línea. '
-      'Nunca uses palabras como "Asunto", "Objetivo" o "Análisis Detallado".';
+      'Nunca uses palabras como "Asunto", "Objetivo" o "Análisis Detallado". '
+      'IMPORTANTE: Responde ÚNICAMENTE en español. NUNCA incluyas tu pensamiento, razonamiento ni texto en inglés.';
 
   static const _introSystemPrompt =
       'Eres el copiloto de Gasofa, experto en ahorro de combustible. '
       'Ya hemos calculado la estrategia de paradas óptima. '
       'Escribe un mensaje de introducción MUY CORTO (máximo 2 líneas), dinámico y divertido. '
       'Usa algún emoji y menciona de forma natural alguna de las marcas sugeridas si hay paradas, el coste total o el ahorro. '
-      'NO hagas viñetas ni listas. Solo anima al conductor comentando el plan de forma conversacional.';
+      'NO hagas viñetas ni listas. Solo anima al conductor comentando el plan de forma conversacional. '
+      'IMPORTANTE: Responde ÚNICAMENTE en español. NUNCA incluyas tu pensamiento, razonamiento ni texto en inglés.';
 
   static const _trendSystemPrompt =
       'Eres el copiloto experto en análisis de datos de Gasofa. '
@@ -108,7 +109,8 @@ class AiCopilotService {
       'Tu objetivo es redactar un consejo MUY CLARO (máximo 2-3 líneas cortas) para el conductor sobre si le conviene repostar hoy o esperar. '
       'Sé súper directo. Menciona los precios previstos si son relevantes para que quede claro. '
       'Usa un tono cercano y amigable. Usa algún emoji que encaje. '
-      'No inventes predicciones, básate ESTRICTAMENTE en los datos. Responde siempre en español.';
+      'No inventes predicciones, básate ESTRICTAMENTE en los datos. '
+      'IMPORTANTE: Responde ÚNICAMENTE en español. NUNCA incluyas tu pensamiento, razonamiento ni texto en inglés.';
 
   // ── Default vehicle parameters ─────────────────────────────────────────────
 
@@ -1011,7 +1013,8 @@ class AiCopilotService {
           }
         }
         if (receivedData && accumulated.trim().isNotEmpty) {
-          return accumulated;
+          final cleaned = _cleanReasoningText(accumulated);
+          if (cleaned.isNotEmpty) return cleaned;
         }
       }
 
@@ -1038,7 +1041,8 @@ class AiCopilotService {
           final message = choices[0]['message'] as Map<String, dynamic>?;
           final content = message?['content'] as String?;
           if (content != null && content.isNotEmpty) {
-            return content;
+            final cleaned = _cleanReasoningText(content);
+            if (cleaned.isNotEmpty) return cleaned;
           }
         }
       }
@@ -1049,6 +1053,71 @@ class AiCopilotService {
     }
     return null;
   }
+
+  @visibleForTesting
+  static String cleanReasoningTextForTesting(String text) =>
+      _cleanReasoningText(text);
+
+  /// Sanitizes model responses by stripping reasoning / Chain-of-Thought (CoT) English metadata.
+  static String _cleanReasoningText(String rawText) {
+    String text = rawText.trim();
+    if (text.isEmpty) return text;
+
+    // 1. Remove <think>...</think> tags if present
+    text = text.replaceAll(RegExp(r'<think>.*?</think>', dotAll: true), '').trim();
+
+    // 2. Extract quoted Spanish recommendation if the model outputs English CoT like:
+    //    Let's do: "Hoy el diesel está en torno a..." or Respuesta: "..."
+    final quoteMatch = RegExp(
+      r'(?:Let\x27?s do|Respuesta|Consejo|Result|Advice|Output):?\s*["«]([^"»]+)["»]',
+      caseSensitive: false,
+    ).firstMatch(text);
+
+    if (quoteMatch != null && quoteMatch.group(1) != null) {
+      final extracted = quoteMatch.group(1)!.trim();
+      if (extracted.length > 10) {
+        return extracted;
+      }
+    }
+
+    // 3. Filter out lines that start with typical English reasoning / CoT prefixes
+    final lines = text.split('\n');
+    final List<String> filteredLines = [];
+    final cotPrefixes = RegExp(
+      r'^(We need|The trend|Provide friendly|Must be|Let\x27?s do|Ensure we|So better|Provide maybe|Let us|We should|In this case|The prediction)',
+      caseSensitive: false,
+    );
+
+    for (final l in lines) {
+      final trimmed = l.trim();
+      if (trimmed.isEmpty) continue;
+      if (!cotPrefixes.hasMatch(trimmed)) {
+        filteredLines.add(l);
+      }
+    }
+
+    String result = filteredLines.join('\n').trim();
+
+    // If the entire result is wrapped in quotes, unwrap them
+    if (result.startsWith('"') && result.endsWith('"') && result.length > 2) {
+      result = result.substring(1, result.length - 1).trim();
+    } else if (result.startsWith('«') && result.endsWith('»') && result.length > 2) {
+      result = result.substring(1, result.length - 1).trim();
+    }
+
+    return result.isNotEmpty ? result : rawText.trim();
+  }
+
+  static const List<String> _topResponseSpeedModels = [
+    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+    'nvidia/nemotron-3-super-120b-a12b',
+    'z-ai/glm-5.2',
+    'openai/gpt-oss-120b',
+    'minimaxai/minimax-m3',
+    'google/gemma-4-31b-it',
+    'meta/llama-3.2-90b-vision-instruct',
+    'meta/llama-3.3-70b-instruct',
+  ];
 
   /// Fetches model names from NIMStats history.db, cached hourly in SharedPreferences.
   Future<List<String>> _fetchSpeedModels() async {
@@ -1076,49 +1145,63 @@ class AiCopilotService {
         }
       }
 
-      // Hourly cache miss or expired: fetch history.db over HTTP
+      // Hourly cache miss or expired: fetch history.db over HTTP (timeout 15s)
       if (kDebugMode) {
         debugPrint('[AiCopilot] Fetching NIMStats history.db for hour $hourKey...');
       }
 
       final response = await http
           .get(Uri.parse(_historyDbUrl))
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final List<String> parsedModels =
             _parseFastestModelsFromSqlite(response.bodyBytes);
-        if (parsedModels.isNotEmpty) {
+
+        final List<String> orderedModels = [];
+
+        // 1. Order models according to response-speed benchmark rank
+        for (final bm in _topResponseSpeedModels) {
+          final match = parsedModels.firstWhere(
+            (m) => m == bm || m.endsWith(bm) || bm.endsWith(m),
+            orElse: () => '',
+          );
+          if (match.isNotEmpty && !orderedModels.contains(match)) {
+            orderedModels.add(match);
+          }
+        }
+
+        // 2. Add remaining parsed models
+        for (final m in parsedModels) {
+          if (!orderedModels.contains(m)) {
+            orderedModels.add(m);
+          }
+        }
+
+        final List<String> finalModels =
+            orderedModels.isNotEmpty ? orderedModels : List.from(_topResponseSpeedModels);
+
+        if (finalModels.isNotEmpty) {
           if (kDebugMode) {
             debugPrint(
-              '[AiCopilot] Parsed ${parsedModels.length} fastest model(s) from history.db for $hourKey: $parsedModels',
+              '[AiCopilot] Parsed ${finalModels.length} fastest response model(s) from history.db for $hourKey: $finalModels',
             );
           }
           await prefs.setString('copilot_fastest_models_hour', hourKey);
           await prefs.setString(
             'copilot_fastest_models_list',
-            jsonEncode(parsedModels),
+            jsonEncode(finalModels),
           );
-          return parsedModels;
+          return finalModels;
         }
       }
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[AiCopilot] Failed to fetch/parse history.db: $e');
+        debugPrint('[AiCopilot] Failed to fetch/parse history.db: $e. Falling back to response speed benchmark list...');
       }
     }
 
-    // Fallback: Return previously cached models if available
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final cachedModelsJson = prefs.getString('copilot_fastest_models_list');
-      if (cachedModelsJson != null && cachedModelsJson.isNotEmpty) {
-        final List<dynamic> list = jsonDecode(cachedModelsJson);
-        return list.cast<String>();
-      }
-    } catch (_) {}
-
-    return [];
+    return List.from(_topResponseSpeedModels);
   }
 
 
