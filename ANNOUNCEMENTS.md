@@ -46,7 +46,7 @@ Here is an example of the expected JSON structure:
 | `description` | String | No | The body text. **Supports Markdown**, including links and basic formatting. |
 | `image_url` | String | No | URL to an image to be displayed with the announcement. It will be cached locally. |
 | `link` | String | No | External URL to open when the user taps "Read More" or taps on the overlay. |
-| `created_at` | String | No | ISO-8601 date string. Used to sort the announcements from newest to oldest. Defaults to current time if omitted. |
+| `created_at` | String | No | ISO-8601 date string. Used to sort the announcements from newest to oldest. Defaults to current time if omitted. Announcements with a future date are hidden and will only appear once that date has arrived. |
 
 ## Announcement Types
 

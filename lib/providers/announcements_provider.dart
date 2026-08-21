@@ -6,21 +6,53 @@ import '../models/announcement.dart';
 import '../services/preferences_service.dart';
 
 class AnnouncementsProvider extends ChangeNotifier {
-  final FirebaseRemoteConfig _remoteConfig;
+  final FirebaseRemoteConfig? _remoteConfig;
   final PreferencesService _prefsService;
 
-  List<Announcement> _announcements = [];
+  List<Announcement> _rawAnnouncements = [];
   bool _isLoading = true;
 
-  List<Announcement> get announcements => _announcements;
+  List<Announcement> get announcements {
+    final now = DateTime.now();
+    return _rawAnnouncements.where((a) => !a.createdAt.isAfter(now)).toList();
+  }
+
   bool get isLoading => _isLoading;
 
-  AnnouncementsProvider(this._prefsService)
-    : _remoteConfig = FirebaseRemoteConfig.instance {
-    _init();
+  AnnouncementsProvider(
+    this._prefsService, {
+    FirebaseRemoteConfig? remoteConfig,
+    bool autoInit = true,
+  }) : _remoteConfig = remoteConfig ?? _getRemoteConfigInstance() {
+    if (autoInit && _remoteConfig != null) {
+      _init();
+    } else if (_remoteConfig == null) {
+      _isLoading = false;
+    }
+  }
+
+  static FirebaseRemoteConfig? _getRemoteConfigInstance() {
+    try {
+      return FirebaseRemoteConfig.instance;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @visibleForTesting
+  void setAnnouncementsForTesting(List<Announcement> announcements) {
+    _rawAnnouncements = List.from(announcements);
+    _rawAnnouncements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    _isLoading = false;
+    notifyListeners();
   }
 
   Future<void> _init() async {
+    if (_remoteConfig == null) {
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
     try {
       await _remoteConfig.setDefaults({
         'api_url':
@@ -48,25 +80,40 @@ class AnnouncementsProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> refresh() async {
+    if (_remoteConfig != null) {
+      try {
+        await _remoteConfig.fetchAndActivate();
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint("Error fetching Remote Config on refresh: $e");
+        }
+      }
+    }
+    await _parseAnnouncements();
+  }
+
   Future<void> _parseAnnouncements() async {
     try {
       final packageInfo = await PackageInfo.fromPlatform();
       final appVersion = packageInfo.version;
 
-      final jsonString = _remoteConfig.getString('announcements');
+      final jsonString = _remoteConfig?.getString('announcements') ?? '';
       if (jsonString.isNotEmpty) {
         final List<dynamic> decodedList = jsonDecode(jsonString);
         final parsedAnnouncements = decodedList
             .map((json) => Announcement.fromJson(json))
             .toList();
 
-        _announcements = parsedAnnouncements.where((a) {
+        _rawAnnouncements = parsedAnnouncements.where((a) {
           if (a.version == null || a.version!.isEmpty) return true;
           return _isVersionGreaterOrEqual(appVersion, a.version!);
         }).toList();
 
         // Order by date descending (newest first)
-        _announcements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        _rawAnnouncements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      } else {
+        _rawAnnouncements = [];
       }
     } catch (e) {
       if (kDebugMode) {
@@ -107,7 +154,7 @@ class AnnouncementsProvider extends ChangeNotifier {
 
   List<Announcement> get unseenAnnouncements {
     final seenIds = _prefsService.seenAnnouncementIds;
-    return _announcements.where((a) => !seenIds.contains(a.id)).toList();
+    return announcements.where((a) => !seenIds.contains(a.id)).toList();
   }
 
   Announcement? getNewestUnseenModal() {
@@ -135,8 +182,9 @@ class AnnouncementsProvider extends ChangeNotifier {
   }
 
   Future<void> markAllAsSeen() async {
-    final seenIds = _announcements.map((a) => a.id).toList();
-    await _prefsService.setSeenAnnouncementIds(seenIds);
+    final seenIds = Set<String>.from(_prefsService.seenAnnouncementIds);
+    seenIds.addAll(announcements.map((a) => a.id));
+    await _prefsService.setSeenAnnouncementIds(seenIds.toList());
     notifyListeners();
   }
 }

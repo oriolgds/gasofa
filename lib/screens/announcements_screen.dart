@@ -37,19 +37,27 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         elevation: 0,
         centerTitle: true,
       ),
-      body: Consumer<AnnouncementsProvider>(
-        builder: (context, provider, child) {
-          if (provider.isLoading) {
-            return _buildShimmerLoading(context);
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await context.read<AnnouncementsProvider>().refresh();
+          if (context.mounted) {
+            context.read<AnnouncementsProvider>().markAllAsSeen();
           }
-
-          final announcements = provider.announcements;
-          if (announcements.isEmpty) {
-            return _buildEmptyState(context);
-          }
-
-          return _buildResponsiveContent(context, announcements);
         },
+        child: Consumer<AnnouncementsProvider>(
+          builder: (context, provider, child) {
+            if (provider.isLoading) {
+              return _buildShimmerLoading(context);
+            }
+
+            final announcements = provider.announcements;
+            if (announcements.isEmpty) {
+              return _buildEmptyState(context);
+            }
+
+            return _buildResponsiveContent(context, announcements);
+          },
+        ),
       ),
     );
   }
@@ -81,42 +89,50 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
   Widget _buildEmptyState(BuildContext context) {
     final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.notifications_none_rounded,
-                size: 64,
-                color: theme.colorScheme.primary.withAlpha(180),
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.notifications_none_rounded,
+                      size: 64,
+                      color: theme.colorScheme.primary.withAlpha(180),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'no_announcements'.tr(),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'announcements_subtitle'.tr(),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant.withAlpha(180),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 24),
-            Text(
-              'no_announcements'.tr(),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'announcements_subtitle'.tr(),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant.withAlpha(180),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -134,6 +150,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
         if (columns == 1) {
           return ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             itemCount: items.length,
             itemBuilder: (context, index) =>
@@ -151,7 +168,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         }
 
         return SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,

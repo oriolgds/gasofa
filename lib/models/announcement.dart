@@ -29,7 +29,7 @@ class Announcement {
       link: json['link'] as String?,
       version: json['version'] as String?,
       createdAt: json['created_at'] != null
-          ? DateTime.parse(json['created_at'] as String)
+          ? (DateTime.tryParse(json['created_at'] as String) ?? DateTime.now())
           : DateTime.now(),
     );
   }
