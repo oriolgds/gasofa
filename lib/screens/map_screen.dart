@@ -85,6 +85,8 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
       'nameKey': 'satellite',
       'url':
           'https://www.ign.es/wmts/pnoa-ma?request=GetTile&layer=OI.OrthoimageCoverage&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileCol={x}&TileRow={y}&format=image/jpeg&Service=WMTS&Version=1.0.0',
+      'overlayUrl':
+          'https://a.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}.png',
     },
   ];
 
@@ -392,6 +394,18 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       : null,
                   evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
                 ),
+
+                // Label overlay (e.g. town and city names on satellite view)
+                if (_mapLayers[_selectedLayerIndex]['overlayUrl'] != null)
+                  TileLayer(
+                    urlTemplate:
+                        _mapLayers[_selectedLayerIndex]['overlayUrl']!,
+                    userAgentPackageName: 'com.gasofa.app',
+                    tileProvider: _cacheStore != null
+                        ? CachedTileProvider(store: _cacheStore!)
+                        : null,
+                    evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
+                  ),
 
                 // User location
                 if (provider.userPosition != null &&
