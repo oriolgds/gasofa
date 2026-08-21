@@ -31,6 +31,7 @@ import 'package:gasofa/widgets/copilot_bottom_sheet.dart';
 import '../providers/route_provider.dart';
 import '../widgets/route_input_sheet.dart';
 import '../services/route_service.dart';
+import '../services/preferences_service.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
   final ValueChanged<bool>? onStationSelected;
@@ -80,6 +81,13 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
       'nameKey': 'topographic',
       'url': 'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
     },
+    {
+      'nameKey': 'satellite',
+      'url':
+          'https://www.ign.es/wmts/pnoa-ma?request=GetTile&layer=OI.OrthoimageCoverage&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileCol={x}&TileRow={y}&format=image/jpeg&Service=WMTS&Version=1.0.0',
+      'overlayUrl':
+          'https://a.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}.png',
+    },
   ];
 
   @override
@@ -95,6 +103,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   @override
   void initState() {
     super.initState();
+    _loadSavedMapLayer();
     getTemporaryDirectory().then((dir) {
       if (mounted) {
         setState(() {
@@ -104,6 +113,16 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
         });
       }
     });
+  }
+
+  void _loadSavedMapLayer() async {
+    final prefs = await PreferencesService.getInstance();
+    final savedIndex = prefs.selectedMapLayerIndex;
+    if (mounted && savedIndex >= 0 && savedIndex < _mapLayers.length) {
+      setState(() {
+        _selectedLayerIndex = savedIndex;
+      });
+    }
   }
 
   void _showSearchDialog(BuildContext context) {
@@ -375,6 +394,18 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       : null,
                   evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
                 ),
+
+                // Label overlay (e.g. town and city names on satellite view)
+                if (_mapLayers[_selectedLayerIndex]['overlayUrl'] != null)
+                  TileLayer(
+                    urlTemplate:
+                        _mapLayers[_selectedLayerIndex]['overlayUrl']!,
+                    userAgentPackageName: 'com.gasofa.app',
+                    tileProvider: _cacheStore != null
+                        ? CachedTileProvider(store: _cacheStore!)
+                        : null,
+                    evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
+                  ),
 
                 // User location
                 if (provider.userPosition != null &&
@@ -885,6 +916,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     onSelected: (int index) {
                       setState(() {
                         _selectedLayerIndex = index;
+                      });
+                      PreferencesService.getInstance().then((prefs) {
+                        prefs.setSelectedMapLayerIndex(index);
                       });
                     },
                     shape: RoundedRectangleBorder(

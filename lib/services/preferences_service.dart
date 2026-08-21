@@ -171,4 +171,14 @@ class PreferencesService {
   Future<void> setIsRoundTrip(bool isRoundTrip) async {
     await _prefs.setBool(_keyIsRoundTrip, isRoundTrip);
   }
+
+  // --- Map Settings ---
+  static const String _keySelectedMapLayer = 'selected_map_layer_index';
+
+  int get selectedMapLayerIndex => _prefs.getInt(_keySelectedMapLayer) ?? 0;
+
+  Future<void> setSelectedMapLayerIndex(int index) async {
+    await _prefs.setInt(_keySelectedMapLayer, index);
+  }
 }
+
