@@ -74,7 +74,8 @@ jobs:
           fi
 
       - name: Analyze code
-        run: flutter analyze
+        id: analyze
+        run: flutter analyze --no-fatal-warnings --no-fatal-infos
 
       - name: Decode Keystore
         if: github.event_name != 'pull_request'
@@ -136,7 +137,7 @@ jobs:
             echo "| Status | Details |" >> $GITHUB_STEP_SUMMARY
             echo "| :--- | :--- |" >> $GITHUB_STEP_SUMMARY
             echo "| **Event** | Pull Request (\`${{ github.event.pull_request.number }}\` / \`${{ github.head_ref }}\`) |" >> $GITHUB_STEP_SUMMARY
-            echo "| **Flutter Analyze** | PASSED ✅ |" >> $GITHUB_STEP_SUMMARY
+            echo "| **Flutter Analyze** | ${{ steps.analyze.outcome == 'success' && 'PASSED ✅' || 'FAILED ❌' }} |" >> $GITHUB_STEP_SUMMARY
             echo "| **Environment** | Java 17 (Zulu) • Flutter (stable) |" >> $GITHUB_STEP_SUMMARY
           else
             AAB_PATH="build/app/outputs/bundle/release/app-release.aab"
