@@ -20,6 +20,7 @@ import '../services/database_service.dart';
 import '../widgets/bouncing_widget.dart';
 import '../config/constants.dart';
 import '../services/analytics_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class AddDiscountScreen extends StatefulWidget {
   final UserDiscount? existing;
@@ -1054,9 +1055,13 @@ class _StationMapPickerState extends State<_StationMapPicker> {
               ),
               children: [
                 TileLayer(
-                  urlTemplate:
-                      'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+                  urlTemplate: () {
+                    final cartoKey = dotenv.env['CARTO'] ?? '';
+                    final keyParam = cartoKey.isNotEmpty ? '?key=$cartoKey' : '';
+                    return 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png$keyParam';
+                  }(),
                   userAgentPackageName: 'com.gasofa.app',
+                  retinaMode: RetinaMode.isHighDensity(context),
                   tileProvider: widget.cacheStore != null
                       ? CachedTileProvider(store: widget.cacheStore!)
                       : null,

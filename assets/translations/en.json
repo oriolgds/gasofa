@@ -67,6 +67,7 @@
   "continue_btn": "Continue",
   "allow_location": "Allow location",
   "not_now": "Not now",
+  "google_maps": "Google Maps",
   "standard_osm": "Standard (OSM)",
   "carto_light": "CARTO Light",
   "carto_dark": "CARTO Dark",

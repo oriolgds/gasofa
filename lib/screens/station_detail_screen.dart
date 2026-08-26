@@ -743,6 +743,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.gasofa.app',
+              retinaMode: RetinaMode.isHighDensity(context),
               evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
             ),
             MarkerLayer(
@@ -1554,6 +1555,7 @@ class _FullScreenMapScreen extends StatelessWidget {
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.gasofa.app',
+                retinaMode: RetinaMode.isHighDensity(context),
                 evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
               ),
               MarkerLayer(

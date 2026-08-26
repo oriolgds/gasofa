@@ -32,6 +32,7 @@ import '../providers/route_provider.dart';
 import '../widgets/route_input_sheet.dart';
 import '../services/route_service.dart';
 import '../services/preferences_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
   final ValueChanged<bool>? onStationSelected;
@@ -64,18 +65,29 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
 
   bool _showTags = true;
   int _selectedLayerIndex = 0;
-  final List<Map<String, String>> _mapLayers = [
+
+  static String _cartoUrl(String style) {
+    final apiKey = dotenv.env['CARTO'] ?? '';
+    final keyParam = apiKey.isNotEmpty ? '?key=$apiKey' : '';
+    return 'https://a.basemaps.cartocdn.com/$style/{z}/{x}/{y}{r}.png$keyParam';
+  }
+
+  late final List<Map<String, String>> _mapLayers = [
+    {
+      'nameKey': 'google_maps',
+      'url': 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+    },
     {
       'nameKey': 'standard_osm',
       'url': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     },
     {
       'nameKey': 'carto_light',
-      'url': 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+      'url': _cartoUrl('light_all'),
     },
     {
       'nameKey': 'carto_dark',
-      'url': 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+      'url': _cartoUrl('dark_all'),
     },
     {
       'nameKey': 'topographic',
@@ -85,8 +97,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
       'nameKey': 'satellite',
       'url':
           'https://www.ign.es/wmts/pnoa-ma?request=GetTile&layer=OI.OrthoimageCoverage&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileCol={x}&TileRow={y}&format=image/jpeg&Service=WMTS&Version=1.0.0',
-      'overlayUrl':
-          'https://a.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}.png',
+      'overlayUrl': _cartoUrl('rastertiles/voyager_only_labels'),
     },
   ];
 
@@ -389,6 +400,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 TileLayer(
                   urlTemplate: _mapLayers[_selectedLayerIndex]['url']!,
                   userAgentPackageName: 'com.gasofa.app',
+                  retinaMode: RetinaMode.isHighDensity(context),
                   tileProvider: _cacheStore != null
                       ? CachedTileProvider(store: _cacheStore!)
                       : null,
@@ -401,6 +413,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     urlTemplate:
                         _mapLayers[_selectedLayerIndex]['overlayUrl']!,
                     userAgentPackageName: 'com.gasofa.app',
+                    retinaMode: RetinaMode.isHighDensity(context),
                     tileProvider: _cacheStore != null
                         ? CachedTileProvider(store: _cacheStore!)
                         : null,
