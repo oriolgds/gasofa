@@ -1,9 +1,9 @@
 # ⛽ GASOFA
-
 ![GASOFA Banner](assets/readme/banner.png)
 
 **GASOFA** is a premium, high-performance Flutter application designed to help users in Spain find the best fuel prices in real-time. With a sleek pastel design, intuitive navigation, and powerful features, GASOFA makes saving money at the pump a seamless experience.
 
+[![Build Android AAB](https://github.com/oriolgds/gasofa/actions/workflows/android-build.yml/badge.svg)](https://github.com/oriolgds/gasofa/actions/workflows/android-build.yml)
 ---
 
 ## 🚀 Key Features
