@@ -16,8 +16,12 @@ void main() {
     });
 
     test('Google Maps URL matches the required endpoint format', () {
-      const googleMapsUrl = 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}';
-      expect(googleMapsUrl, 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}');
+      const googleMapsUrl =
+          'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&scale=2';
+      expect(
+        googleMapsUrl,
+        'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&scale=2',
+      );
     });
   });
 }

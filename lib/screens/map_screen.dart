@@ -75,7 +75,8 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   late final List<Map<String, String>> _mapLayers = [
     {
       'nameKey': 'google_maps',
-      'url': 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+      'url': 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&scale=2',
+      'retinaMode': 'false',
     },
     {
       'nameKey': 'standard_osm',
@@ -400,7 +401,10 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 TileLayer(
                   urlTemplate: _mapLayers[_selectedLayerIndex]['url']!,
                   userAgentPackageName: 'com.gasofa.app',
-                  retinaMode: RetinaMode.isHighDensity(context),
+                  retinaMode:
+                      _mapLayers[_selectedLayerIndex]['retinaMode'] == 'false'
+                          ? false
+                          : RetinaMode.isHighDensity(context),
                   tileProvider: _cacheStore != null
                       ? CachedTileProvider(store: _cacheStore!)
                       : null,
