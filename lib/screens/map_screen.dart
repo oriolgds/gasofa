@@ -79,6 +79,10 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
       'retinaMode': 'false',
     },
     {
+      'nameKey': 'apple_maps',
+      'url': 'https://sat-cdn.apple-mapkit.com/tile?style=0&size=1&scale=1&z={z}&x={x}&y={y}',
+    },
+    {
       'nameKey': 'standard_osm',
       'url': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     },
