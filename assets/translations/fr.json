@@ -68,6 +68,7 @@
   "allow_location": "Autoriser la position",
   "not_now": "Pas maintenant",
   "google_maps": "Google Maps",
+  "apple_maps": "Apple Maps",
   "standard_osm": "Standard (OSM)",
   "carto_light": "CARTO Clair",
   "carto_dark": "CARTO Sombre",
