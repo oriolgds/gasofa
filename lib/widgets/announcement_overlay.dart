@@ -113,6 +113,8 @@ class _AnnouncementOverlayState extends State<AnnouncementOverlay>
                         child: CachedNetworkImage(
                           imageUrl: a.imageUrl!,
                           fit: BoxFit.cover,
+                          errorListener: (_) {},
+                          errorWidget: (_, _, _) => const SizedBox.shrink(),
                         ),
                       ),
                     Expanded(

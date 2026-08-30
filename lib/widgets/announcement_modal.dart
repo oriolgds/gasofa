@@ -45,6 +45,8 @@ class AnnouncementModal extends StatelessWidget {
               imageUrl: announcement.imageUrl!,
               height: 200,
               fit: BoxFit.cover,
+              errorListener: (_) {},
+              errorWidget: (_, _, _) => const SizedBox.shrink(),
             ),
           Padding(
             padding: const EdgeInsets.all(24.0),
