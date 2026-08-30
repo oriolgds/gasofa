@@ -82,14 +82,8 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
       'nameKey': 'standard_osm',
       'url': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     },
-    {
-      'nameKey': 'carto_light',
-      'url': _cartoUrl('light_all'),
-    },
-    {
-      'nameKey': 'carto_dark',
-      'url': _cartoUrl('dark_all'),
-    },
+    {'nameKey': 'carto_light', 'url': _cartoUrl('light_all')},
+    {'nameKey': 'carto_dark', 'url': _cartoUrl('dark_all')},
     {
       'nameKey': 'topographic',
       'url': 'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
@@ -403,8 +397,8 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                   userAgentPackageName: 'com.gasofa.app',
                   retinaMode:
                       _mapLayers[_selectedLayerIndex]['retinaMode'] == 'false'
-                          ? false
-                          : RetinaMode.isHighDensity(context),
+                      ? false
+                      : RetinaMode.isHighDensity(context),
                   tileProvider: _cacheStore != null
                       ? CachedTileProvider(store: _cacheStore!)
                       : null,
@@ -414,8 +408,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 // Label overlay (e.g. town and city names on satellite view)
                 if (_mapLayers[_selectedLayerIndex]['overlayUrl'] != null)
                   TileLayer(
-                    urlTemplate:
-                        _mapLayers[_selectedLayerIndex]['overlayUrl']!,
+                    urlTemplate: _mapLayers[_selectedLayerIndex]['overlayUrl']!,
                     userAgentPackageName: 'com.gasofa.app',
                     retinaMode: RetinaMode.isHighDensity(context),
                     tileProvider: _cacheStore != null
@@ -605,7 +598,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     // to avoid repeated heavy discount parsing during sort and marker creation.
                     final stationsWithInfo = stations.map((station) {
                       final category = provider.getCategoryForStation(station);
-                      final originalPrice = station.getPrice(provider.selectedFuelType);
+                      final originalPrice = station.getPrice(
+                        provider.selectedFuelType,
+                      );
                       final discountedPrice = provider.getDiscountedPrice(
                         station,
                         provider.selectedFuelType,
@@ -635,7 +630,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     };
 
                     stationsWithInfo.sort((a, b) {
-                      final catComp = order[a.category]!.compareTo(order[b.category]!);
+                      final catComp = order[a.category]!.compareTo(
+                        order[b.category]!,
+                      );
                       if (catComp != 0) return catComp;
 
                       final priceA = a.discountedPrice ?? double.infinity;
@@ -1298,6 +1295,7 @@ class _PriceMarker extends StatelessWidget {
                       child: CachedNetworkImage(
                         imageUrl: logoUrl,
                         fit: BoxFit.contain,
+                        errorListener: (_) {},
                         errorWidget: (_, _, _) => const SizedBox.shrink(),
                       ),
                     ),
@@ -1524,6 +1522,7 @@ class _StationSheet extends StatelessWidget {
                                                 height: 20,
                                                 width: 20,
                                                 fit: BoxFit.contain,
+                                                errorListener: (_) {},
                                                 errorWidget: (_, _, _) =>
                                                     const SizedBox.shrink(),
                                               ),

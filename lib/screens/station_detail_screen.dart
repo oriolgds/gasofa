@@ -98,7 +98,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   }
 
   Future<void> _fetchCommunityPrices() async {
-    final prices = await CommunityPriceService().getCommunityPrices(widget.station.id);
+    final prices = await CommunityPriceService().getCommunityPrices(
+      widget.station.id,
+    );
     if (mounted) {
       setState(() {
         _communityPrices = prices;
@@ -835,6 +837,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                       ? CachedNetworkImage(
                           imageUrl: logoUrl,
                           fit: BoxFit.contain,
+                          errorListener: (_) {},
                           errorWidget: (_, _, _) => Icon(
                             Icons.local_gas_station_rounded,
                             color: Theme.of(
@@ -954,20 +957,31 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           final currentPrice = widget.station.getPrice(fuelType);
 
           // Check if community has verified price (>= 3 likes), picking most liked / newest as tie-breaker
-          final matchingVerified = _communityPrices
-              .where((c) => c.fuelType == fuelType.name && (c.isVerified || c.likes >= 3))
-              .toList()
-            ..sort((a, b) {
-              final likesComp = b.likes.compareTo(a.likes);
-              if (likesComp != 0) return likesComp;
-              return b.createdAt.compareTo(a.createdAt);
-            });
+          final matchingVerified =
+              _communityPrices
+                  .where(
+                    (c) =>
+                        c.fuelType == fuelType.name &&
+                        (c.isVerified || c.likes >= 3),
+                  )
+                  .toList()
+                ..sort((a, b) {
+                  final likesComp = b.likes.compareTo(a.likes);
+                  if (likesComp != 0) return likesComp;
+                  return b.createdAt.compareTo(a.createdAt);
+                });
 
-          final verifiedCommunity = matchingVerified.isNotEmpty ? matchingVerified.first : null;
+          final verifiedCommunity = matchingVerified.isNotEmpty
+              ? matchingVerified.first
+              : null;
 
-          final effectiveOriginalPrice = verifiedCommunity?.price ?? currentPrice;
-          final hasCommunityPrice = verifiedCommunity != null ||
-              (officialPrice != null && effectiveOriginalPrice != null && (officialPrice - effectiveOriginalPrice).abs() > 0.0001);
+          final effectiveOriginalPrice =
+              verifiedCommunity?.price ?? currentPrice;
+          final hasCommunityPrice =
+              verifiedCommunity != null ||
+              (officialPrice != null &&
+                  effectiveOriginalPrice != null &&
+                  (officialPrice - effectiveOriginalPrice).abs() > 0.0001);
 
           final discountedPrice = provider.getDiscountedPrice(
             widget.station,
@@ -1031,7 +1045,11 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (hasCommunityPrice && officialPrice != null && (effectiveOriginalPrice == null || (officialPrice - effectiveOriginalPrice).abs() > 0.0001)) ...[
+                    if (hasCommunityPrice &&
+                        officialPrice != null &&
+                        (effectiveOriginalPrice == null ||
+                            (officialPrice - effectiveOriginalPrice).abs() >
+                                0.0001)) ...[
                       Tooltip(
                         message: 'Precio oficial del ministerio',
                         child: Text.rich(
@@ -1040,15 +1058,18 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                               TextSpan(
                                 text: 'Ministerio: ',
                                 style: TextStyle(
-                                  color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
+                                  color: theme.colorScheme.onSurfaceVariant
+                                      .withAlpha(150),
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                               TextSpan(
-                                text: '${officialPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
+                                text:
+                                    '${officialPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
                                 style: TextStyle(
-                                  color: theme.colorScheme.onSurfaceVariant.withAlpha(140),
+                                  color: theme.colorScheme.onSurfaceVariant
+                                      .withAlpha(140),
                                   fontSize: 16,
                                   decoration: TextDecoration.lineThrough,
                                 ),
@@ -1058,11 +1079,14 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                    ] else if (isDiscounted && effectiveOriginalPrice != null) ...[
+                    ] else if (isDiscounted &&
+                        effectiveOriginalPrice != null) ...[
                       Text(
                         '${effectiveOriginalPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
                         style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant.withAlpha(140),
+                          color: theme.colorScheme.onSurfaceVariant.withAlpha(
+                            140,
+                          ),
                           fontSize: 16,
                           decoration: TextDecoration.lineThrough,
                         ),
@@ -1079,8 +1103,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                           discountedPrice != null
                               ? '${discountedPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}'
                               : (effectiveOriginalPrice != null
-                                  ? '${effectiveOriginalPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}'
-                                  : '-'),
+                                    ? '${effectiveOriginalPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}'
+                                    : '-'),
                           style: TextStyle(
                             color: isDiscounted
                                 ? (theme.brightness == Brightness.dark
@@ -1127,7 +1151,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             ),
             OutlinedButton.icon(
               onPressed: () async {
-                final result = await ReportPriceDialog.show(context, widget.station);
+                final result = await ReportPriceDialog.show(
+                  context,
+                  widget.station,
+                );
                 if (result != null) {
                   _fetchCommunityPrices();
                 }
@@ -1136,7 +1163,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               label: const Text('Reportar precio'),
               style: OutlinedButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -1151,8 +1181,12 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               (f) => f?.name == report.fuelType,
               orElse: () => null,
             );
-            final fuelName = fuelType?.getLocalizedName(widget.station.country) ?? report.fuelType;
-            final officialPrice = fuelType != null ? widget.station.getOfficialPrice(fuelType) : null;
+            final fuelName =
+                fuelType?.getLocalizedName(widget.station.country) ??
+                report.fuelType;
+            final officialPrice = fuelType != null
+                ? widget.station.getOfficialPrice(fuelType)
+                : null;
 
             return Container(
               margin: const EdgeInsets.only(bottom: 8),
@@ -1169,9 +1203,13 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               child: Row(
                 children: [
                   Icon(
-                    report.isVerified ? Icons.verified_rounded : Icons.people_outline_rounded,
+                    report.isVerified
+                        ? Icons.verified_rounded
+                        : Icons.people_outline_rounded,
                     size: 20,
-                    color: report.isVerified ? Colors.green : theme.colorScheme.primary,
+                    color: report.isVerified
+                        ? Colors.green
+                        : theme.colorScheme.primary,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1191,7 +1229,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                             if (report.isVerified) ...[
                               const SizedBox(width: 6),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.green.withAlpha(30),
                                   borderRadius: BorderRadius.circular(6),
@@ -1210,23 +1251,32 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                         ),
                         Row(
                           children: [
-                            if (officialPrice != null && (officialPrice - report.price).abs() > 0.0001) ...[
+                            if (officialPrice != null &&
+                                (officialPrice - report.price).abs() >
+                                    0.0001) ...[
                               Text.rich(
                                 TextSpan(
                                   children: [
                                     TextSpan(
                                       text: 'Ministerio: ',
                                       style: TextStyle(
-                                        color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
+                                        color: theme
+                                            .colorScheme
+                                            .onSurfaceVariant
+                                            .withAlpha(150),
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                     TextSpan(
-                                      text: '${officialPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
+                                      text:
+                                          '${officialPrice.toStringAsFixed(3)} ${widget.station.country.priceUnit}',
                                       style: TextStyle(
                                         fontSize: 15,
-                                        color: theme.colorScheme.onSurfaceVariant.withAlpha(140),
+                                        color: theme
+                                            .colorScheme
+                                            .onSurfaceVariant
+                                            .withAlpha(140),
                                         decoration: TextDecoration.lineThrough,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -1254,10 +1304,13 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                         ? null
                         : () async {
                             try {
-                              final updated = await CommunityPriceService().likePrice(report);
+                              final updated = await CommunityPriceService()
+                                  .likePrice(report);
                               if (mounted) {
                                 setState(() {
-                                  final idx = _communityPrices.indexWhere((c) => c.reportId == updated.reportId);
+                                  final idx = _communityPrices.indexWhere(
+                                    (c) => c.reportId == updated.reportId,
+                                  );
                                   if (idx != -1) {
                                     _communityPrices[idx] = updated;
                                   }
@@ -1266,9 +1319,12 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                             } on CommunityPriceException catch (e) {
                               if (mounted) {
                                 final msgKey = switch (e.type) {
-                                  CommunityPriceErrorType.dailyLimitExceeded => 'community_error_daily_limit',
-                                  CommunityPriceErrorType.alreadyVoted => 'community_error_already_voted',
-                                  CommunityPriceErrorType.generic => 'community_error_generic',
+                                  CommunityPriceErrorType.dailyLimitExceeded =>
+                                    'community_error_daily_limit',
+                                  CommunityPriceErrorType.alreadyVoted =>
+                                    'community_error_already_voted',
+                                  CommunityPriceErrorType.generic =>
+                                    'community_error_generic',
                                 };
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
@@ -1282,7 +1338,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                               if (mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text('community_error_generic'.tr()),
+                                    content: Text(
+                                      'community_error_generic'.tr(),
+                                    ),
                                     behavior: SnackBarBehavior.floating,
                                     backgroundColor: Colors.redAccent,
                                   ),
@@ -1292,7 +1350,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                           },
                     borderRadius: BorderRadius.circular(20),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: report.isLikedByMe
                             ? theme.colorScheme.primary.withAlpha(40)
@@ -1308,9 +1369,13 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            report.isLikedByMe ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                            report.isLikedByMe
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
                             size: 16,
-                            color: report.isLikedByMe ? Colors.redAccent : theme.colorScheme.onSurfaceVariant,
+                            color: report.isLikedByMe
+                                ? Colors.redAccent
+                                : theme.colorScheme.onSurfaceVariant,
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -1318,7 +1383,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: report.isLikedByMe ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                              color: report.isLikedByMe
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],

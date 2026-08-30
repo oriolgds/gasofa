@@ -469,6 +469,7 @@ class _FavoriteStationCard extends StatelessWidget {
                         ? CachedNetworkImage(
                             imageUrl: logoUrl,
                             fit: BoxFit.contain,
+                            errorListener: (_) {},
                             errorWidget: (_, _, _) => Icon(
                               Icons.local_gas_station_rounded,
                               color: theme.colorScheme.onSurfaceVariant

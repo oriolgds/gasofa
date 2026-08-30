@@ -103,7 +103,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withAlpha(120),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -233,6 +234,7 @@ class _AnnouncementCard extends StatelessWidget {
               imageUrl: announcement.imageUrl!,
               height: 180,
               fit: BoxFit.cover,
+              errorListener: (_) {},
               placeholder: (context, url) => Container(
                 height: 180,
                 color: theme.colorScheme.surfaceContainerHighest,

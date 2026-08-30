@@ -984,6 +984,7 @@ class _WalletCardState extends State<_WalletCard> {
                             ? CachedNetworkImage(
                                 imageUrl: _logoUrl!,
                                 fit: BoxFit.contain,
+                                errorListener: (_) {},
                                 errorWidget: (context, error, stackTrace) =>
                                     Icon(
                                       Icons.credit_card_rounded,

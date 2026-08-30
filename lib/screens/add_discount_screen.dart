@@ -746,6 +746,16 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                                                     ? CachedNetworkImage(
                                                         imageUrl: logoUrl,
                                                         fit: BoxFit.contain,
+                                                        errorListener: (_) {},
+                                                        errorWidget:
+                                                            (_, _, _) => Icon(
+                                                              Icons
+                                                                  .local_gas_station_rounded,
+                                                              size: 18,
+                                                              color: theme
+                                                                  .colorScheme
+                                                                  .onSurface,
+                                                            ),
                                                       )
                                                     : Icon(
                                                         Icons
@@ -1057,7 +1067,9 @@ class _StationMapPickerState extends State<_StationMapPicker> {
                 TileLayer(
                   urlTemplate: () {
                     final cartoKey = dotenv.env['CARTO'] ?? '';
-                    final keyParam = cartoKey.isNotEmpty ? '?key=$cartoKey' : '';
+                    final keyParam = cartoKey.isNotEmpty
+                        ? '?key=$cartoKey'
+                        : '';
                     return 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png$keyParam';
                   }(),
                   userAgentPackageName: 'com.gasofa.app',
@@ -1108,6 +1120,12 @@ class _StationMapPickerState extends State<_StationMapPicker> {
                                     ? CachedNetworkImage(
                                         imageUrl: logoUrl,
                                         fit: BoxFit.contain,
+                                        errorListener: (_) {},
+                                        errorWidget: (_, _, _) => Icon(
+                                          Icons.local_gas_station_rounded,
+                                          size: 18,
+                                          color: theme.colorScheme.onSurface,
+                                        ),
                                       )
                                     : Icon(
                                         Icons.local_gas_station_rounded,
