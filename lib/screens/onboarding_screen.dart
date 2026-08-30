@@ -1,6 +1,7 @@
 /// Onboarding screen for first launch with location permission
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../config/constants.dart';
 import '../services/location_service.dart';
@@ -30,13 +31,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _requestLocationAndContinue() async {
     setState(() => _isLoading = true);
 
-    final locationService = LocationService();
-    await locationService.getCurrentPosition();
+    try {
+      final locationService = LocationService();
+      await locationService.getCurrentPosition();
+    } on LocationServiceDisabledException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('location_services_disabled'.tr()),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('Error getting location during onboarding: $e');
+      }
+    } finally {
+      final prefs = await PreferencesService.getInstance();
+      await prefs.completeFirstLaunch();
 
-    final prefs = await PreferencesService.getInstance();
-    await prefs.completeFirstLaunch();
-
-    widget.onComplete();
+      if (mounted) {
+        widget.onComplete();
+      }
+    }
   }
 
   Future<void> _skipAndContinue() async {

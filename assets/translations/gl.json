@@ -233,5 +233,6 @@
   "web_use_web_version": "Usar a versión web (non recomendado)",
   "community_error_daily_limit": "Acadaches o límite diario de 5 publicacións ou gústame.",
   "community_error_already_voted": "Xa votaches por esta publicación.",
-  "community_error_generic": "Non se puido enviar o teu voto ou informe. Inténtao de novo."
+  "community_error_generic": "Non se puido enviar o teu voto ou informe. Inténtao de novo.",
+  "location_services_disabled": "Os servizos de localización están desactivados."
 }

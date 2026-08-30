@@ -233,5 +233,6 @@
   "web_use_web_version": "Usar la versió web (no recomanat)",
   "community_error_daily_limit": "Has assolit el límit diari de 5 publicacions o m'agrada.",
   "community_error_already_voted": "Ja has votat per aquesta publicació.",
-  "community_error_generic": "No s'ha pogut enviar el teu vot o report. Torna-ho a intentar."
+  "community_error_generic": "No s'ha pogut enviar el teu vot o report. Torna-ho a intentar.",
+  "location_services_disabled": "Los serveis d'ubicació estan desactivats."
 }

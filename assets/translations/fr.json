@@ -233,5 +233,6 @@
   "web_use_web_version": "Utiliser la version web (non recommandé)",
   "community_error_daily_limit": "Vous avez atteint la limite quotidienne de 5 publications ou j'aime.",
   "community_error_already_voted": "Vous avez déjà voté pour cette publication.",
-  "community_error_generic": "Impossible d'envoyer votre vote ou signalement. Veuillez réessayer."
+  "community_error_generic": "Impossible d'envoyer votre vote ou signalement. Veuillez réessayer.",
+  "location_services_disabled": "Les services de localisation sont désactivés."
 }
