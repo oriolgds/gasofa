@@ -233,5 +233,6 @@
   "web_use_web_version": "Erabili web bertsioa (ez gomendatua)",
   "community_error_daily_limit": "Eguneko 5 argitalpen edo atsegin dut muga lortu duzu.",
   "community_error_already_voted": "Dagoeneko bozkatuko duzu argitalpen honetan.",
-  "community_error_generic": "Ezin izan da zure botoa edo txostena bidali. Saiatu berriro."
+  "community_error_generic": "Ezin izan da zure botoa edo txostena bidali. Saiatu berriro.",
+  "location_services_disabled": "Kokaleku zerbitzuak desgaituta daude."
 }
