@@ -1680,6 +1680,12 @@ class GasStationsProvider extends ChangeNotifier {
       if (_cityFilterLat != null && _cityFilterLng != null) {
         targetProvinceCode = _provinceLookupService
             .getProvinceCodeFromCoordinates(_cityFilterLat!, _cityFilterLng!);
+      } else if (_useLocation && _userPosition != null) {
+        targetProvinceCode = _provinceLookupService
+            .getProvinceCodeFromCoordinates(
+              _userPosition!.latitude,
+              _userPosition!.longitude,
+            );
       } else if (_mapCenterLat != null && _mapCenterLng != null) {
         targetProvinceCode = _provinceLookupService
             .getProvinceCodeFromCoordinates(_mapCenterLat!, _mapCenterLng!);
@@ -1739,9 +1745,7 @@ class GasStationsProvider extends ChangeNotifier {
 
       // Course correct to real GPS if map center/city filter isn't overriding,
       // and real GPS province isn't already included in nearbyProvinceCodes
-      if (_userPosition != null &&
-          _cityFilterLat == null &&
-          _mapCenterLat == null) {
+      if (_userPosition != null && _cityFilterLat == null) {
         final realProvinceCode = _provinceLookupService
             .getProvinceCodeFromCoordinates(
               _userPosition!.latitude,
