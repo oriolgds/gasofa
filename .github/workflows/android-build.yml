@@ -1,4 +1,4 @@
-name: Build Android AAB
+name: Android Build & Release
 
 on:
   push:
@@ -14,9 +14,12 @@ on:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+permissions:
+  contents: write
+
 jobs:
-  build:
-    name: Build AAB file
+  build-aab:
+    name: Build AAB & Upload to Play Store
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -128,7 +131,7 @@ jobs:
             VERSION_NAME=$(echo "$VERSION_LINE" | cut -d'+' -f1)
             BUILD_NUMBER=$(echo "$VERSION_LINE" | cut -d'+' -f2)
 
-            echo "## 📱 Android Build & Release Summary" >> $GITHUB_STEP_SUMMARY
+            echo "## 📱 Android AAB Build Summary" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
 
             if [ -f "$AAB_PATH" ]; then
@@ -147,3 +150,183 @@ jobs:
               echo "❌ **Build Failed:** AAB artifact was not generated." >> $GITHUB_STEP_SUMMARY
             fi
           fi
+
+  build-apk:
+    name: Build APK file
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+          build-scan-publish: true
+          build-scan-terms-of-use-url: 'https://gradle.com/terms-of-service'
+          build-scan-terms-of-use-agree: 'yes'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Create .env file
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -n "$ENV_FILE" ]; then
+            echo "$ENV_FILE" > .env
+          elif [ ! -f .env ]; then
+            touch .env
+          fi
+
+      - name: Decode Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+
+      - name: Create key.properties
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          cat <<EOF > android/key.properties
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+
+      - name: Build Android APK
+        run: |
+          set -euo pipefail
+          flutter build apk --release --no-pub &
+          build_pid=$!
+          while kill -0 "$build_pid" 2>/dev/null; do
+            echo "APK build in progress..."
+            sleep 60
+          done
+          wait "$build_pid"
+
+      - name: Upload APK Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: app-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Generate APK Build Summary
+        if: always()
+        run: |
+          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          VERSION_LINE=$(grep "^version:" pubspec.yaml | head -n 1 | awk '{print $2}')
+          VERSION_NAME=$(echo "$VERSION_LINE" | cut -d'+' -f1)
+          BUILD_NUMBER=$(echo "$VERSION_LINE" | cut -d'+' -f2)
+
+          echo "## 📱 Android APK Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          if [ -f "$APK_PATH" ]; then
+            FILE_SIZE=$(du -h "$APK_PATH" | cut -f1)
+            SHA256=$(sha256sum "$APK_PATH" | awk '{print $1}')
+            
+            echo "| Metric | Details |" >> $GITHUB_STEP_SUMMARY
+            echo "| :--- | :--- |" >> $GITHUB_STEP_SUMMARY
+            echo "| **Package Name** | \`com.oriolgds.gasofa\` |" >> $GITHUB_STEP_SUMMARY
+            echo "| **App Version** | \`v${VERSION_NAME}\` (Build \`${BUILD_NUMBER}\`) |" >> $GITHUB_STEP_SUMMARY
+            echo "| **Artifact** | \`app-release.apk\` (\`${FILE_SIZE}\`) |" >> $GITHUB_STEP_SUMMARY
+            echo "| **SHA-256 Checksum** | \`${SHA256}\` |" >> $GITHUB_STEP_SUMMARY
+            echo "| **Environment** | Java 17 (Zulu) • Flutter (stable) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ **Build Failed:** APK artifact was not generated." >> $GITHUB_STEP_SUMMARY
+          fi
+
+  release:
+    name: Publish GitHub Release
+    if: github.event_name != 'pull_request'
+    needs: [build-aab, build-apk]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Extract Version Info
+        id: version
+        run: |
+          VERSION_LINE=$(grep "^version:" pubspec.yaml | head -n 1 | awk '{print $2}')
+          VERSION_NAME=$(echo "$VERSION_LINE" | cut -d'+' -f1)
+          BUILD_NUMBER=$(echo "$VERSION_LINE" | cut -d'+' -f2)
+          echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
+          echo "build_number=$BUILD_NUMBER" >> $GITHUB_OUTPUT
+
+      - name: Download AAB Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: app-release-aab
+          path: release-assets
+
+      - name: Download APK Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: app-release-apk
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version_name }}
+          name: ${{ steps.version.outputs.version_name }} (${{ steps.version.outputs.build_number }})
+          target_commitish: ${{ github.ref_name }}
+          files: |
+            release-assets/app-release.apk
+            release-assets/app-release.aab
+          generate_release_notes: true
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate Release Summary
+        if: always()
+        run: |
+          VERSION_NAME="${{ steps.version.outputs.version_name }}"
+          BUILD_NUMBER="${{ steps.version.outputs.build_number }}"
+          APK_PATH="release-assets/app-release.apk"
+          AAB_PATH="release-assets/app-release.aab"
+
+          echo "## 🚀 GitHub Release Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Metric | Details |" >> $GITHUB_STEP_SUMMARY
+          echo "| :--- | :--- |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Package Name** | \`com.oriolgds.gasofa\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Release Tag** | \`v${VERSION_NAME}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Release Title** | \`${VERSION_NAME} (${BUILD_NUMBER})\` |" >> $GITHUB_STEP_SUMMARY
+          if [ -f "$APK_PATH" ]; then
+            APK_SIZE=$(du -h "$APK_PATH" | cut -f1)
+            SHA256_APK=$(sha256sum "$APK_PATH" | awk '{print $1}')
+            echo "| **APK Asset** | \`app-release.apk\` (\`${APK_SIZE}\`) |" >> $GITHUB_STEP_SUMMARY
+            echo "| **APK SHA-256** | \`${SHA256_APK}\` |" >> $GITHUB_STEP_SUMMARY
+          fi
+          if [ -f "$AAB_PATH" ]; then
+            AAB_SIZE=$(du -h "$AAB_PATH" | cut -f1)
+            SHA256_AAB=$(sha256sum "$AAB_PATH" | awk '{print $1}')
+            echo "| **AAB Asset** | \`app-release.aab\` (\`${AAB_SIZE}\`) |" >> $GITHUB_STEP_SUMMARY
+            echo "| **AAB SHA-256** | \`${SHA256_AAB}\` |" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "| **Release Notes** | Auto-generated with PRs |" >> $GITHUB_STEP_SUMMARY
