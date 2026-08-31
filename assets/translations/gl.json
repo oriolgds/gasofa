@@ -68,7 +68,7 @@
   "allow_location": "Permitir ubicación",
   "not_now": "Agora non",
   "google_maps": "Google Maps",
-  "apple_maps": "Apple Maps",
+  "esri_street": "Esri Callejero",
   "standard_osm": "Estándar (OSM)",
   "carto_light": "CARTO Claro",
   "carto_dark": "CARTO Escuro",
