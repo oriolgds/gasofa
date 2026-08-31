@@ -79,9 +79,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
       'retinaMode': 'false',
     },
     {
-      'nameKey': 'apple_maps',
-      'url': 'https://cdn.apple-mapkit.com/ti/lb?style=0&size=1&x={x}&y={y}&z={z}&scale=1',
-      'retinaMode': 'false',
+      'nameKey': 'esri_street',
+      'url':
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
     },
     {
       'nameKey': 'standard_osm',
