@@ -165,6 +165,8 @@ class GasStationsProvider extends ChangeNotifier {
   String _searchQuery = '';
   final Set<String> _loadedProvinceCodes =
       {}; // Track which provinces we've loaded
+  final Set<String> _sessionNetworkFetchedProvinces =
+      {}; // Track provinces network-fetched in current session
   Set<String> _visibleProvinceCodes =
       {}; // Track current + nearby provinces (Live/Temp)
   final Set<Country> _sessionFetchedCountries = {};
@@ -725,7 +727,7 @@ class GasStationsProvider extends ChangeNotifier {
     List<GasStation> sourceList;
     if (hasCityFilter) {
       sourceList = _stations;
-    } else if (_userPosition != null && _listStations.isNotEmpty) {
+    } else if (_userPosition != null && _stations.isNotEmpty) {
       final primaryIds = {for (final s in _listStations) s.id};
       final foreignNearby = _stations.where((s) {
         if (primaryIds.contains(s.id)) return false;
@@ -795,7 +797,7 @@ class GasStationsProvider extends ChangeNotifier {
     final SortMode sortMode = args['sortMode'];
     final Map<String, double> cachedPrices = args['cachedPrices'];
 
-    final filtered = sourceList.where((s) {
+    var filtered = sourceList.where((s) {
       if (!s.hasPrice(selectedFuelType)) return false;
 
       final price = s.getPrice(selectedFuelType);
@@ -1077,8 +1079,26 @@ class GasStationsProvider extends ChangeNotifier {
                 .toList();
             shouldFetch = true;
           } else if (_selectedCountry.usesRegionalLoading) {
-            // Need to check if province changed or just recalculate
-            shouldFetch = true;
+            final pCode = _provinceLookupService.getProvinceCodeFromCoordinates(
+              position.latitude,
+              position.longitude,
+            );
+            if (pCode != null) {
+              final nearby = [
+                pCode,
+                ..._provinceLookupService.getNearbyProvinceCodes(pCode),
+              ];
+              final needsFetch = nearby.any(
+                (code) => !_sessionNetworkFetchedProvinces.contains(code),
+              );
+              if (needsFetch || !_visibleProvinceCodes.contains(pCode)) {
+                shouldFetch = true;
+                _loadingState = _stations.isEmpty
+                    ? LoadingState.loading
+                    : LoadingState.syncing;
+                notifyListeners();
+              }
+            }
           }
 
           if (_stations.isNotEmpty) {
@@ -1172,6 +1192,33 @@ class GasStationsProvider extends ChangeNotifier {
             }
           }
           _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
+
+
+
+          // Eagerly populate _stations from local DB for these nearby provinces if missing
+          try {
+            final cachedEntities = await _databaseService.getStationsInBounds(
+              _userPosition!.latitude - 0.5,
+              _userPosition!.latitude + 0.5,
+              _userPosition!.longitude - 0.5,
+              _userPosition!.longitude + 0.5,
+            );
+            if (cachedEntities.isNotEmpty) {
+              final currentIds = _stations.map((s) => s.id).toSet();
+              final newStations = cachedEntities
+                  .where((e) =>
+                      !currentIds.contains(e.ideess) &&
+                      e.latitude.isFinite &&
+                      e.longitude.isFinite)
+                  .map((e) => e.toGasStation())
+                  .toList();
+              if (newStations.isNotEmpty) {
+                _stations.addAll(newStations);
+              }
+            }
+          } catch (e) {
+            debugPrint('Error pre-loading local DB stations for position: $e');
+          }
         }
         await _updateListStationsAndSort();
       }
@@ -1453,7 +1500,8 @@ class GasStationsProvider extends ChangeNotifier {
             newPosition.longitude,
           );
 
-      // Check if user's location shifted to a different province, country or moved > 15km
+      // Check if user's location shifted to a different province, country, moved > 15km,
+      // or if user's current GPS province hasn't been fetched from network in this session yet.
       bool regionChanged = false;
       if (cachedPosition == null) {
         regionChanged = true;
@@ -1461,7 +1509,8 @@ class GasStationsProvider extends ChangeNotifier {
         regionChanged = true;
       } else if (cachedCountry.usesRegionalLoading &&
           newProvinceCode != null &&
-          newProvinceCode != cachedProvinceCode) {
+          (newProvinceCode != cachedProvinceCode ||
+              !_sessionNetworkFetchedProvinces.contains(newProvinceCode))) {
         regionChanged = true;
       } else {
         final distMoved = Geolocator.distanceBetween(
@@ -1737,8 +1786,7 @@ class GasStationsProvider extends ChangeNotifier {
         return;
       }
 
-      // Course correct to real GPS if map center/city filter isn't overriding,
-      // and real GPS province isn't already included in nearbyProvinceCodes
+      // Course correct to real GPS if map center/city filter isn't overriding
       if (_userPosition != null &&
           _cityFilterLat == null &&
           _mapCenterLat == null) {
@@ -1748,13 +1796,29 @@ class GasStationsProvider extends ChangeNotifier {
               _userPosition!.longitude,
             );
 
-        if (realProvinceCode != null &&
-            !nearbyProvinceCodes.contains(realProvinceCode)) {
-          nearbyProvinceCodes = [
+        if (realProvinceCode != null) {
+          final realNearby = [
             realProvinceCode,
             ..._provinceLookupService.getNearbyProvinceCodes(realProvinceCode),
           ];
-          await _fetchAndSaveProvincesBatch(nearbyProvinceCodes, allProvinces);
+
+          final needsFetch = realNearby.any(
+            (code) => !_sessionNetworkFetchedProvinces.contains(code),
+          );
+
+          if (needsFetch ||
+              !nearbyProvinceCodes.contains(realProvinceCode)) {
+            nearbyProvinceCodes = realNearby;
+            _loadingState = _stations.isEmpty
+                ? LoadingState.loading
+                : LoadingState.syncing;
+            notifyListeners();
+            await _fetchAndSaveProvincesBatch(
+              nearbyProvinceCodes,
+              allProvinces,
+              forceNetwork: true,
+            );
+          }
         }
       }
 
@@ -1814,12 +1878,17 @@ class GasStationsProvider extends ChangeNotifier {
   /// Helper to fetch and save a batch of provinces.
   Future<void> _fetchAndSaveProvincesBatch(
     List<String> codes,
-    List<Province> allProvinces,
-  ) async {
-    // 1. Filter out already loaded provinces
-    final codesToFetch = codes
-        .where((code) => !_loadedProvinceCodes.contains(code))
-        .toList();
+    List<Province> allProvinces, {
+    bool forceNetwork = false,
+  }) async {
+    // 1. Filter out already loaded/session-fetched provinces
+    final codesToFetch = codes.where((code) {
+      if (forceNetwork) {
+        return !_sessionNetworkFetchedProvinces.contains(code);
+      }
+      return !_loadedProvinceCodes.contains(code) ||
+          !_sessionNetworkFetchedProvinces.contains(code);
+    }).toList();
     if (codesToFetch.isEmpty) return;
 
     // 2. Fetch all required provinces concurrently
@@ -1887,6 +1956,7 @@ class GasStationsProvider extends ChangeNotifier {
     if (hasUpdates) {
       await _databaseService.saveStationsForProvinces(stationsByProvince);
       _loadedProvinceCodes.addAll(loadedCodes);
+      _sessionNetworkFetchedProvinces.addAll(loadedCodes);
 
       final prefService = await PreferencesService.getInstance();
       final now = DateTime.now();
