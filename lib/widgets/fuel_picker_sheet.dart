@@ -42,6 +42,7 @@ _FuelCategory _categoryOf(FuelType fuel) {
     case FuelType.dieselA:
     case FuelType.dieselB:
     case FuelType.dieselPremium:
+    case FuelType.gasoilCalefaccio:
       return _FuelCategory.diesel;
     case FuelType.glp:
     case FuelType.gnc:
@@ -65,6 +66,8 @@ String _descriptionOf(FuelType fuel) {
       return 'fuel_desc_glp'.tr();
     case FuelType.gnc:
       return 'fuel_desc_gnc'.tr();
+    case FuelType.gasoilCalefaccio:
+      return 'fuel_desc_gasoil_calefaccio'.tr();
   }
 }
 

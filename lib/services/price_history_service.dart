@@ -30,13 +30,14 @@ import '../models/history_cache_entity.dart';
 import '../models/fast_hash.dart';
 import 'database_service.dart';
 import 'cloudflare_verification_service.dart';
+import 'adapters/andorra_adapter.dart';
 
 class PriceHistoryService {
   static final PriceHistoryService _instance = PriceHistoryService._internal();
   factory PriceHistoryService() => _instance;
   PriceHistoryService._internal();
 
-  static const _platform = MethodChannel('com.oriolgds.gasofa/play_integrity');
+  static const _platform = MethodChannel('com.oriolgds/gasofa/play_integrity');
   final DatabaseService _db = DatabaseService();
 
   // ── Cache TTLs ─────────────────────────────────────────────────────────────
@@ -69,7 +70,7 @@ class PriceHistoryService {
   /// Returns historical prices for [stationId] at the given [interval].
   ///
   /// Serves from Isar cache if the entry is still fresh. Otherwise,
-  /// fetches from the Lambda API and stores the result in Isar.
+  /// fetches from the Lambda API (or Andorra FeatureServer) and stores the result in Isar.
   Future<List<HistoricalPriceEntry>> getHistory(
     String stationId,
     String interval,
@@ -90,13 +91,15 @@ class PriceHistoryService {
       return records.map(_recordToEntry).toList();
     }
 
-    // 2. Fetch from Lambda API (binary when possible)
+    // 2. Fetch from API (Andorra FeatureServer or Spain Lambda API)
     if (kDebugMode) {
       debugPrint(
         '[PriceHistoryService] Fetching $stationId/$interval from API...',
       );
     }
-    final entries = await _fetchFromApi(stationId, interval);
+    final entries = stationId.startsWith('AD-')
+        ? await _fetchAndorraHistory(stationId, interval)
+        : await _fetchFromApi(stationId, interval);
 
     // 3. Cache result in Isar as structured records
     if (entries.isNotEmpty) {
@@ -138,6 +141,7 @@ class PriceHistoryService {
       dieselPremium: station.getPrice(FuelType.dieselPremium),
       glp: station.getPrice(FuelType.glp),
       gnc: station.getPrice(FuelType.gnc),
+      gasoilCalefaccio: station.getPrice(FuelType.gasoilCalefaccio),
     );
 
     final updated = List<HistoricalPriceEntry>.from(history);
@@ -161,6 +165,8 @@ class PriceHistoryService {
             station.getPrice(FuelType.dieselPremium) ?? existing.dieselPremium,
         glp: station.getPrice(FuelType.glp) ?? existing.glp,
         gnc: station.getPrice(FuelType.gnc) ?? existing.gnc,
+        gasoilCalefaccio: station.getPrice(FuelType.gasoilCalefaccio) ??
+            existing.gasoilCalefaccio,
       );
     } else {
       updated.add(todayEntry);
@@ -331,6 +337,7 @@ class PriceHistoryService {
       dieselPremium: r.dieselPremium,
       glp: r.glp,
       gnc: r.gnc,
+      gasoilCalefaccio: r.gasoilCalefaccio,
     );
   }
 
@@ -351,6 +358,108 @@ class PriceHistoryService {
       ..dieselB = e.dieselB
       ..dieselPremium = e.dieselPremium
       ..glp = e.glp
-      ..gnc = e.gnc;
+      ..gnc = e.gnc
+      ..gasoilCalefaccio = e.gasoilCalefaccio;
+  }
+
+  /// Fetch historical price records for Andorra from Govern d'Andorra ArcGIS FeatureServer (Layer 2)
+  Future<List<HistoricalPriceEntry>> _fetchAndorraHistory(
+    String stationId,
+    String interval,
+  ) async {
+    final idIPE = stationId.replaceFirst('AD-', '');
+    final days = switch (interval) {
+      'week1' => 7,
+      'month1' => 30,
+      'month3' => 90,
+      'month9' => 270,
+      'year1' => 365,
+      'year2' => 730,
+      'year5' => 1825,
+      _ => 30,
+    };
+    final minDate = DateTime.now().subtract(Duration(days: days));
+    final minTimestamp = minDate.millisecondsSinceEpoch;
+
+    const url =
+        'https://sig.govern.ad/server/rest/services/CARBURANTS/CARBURANTS/FeatureServer/2/query';
+    final uri = Uri.parse(url).replace(queryParameters: {
+      'where': 'idIPE=$idIPE AND DataInici>=$minTimestamp',
+      'outFields': 'DataInici,idProducte,PREU',
+      'orderByFields': 'DataInici ASC',
+      'returnGeometry': 'false',
+      'f': 'json',
+    });
+
+    try {
+      final response = await http.get(uri, headers: {
+        'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'application/json, text/plain, */*',
+      }).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode != 200) {
+        if (kDebugMode) {
+          debugPrint(
+            '[PriceHistoryService] Andorra history HTTP error: ${response.statusCode}',
+          );
+        }
+        return [];
+      }
+
+      final data =
+          json.decode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      final features = data['features'] as List<dynamic>? ?? [];
+      if (features.isEmpty) return [];
+
+      // Group records by calendar day
+      final Map<DateTime, Map<FuelType, double>> dayMap = {};
+
+      for (final feat in features) {
+        if (feat is! Map<String, dynamic>) continue;
+        final attrs = feat['attributes'] as Map<String, dynamic>?;
+        if (attrs == null) continue;
+
+        final ts = attrs['DataInici'];
+        if (ts == null) continue;
+        final ms = ts is num ? ts.toInt() : int.tryParse(ts.toString());
+        if (ms == null) continue;
+
+        final dt = DateTime.fromMillisecondsSinceEpoch(ms);
+        final dayKey = DateTime(dt.year, dt.month, dt.day);
+
+        final idProducte = (attrs['idProducte'] as num?)?.toInt();
+        final preu = (attrs['PREU'] as num?)?.toDouble();
+        if (idProducte == null || preu == null || preu == 0.0) continue;
+
+        final fuelType = AndorraAdapter.mapProductIdToFuelType(idProducte);
+        if (fuelType != null) {
+          dayMap.putIfAbsent(dayKey, () => {})[fuelType] = preu;
+        }
+      }
+
+      final entries = dayMap.entries.map((entry) {
+        final prices = entry.value;
+        return HistoricalPriceEntry(
+          date: entry.key,
+          g95: prices[FuelType.gasolina95],
+          g98: prices[FuelType.gasolina98],
+          diesel: prices[FuelType.dieselA],
+          dieselB: prices[FuelType.dieselB],
+          dieselPremium: prices[FuelType.dieselPremium],
+          glp: prices[FuelType.glp],
+          gnc: prices[FuelType.gnc],
+          gasoilCalefaccio: prices[FuelType.gasoilCalefaccio],
+        );
+      }).toList();
+
+      entries.sort((a, b) => a.date.compareTo(b.date));
+      return entries;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[PriceHistoryService] Error fetching Andorra history: $e');
+      }
+      return [];
+    }
   }
 }

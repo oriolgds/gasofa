@@ -72,6 +72,20 @@ enum Country {
     maxLat: 47.1,
     minLng: 6.6,
     maxLng: 18.5,
+  ),
+  andorra(
+    code: 'AD',
+    flag: '🇦🇩',
+    displayNameKey: 'country_andorra',
+    currencySymbol: '€',
+    priceUnit: '€/L',
+    centerLat: 42.5063,
+    centerLng: 1.5218,
+    defaultZoom: 11.0,
+    minLat: 42.42,
+    maxLat: 42.66,
+    minLng: 1.41,
+    maxLng: 1.79,
   );
 
   final String code;

@@ -27,6 +27,7 @@ import '../services/adapters/fuel_api_adapter.dart';
 import '../services/adapters/france_adapter.dart';
 import '../services/adapters/portugal_adapter.dart';
 import '../services/adapters/uk_adapter.dart';
+import '../services/adapters/andorra_adapter.dart';
 import '../models/discount_applier.dart';
 import '../models/user_discount.dart';
 import '../services/analytics_service.dart';
@@ -133,6 +134,7 @@ class GasStationsProvider extends ChangeNotifier {
     Country.portugal: PortugalAdapter(),
     // Country.italy: ItalyAdapter(), // Temporarily disabled
     Country.uk: UkAdapter(),
+    Country.andorra: AndorraAdapter(),
   };
 
   // State
