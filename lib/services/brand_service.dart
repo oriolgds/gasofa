@@ -40,11 +40,12 @@ class BrandService {
 
     if (allKeywords.isNotEmpty) {
       allKeywords.sort((a, b) => b.length.compareTo(a.length));
-      final pattern = allKeywords.map((k) {
-        final escaped = RegExp.escape(k);
-        return '(?<=^|[^\\p{L}\\p{N}])$escaped(?=[^\\p{L}\\p{N}]|\$)';
-      }).join('|');
-      _brandRegex = RegExp(pattern, caseSensitive: false, unicode: true);
+      final alternation = allKeywords.map(RegExp.escape).join('|');
+      _brandRegex = RegExp(
+        '(?:^|[^\\p{L}\\p{N}])(?<kw>$alternation)(?=[^\\p{L}\\p{N}]|\$)',
+        caseSensitive: false,
+        unicode: true,
+      );
     } else {
       _brandRegex = null;
     }
