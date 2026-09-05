@@ -16,6 +16,7 @@ import '../services/database_service.dart';
 import '../services/adapters/france_adapter.dart';
 import '../services/adapters/portugal_adapter.dart';
 import '../services/adapters/uk_adapter.dart';
+import '../services/adapters/andorra_adapter.dart';
 
 @pragma('vm:entry-point')
 Future<void> interactiveCallback(Uri? uri) async {
@@ -55,6 +56,9 @@ Future<void> interactiveCallback(Uri? uri) async {
               break;
             case Country.uk:
               stations = await UkAdapter().fetchAllStations();
+              break;
+            case Country.andorra:
+              stations = await AndorraAdapter().fetchAllStations();
               break;
             case Country.spain:
             default:

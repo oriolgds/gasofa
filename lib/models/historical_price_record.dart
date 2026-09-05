@@ -35,4 +35,5 @@ class HistoricalPriceRecord {
   double? dieselPremium;
   double? glp;
   double? gnc;
+  double? gasoilCalefaccio;
 }

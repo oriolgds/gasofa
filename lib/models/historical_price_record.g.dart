@@ -31,6 +31,7 @@ final HistoricalPriceRecordSchema = IsarGeneratedSchema(
       IsarPropertySchema(name: 'dieselPremium', type: IsarType.double),
       IsarPropertySchema(name: 'glp', type: IsarType.double),
       IsarPropertySchema(name: 'gnc', type: IsarType.double),
+      IsarPropertySchema(name: 'gasoilCalefaccio', type: IsarType.double),
     ],
     indexes: [
       IsarIndexSchema(
@@ -64,6 +65,7 @@ int serializeHistoricalPriceRecord(
   IsarCore.writeDouble(writer, 8, object.dieselPremium ?? double.nan);
   IsarCore.writeDouble(writer, 9, object.glp ?? double.nan);
   IsarCore.writeDouble(writer, 10, object.gnc ?? double.nan);
+  IsarCore.writeDouble(writer, 11, object.gasoilCalefaccio ?? double.nan);
   return object.id;
 }
 
@@ -141,6 +143,14 @@ HistoricalPriceRecord deserializeHistoricalPriceRecord(IsarReader reader) {
       object.gnc = null;
     } else {
       object.gnc = value;
+    }
+  }
+  {
+    final value = IsarCore.readDouble(reader, 11);
+    if (value.isNaN) {
+      object.gasoilCalefaccio = null;
+    } else {
+      object.gasoilCalefaccio = value;
     }
   }
   return object;
@@ -230,6 +240,15 @@ dynamic deserializeHistoricalPriceRecordProp(IsarReader reader, int property) {
           return value;
         }
       }
+    case 11:
+      {
+        final value = IsarCore.readDouble(reader, 11);
+        if (value.isNaN) {
+          return null;
+        } else {
+          return value;
+        }
+      }
     default:
       throw ArgumentError('Unknown property: $property');
   }
@@ -248,6 +267,7 @@ sealed class _HistoricalPriceRecordUpdate {
     double? dieselPremium,
     double? glp,
     double? gnc,
+    double? gasoilCalefaccio,
   });
 }
 
@@ -269,6 +289,7 @@ class _HistoricalPriceRecordUpdateImpl implements _HistoricalPriceRecordUpdate {
     Object? dieselPremium = ignore,
     Object? glp = ignore,
     Object? gnc = ignore,
+    Object? gasoilCalefaccio = ignore,
   }) {
     return collection.updateProperties(
           [id],
@@ -283,6 +304,7 @@ class _HistoricalPriceRecordUpdateImpl implements _HistoricalPriceRecordUpdate {
             if (dieselPremium != ignore) 8: dieselPremium as double?,
             if (glp != ignore) 9: glp as double?,
             if (gnc != ignore) 10: gnc as double?,
+            if (gasoilCalefaccio != ignore) 11: gasoilCalefaccio as double?,
           },
         ) >
         0;
@@ -302,6 +324,7 @@ sealed class _HistoricalPriceRecordUpdateAll {
     double? dieselPremium,
     double? glp,
     double? gnc,
+    double? gasoilCalefaccio,
   });
 }
 
@@ -324,6 +347,7 @@ class _HistoricalPriceRecordUpdateAllImpl
     Object? dieselPremium = ignore,
     Object? glp = ignore,
     Object? gnc = ignore,
+    Object? gasoilCalefaccio = ignore,
   }) {
     return collection.updateProperties(id, {
       if (stationId != ignore) 1: stationId as String?,
@@ -336,6 +360,7 @@ class _HistoricalPriceRecordUpdateAllImpl
       if (dieselPremium != ignore) 8: dieselPremium as double?,
       if (glp != ignore) 9: glp as double?,
       if (gnc != ignore) 10: gnc as double?,
+      if (gasoilCalefaccio != ignore) 11: gasoilCalefaccio as double?,
     });
   }
 }
@@ -361,6 +386,7 @@ sealed class _HistoricalPriceRecordQueryUpdate {
     double? dieselPremium,
     double? glp,
     double? gnc,
+    double? gasoilCalefaccio,
   });
 }
 
@@ -383,6 +409,7 @@ class _HistoricalPriceRecordQueryUpdateImpl
     Object? dieselPremium = ignore,
     Object? glp = ignore,
     Object? gnc = ignore,
+    Object? gasoilCalefaccio = ignore,
   }) {
     return query.updateProperties(limit: limit, {
       if (stationId != ignore) 1: stationId as String?,
@@ -395,6 +422,7 @@ class _HistoricalPriceRecordQueryUpdateImpl
       if (dieselPremium != ignore) 8: dieselPremium as double?,
       if (glp != ignore) 9: glp as double?,
       if (gnc != ignore) 10: gnc as double?,
+      if (gasoilCalefaccio != ignore) 11: gasoilCalefaccio as double?,
     });
   }
 }
@@ -427,6 +455,7 @@ class _HistoricalPriceRecordQueryBuilderUpdateImpl
     Object? dieselPremium = ignore,
     Object? glp = ignore,
     Object? gnc = ignore,
+    Object? gasoilCalefaccio = ignore,
   }) {
     final q = query.build();
     try {
@@ -441,6 +470,7 @@ class _HistoricalPriceRecordQueryBuilderUpdateImpl
         if (dieselPremium != ignore) 8: dieselPremium as double?,
         if (glp != ignore) 9: glp as double?,
         if (gnc != ignore) 10: gnc as double?,
+        if (gasoilCalefaccio != ignore) 11: gasoilCalefaccio as double?,
       });
     } finally {
       q.close();
@@ -1756,6 +1786,125 @@ extension HistoricalPriceRecordQueryFilter
       );
     });
   }
+
+  QueryBuilder<
+    HistoricalPriceRecord,
+    HistoricalPriceRecord,
+    QAfterFilterCondition
+  >
+  gasoilCalefaccioIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const IsNullCondition(property: 11));
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceRecord,
+    HistoricalPriceRecord,
+    QAfterFilterCondition
+  >
+  gasoilCalefaccioIsNotNull() {
+    return QueryBuilder.apply(not(), (query) {
+      return query.addFilterCondition(const IsNullCondition(property: 11));
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceRecord,
+    HistoricalPriceRecord,
+    QAfterFilterCondition
+  >
+  gasoilCalefaccioEqualTo(double? value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(property: 11, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceRecord,
+    HistoricalPriceRecord,
+    QAfterFilterCondition
+  >
+  gasoilCalefaccioGreaterThan(
+    double? value, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(property: 11, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceRecord,
+    HistoricalPriceRecord,
+    QAfterFilterCondition
+  >
+  gasoilCalefaccioGreaterThanOrEqualTo(
+    double? value, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(property: 11, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceRecord,
+    HistoricalPriceRecord,
+    QAfterFilterCondition
+  >
+  gasoilCalefaccioLessThan(double? value, {double epsilon = Filter.epsilon}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(property: 11, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceRecord,
+    HistoricalPriceRecord,
+    QAfterFilterCondition
+  >
+  gasoilCalefaccioLessThanOrEqualTo(
+    double? value, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(property: 11, value: value, epsilon: epsilon),
+      );
+    });
+  }
+
+  QueryBuilder<
+    HistoricalPriceRecord,
+    HistoricalPriceRecord,
+    QAfterFilterCondition
+  >
+  gasoilCalefaccioBetween(
+    double? lower,
+    double? upper, {
+    double epsilon = Filter.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 11,
+          lower: lower,
+          upper: upper,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
 }
 
 extension HistoricalPriceRecordQueryObject
@@ -1921,6 +2070,20 @@ extension HistoricalPriceRecordQuerySortBy
       return query.addSortBy(10, sort: Sort.desc);
     });
   }
+
+  QueryBuilder<HistoricalPriceRecord, HistoricalPriceRecord, QAfterSortBy>
+  sortByGasoilCalefaccio() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(11);
+    });
+  }
+
+  QueryBuilder<HistoricalPriceRecord, HistoricalPriceRecord, QAfterSortBy>
+  sortByGasoilCalefaccioDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(11, sort: Sort.desc);
+    });
+  }
 }
 
 extension HistoricalPriceRecordQuerySortThenBy
@@ -2078,6 +2241,20 @@ extension HistoricalPriceRecordQuerySortThenBy
       return query.addSortBy(10, sort: Sort.desc);
     });
   }
+
+  QueryBuilder<HistoricalPriceRecord, HistoricalPriceRecord, QAfterSortBy>
+  thenByGasoilCalefaccio() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(11);
+    });
+  }
+
+  QueryBuilder<HistoricalPriceRecord, HistoricalPriceRecord, QAfterSortBy>
+  thenByGasoilCalefaccioDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(11, sort: Sort.desc);
+    });
+  }
 }
 
 extension HistoricalPriceRecordQueryWhereDistinct
@@ -2149,6 +2326,13 @@ extension HistoricalPriceRecordQueryWhereDistinct
   distinctByGnc() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(10);
+    });
+  }
+
+  QueryBuilder<HistoricalPriceRecord, HistoricalPriceRecord, QAfterDistinct>
+  distinctByGasoilCalefaccio() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(11);
     });
   }
 }
@@ -2223,6 +2407,13 @@ extension HistoricalPriceRecordQueryProperty1
   QueryBuilder<HistoricalPriceRecord, double?, QAfterProperty> gncProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(10);
+    });
+  }
+
+  QueryBuilder<HistoricalPriceRecord, double?, QAfterProperty>
+  gasoilCalefaccioProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(11);
     });
   }
 }
@@ -2304,6 +2495,13 @@ extension HistoricalPriceRecordQueryProperty2<R>
       return query.addProperty(10);
     });
   }
+
+  QueryBuilder<HistoricalPriceRecord, (R, double?), QAfterProperty>
+  gasoilCalefaccioProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(11);
+    });
+  }
 }
 
 extension HistoricalPriceRecordQueryProperty3<R1, R2>
@@ -2381,6 +2579,13 @@ extension HistoricalPriceRecordQueryProperty3<R1, R2>
   gncProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(10);
+    });
+  }
+
+  QueryBuilder<HistoricalPriceRecord, (R1, R2, double?), QOperations>
+  gasoilCalefaccioProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(11);
     });
   }
 }

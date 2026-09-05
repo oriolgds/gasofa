@@ -1,7 +1,7 @@
 # 📄 Documentación de APIs Gubernamentales de Precios de Combustible en Europa
 
-> **Última actualización:** Abril 2026  
-> **Países cubiertos:** Portugal 🇵🇹 | Francia 🇫🇷 | Reino Unido 🇬🇧 | Italia 🇮🇹
+> **Última actualización:** Septiembre 2026  
+> **Países cubiertos:** Portugal 🇵🇹 | Francia 🇫🇷 | Reino Unido 🇬🇧 | Italia 🇮🇹 | Andorra 🇦🇩
 
 ---
 
@@ -271,6 +271,86 @@ GET https://prezzi-carburante.onrender.com/api/distributori?latitude=45.14&longi
 
 ---
 
+---
+
+## 🇦🇩 Andorra — Govern d'Andorra (Oficina de l'Energia i del Canvi Climàtic)
+
+**Portal oficial:** https://sig.govern.ad/IPE/PreusCarburants  
+**Organismo:** Govern d'Andorra — Ministeri de Medi Ambient, Agricultura i Sostenibilitat (Oficina de l'Energia i del Canvi Climàtic)  
+**Marco legal:** Llei 27/2008, del 20 de novembre, d'impostos especials  
+**Autenticación:** No requiere autenticación (open data / pública)  
+**Formato de respuesta:** JSON (ArcGIS REST) / HTML (Portal IPE)  
+**Frecuencia de actualización:** Tiempo real / Diaria según reporte de las estaciones  
+
+### 1. Endpoint principal: Precios actuales (ArcGIS FeatureServer Layer 1)
+
+El visor SIG del Govern d'Andorra expone una API REST ArcGIS con los precios vigentes en tiempo real:
+
+```
+GET https://sig.govern.ad/server/rest/services/CARBURANTS/CARBURANTS/FeatureServer/1/query?where=1=1&outFields=idIPE,NOM,Marca_importador,Parroquia,idProducte,Tipus_carburant,PREU,DataInici&outSR=4326&f=json
+```
+
+#### Parámetros recomendados
+
+| Parámetro     | Tipo    | Descripción                                                       | Valor recomendado |
+|--------------|---------|-------------------------------------------------------------------|-------------------|
+| `where`      | string  | Condición de filtrado SQL (ej. `1=1` para todas las estaciones)   | `1=1`             |
+| `outFields`  | string  | Columnas solicitadas                                              | `idIPE,NOM,Marca_importador,Parroquia,idProducte,Tipus_carburant,PREU,DataInici` |
+| `outSR`      | integer | Sistema de referencia espacial (4326 = coordenadas GPS WGS84)     | `4326`            |
+| `f`          | string  | Formato de salida                                                 | `json`            |
+
+#### Identificadores de combustible (`idProducte`)
+
+| `idProducte` | Denominación oficial                 | Mapeo Gasofa (`FuelType`)   |
+|--------------|--------------------------------------|-----------------------------|
+| `4`          | Gasolina sense plom 95 octans        | `gasolina95`                |
+| `5`          | Gasolina sense plom 98 octans        | `gasolina98`                |
+| `6`          | Gasoil de locomoció                  | `dieselA`                   |
+| `8`          | Gasoil de locomoció millorat         | `dieselPremium`             |
+| `7`          | Gasoil de calefacció domicili        | `gasoilCalefaccio`          |
+| `10`         | Gasoil calefacció botiga             | `gasoilCalefaccio`          |
+| `11`         | GLP                                  | `glp`                       |
+
+#### Ejemplo de registro devuelto
+
+```json
+{
+  "attributes": {
+    "idIPE": 67,
+    "NOM": "BP Sant Marc II",
+    "Marca_importador": "BP",
+    "Parroquia": "Sant Julià de Lòria",
+    "idProducte": 6,
+    "Tipus_carburant": "Gasoil de locomoció",
+    "PREU": 1.598,
+    "DataInici": 1788255000000
+  },
+  "geometry": {
+    "rings": [
+      [
+        [1.487765, 42.458897],
+        [1.488116, 42.458741],
+        [1.488044, 42.458652]
+      ]
+    ]
+  }
+}
+```
+
+> **Cálculo de coordenadas:** Las coordenadas de la estación se obtienen calculando el centroide (media aritmética) de los vértices del polígono devuelto en `geometry.rings[0]`.
+
+---
+
+### 2. Endpoint de Precios Históricos (ArcGIS FeatureServer Layer 2)
+
+El Govern d'Andorra publica también la serie histórica completa (*Històric preu carburants*) con más de 149.000 registros desde 2009:
+
+```
+GET https://sig.govern.ad/server/rest/services/CARBURANTS/CARBURANTS/FeatureServer/2/query?where=idIPE={idIPE}+AND+DataInici>={timestamp}&outFields=DataInici,idProducte,PREU&orderByFields=DataInici+ASC&returnGeometry=false&f=json
+```
+
+---
+
 ## 📊 Resumen comparativo
 
 | País       | Organismo          | Autenticación       | Formato      | Actualización   | Filtros destacados                        |
@@ -279,6 +359,7 @@ GET https://prezzi-carburante.onrender.com/api/distributori?latitude=45.14&longi
 | 🇫🇷 Francia  | Min. Economía     | No (open data)      | JSON/CSV/XLS | Cada 10 min     | Ciudad, precio, tipo combustible, columnas|
 | 🇬🇧 RU       | DESNZ             | Sí (OAuth 2.0)      | JSON (REST)  | < 30 min        | Geolocalización, marca, tipo combustible  |
 | 🇮🇹 Italia   | MIMIT             | No (descarga CSV)   | CSV / JSON*  | Diario (8:00h)  | Geolocalización, tipo combustible, radio  |
+| 🇦🇩 Andorra  | Govern d'Andorra  | No (open data)      | JSON (REST)  | Tiempo real     | Estación, parroquia, tipo combustible, histórico |
 
 > *JSON disponible a través de API de terceros basada en open data oficial.
 
@@ -291,3 +372,5 @@ GET https://prezzi-carburante.onrender.com/api/distributori?latitude=45.14&longi
 - **Francia prix-carburants.gouv.fr:** https://www.prix-carburants.gouv.fr
 - **Reino Unido Fuel Finder:** https://www.gov.uk/guidance/access-the-latest-fuel-prices-and-forecourt-data-via-api-or-email
 - **Italia MIMIT Open Data:** https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti
+- **Andorra Govern d'Andorra (SIG):** https://sig.govern.ad/IPE/PreusCarburants
+

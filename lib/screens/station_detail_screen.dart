@@ -58,7 +58,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   void initState() {
     super.initState();
     _fetchCommunityPrices();
-    if (widget.station.country == Country.spain) {
+    if (widget.station.country == Country.spain ||
+        widget.station.country == Country.andorra) {
       _scrollController.addListener(_onScroll);
     }
 
@@ -86,7 +87,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   }
 
   void _onScroll() {
-    if (widget.station.country != Country.spain) return;
+    if (widget.station.country != Country.spain &&
+        widget.station.country != Country.andorra) {
+      return;
+    }
     if (!_loadChart &&
         _scrollController.position.pixels >=
             _scrollController.position.maxScrollExtent - 200) {
@@ -306,7 +310,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                                     _buildActionsSection(context, theme),
                                     const SizedBox(height: 24),
                                     if (widget.station.country ==
-                                        Country.spain) ...[
+                                            Country.spain ||
+                                        widget.station.country ==
+                                            Country.andorra) ...[
                                       _buildTrendCard(theme),
                                       const SizedBox(height: 16),
                                       if (_loadChart) ...[
@@ -399,7 +405,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                           const SizedBox(height: 24),
                           _buildActionsSection(context, theme),
                           const SizedBox(height: 32),
-                          if (widget.station.country == Country.spain) ...[
+                          if (widget.station.country == Country.spain ||
+                              widget.station.country == Country.andorra) ...[
                             _buildTrendCard(theme),
                             const SizedBox(height: 24),
                             if (_loadChart) ...[
