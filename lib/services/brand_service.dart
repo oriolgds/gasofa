@@ -52,7 +52,7 @@ class BrandService {
   }
 
   /// Check if a brand is available in the given country.
-  /// Andorra ('AD') accepts brands available in Spain ('ES') or France ('FR')
+  /// Andorra ('AD') accepts brands available in Spain ('ES') or France ('FR'),
   /// as importers in Andorra source fuel through Spanish and French distributors.
   bool _isBrandAvailableInCountry(BrandEntity brand, String countryCode) {
     if (brand.countries.isEmpty) return true;
@@ -128,8 +128,10 @@ class BrandService {
   String? getLogoUrl(String stationName, {String? countryCode}) {
     if (_brands.isEmpty) return null;
 
-    final cacheKey =
-        countryCode != null ? '$countryCode:$stationName' : stationName;
+    final normalizedCountryCode = countryCode?.toUpperCase();
+    final cacheKey = normalizedCountryCode != null
+        ? '$normalizedCountryCode:$stationName'
+        : stationName;
     if (_logoCache.containsKey(cacheKey)) {
       return _logoCache[cacheKey];
     }
@@ -137,7 +139,7 @@ class BrandService {
     if (_brandRegex != null) {
       final match = _brandRegex!.firstMatch(stationName);
       if (match != null) {
-        final matchedKeyword = match.group(0)!.toUpperCase();
+        final matchedKeyword = match.namedGroup('kw')!.toUpperCase();
         final brand = _keywordToBrand[matchedKeyword];
         if (brand != null) {
           if (countryCode != null &&
@@ -162,8 +164,10 @@ class BrandService {
   String? getBrandId(String stationName, {String? countryCode}) {
     if (_brands.isEmpty) return null;
 
-    final cacheKey =
-        countryCode != null ? '$countryCode:$stationName' : stationName;
+    final normalizedCountryCode = countryCode?.toUpperCase();
+    final cacheKey = normalizedCountryCode != null
+        ? '$normalizedCountryCode:$stationName'
+        : stationName;
     if (_brandIdCache.containsKey(cacheKey)) {
       return _brandIdCache[cacheKey];
     }
@@ -171,7 +175,7 @@ class BrandService {
     if (_brandRegex != null) {
       final match = _brandRegex!.firstMatch(stationName);
       if (match != null) {
-        final matchedKeyword = match.group(0)!.toUpperCase();
+        final matchedKeyword = match.namedGroup('kw')!.toUpperCase();
         final brand = _keywordToBrand[matchedKeyword];
         if (brand != null) {
           if (countryCode != null &&
