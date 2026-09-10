@@ -32,17 +32,36 @@ class BrandService {
 
     for (final brand in _brands) {
       for (final keyword in brand.keywords) {
-        _keywordToBrand[keyword] = brand;
-        allKeywords.add(keyword);
+        final upperKeyword = keyword.toUpperCase();
+        _keywordToBrand[upperKeyword] = brand;
+        allKeywords.add(upperKeyword);
       }
     }
 
     if (allKeywords.isNotEmpty) {
       allKeywords.sort((a, b) => b.length.compareTo(a.length));
-      _brandRegex = RegExp(allKeywords.map(RegExp.escape).join('|'));
+      final alternation = allKeywords.map(RegExp.escape).join('|');
+      _brandRegex = RegExp(
+        '(?:^|[^\\p{L}\\p{N}])(?<kw>$alternation)(?=[^\\p{L}\\p{N}]|\$)',
+        caseSensitive: false,
+        unicode: true,
+      );
     } else {
       _brandRegex = null;
     }
+  }
+
+  /// Check if a brand is available in the given country.
+  /// Andorra ('AD') accepts brands available in Spain ('ES') or France ('FR'),
+  /// as importers in Andorra source fuel through Spanish and French distributors.
+  bool _isBrandAvailableInCountry(BrandEntity brand, String countryCode) {
+    if (brand.countries.isEmpty) return true;
+    final upperCode = countryCode.toUpperCase();
+    if (brand.countries.contains(upperCode)) return true;
+    if (upperCode == 'AD') {
+      return brand.countries.contains('ES') || brand.countries.contains('FR');
+    }
+    return false;
   }
 
   /// Load brand definitions.
@@ -109,36 +128,35 @@ class BrandService {
   String? getLogoUrl(String stationName, {String? countryCode}) {
     if (_brands.isEmpty) return null;
 
-    // Fast path: check cache first
-    // Note: We don't include countryCode in cache key because a stationName
-    // typically belongs to a single country anyway.
-    if (_logoCache.containsKey(stationName)) {
-      return _logoCache[stationName];
+    final normalizedCountryCode = countryCode?.toUpperCase();
+    final cacheKey = normalizedCountryCode != null
+        ? '$normalizedCountryCode:$stationName'
+        : stationName;
+    if (_logoCache.containsKey(cacheKey)) {
+      return _logoCache[cacheKey];
     }
 
     if (_brandRegex != null) {
-      final upper = stationName.toUpperCase();
-      final match = _brandRegex!.firstMatch(upper);
+      final match = _brandRegex!.firstMatch(stationName);
       if (match != null) {
-        final brand = _keywordToBrand[match.group(0)!];
+        final matchedKeyword = match.namedGroup('kw')!.toUpperCase();
+        final brand = _keywordToBrand[matchedKeyword];
         if (brand != null) {
-          // If countryCode is provided, check if brand is available there
           if (countryCode != null &&
-              brand.countries.isNotEmpty &&
-              !brand.countries.contains(countryCode.toUpperCase())) {
-            _logoCache[stationName] = null;
+              !_isBrandAvailableInCountry(brand, countryCode)) {
+            _logoCache[cacheKey] = null;
             return null;
           }
 
           final logoUrl = brand.logoUrl;
-          _logoCache[stationName] = logoUrl;
+          _logoCache[cacheKey] = logoUrl;
           return logoUrl;
         }
       }
     }
 
     // Cache the miss
-    _logoCache[stationName] = null;
+    _logoCache[cacheKey] = null;
     return null;
   }
 
@@ -146,30 +164,33 @@ class BrandService {
   String? getBrandId(String stationName, {String? countryCode}) {
     if (_brands.isEmpty) return null;
 
-    if (_brandIdCache.containsKey(stationName)) {
-      return _brandIdCache[stationName];
+    final normalizedCountryCode = countryCode?.toUpperCase();
+    final cacheKey = normalizedCountryCode != null
+        ? '$normalizedCountryCode:$stationName'
+        : stationName;
+    if (_brandIdCache.containsKey(cacheKey)) {
+      return _brandIdCache[cacheKey];
     }
 
     if (_brandRegex != null) {
-      final upper = stationName.toUpperCase();
-      final match = _brandRegex!.firstMatch(upper);
+      final match = _brandRegex!.firstMatch(stationName);
       if (match != null) {
-        final brand = _keywordToBrand[match.group(0)!];
+        final matchedKeyword = match.namedGroup('kw')!.toUpperCase();
+        final brand = _keywordToBrand[matchedKeyword];
         if (brand != null) {
           if (countryCode != null &&
-              brand.countries.isNotEmpty &&
-              !brand.countries.contains(countryCode.toUpperCase())) {
-            _brandIdCache[stationName] = null;
+              !_isBrandAvailableInCountry(brand, countryCode)) {
+            _brandIdCache[cacheKey] = null;
             return null;
           }
           final brandId = brand.brandId;
-          _brandIdCache[stationName] = brandId;
+          _brandIdCache[cacheKey] = brandId;
           return brandId;
         }
       }
     }
 
-    _brandIdCache[stationName] = null;
+    _brandIdCache[cacheKey] = null;
     return null;
   }
 
@@ -194,9 +215,8 @@ class BrandService {
 
   /// Returns a list of all brand IDs available in a specific country.
   List<String> getBrandsForCountry(String countryCode) {
-    final upper = countryCode.toUpperCase();
     return _brands
-        .where((b) => b.countries.isEmpty || b.countries.contains(upper))
+        .where((b) => _isBrandAvailableInCountry(b, countryCode))
         .map((b) => b.brandId)
         .toList();
   }

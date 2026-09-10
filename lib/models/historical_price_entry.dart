@@ -14,6 +14,7 @@ class HistoricalPriceEntry {
   final double? dieselPremium;
   final double? glp;
   final double? gnc;
+  final double? gasoilCalefaccio;
 
   const HistoricalPriceEntry({
     required this.date,
@@ -24,6 +25,7 @@ class HistoricalPriceEntry {
     this.dieselPremium,
     this.glp,
     this.gnc,
+    this.gasoilCalefaccio,
   });
 
   factory HistoricalPriceEntry.fromJson(Map<String, dynamic> json) {
@@ -36,6 +38,7 @@ class HistoricalPriceEntry {
       dieselPremium: (json['diesel_premium'] as num?)?.toDouble(),
       glp: (json['glp'] as num?)?.toDouble(),
       gnc: (json['gnc'] as num?)?.toDouble(),
+      gasoilCalefaccio: (json['gasoil_calefaccio'] as num?)?.toDouble(),
     );
   }
 
@@ -56,6 +59,8 @@ class HistoricalPriceEntry {
         return glp;
       case FuelType.gnc:
         return gnc;
+      case FuelType.gasoilCalefaccio:
+        return gasoilCalefaccio;
     }
   }
 
@@ -67,5 +72,6 @@ class HistoricalPriceEntry {
       dieselB == null &&
       dieselPremium == null &&
       glp == null &&
-      gnc == null;
+      gnc == null &&
+      gasoilCalefaccio == null;
 }

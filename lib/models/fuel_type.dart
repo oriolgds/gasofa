@@ -28,7 +28,12 @@ enum FuelType {
     Icons.propane_tank,
     'Precio Gases licuados del petróleo',
   ),
-  gnc('fuel_name_gnc', Icons.air, 'Precio Gas Natural Comprimido');
+  gnc('fuel_name_gnc', Icons.air, 'Precio Gas Natural Comprimido'),
+  gasoilCalefaccio(
+    'fuel_name_gasoil_calefaccio',
+    Icons.local_fire_department,
+    'Precio Gasoleo Calefaccion',
+  );
 
   final String displayNameKey;
   final IconData icon;
@@ -64,6 +69,7 @@ enum FuelType {
       case FuelType.dieselA:
       case FuelType.dieselB:
       case FuelType.dieselPremium:
+      case FuelType.gasoilCalefaccio:
         return const Color(0xFFC49A3C);
       case FuelType.glp:
       case FuelType.gnc:

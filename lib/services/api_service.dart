@@ -41,7 +41,7 @@ class ApiService {
         );
 
         if (response.statusCode == 200) {
-          return compute(_parseStationsResponse, response.body);
+          return await compute(_parseStationsResponse, response.body);
         } else {
           throw Exception(
             'Error al obtener estaciones de la provincia: ${response.statusCode}',
