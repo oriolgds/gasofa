@@ -663,24 +663,29 @@ class GasStationsProvider extends ChangeNotifier {
     });
   }
 
+  /// Cached list of stations filtered for the map to prevent recalculating on every frame
+  List<GasStation>? _allFilteredStationsCache;
+
+  void _invalidateAllFilteredStationsCache() {
+    _allFilteredStationsCache = null;
+  }
+
   /// Get all stations filtered by search and fuel, but NOT by province (for Map)
   List<GasStation> get allFilteredStations {
-    // 1. Select source list
-    List<GasStation> sourceList;
+    if (_allFilteredStationsCache != null) {
+      return _allFilteredStationsCache!;
+    }
 
-    // Map needs to consider ALL stations, unconditionally.
-    sourceList = _stations;
+    // 1. Select source list
+    final List<GasStation> sourceList = _stations;
 
     // 2. Filter by search query and price availability
-    // Optimization: If no search query, return list directly (assuming all have price? No, still need to check)
-    // Actually, we should filter out zero-prices or nulls for the selected fuel type
-
     final bool hasSearchQuery = _searchQuery.isNotEmpty;
     final String lowerSearchQuery = hasSearchQuery
         ? _searchQuery.toLowerCase()
         : '';
 
-    return sourceList.where((s) {
+    _allFilteredStationsCache = sourceList.where((s) {
       if (!s.hasPrice(_selectedFuelType)) return false;
 
       final price = s.getPrice(_selectedFuelType);
@@ -709,7 +714,9 @@ class GasStationsProvider extends ChangeNotifier {
 
       if (!hasSearchQuery) return true;
       return s.searchName.contains(lowerSearchQuery);
-    }).toList();
+    }).toList(growable: false);
+
+    return _allFilteredStationsCache!;
   }
 
   /// Get stations filtered by search, fuel AND province (for List)
@@ -722,6 +729,7 @@ class GasStationsProvider extends ChangeNotifier {
   List<GasStation> get filteredStations => _filteredStationsCache;
 
   Future<void> _updateFilteredStationsAsync() async {
+    _invalidateAllFilteredStationsCache();
     if (_stations.isEmpty) return;
     _isFiltering = true;
     notifyListeners();
@@ -1010,6 +1018,7 @@ class GasStationsProvider extends ChangeNotifier {
 
     AnalyticsService.logFilterChanged('fuel_type', fuelType.name);
     _selectedFuelType = fuelType;
+    _invalidateAllFilteredStationsCache();
 
     // Save to preferences
     final prefs = await SharedPreferences.getInstance();
@@ -1216,6 +1225,7 @@ class GasStationsProvider extends ChangeNotifier {
                   .toList();
               if (newStations.isNotEmpty) {
                 _stations.addAll(newStations);
+                _invalidateAllFilteredStationsCache();
               }
             }
           } catch (e) {
@@ -1675,6 +1685,7 @@ class GasStationsProvider extends ChangeNotifier {
       // Merge into shared station list (remove old entries for this country, add new)
       _stations.removeWhere((s) => s.country == adapter!.country);
       _stations.addAll(stations);
+      _invalidateAllFilteredStationsCache();
 
       if (_userPosition != null) {
         await _distanceService.calculateDistances(
@@ -1976,6 +1987,7 @@ class GasStationsProvider extends ChangeNotifier {
       final provinceNames = stationsByProvince.keys.toSet();
       _stations.removeWhere((s) => provinceNames.contains(s.province));
       _stations.addAll(newStations);
+      _invalidateAllFilteredStationsCache();
 
       if (_userPosition != null) {
         await _distanceService.calculateDistances(
@@ -2311,65 +2323,78 @@ class GasStationsProvider extends ChangeNotifier {
     return stations;
   }
 
+  /// Maximum number of markers to display on the map simultaneously.
+  /// Beyond this threshold, markers overlap into an unreadable clutter
+  /// and cause significant frame drops / ANR in MarkerLayer.
+  static const int maxMapMarkers = 75;
+
   /// Get stations optimized for the map viewport (grid clustering)
   /// Returns a subset of stations based on zoom level and bounds
   List<GasStation> getStationsForMap({
     required LatLngBounds bounds,
     required double zoom,
   }) {
-    final sourceList = allFilteredStations; // Use unrestricted list for map
+    final sourceList = allFilteredStations; // Use cached list
 
     if (_searchQuery.isNotEmpty) {
-      if (sourceList.length < 50) return sourceList; // Show all if few
+      if (sourceList.length <= maxMapMarkers) return sourceList;
     }
 
-    // Add some padding to bounds to avoid items popping in/out at edges
-    final minLat = bounds.south - 0.1;
-    final maxLat = bounds.north + 0.1;
-    final minLng = bounds.west - 0.1;
-    final maxLng = bounds.east + 0.1;
+    // Adaptive padding based on viewport span (10% of span, clamped to 0.005° - 0.04°)
+    // Avoids grabbing hundreds of stations 20km outside the visible screen at high zoom
+    final latSpan = (bounds.north - bounds.south).abs();
+    final lngSpan = (bounds.east - bounds.west).abs();
+    final padLat = (latSpan * 0.1).clamp(0.005, 0.04);
+    final padLng = (lngSpan * 0.1).clamp(0.005, 0.04);
+    final minLat = bounds.south - padLat;
+    final maxLat = bounds.north + padLat;
+    final minLng = bounds.west - padLng;
+    final maxLng = bounds.east + padLng;
 
-    // Trigger background load for visible map areas
-    _scheduleMapDataCheck(bounds);
-
-    if (zoom >= 13.0) {
-      final List<GasStation> visible = [];
-      for (final s in sourceList) {
-        if (s.latitude >= minLat &&
-            s.latitude <= maxLat &&
-            s.longitude >= minLng &&
-            s.longitude <= maxLng) {
-          visible.add(s);
-        }
+    // 1. Filter by bounds first to drastically reduce items to process
+    final List<GasStation> inBoundsStations = [];
+    for (final s in sourceList) {
+      if (s.latitude >= minLat &&
+          s.latitude <= maxLat &&
+          s.longitude >= minLng &&
+          s.longitude <= maxLng) {
+        inBoundsStations.add(s);
       }
-      return visible;
     }
 
+    // 2. High zoom (neighborhood / street level): show individual stations up to maxMapMarkers
+    if (zoom >= 14.5) {
+      if (inBoundsStations.length <= maxMapMarkers) {
+        return inBoundsStations;
+      }
+      // If there are more than maxMapMarkers in dense cities, keep the cheapest
+      inBoundsStations.sort((a, b) {
+        final pa = _cachedDiscountedPrices[a.id] ??
+            (a.getPrice(_selectedFuelType) ?? double.infinity);
+        final pb = _cachedDiscountedPrices[b.id] ??
+            (b.getPrice(_selectedFuelType) ?? double.infinity);
+        return pa.compareTo(pb);
+      });
+      return inBoundsStations.sublist(0, maxMapMarkers);
+    }
+
+    // 3. For zoom < 14.5, apply grid-based clustering
     final double gridSize = 240.0 / pow(2, zoom);
     final int maxPerCell = max(1, ((zoom - 5) / 3).floor() + 1);
 
-    // Using an integer key instead of string for faster Map operations
-    // Multiply lat and lng by a constant to shift them to positive space
-    // lat is roughly -90 to 90 -> + 90
-    // lng is roughly -180 to 180 -> + 180
     final Map<int, List<GasStation>> grid = {};
 
-    for (final s in sourceList) {
-      final lat = s.latitude;
-      final lng = s.longitude;
+    for (final s in inBoundsStations) {
+      final int latKey = ((s.latitude + 90.0) / gridSize).floor();
+      final int lngKey = ((s.longitude + 180.0) / gridSize).floor();
+      final int key = latKey * 1000000 + lngKey;
 
-      if (lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng) {
-        final int latKey = ((lat + 90.0) / gridSize).floor();
-        final int lngKey = ((lng + 180.0) / gridSize).floor();
-        final int key = latKey * 1000000 + lngKey;
-
-        List<GasStation>? cell = grid[key];
-        if (cell == null) {
-          cell = [];
-          grid[key] = cell;
-        }
-        cell.add(s);
+      List<GasStation>? cell = grid[key];
+      if (cell == null) {
+        cell = [];
+        grid[key] = cell;
       }
+      cell.add(s);
     }
 
     final List<GasStation> result = [];
@@ -2378,7 +2403,7 @@ class GasStationsProvider extends ChangeNotifier {
       if (stationsInCell.length <= maxPerCell) {
         result.addAll(stationsInCell);
       } else {
-        // Find top N cheapest stations without fully sorting the array (O(N) instead of O(N log N))
+        // Find top N cheapest stations in cell
         final List<(GasStation, double)> topK = [];
 
         for (final s in stationsInCell) {
@@ -2392,10 +2417,8 @@ class GasStationsProvider extends ChangeNotifier {
               topK.sort((a, b) => a.$2.compareTo(b.$2));
             }
           } else {
-            // Compare with the most expensive in topK
             if (pS < topK.last.$2) {
               topK.removeLast();
-              // Insert in sorted order
               int insertIdx = topK.length;
               for (int i = 0; i < topK.length; i++) {
                 if (pS < topK[i].$2) {
@@ -2414,17 +2437,31 @@ class GasStationsProvider extends ChangeNotifier {
       }
     }
 
+    // Safety hard cap on the clustered result
+    if (result.length > maxMapMarkers) {
+      result.sort((a, b) {
+        final pa = _cachedDiscountedPrices[a.id] ??
+            (a.getPrice(_selectedFuelType) ?? double.infinity);
+        final pb = _cachedDiscountedPrices[b.id] ??
+            (b.getPrice(_selectedFuelType) ?? double.infinity);
+        return pa.compareTo(pb);
+      });
+      return result.sublist(0, maxMapMarkers);
+    }
+
     return result;
   }
 
   Timer? _bgLoadTimer;
   bool _isBackgroundLoading = false;
 
-  void _scheduleMapDataCheck(LatLngBounds bounds) {
+  /// Public schedule method called when the map camera settles (debounced).
+  /// Never invoked inside build() to prevent rebuild cascades.
+  void scheduleMapDataCheck(LatLngBounds bounds) {
     if (_bgLoadTimer?.isActive ?? false) return;
 
     // Debounce to avoid checking on every frame/pan
-    _bgLoadTimer = Timer(const Duration(seconds: 1), () {
+    _bgLoadTimer = Timer(const Duration(milliseconds: 600), () {
       _checkAndLoadMapData(bounds);
     });
   }
@@ -2460,7 +2497,6 @@ class GasStationsProvider extends ChangeNotifier {
     if (missingProvinces.isEmpty && missingCountries.isEmpty) return;
 
     _isBackgroundLoading = true;
-    notifyListeners();
 
     try {
       // 1. Map Exploration: Bounding box query from Isar first
@@ -2486,6 +2522,7 @@ class GasStationsProvider extends ChangeNotifier {
             .toList();
         if (newEntities.isNotEmpty) {
           _stations.addAll(newEntities.map((e) => e.toGasStation()));
+          _invalidateAllFilteredStationsCache();
           loadedFromCache = true;
         }
 
@@ -2526,7 +2563,6 @@ class GasStationsProvider extends ChangeNotifier {
       _logError('Error checking and loading map data in background', e, stack);
     } finally {
       _isBackgroundLoading = false;
-      notifyListeners();
     }
   }
 

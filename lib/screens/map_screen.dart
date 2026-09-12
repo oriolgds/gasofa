@@ -327,13 +327,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
           centerLng = provider.userPosition!.longitude;
           zoom = 12.0;
         } else if (provider.allFilteredStations.isNotEmpty) {
-          final stations = provider.allFilteredStations;
-          centerLat =
-              stations.map((s) => s.latitude).reduce((a, b) => a + b) /
-              stations.length;
-          centerLng =
-              stations.map((s) => s.longitude).reduce((a, b) => a + b) /
-              stations.length;
+          final first = provider.allFilteredStations.first;
+          centerLat = first.latitude;
+          centerLng = first.longitude;
           zoom = 11.0;
         }
 
@@ -359,6 +355,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       _currentBounds = _mapController.camera.visibleBounds;
                       _currentZoom = _mapController.camera.zoom;
                     });
+                    provider.scheduleMapDataCheck(
+                      _mapController.camera.visibleBounds,
+                    );
                   }
                 },
                 onTap: (_, _) {
@@ -388,6 +387,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                         position.center.latitude,
                         position.center.longitude,
                       );
+
+                      // Schedule background data load for visible area
+                      provider.scheduleMapDataCheck(position.visibleBounds);
                     }
                   });
                 },
@@ -1264,84 +1266,90 @@ class _PriceMarker extends StatelessWidget {
     final bubbleHeight = 32.0;
     final pointerSize = 6.0;
 
-    return AnimatedScale(
-      scale: isSelected ? 1.12 : 1.0,
-      duration: const Duration(milliseconds: 150),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Bubble
-          Container(
-            height: bubbleHeight,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: color, width: borderWidth),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withAlpha(isSelected ? 100 : 55),
-                  blurRadius: isSelected ? 10 : 5,
-                  offset: const Offset(0, 2),
+    final bubbleWidget = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Bubble
+        Container(
+          height: bubbleHeight,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: color, width: borderWidth),
+            boxShadow: [
+              BoxShadow(
+                color: color.withAlpha(isSelected ? 100 : 55),
+                blurRadius: isSelected ? 10 : 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Logo section
+                if (logoUrl != null)
+                  Container(
+                    width: 28,
+                    height: bubbleHeight,
+                    color: Colors.white,
+                    padding: const EdgeInsets.all(3),
+                    child: CachedNetworkImage(
+                      imageUrl: logoUrl,
+                      fit: BoxFit.contain,
+                      errorListener: (_) {},
+                      errorWidget: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                // Divider only when logo shown
+                if (logoUrl != null)
+                  Container(
+                    width: 1,
+                    height: bubbleHeight,
+                    color: color.withAlpha(80),
+                  ),
+
+                // Price
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: Text(
+                    (isDiscounted ? discountedPrice : price) != null
+                        ? (isDiscounted ? discountedPrice : price)!
+                              .toStringAsFixed(3)
+                        : '-',
+                    style: TextStyle(
+                      color: color == AppColors.textLight
+                          ? Colors.black54
+                          : color,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
                 ),
               ],
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(7),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Logo section
-                  if (logoUrl != null)
-                    Container(
-                      width: 28,
-                      height: bubbleHeight,
-                      color: Colors.white,
-                      padding: const EdgeInsets.all(3),
-                      child: CachedNetworkImage(
-                        imageUrl: logoUrl,
-                        fit: BoxFit.contain,
-                        errorListener: (_) {},
-                        errorWidget: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
-                  // Divider only when logo shown
-                  if (logoUrl != null)
-                    Container(
-                      width: 1,
-                      height: bubbleHeight,
-                      color: color.withAlpha(80),
-                    ),
-
-                  // Price
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    child: Text(
-                      (isDiscounted ? discountedPrice : price) != null
-                          ? (isDiscounted ? discountedPrice : price)!
-                                .toStringAsFixed(3)
-                          : '-',
-                      style: TextStyle(
-                        color: color == AppColors.textLight
-                            ? Colors.black54
-                            : color,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
-          // Pointer triangle
-          CustomPaint(
-            size: Size(pointerSize * 2, pointerSize),
-            painter: _TrianglePainter(color: color),
-          ),
-        ],
-      ),
+        ),
+        // Pointer triangle
+        CustomPaint(
+          size: Size(pointerSize * 2, pointerSize),
+          painter: _TrianglePainter(color: color),
+        ),
+      ],
     );
+
+    if (isSelected) {
+      return AnimatedScale(
+        scale: 1.12,
+        duration: const Duration(milliseconds: 150),
+        child: bubbleWidget,
+      );
+    }
+
+    return bubbleWidget;
   }
 }
 

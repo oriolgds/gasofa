@@ -484,6 +484,7 @@ class _MainShellState extends State<MainShell> {
                 ),
                 _KeepAlivePage(
                   child: MapScreenRedesigned(
+                    isActive: _pageIndex == 2,
                     mapControlsKey: _mapControlsKey,
                     onStationSelected: (isSelected) {
                       // Only hide the bottom nav in portrait; in landscape the
