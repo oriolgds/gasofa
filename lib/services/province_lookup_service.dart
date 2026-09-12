@@ -1,6 +1,8 @@
 /// Service to map coordinates to Spanish provinces and find nearby provinces
 library;
 
+import '../models/country.dart';
+
 class ProvinceLookupService {
   static final ProvinceLookupService _instance =
       ProvinceLookupService._internal();
@@ -304,6 +306,48 @@ class ProvinceLookupService {
     }
 
     return intersectingProvinces;
+  }
+
+  /// Get Spanish border province codes located within [radiusKm] of [lat], [lng]
+  /// when the user is in or near [neighboringCountry].
+  List<String> getBorderProvincesWithinRadius(
+    double lat,
+    double lng,
+    double radiusKm,
+    Country neighboringCountry,
+  ) {
+    List<String> candidates;
+    switch (neighboringCountry) {
+      case Country.france:
+        candidates = const ['20', '31', '22', '25', '17'];
+      case Country.portugal:
+        candidates = const ['36', '32', '49', '37', '10', '06', '21'];
+      case Country.andorra:
+        candidates = const ['25', '17'];
+      default:
+        candidates = const [
+          '20', '31', '22', '25', '17',
+          '36', '32', '49', '37', '10', '06', '21',
+        ];
+    }
+
+    final List<String> matching = [];
+    for (final code in candidates) {
+      final bounds = _provinceBounds[code];
+      if (bounds == null) continue;
+      final minLat = bounds[0];
+      final maxLat = bounds[1];
+      final minLon = bounds[2];
+      final maxLon = bounds[3];
+
+      final clampedLat = lat.clamp(minLat, maxLat);
+      final clampedLon = lng.clamp(minLon, maxLon);
+      final dist = Country.haversineKm(lat, lng, clampedLat, clampedLon);
+      if (dist <= radiusKm) {
+        matching.add(code);
+      }
+    }
+    return matching;
   }
 }
 

@@ -424,9 +424,21 @@ class GasStationsProvider extends ChangeNotifier {
     final clamped = km.clamp(5.0, 100.0);
     if (_searchRadiusKm == clamped) return;
     AnalyticsService.logFilterChanged('search_radius', clamped);
+    final oldRadius = _searchRadiusKm;
     _searchRadiusKm = clamped;
     _saveFiltersState();
     _updateFilteredStationsAsync();
+
+    // If radius expanded, check if we reached an unfetched border country/province
+    if (clamped > oldRadius) {
+      final double? targetLat =
+          _cityFilterLat ?? _userPosition?.latitude ?? _mapCenterLat;
+      final double? targetLng =
+          _cityFilterLng ?? _userPosition?.longitude ?? _mapCenterLng;
+      if (targetLat != null && targetLng != null) {
+        _loadBorderStationsIfNeeded(targetLat, targetLng, _selectedCountry);
+      }
+    }
   }
 
   // Favorites
@@ -850,6 +862,15 @@ class GasStationsProvider extends ChangeNotifier {
             s.longitude,
           );
         }
+      } else if (userLat != null && userLng != null) {
+        for (final s in filtered) {
+          s.distanceKm = _haversineKm(
+            userLat,
+            userLng,
+            s.latitude,
+            s.longitude,
+          );
+        }
       }
 
       return _sortStationsWorker({
@@ -1108,6 +1129,37 @@ class GasStationsProvider extends ChangeNotifier {
                     ? LoadingState.loading
                     : LoadingState.syncing;
                 notifyListeners();
+              }
+            }
+          }
+
+          // Check if user is near an unfetched border region
+          if (!shouldFetch) {
+            final borderRadiusKm = _searchRadiusKm.clamp(35.0, 100.0);
+            for (final neighbor in _selectedCountry.landNeighbors) {
+              if (neighbor == Country.spain) {
+                final borderProvinces = _provinceLookupService
+                    .getBorderProvincesWithinRadius(
+                  position.latitude,
+                  position.longitude,
+                  borderRadiusKm,
+                  _selectedCountry,
+                );
+                if (borderProvinces.any(
+                  (code) => !_sessionNetworkFetchedProvinces.contains(code),
+                )) {
+                  shouldFetch = true;
+                  break;
+                }
+              } else if (!_sessionFetchedCountries.contains(neighbor)) {
+                if (neighbor.distanceToBoundingBoxKm(
+                      position.latitude,
+                      position.longitude,
+                    ) <=
+                    borderRadiusKm) {
+                  shouldFetch = true;
+                  break;
+                }
               }
             }
           }
@@ -1579,11 +1631,16 @@ class GasStationsProvider extends ChangeNotifier {
       await _dbLoadFuture;
     }
 
+    final double? targetLat =
+        _cityFilterLat ?? _userPosition?.latitude ?? _mapCenterLat;
+    final double? targetLng =
+        _cityFilterLng ?? _userPosition?.longitude ?? _mapCenterLng;
+
     // Detect target country: prioritize active city search result, then fallback to current selected country
     Country? targetCountry;
 
-    if (_cityFilterLat != null && _cityFilterLng != null) {
-      targetCountry = Country.fromCoordinates(_cityFilterLat!, _cityFilterLng!);
+    if (targetLat != null && targetLng != null) {
+      targetCountry = Country.fromCoordinates(targetLat, targetLng);
     }
 
     // Fallback to current selected country
@@ -1598,10 +1655,24 @@ class GasStationsProvider extends ChangeNotifier {
       notifyListeners();
     }
 
-    if (_selectedCountry == Country.spain) {
-      await _fetchSpainStations(currentFetchId);
-    } else {
-      await _fetchBulkStations();
+    // Primary country fetch
+    final Future<void> primaryFetch = _selectedCountry == Country.spain
+        ? _fetchSpainStations(currentFetchId)
+        : _fetchBulkStations();
+
+    // Cross-border load: If target location is near a border, load/fetch neighboring stations concurrently
+    Future<void>? borderFetch;
+    if (targetLat != null && targetLng != null) {
+      borderFetch = _loadBorderStationsIfNeeded(
+        targetLat,
+        targetLng,
+        _selectedCountry,
+      );
+    }
+
+    await primaryFetch;
+    if (borderFetch != null) {
+      await borderFetch;
     }
 
     if (_loadingState == LoadingState.error) {
@@ -1609,6 +1680,158 @@ class GasStationsProvider extends ChangeNotifier {
     } else {
       _retryCount = 0;
       _syncAndApplyCommunityPrices();
+    }
+  }
+
+  /// Detects whether [lat], [lng] is near a border with another country,
+  /// and concurrently loads/fetches the neighboring country/province stations.
+  Future<void> _loadBorderStationsIfNeeded(
+    double lat,
+    double lng,
+    Country primaryCountry,
+  ) async {
+    final double borderRadiusKm = _searchRadiusKm.clamp(35.0, 100.0);
+    final neighbors = primaryCountry.landNeighbors;
+    if (neighbors.isEmpty) return;
+
+    final List<Future<void>> borderTasks = [];
+
+    for (final neighbor in neighbors) {
+      if (neighbor == Country.spain) {
+        // Primary country is France, Portugal, or Andorra, and Spain is nearby
+        final borderProvinces = _provinceLookupService
+            .getBorderProvincesWithinRadius(
+          lat,
+          lng,
+          borderRadiusKm,
+          primaryCountry,
+        );
+        if (borderProvinces.isNotEmpty) {
+          borderTasks.add(() async {
+            // 1. Eagerly load from local Isar DB if available
+            try {
+              final cached = await _databaseService.getStationsInBounds(
+                lat - 1.0,
+                lat + 1.0,
+                lng - 1.0,
+                lng + 1.0,
+              );
+              final spanishInBounds = cached
+                  .where((e) =>
+                      e.countryCode == 'ES' &&
+                      e.latitude.isFinite &&
+                      e.longitude.isFinite)
+                  .map((e) => e.toGasStation())
+                  .toList();
+              if (spanishInBounds.isNotEmpty) {
+                final currentIds = _stations.map((s) => s.id).toSet();
+                final newOnes = spanishInBounds
+                    .where((s) => !currentIds.contains(s.id))
+                    .toList();
+                if (newOnes.isNotEmpty) {
+                  _stations.addAll(newOnes);
+                  _invalidateAllFilteredStationsCache();
+                  await _updateFilteredStationsAsync();
+                }
+              }
+            } catch (e) {
+              if (kDebugMode) {
+                debugPrint('Error loading cached border Spain stations: $e');
+              }
+            }
+
+            // 2. Network fetch for missing provinces
+            final neededProvinces = borderProvinces
+                .where(
+                  (code) => !_sessionNetworkFetchedProvinces.contains(code),
+                )
+                .toList();
+            if (neededProvinces.isNotEmpty) {
+              try {
+                final allProvinces = await _apiService.fetchProvinces();
+                await _fetchAndSaveProvincesBatch(
+                  neededProvinces,
+                  allProvinces,
+                );
+                if (_userPosition != null) {
+                  await _distanceService.calculateDistances(
+                    _stations,
+                    _userPosition!.latitude,
+                    _userPosition!.longitude,
+                  );
+                }
+                await _updateCachedPrices();
+                await _updateFilteredStationsAsync();
+              } catch (e) {
+                if (kDebugMode) {
+                  debugPrint('Error fetching border Spain provinces: $e');
+                }
+              }
+            }
+          }());
+        }
+      } else {
+        // Bulk countries: Andorra, Portugal, France, Italy
+        final dist = neighbor.distanceToBoundingBoxKm(lat, lng);
+        if (dist <= borderRadiusKm) {
+          borderTasks.add(() async {
+            // 1. Eagerly load from local Isar DB if available
+            try {
+              final cachedEntities =
+                  await _databaseService.getStationsByCountry(neighbor.code);
+              if (cachedEntities.isNotEmpty) {
+                final currentIds = _stations.map((s) => s.id).toSet();
+                final newOnes = cachedEntities
+                    .where((e) =>
+                        !currentIds.contains(e.ideess) &&
+                        e.latitude.isFinite &&
+                        e.longitude.isFinite)
+                    .map((e) => e.toGasStation())
+                    .toList();
+                if (newOnes.isNotEmpty) {
+                  _stations.addAll(newOnes);
+                  _invalidateAllFilteredStationsCache();
+                  if (_userPosition != null) {
+                    await _distanceService.calculateDistances(
+                      _stations,
+                      _userPosition!.latitude,
+                      _userPosition!.longitude,
+                    );
+                  }
+                  await _updateCachedPrices();
+                  await _updateFilteredStationsAsync();
+                }
+              }
+            } catch (e) {
+              if (kDebugMode) {
+                debugPrint(
+                  'Error loading cached border stations for ${neighbor.code}: $e',
+                );
+              }
+            }
+
+            // 2. Network fetch if not yet fetched in this session
+            if (!_sessionFetchedCountries.contains(neighbor)) {
+              final adapter = _adapters[neighbor];
+              if (adapter != null) {
+                try {
+                  await _fetchBulkStations(adapter: adapter);
+                } catch (e) {
+                  if (kDebugMode) {
+                    debugPrint(
+                      'Error fetching border bulk stations for ${neighbor.code}: $e',
+                    );
+                  }
+                }
+              }
+            }
+          }());
+        }
+      }
+    }
+
+    if (borderTasks.isNotEmpty) {
+      await Future.wait(borderTasks);
     }
   }
 
@@ -1689,22 +1912,84 @@ class GasStationsProvider extends ChangeNotifier {
 
       if (_userPosition != null) {
         await _distanceService.calculateDistances(
-          stations,
+          _stations,
           _userPosition!.latitude,
           _userPosition!.longitude,
+        );
+      } else if (_cityFilterLat != null && _cityFilterLng != null) {
+        await _distanceService.calculateDistances(
+          _stations,
+          _cityFilterLat!,
+          _cityFilterLng!,
         );
       }
 
       if (isPrimary) {
-        _listStations = _stations
-            .where((s) => s.country == adapter!.country)
-            .toList();
+        final foreignNearby = _stations.where((s) {
+          if (s.country == adapter!.country) return false;
+          if (_userPosition != null) {
+            return _haversineKm(
+                  _userPosition!.latitude,
+                  _userPosition!.longitude,
+                  s.latitude,
+                  s.longitude,
+                ) <=
+                _searchRadiusKm;
+          }
+          if (hasCityFilter) {
+            return _haversineKm(
+                  _cityFilterLat!,
+                  _cityFilterLng!,
+                  s.latitude,
+                  s.longitude,
+                ) <=
+                _searchRadiusKm;
+          }
+          return false;
+        });
+
+        _listStations = [
+          ..._stations.where((s) => s.country == adapter!.country),
+          ...foreignNearby,
+        ];
         await _updateCachedPrices();
         await _sortListStationsAsync();
         _loadingState = LoadingState.loaded;
         notifyListeners();
       } else {
-        // Background update: refresh sort without blocking UI
+        // Background update (e.g. border country loaded): refresh list and sort without blocking UI
+        if (_selectedCountry.usesRegionalLoading) {
+          await _updateListStationsAndSort();
+        } else {
+          final foreignNearby = _stations.where((s) {
+            if (s.country == _selectedCountry) return false;
+            if (_userPosition != null) {
+              return _haversineKm(
+                    _userPosition!.latitude,
+                    _userPosition!.longitude,
+                    s.latitude,
+                    s.longitude,
+                  ) <=
+                  _searchRadiusKm;
+            }
+            if (hasCityFilter) {
+              return _haversineKm(
+                    _cityFilterLat!,
+                    _cityFilterLng!,
+                    s.latitude,
+                    s.longitude,
+                  ) <=
+                  _searchRadiusKm;
+            }
+            return false;
+          });
+
+          _listStations = [
+            ..._stations.where((s) => s.country == _selectedCountry),
+            ...foreignNearby,
+          ];
+          await _sortListStationsAsync();
+        }
         _updateCachedPrices().then((_) {
           _sortListStationsAsync();
         });
@@ -2064,7 +2349,27 @@ class GasStationsProvider extends ChangeNotifier {
     }
 
     final filtered = _stations.where((s) {
-      if (s.country != Country.spain) return true;
+      if (s.country != Country.spain) {
+        if (_userPosition != null) {
+          return _haversineKm(
+                _userPosition!.latitude,
+                _userPosition!.longitude,
+                s.latitude,
+                s.longitude,
+              ) <=
+              _searchRadiusKm;
+        }
+        if (hasCityFilter) {
+          return _haversineKm(
+                _cityFilterLat!,
+                _cityFilterLng!,
+                s.latitude,
+                s.longitude,
+              ) <=
+              _searchRadiusKm;
+        }
+        return false;
+      }
 
       // 1. Direct province code check
       final sCode = _provinceLookupService.getProvinceCodeFromName(s.province) ??

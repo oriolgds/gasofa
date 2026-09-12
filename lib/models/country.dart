@@ -1,6 +1,8 @@
 /// Country enum representing supported European countries
 library;
 
+import 'dart:math' as math;
+
 enum Country {
   spain(
     code: 'ES',
@@ -131,6 +133,52 @@ enum Country {
 
   /// Whether this country uses progressive regional loading
   bool get usesRegionalLoading => this == Country.spain;
+
+  /// Neighboring countries that share a direct land border
+  List<Country> get landNeighbors {
+    switch (this) {
+      case Country.spain:
+        return [Country.andorra, Country.portugal, Country.france];
+      case Country.portugal:
+        return [Country.spain];
+      case Country.france:
+        return [Country.andorra, Country.spain, Country.italy];
+      case Country.andorra:
+        return [Country.spain, Country.france];
+      case Country.italy:
+        return [Country.france];
+      case Country.uk:
+        return [];
+    }
+  }
+
+  /// Minimum approximate distance in km from a point to this country's bounding box.
+  /// Returns 0.0 if the point is within the country's bounding box.
+  double distanceToBoundingBoxKm(double lat, double lng) {
+    if (containsPoint(lat, lng)) return 0.0;
+    final clampedLat = lat.clamp(minLat, maxLat);
+    final clampedLng = lng.clamp(minLng, maxLng);
+    return haversineKm(lat, lng, clampedLat, clampedLng);
+  }
+
+  /// Haversine distance in km between two lat/lng points
+  static double haversineKm(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
+    const r = 6371.0;
+    final dLat = (lat2 - lat1) * (math.pi / 180.0);
+    final dLng = (lng2 - lng1) * (math.pi / 180.0);
+    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1 * (math.pi / 180.0)) *
+            math.cos(lat2 * (math.pi / 180.0)) *
+            math.sin(dLng / 2) *
+            math.sin(dLng / 2);
+    final c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+    return r * c;
+  }
 
   /// Find a country by its ISO code
   static Country? fromCode(String code) {
