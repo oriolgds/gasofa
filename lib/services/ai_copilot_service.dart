@@ -84,8 +84,9 @@ class AiCopilotService {
       'Redacta un consejo de 1 o 2 frases, breve y útil, avisando al conductor '
       'sobre si merece la pena desviarse a una gasolinera más barata. '
       'Usa un tono cercano y directo. No inventes datos: usa solo los que se te '
-      'proporcionan. Responde siempre en español. '
-      'IMPORTANTE: Responde ÚNICAMENTE en español. NUNCA incluyas tu pensamiento, razonamiento ni texto en inglés.';
+      'proporcionan. '
+      'IMPORTANTE: Devuelve DIRECTAMENTE el consejo final en español, sin saludos, sin preámbulos, '
+      'y sin incluir ningún pensamiento, razonamiento ni texto en inglés.';
 
   static const _detailedSystemPrompt =
       'Eres el copiloto de Gasofa. El conductor quiere saber la mejor estrategia de repostaje para su viaje. '
@@ -93,7 +94,7 @@ class AiCopilotService {
       'Usa emojis, frases cortas y viñetas (bullet points). Destaca en negrita los datos clave (paradas sugeridas, litros a llenar, ahorro). '
       'La estructura debe ser: un titular directo, 3 viñetas al grano con la estrategia de paradas y los números, y una conclusión de una sola línea. '
       'Nunca uses palabras como "Asunto", "Objetivo" o "Análisis Detallado". '
-      'IMPORTANTE: Responde ÚNICAMENTE en español. NUNCA incluyas tu pensamiento, razonamiento ni texto en inglés.';
+      'IMPORTANTE: Devuelve DIRECTAMENTE el contenido en español, sin ningún pensamiento, razonamiento ni texto en inglés.';
 
   static const _introSystemPrompt =
       'Eres el copiloto de Gasofa, experto en ahorro de combustible. '
@@ -101,7 +102,7 @@ class AiCopilotService {
       'Escribe un mensaje de introducción MUY CORTO (máximo 2 líneas), dinámico y divertido. '
       'Usa algún emoji y menciona de forma natural alguna de las marcas sugeridas si hay paradas, el coste total o el ahorro. '
       'NO hagas viñetas ni listas. Solo anima al conductor comentando el plan de forma conversacional. '
-      'IMPORTANTE: Responde ÚNICAMENTE en español. NUNCA incluyas tu pensamiento, razonamiento ni texto en inglés.';
+      'IMPORTANTE: Devuelve DIRECTAMENTE el mensaje en español, sin preámbulos, pensamientos ni texto en inglés.';
 
   static const _trendSystemPrompt =
       'Eres el copiloto experto en análisis de datos de Gasofa. '
@@ -110,7 +111,7 @@ class AiCopilotService {
       'Sé súper directo. Menciona los precios previstos si son relevantes para que quede claro. '
       'Usa un tono cercano y amigable. Usa algún emoji que encaje. '
       'No inventes predicciones, básate ESTRICTAMENTE en los datos. '
-      'IMPORTANTE: Responde ÚNICAMENTE en español. NUNCA incluyas tu pensamiento, razonamiento ni texto en inglés.';
+      'IMPORTANTE: Devuelve DIRECTAMENTE el consejo en español, sin preámbulos, sin pensamientos ni texto en inglés.';
 
   // ── Default vehicle parameters ─────────────────────────────────────────────
 
@@ -678,13 +679,15 @@ class AiCopilotService {
     final stream = _fetchAiResponseStream(
       systemPrompt: _systemPrompt,
       userPrompt: userPrompt,
-      maxTokens: 150,
+      maxTokens: 300,
     );
 
     bool hasData = false;
     await for (final chunk in stream) {
-      hasData = true;
-      yield chunk;
+      if (chunk.trim().isNotEmpty) {
+        hasData = true;
+        yield chunk;
+      }
     }
     if (!hasData) {
       yield _buildFallback(analysis: analysis, stationName: detourStationName);
@@ -714,8 +717,10 @@ class AiCopilotService {
 
     bool hasData = false;
     await for (final chunk in stream) {
-      hasData = true;
-      yield chunk;
+      if (chunk.trim().isNotEmpty) {
+        hasData = true;
+        yield chunk;
+      }
     }
     if (!hasData) {
       yield _buildDetailedFallback(
@@ -739,8 +744,10 @@ class AiCopilotService {
 
     bool hasData = false;
     await for (final chunk in stream) {
-      hasData = true;
-      yield chunk;
+      if (chunk.trim().isNotEmpty) {
+        hasData = true;
+        yield chunk;
+      }
     }
     if (!hasData) {
       yield _buildMultiStopFallback(strategy: strategy);
@@ -764,18 +771,20 @@ class AiCopilotService {
         '- Paradas: ${strategy.numberOfStops} en $stopsInfo\n'
         '- Coste total: ${strategy.totalCost.toStringAsFixed(2)} €\n'
         '- Ahorro total: ${strategy.totalSavings.toStringAsFixed(2)} €\n'
-        'Redacta el mensaje introductorio conversacional.';
+        'Devuelve ÚNICAMENTE el mensaje introductorio en español (sin preámbulo ni razonamiento):';
 
     final stream = _fetchAiResponseStream(
       systemPrompt: _introSystemPrompt,
       userPrompt: userPrompt,
-      maxTokens: 100,
+      maxTokens: 250,
     );
 
     bool hasData = false;
     await for (final chunk in stream) {
-      hasData = true;
-      yield chunk;
+      if (chunk.trim().isNotEmpty) {
+        hasData = true;
+        yield chunk;
+      }
     }
     if (!hasData) {
       yield strategy.numberOfStops == 0
@@ -813,18 +822,21 @@ class AiCopilotService {
         '- Posición relativa del precio actual respecto al mes: ${(metrics.currentPercentile * 100).toStringAsFixed(1)}% (0% es mínimo, 100% es máximo).\n'
         '- Día más barato histórico: $dayName (ahorro medio del ${metrics.maxWeeklySavingsPercent.toStringAsFixed(1)}%).\n'
         '$forecastText\n'
-        'Basándote solo en esto, dame tu consejo. ¿Debería repostar hoy o esperar? Sé muy claro y justifícalo con la predicción si puedes.';
+        'Basándote solo en esto, ¿debería repostar hoy o esperar? '
+        'Devuelve ÚNICAMENTE el consejo final en español (sin preámbulo ni razonamiento):';
 
     final stream = _fetchAiResponseStream(
       systemPrompt: _trendSystemPrompt,
       userPrompt: userPrompt,
-      maxTokens: 150,
+      maxTokens: 300,
     );
 
     bool hasData = false;
     await for (final chunk in stream) {
-      hasData = true;
-      yield chunk;
+      if (chunk.trim().isNotEmpty) {
+        hasData = true;
+        yield chunk;
+      }
     }
     if (!hasData) {
       yield _buildTrendFallback(metrics: metrics, dayName: dayName);
@@ -881,7 +893,7 @@ class AiCopilotService {
     final List<String> topModels = [];
 
     for (final m in speedModels) {
-      if (!topModels.contains(m)) {
+      if (!_isReasoningModel(m) && !topModels.contains(m)) {
         topModels.add(m);
       }
       if (topModels.length >= 5) break;
@@ -1058,65 +1070,193 @@ class AiCopilotService {
   static String cleanReasoningTextForTesting(String text) =>
       _cleanReasoningText(text);
 
+  @visibleForTesting
+  static bool isReasoningModelForTesting(String modelName) =>
+      _isReasoningModel(modelName);
+
+  /// Returns true if the model name indicates it is a reasoning/thinking model.
+  static bool _isReasoningModel(String modelName) {
+    final lower = modelName.toLowerCase();
+    return lower.contains('reasoning') ||
+        lower.contains('-r1') ||
+        lower.contains('/r1') ||
+        lower.contains('deepseek-r1') ||
+        lower.contains('qwq') ||
+        lower.contains('thinking') ||
+        lower.contains('thought');
+  }
+
+  /// Checks whether a text contains indicators of Spanish language content.
+  static bool _containsSpanishIndicators(String text) {
+    // 1. Check for Spanish accented characters or inverted punctuation
+    if (RegExp(r'[áéíóúÁÉÍÓÚñÑ¿¡]').hasMatch(text)) return true;
+
+    // 2. Check for characteristic Spanish words
+    final spanishWords = RegExp(
+      r'\b(hoy|precio|precios|repostar|gasolinera|gasolina|diésel|diesel|esperar|conviene|mejor|subir|subirá|sube|bajar|bajará|baja|ahorro|ahorrar|semana|días|euros?|céntimos?|tendencia|estable|máximo|mínimo|viaje|parada|paradas|litros?|desvío|ruta|depósito|llenar|repostaje|autonomía)\b',
+      caseSensitive: false,
+    );
+    return spanishWords.hasMatch(text);
+  }
+
+  /// Checks whether a text is predominantly English reasoning / Chain-of-Thought.
+  static bool _isEnglishReasoning(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return false;
+
+    final hasSpanish = _containsSpanishIndicators(trimmed);
+
+    // Direct reasoning prefixes (if without Spanish content)
+    final cotPrefixes = RegExp(
+      r'^(?:We need|The |Provide |Must be|Let\x27?s |Ensure |So |Provide maybe|Let us|We should|In this case|The prediction|Thinking|Thought|Since |Mention |Not given|Draft:?|Output:?|Result:?|Note:?|Plan:?|I will|I should|I need)',
+      caseSensitive: false,
+    );
+    if (cotPrefixes.hasMatch(trimmed) && !hasSpanish) return true;
+
+    // Count English reasoning words vs Spanish indicators
+    final englishWords = RegExp(
+      r'\b(the|we|need|to|produce|advice|short|lines|clear|direct|mention|predicted|prices|relevant|emojis|english|reasoning|must|be|only|final|answer|since|rising|decrease|drop|dropping|increase|better|fill|today|current|not|given|relative|position|meaning|month|high|now|will|go|higher|advise|draft|output|result|is|are|in|for|and|of)\b',
+      caseSensitive: false,
+    );
+    final englishMatches = englishWords.allMatches(trimmed).length;
+
+    if (englishMatches >= 2 && !hasSpanish) return true;
+
+    return false;
+  }
+
   /// Sanitizes model responses by stripping reasoning / Chain-of-Thought (CoT) English metadata.
+  /// If the output is purely English reasoning and cannot be sanitized to valid Spanish advice,
+  /// returns empty string so the caller triggers deterministic Spanish fallback.
   static String _cleanReasoningText(String rawText) {
     String text = rawText.trim();
-    if (text.isEmpty) return text;
+    if (text.isEmpty) return '';
 
-    // 1. Remove <think>...</think> tags if present
-    text = text.replaceAll(RegExp(r'<think>.*?</think>', dotAll: true), '').trim();
+    // 1. Remove complete <think>...</think> or <thought>...</thought> tags
+    text = text.replaceAll(RegExp(r'<think>.*?</think>', dotAll: true, caseSensitive: false), '').trim();
+    text = text.replaceAll(RegExp(r'<thought>.*?</thought>', dotAll: true, caseSensitive: false), '').trim();
+    text = text.replaceAll(RegExp(r'\[THINK\].*?\[/THINK\]', dotAll: true, caseSensitive: false), '').trim();
+    text = text.replaceAll(RegExp(r'\[THOUGHT\].*?\[/THOUGHT\]', dotAll: true, caseSensitive: false), '').trim();
+
+    // 1b. Handle unclosed <think> or <thought> tags (truncated generation)
+    final unclosedThinkIdx = text.toLowerCase().indexOf('<think>');
+    if (unclosedThinkIdx != -1) {
+      if (unclosedThinkIdx < 30) {
+        return '';
+      }
+      text = text.substring(0, unclosedThinkIdx).trim();
+    }
+    final unclosedThoughtIdx = text.toLowerCase().indexOf('<thought>');
+    if (unclosedThoughtIdx != -1) {
+      if (unclosedThoughtIdx < 30) {
+        return '';
+      }
+      text = text.substring(0, unclosedThoughtIdx).trim();
+    }
+
+    if (text.isEmpty) return '';
 
     // 2. Extract quoted Spanish recommendation if the model outputs English CoT like:
-    //    Let's do: "Hoy el diesel está en torno a..." or Respuesta: "..."
-    final quoteMatch = RegExp(
-      r'(?:Let\x27?s do|Respuesta|Consejo|Result|Advice|Output):?\s*["«]([^"»]+)["»]',
+    //    Provide maybe: "Hoy está en su máximo..." or Let's do: "..." or Consejo: "..."
+    // Note: The closing quote might be absent due to max_tokens cutoff!
+    final leadInPattern = RegExp(
+      r'(?:(?:Let\x27?s\s+(?:do|craft|write|say|provide|output|suggest))|(?:Provide\s+maybe)|(?:Respuesta)|(?:Consejo)|(?:Recomendaci[oó]n)|(?:Advice)|(?:Result)|(?:Output)|(?:Draft)|(?:In\s+Spanish)|(?:Final\s+answer))\s*:?\s*["«]([^"»\n]+(?:["»]|$)|[^"»]+(?:["»]|$))',
       caseSensitive: false,
-    ).firstMatch(text);
-
-    if (quoteMatch != null && quoteMatch.group(1) != null) {
-      final extracted = quoteMatch.group(1)!.trim();
-      if (extracted.length > 10) {
-        return extracted;
+    );
+    final leadInMatch = leadInPattern.firstMatch(text);
+    if (leadInMatch != null && leadInMatch.group(1) != null) {
+      String candidate = leadInMatch.group(1)!.trim();
+      if (candidate.endsWith('"') || candidate.endsWith('»')) {
+        candidate = candidate.substring(0, candidate.length - 1).trim();
+      }
+      if (candidate.length > 10 && _containsSpanishIndicators(candidate)) {
+        return candidate;
       }
     }
 
-    // 3. Filter out lines that start with typical English reasoning / CoT prefixes
-    final lines = text.split('\n');
-    final List<String> filteredLines = [];
-    final cotPrefixes = RegExp(
-      r'^(We need|The trend|Provide friendly|Must be|Let\x27?s do|Ensure we|So better|Provide maybe|Let us|We should|In this case|The prediction)',
+    // 2b. Check for any quoted Spanish block following a colon
+    final genericQuotePattern = RegExp(
+      r'[:]\s*["«]([^"»]+)(?:["»]|$)',
       caseSensitive: false,
     );
+    for (final match in genericQuotePattern.allMatches(text)) {
+      String candidate = match.group(1)!.trim();
+      if (candidate.endsWith('"') || candidate.endsWith('»')) {
+        candidate = candidate.substring(0, candidate.length - 1).trim();
+      }
+      if (candidate.length > 10 && _containsSpanishIndicators(candidate)) {
+        return candidate;
+      }
+    }
+
+    // 3. Remove markdown headers like **Thinking Process:** or Thinking Process: ...
+    text = text.replaceAll(RegExp(r'\*?\*?Thinking\s*Process\*?\*?:?', caseSensitive: false), '').trim();
+
+    // 4. Strip lines that are English reasoning
+    final lines = text.split('\n');
+    final List<String> keptLines = [];
+    bool foundSpanish = false;
 
     for (final l in lines) {
       final trimmed = l.trim();
       if (trimmed.isEmpty) continue;
-      if (!cotPrefixes.hasMatch(trimmed)) {
-        filteredLines.add(l);
+
+      if (_isEnglishReasoning(trimmed) && !foundSpanish) {
+        continue;
+      }
+
+      if (_containsSpanishIndicators(trimmed)) {
+        foundSpanish = true;
+      }
+
+      final labelMatch = RegExp(r'^\*?\*?(?:Consejo|Recomendaci[oó]n|Respuesta)\*?\*?:\s*(.+)$', caseSensitive: false).firstMatch(trimmed);
+      if (labelMatch != null && labelMatch.group(1) != null) {
+        keptLines.add(labelMatch.group(1)!.trim());
+        foundSpanish = true;
+        continue;
+      }
+
+      keptLines.add(trimmed);
+    }
+
+    String result = keptLines.join('\n').trim();
+
+    // If result was a single paragraph containing English reasoning followed by Spanish:
+    if (result.isNotEmpty && _isEnglishReasoning(result)) {
+      final spanishStartMatch = RegExp(
+        r'(?:(?:Hoy|El\s+precio|Los\s+precios|Te\s+recomiendo|Recomiendo|Es\s+mejor|Si\s+necesitas|La\s+gasolinera|En\s+esta|📉|📈|⚖️|⛽|🚗)\s+[^\.\n]+.*$)',
+        caseSensitive: false,
+      ).firstMatch(result);
+
+      if (spanishStartMatch != null) {
+        result = spanishStartMatch.group(0)!.trim();
       }
     }
 
-    String result = filteredLines.join('\n').trim();
-
-    // If the entire result is wrapped in quotes, unwrap them
+    // Strip wrapping quotes if the whole text is in quotes
     if (result.startsWith('"') && result.endsWith('"') && result.length > 2) {
       result = result.substring(1, result.length - 1).trim();
     } else if (result.startsWith('«') && result.endsWith('»') && result.length > 2) {
       result = result.substring(1, result.length - 1).trim();
     }
 
-    return result.isNotEmpty ? result : rawText.trim();
+    // 5. Strict validation: If the result is still reasoning or has NO Spanish indicators,
+    // NEVER return rawText. Return empty string so caller uses deterministic fallback.
+    if (result.isEmpty || _isEnglishReasoning(result) || !_containsSpanishIndicators(result)) {
+      return '';
+    }
+
+    return result;
   }
 
   static const List<String> _topResponseSpeedModels = [
-    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
     'nvidia/nemotron-3-super-120b-a12b',
-    'z-ai/glm-5.2',
-    'openai/gpt-oss-120b',
-    'minimaxai/minimax-m3',
+    'openai/gpt-oss-20b',
+    'nvidia/nemotron-3.5-lightning-30b-a3b',
+    'z-ai/glm-5.3-flash',
     'google/gemma-4-31b-it',
-    'meta/llama-3.2-90b-vision-instruct',
     'meta/llama-3.3-70b-instruct',
+    'meta/llama-3.2-90b-vision-instruct',
   ];
 
   /// Fetches model names from NIMStats history.db, cached hourly in SharedPreferences.
@@ -1134,7 +1274,10 @@ class AiCopilotService {
           cachedModelsJson != null &&
           cachedModelsJson.isNotEmpty) {
         final List<dynamic> list = jsonDecode(cachedModelsJson);
-        final List<String> cachedList = list.cast<String>();
+        final List<String> cachedList = list
+            .cast<String>()
+            .where((m) => !_isReasoningModel(m))
+            .toList();
         if (cachedList.isNotEmpty) {
           if (kDebugMode) {
             debugPrint(
@@ -1156,12 +1299,15 @@ class AiCopilotService {
 
       if (response.statusCode == 200) {
         final List<String> parsedModels =
-            _parseFastestModelsFromSqlite(response.bodyBytes);
+            _parseFastestModelsFromSqlite(response.bodyBytes)
+                .where((m) => !_isReasoningModel(m))
+                .toList();
 
         final List<String> orderedModels = [];
 
         // 1. Order models according to response-speed benchmark rank
         for (final bm in _topResponseSpeedModels) {
+          if (_isReasoningModel(bm)) continue;
           final match = parsedModels.firstWhere(
             (m) => m == bm || m.endsWith(bm) || bm.endsWith(m),
             orElse: () => '',
@@ -1171,15 +1317,19 @@ class AiCopilotService {
           }
         }
 
-        // 2. Add remaining parsed models
+        // 2. Add remaining parsed models (excluding reasoning models)
         for (final m in parsedModels) {
-          if (!orderedModels.contains(m)) {
+          if (!_isReasoningModel(m) && !orderedModels.contains(m)) {
             orderedModels.add(m);
           }
         }
 
         final List<String> finalModels =
-            orderedModels.isNotEmpty ? orderedModels : List.from(_topResponseSpeedModels);
+            orderedModels.isNotEmpty
+                ? orderedModels
+                : _topResponseSpeedModels
+                    .where((m) => !_isReasoningModel(m))
+                    .toList();
 
         if (finalModels.isNotEmpty) {
           if (kDebugMode) {
@@ -1201,7 +1351,7 @@ class AiCopilotService {
       }
     }
 
-    return List.from(_topResponseSpeedModels);
+    return _topResponseSpeedModels.where((m) => !_isReasoningModel(m)).toList();
   }
 
 
@@ -1222,7 +1372,7 @@ class AiCopilotService {
         '- Coste del desvío: ${analysis.detourCost.toStringAsFixed(2)} €\n'
         '- Ahorro neto: ${analysis.netSavings.toStringAsFixed(2)} €\n'
         '- ¿Rentable?: ${analysis.isProfitable ? "Sí" : "No"}\n\n'
-        'Redacta el consejo basándote estrictamente en estos datos.';
+        'Devuelve ÚNICAMENTE el consejo final en español (sin preámbulo ni razonamiento):';
   }
 
   String _buildMultiStopUserPrompt({required RefuelStrategy strategy}) {
@@ -1509,7 +1659,9 @@ List<String> _parseFastestModelsFromSqlite(Uint8List bytes) {
   final List<String> result = [];
   for (final run in runs) {
     final mName = models[run.fastestModelId];
-    if (mName != null && !result.contains(mName)) {
+    if (mName != null &&
+        !result.contains(mName) &&
+        !AiCopilotService._isReasoningModel(mName)) {
       result.add(mName);
     }
   }
