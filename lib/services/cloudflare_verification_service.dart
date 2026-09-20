@@ -15,10 +15,12 @@ class CloudflareVerificationService {
   static const String _tokenPrefKey = 'cf_bot_verification_token';
   static const String _tokenTimePrefKey = 'cf_bot_verification_token_time';
 
-  /// Retrieves a valid Cloudflare verification token for Web clients.
+  /// Retrieves a valid verification token.
+  /// Used for Web clients and as a fallback on mobile platforms
+  /// when Play Integrity is unavailable or fails.
   /// Caches the token for 1 hour before refreshing.
-  Future<String?> getCloudflareToken() async {
-    if (!kIsWeb) return null;
+  Future<String?> getCloudflareToken({bool forceWebOnly = false}) async {
+    if (forceWebOnly && !kIsWeb) return null;
 
     try {
       final prefs = await SharedPreferences.getInstance();

@@ -225,6 +225,14 @@ class PriceHistoryService {
     }
   }
 
+  Future<void> _clearCachedPlayIntegrityToken() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('play_integrity_token');
+      await prefs.remove('play_integrity_token_time');
+    } catch (_) {}
+  }
+
   // ── API fetch (MessagePack with JSON fallback) ────────────────────────────
 
   Future<List<HistoricalPriceEntry>> _fetchFromApi(
@@ -239,6 +247,10 @@ class PriceHistoryService {
       cloudflareToken = await CloudflareVerificationService().getCloudflareToken();
     } else if (isLongInterval) {
       integrityToken = await _getPlayIntegrityToken();
+      // If Play Integrity is unavailable or fails, use fallback verification token
+      if (integrityToken == null || integrityToken.isEmpty) {
+        cloudflareToken = await CloudflareVerificationService().getCloudflareToken();
+      }
     }
 
     final queryParams = <String, String>{
@@ -248,7 +260,7 @@ class PriceHistoryService {
     if (_appToken.isNotEmpty) {
       queryParams['token'] = _appToken;
     }
-    if (kIsWeb && cloudflareToken != null && cloudflareToken.isNotEmpty) {
+    if (cloudflareToken != null && cloudflareToken.isNotEmpty) {
       queryParams['cf_token'] = cloudflareToken;
     }
 
@@ -269,6 +281,8 @@ class PriceHistoryService {
           if (_appToken.isNotEmpty) 'X-App-Token': _appToken,
           if (integrityToken != null && integrityToken.isNotEmpty)
             'X-Play-Integrity': integrityToken,
+          if (cloudflareToken != null && cloudflareToken.isNotEmpty)
+            'X-Cloudflare-Token': cloudflareToken,
         };
       }
 
@@ -281,6 +295,10 @@ class PriceHistoryService {
           debugPrint(
             '[PriceHistoryService] HTTP ${response.statusCode} → $uri',
           );
+        }
+        if (response.statusCode == 403 && integrityToken != null) {
+          // Invalidate cached integrity token so future requests do not re-send a rejected token
+          await _clearCachedPlayIntegrityToken();
         }
         return [];
       }
