@@ -71,8 +71,9 @@ class CommunityPriceService {
         return 'ios_${fastHash(rawId)}';
       }
     } catch (e) {
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('[CommunityPriceService] Device info error: $e');
+      }
     }
 
     final prefs = await SharedPreferences.getInstance();
@@ -277,8 +278,9 @@ class CommunityPriceService {
       );
       rethrow;
     } catch (e) {
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('[CommunityPriceService] Report sync error: $e');
+      }
       AnalyticsService.logCommunityPriceError(
         action: 'report',
         errorType: CommunityPriceErrorType.generic.name,
@@ -449,8 +451,9 @@ class CommunityPriceService {
         return entities;
       }
     } catch (e) {
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('[CommunityPriceService] syncVerifiedPrices error: $e');
+      }
     }
     return [];
   }
