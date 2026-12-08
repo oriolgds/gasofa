@@ -41,7 +41,7 @@ class AppColors {
 
 class ApiConstants {
   static const baseUrl =
-      'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
+      'https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes';
   static const allStations = '/EstacionesTerrestres/';
   static const stationsByProvince = '/EstacionesTerrestres/FiltroProvincia/';
   static const fuelTypes = '/Listados/ProductosPetroliferos/';

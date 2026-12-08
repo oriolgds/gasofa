@@ -8,6 +8,14 @@ import '../models/gas_station.dart';
 import '../models/discount_plan.dart';
 import 'package:flutter/foundation.dart';
 
+/// Headers used when calling the MINETUR API.
+/// Some government endpoints block requests that lack a proper User-Agent.
+const Map<String, String> _mineturHeaders = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+  'Accept': 'application/json, text/plain, */*',
+  'Accept-Language': 'es-ES,es;q=0.9',
+};
+
 class ApiService {
   static final ApiService _instance = ApiService._internal();
   factory ApiService() => _instance;
@@ -17,6 +25,7 @@ class ApiService {
   Future<List<GasStation>> fetchAllStations() async {
     final response = await http.get(
       Uri.parse('${ApiConstants.baseUrl}${ApiConstants.allStations}'),
+      headers: _mineturHeaders,
     );
 
     if (response.statusCode == 200) {
@@ -38,6 +47,7 @@ class ApiService {
           Uri.parse(
             '${ApiConstants.baseUrl}${ApiConstants.stationsByProvince}$provinceCode',
           ),
+          headers: _mineturHeaders,
         );
 
         if (response.statusCode == 200) {
@@ -64,6 +74,7 @@ class ApiService {
   Future<List<Province>> fetchProvinces() async {
     final response = await http.get(
       Uri.parse('${ApiConstants.baseUrl}${ApiConstants.provinces}'),
+      headers: _mineturHeaders,
     );
 
     if (response.statusCode == 200) {

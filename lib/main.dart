@@ -138,7 +138,8 @@ class GlobalHttpOverrides extends HttpOverrides {
       ..badCertificateCallback = (X509Certificate cert, String host, int port) {
         // Whitelist Spanish government domains that often have root CA issues in Flutter
         return host == 'geoportalgasolineras.es' ||
-            host.contains('minetur.gob.es');
+            host.contains('minetur.gob.es') ||
+            host.contains('serviciosmin.gob.es');
       };
   }
 }
