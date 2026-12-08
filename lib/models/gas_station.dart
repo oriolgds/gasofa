@@ -90,7 +90,8 @@ class GasStation {
   double? getPrice(FuelType fuelType) => prices[fuelType];
 
   /// Get official price for a specific fuel type (unaffected by community overrides)
-  double? getOfficialPrice(FuelType fuelType) => officialPrices[fuelType] ?? prices[fuelType];
+  double? getOfficialPrice(FuelType fuelType) =>
+      officialPrices[fuelType] ?? prices[fuelType];
 
   /// Check if station has price for a specific fuel type
   bool hasPrice(FuelType fuelType) => prices[fuelType] != null;

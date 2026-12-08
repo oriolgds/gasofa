@@ -36,7 +36,11 @@ class UserDiscount {
     this.colorIndex,
     int id = 0,
   }) {
-    this.id = id != 0 ? id : fastHash('${title}_${amount}_${brandId}_${DateTime.now().microsecondsSinceEpoch}');
+    this.id = id != 0
+        ? id
+        : fastHash(
+            '${title}_${amount}_${brandId}_${DateTime.now().microsecondsSinceEpoch}',
+          );
   }
 }
 

@@ -6,7 +6,7 @@
 /// 3. Displays the full Markdown analysis via [AnimatedSwitcher].
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:provider/provider.dart';
 import '../models/gas_station.dart';

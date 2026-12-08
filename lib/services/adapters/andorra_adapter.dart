@@ -28,13 +28,15 @@ class AndorraAdapter implements FuelApiAdapter {
   @override
   Future<List<GasStation>> fetchAllStations() async {
     try {
-      final uri = Uri.parse(_queryUrl).replace(queryParameters: {
-        'where': '1=1',
-        'outFields':
-            'idIPE,NOM,Marca_importador,Parroquia,idProducte,Tipus_carburant,PREU,DataInici',
-        'outSR': '4326',
-        'f': 'json',
-      });
+      final uri = Uri.parse(_queryUrl).replace(
+        queryParameters: {
+          'where': '1=1',
+          'outFields':
+              'idIPE,NOM,Marca_importador,Parroquia,idProducte,Tipus_carburant,PREU,DataInici',
+          'outSR': '4326',
+          'f': 'json',
+        },
+      );
 
       final response = await http
           .get(uri, headers: _headers)
@@ -44,8 +46,8 @@ class AndorraAdapter implements FuelApiAdapter {
         throw Exception('Andorra API HTTP error: ${response.statusCode}');
       }
 
-      final data = json.decode(utf8.decode(response.bodyBytes))
-          as Map<String, dynamic>;
+      final data =
+          json.decode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       final stations = parseFeatureServerJson(data);
 
       if (kDebugMode) {
@@ -73,7 +75,9 @@ class AndorraAdapter implements FuelApiAdapter {
         }
       } catch (cacheErr) {
         if (kDebugMode) {
-          debugPrint('AndorraAdapter: Error reading from cache fallback: $cacheErr');
+          debugPrint(
+            'AndorraAdapter: Error reading from cache fallback: $cacheErr',
+          );
         }
       }
 
@@ -97,7 +101,9 @@ class AndorraAdapter implements FuelApiAdapter {
 
       final idIpeRaw = attrs['idIPE'];
       if (idIpeRaw == null) continue;
-      final idIPE = idIpeRaw is int ? idIpeRaw : int.tryParse(idIpeRaw.toString());
+      final idIPE = idIpeRaw is int
+          ? idIpeRaw
+          : int.tryParse(idIpeRaw.toString());
       if (idIPE == null) continue;
 
       // Centroid coordinates from polygon geometry rings
@@ -133,7 +139,8 @@ class AndorraAdapter implements FuelApiAdapter {
 
       final rawName = attrs['NOM']?.toString().trim() ?? 'Estació $idIPE';
       final brand = attrs['Marca_importador']?.toString().trim() ?? '';
-      final name = (brand.isNotEmpty &&
+      final name =
+          (brand.isNotEmpty &&
               !rawName.toUpperCase().contains(brand.toUpperCase()))
           ? '$brand $rawName'
           : rawName;

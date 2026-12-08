@@ -62,8 +62,7 @@ class AiCopilotService {
 
   static String get _endpoint {
     final apiKey =
-        dotenv.env['NVIDIA_NIM'] ??
-        const String.fromEnvironment('NVIDIA_NIM');
+        dotenv.env['NVIDIA_NIM'] ?? const String.fromEnvironment('NVIDIA_NIM');
     if (!kIsWeb && apiKey.isNotEmpty) {
       return 'https://integrate.api.nvidia.com/v1/chat/completions';
     }
@@ -879,11 +878,8 @@ class AiCopilotService {
     required int maxTokens,
   }) async* {
     final apiKey =
-        dotenv.env['NVIDIA_NIM'] ??
-        const String.fromEnvironment('NVIDIA_NIM');
-    final headers = <String, String>{
-      'Content-Type': 'application/json',
-    };
+        dotenv.env['NVIDIA_NIM'] ?? const String.fromEnvironment('NVIDIA_NIM');
+    final headers = <String, String>{'Content-Type': 'application/json'};
     if (apiKey.isNotEmpty) {
       headers['Authorization'] = 'Bearer $apiKey';
     }
@@ -904,32 +900,36 @@ class AiCopilotService {
     }
 
     if (kDebugMode) {
-      debugPrint('[AiCopilot] Stagger-racing top ${topModels.length} models: $topModels');
+      debugPrint(
+        '[AiCopilot] Stagger-racing top ${topModels.length} models: $topModels',
+      );
     }
 
     final completer = Completer<String>();
 
     void launchModel(String model) {
       _callSingleModel(
-        model: model,
-        headers: headers,
-        systemPrompt: systemPrompt,
-        userPrompt: userPrompt,
-        maxTokens: maxTokens,
-      ).then((result) {
-        if (result != null && result.isNotEmpty && !completer.isCompleted) {
-          if (kDebugMode) {
-            debugPrint(
-              '[AiCopilot] Fastest response received from model: $model!',
-            );
-          }
-          completer.complete(result);
-        }
-      }).catchError((e) {
-        if (kDebugMode) {
-          debugPrint('[AiCopilot] Error from model $model: $e');
-        }
-      });
+            model: model,
+            headers: headers,
+            systemPrompt: systemPrompt,
+            userPrompt: userPrompt,
+            maxTokens: maxTokens,
+          )
+          .then((result) {
+            if (result != null && result.isNotEmpty && !completer.isCompleted) {
+              if (kDebugMode) {
+                debugPrint(
+                  '[AiCopilot] Fastest response received from model: $model!',
+                );
+              }
+              completer.complete(result);
+            }
+          })
+          .catchError((e) {
+            if (kDebugMode) {
+              debugPrint('[AiCopilot] Error from model $model: $e');
+            }
+          });
     }
 
     // 2. Staggered launches: launch next model after 8s if previous hasn't responded, without cancelling previous calls
@@ -941,8 +941,10 @@ class AiCopilotService {
 
       if (i < topModels.length - 1) {
         // Wait up to 8 seconds for any active model to complete
-        final resInTime = await completer.future
-            .timeout(const Duration(seconds: 8), onTimeout: () => '');
+        final resInTime = await completer.future.timeout(
+          const Duration(seconds: 8),
+          onTimeout: () => '',
+        );
         if (resInTime.isNotEmpty || completer.isCompleted) {
           break;
         }
@@ -956,8 +958,9 @@ class AiCopilotService {
 
     // 3. Wait for the fastest response to arrive
     try {
-      final String finalResult = await completer.future
-          .timeout(const Duration(seconds: 15));
+      final String finalResult = await completer.future.timeout(
+        const Duration(seconds: 15),
+      );
       if (finalResult.isNotEmpty) {
         yield finalResult;
       }
@@ -1031,20 +1034,22 @@ class AiCopilotService {
       }
 
       // 2. Fallback to standard non-streaming POST
-      final res = await http.post(
-        Uri.parse(_endpoint),
-        headers: headers,
-        body: jsonEncode({
-          'model': model,
-          'messages': [
-            {'role': 'system', 'content': systemPrompt},
-            {'role': 'user', 'content': userPrompt},
-          ],
-          'max_tokens': maxTokens,
-          'temperature': 0.6,
-          'stream': false,
-        }),
-      ).timeout(const Duration(seconds: 12));
+      final res = await http
+          .post(
+            Uri.parse(_endpoint),
+            headers: headers,
+            body: jsonEncode({
+              'model': model,
+              'messages': [
+                {'role': 'system', 'content': systemPrompt},
+                {'role': 'user', 'content': userPrompt},
+              ],
+              'max_tokens': maxTokens,
+              'temperature': 0.6,
+              'stream': false,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
 
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
@@ -1133,10 +1138,34 @@ class AiCopilotService {
     if (text.isEmpty) return '';
 
     // 1. Remove complete <think>...</think> or <thought>...</thought> tags
-    text = text.replaceAll(RegExp(r'<think>.*?</think>', dotAll: true, caseSensitive: false), '').trim();
-    text = text.replaceAll(RegExp(r'<thought>.*?</thought>', dotAll: true, caseSensitive: false), '').trim();
-    text = text.replaceAll(RegExp(r'\[THINK\].*?\[/THINK\]', dotAll: true, caseSensitive: false), '').trim();
-    text = text.replaceAll(RegExp(r'\[THOUGHT\].*?\[/THOUGHT\]', dotAll: true, caseSensitive: false), '').trim();
+    text = text
+        .replaceAll(
+          RegExp(r'<think>.*?</think>', dotAll: true, caseSensitive: false),
+          '',
+        )
+        .trim();
+    text = text
+        .replaceAll(
+          RegExp(r'<thought>.*?</thought>', dotAll: true, caseSensitive: false),
+          '',
+        )
+        .trim();
+    text = text
+        .replaceAll(
+          RegExp(r'\[THINK\].*?\[/THINK\]', dotAll: true, caseSensitive: false),
+          '',
+        )
+        .trim();
+    text = text
+        .replaceAll(
+          RegExp(
+            r'\[THOUGHT\].*?\[/THOUGHT\]',
+            dotAll: true,
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .trim();
 
     // 1b. Handle unclosed <think> or <thought> tags (truncated generation)
     final unclosedThinkIdx = text.toLowerCase().indexOf('<think>');
@@ -1190,7 +1219,12 @@ class AiCopilotService {
     }
 
     // 3. Remove markdown headers like **Thinking Process:** or Thinking Process: ...
-    text = text.replaceAll(RegExp(r'\*?\*?Thinking\s*Process\*?\*?:?', caseSensitive: false), '').trim();
+    text = text
+        .replaceAll(
+          RegExp(r'\*?\*?Thinking\s*Process\*?\*?:?', caseSensitive: false),
+          '',
+        )
+        .trim();
 
     // 4. Strip lines that are English reasoning
     final lines = text.split('\n');
@@ -1209,7 +1243,10 @@ class AiCopilotService {
         foundSpanish = true;
       }
 
-      final labelMatch = RegExp(r'^\*?\*?(?:Consejo|Recomendaci[oó]n|Respuesta)\*?\*?:\s*(.+)$', caseSensitive: false).firstMatch(trimmed);
+      final labelMatch = RegExp(
+        r'^\*?\*?(?:Consejo|Recomendaci[oó]n|Respuesta)\*?\*?:\s*(.+)$',
+        caseSensitive: false,
+      ).firstMatch(trimmed);
       if (labelMatch != null && labelMatch.group(1) != null) {
         keptLines.add(labelMatch.group(1)!.trim());
         foundSpanish = true;
@@ -1236,13 +1273,17 @@ class AiCopilotService {
     // Strip wrapping quotes if the whole text is in quotes
     if (result.startsWith('"') && result.endsWith('"') && result.length > 2) {
       result = result.substring(1, result.length - 1).trim();
-    } else if (result.startsWith('«') && result.endsWith('»') && result.length > 2) {
+    } else if (result.startsWith('«') &&
+        result.endsWith('»') &&
+        result.length > 2) {
       result = result.substring(1, result.length - 1).trim();
     }
 
     // 5. Strict validation: If the result is still reasoning or has NO Spanish indicators,
     // NEVER return rawText. Return empty string so caller uses deterministic fallback.
-    if (result.isEmpty || _isEnglishReasoning(result) || !_containsSpanishIndicators(result)) {
+    if (result.isEmpty ||
+        _isEnglishReasoning(result) ||
+        !_containsSpanishIndicators(result)) {
       return '';
     }
 
@@ -1290,7 +1331,9 @@ class AiCopilotService {
 
       // Hourly cache miss or expired: fetch history.db over HTTP (timeout 15s)
       if (kDebugMode) {
-        debugPrint('[AiCopilot] Fetching NIMStats history.db for hour $hourKey...');
+        debugPrint(
+          '[AiCopilot] Fetching NIMStats history.db for hour $hourKey...',
+        );
       }
 
       final response = await http
@@ -1298,10 +1341,9 @@ class AiCopilotService {
           .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
-        final List<String> parsedModels =
-            _parseFastestModelsFromSqlite(response.bodyBytes)
-                .where((m) => !_isReasoningModel(m))
-                .toList();
+        final List<String> parsedModels = _parseFastestModelsFromSqlite(
+          response.bodyBytes,
+        ).where((m) => !_isReasoningModel(m)).toList();
 
         final List<String> orderedModels = [];
 
@@ -1324,12 +1366,11 @@ class AiCopilotService {
           }
         }
 
-        final List<String> finalModels =
-            orderedModels.isNotEmpty
-                ? orderedModels
-                : _topResponseSpeedModels
-                    .where((m) => !_isReasoningModel(m))
-                    .toList();
+        final List<String> finalModels = orderedModels.isNotEmpty
+            ? orderedModels
+            : _topResponseSpeedModels
+                  .where((m) => !_isReasoningModel(m))
+                  .toList();
 
         if (finalModels.isNotEmpty) {
           if (kDebugMode) {
@@ -1347,14 +1388,14 @@ class AiCopilotService {
       }
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[AiCopilot] Failed to fetch/parse history.db: $e. Falling back to response speed benchmark list...');
+        debugPrint(
+          '[AiCopilot] Failed to fetch/parse history.db: $e. Falling back to response speed benchmark list...',
+        );
       }
     }
 
     return _topResponseSpeedModels.where((m) => !_isReasoningModel(m)).toList();
   }
-
-
 
   /// Builds the user prompt with all pre-computed data.
   String _buildUserPrompt({
@@ -1641,12 +1682,14 @@ List<String> _parseFastestModelsFromSqlite(Uint8List bytes) {
                 (rec.values[1] as String).contains('T') &&
                 rec.values[3] is int &&
                 rec.values[4] is int) {
-              runs.add(_NimRunRecord(
-                runId: rec.rowId,
-                timestamp: rec.values[1] as String,
-                fastestModelId: rec.values[3] as int,
-                fastestTime: rec.values[4] as int,
-              ));
+              runs.add(
+                _NimRunRecord(
+                  runId: rec.rowId,
+                  timestamp: rec.values[1] as String,
+                  fastestModelId: rec.values[3] as int,
+                  fastestTime: rec.values[4] as int,
+                ),
+              );
             }
           }
         } catch (_) {}

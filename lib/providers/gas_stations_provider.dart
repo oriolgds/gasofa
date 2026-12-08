@@ -267,7 +267,9 @@ class GasStationsProvider extends ChangeNotifier {
   /// Syncs verified community prices once from backend and applies them to all station models.
   Future<void> _syncAndApplyCommunityPrices() async {
     try {
-      await CommunityPriceService().syncVerifiedPrices(country: _selectedCountry.code);
+      await CommunityPriceService().syncVerifiedPrices(
+        country: _selectedCountry.code,
+      );
       await _applyVerifiedCommunityPrices();
     } catch (e, stack) {
       _logError('Error syncing community prices', e, stack);
@@ -277,7 +279,8 @@ class GasStationsProvider extends ChangeNotifier {
   /// Applies active verified community prices stored in Isar to in-memory station models.
   Future<void> _applyVerifiedCommunityPrices() async {
     try {
-      final verifiedMap = await _databaseService.getVerifiedCommunityPricesMap();
+      final verifiedMap = await _databaseService
+          .getVerifiedCommunityPricesMap();
       if (verifiedMap.isEmpty) return;
 
       bool updatedAny = false;
@@ -302,7 +305,9 @@ class GasStationsProvider extends ChangeNotifier {
         if (_selectedCountry.usesRegionalLoading) {
           await _updateListStationsAndSort();
         } else {
-          _listStations = _stations.where((s) => s.country == _selectedCountry).toList();
+          _listStations = _stations
+              .where((s) => s.country == _selectedCountry)
+              .toList();
           await _sortListStationsAsync();
         }
         notifyListeners();
@@ -697,36 +702,39 @@ class GasStationsProvider extends ChangeNotifier {
         ? _searchQuery.toLowerCase()
         : '';
 
-    _allFilteredStationsCache = sourceList.where((s) {
-      if (!s.hasPrice(_selectedFuelType)) return false;
+    _allFilteredStationsCache = sourceList
+        .where((s) {
+          if (!s.hasPrice(_selectedFuelType)) return false;
 
-      final price = s.getPrice(_selectedFuelType);
-      if (_minPriceFilter != null &&
-          price != null &&
-          price < _minPriceFilter!) {
-        return false;
-      }
-      if (_maxPriceFilter != null &&
-          price != null &&
-          price > _maxPriceFilter!) {
-        return false;
-      }
+          final price = s.getPrice(_selectedFuelType);
+          if (_minPriceFilter != null &&
+              price != null &&
+              price < _minPriceFilter!) {
+            return false;
+          }
+          if (_maxPriceFilter != null &&
+              price != null &&
+              price > _maxPriceFilter!) {
+            return false;
+          }
 
-      if (_selectedBrands.isNotEmpty && !_selectedBrands.contains(s.brand)) {
-        return false;
-      }
+          if (_selectedBrands.isNotEmpty &&
+              !_selectedBrands.contains(s.brand)) {
+            return false;
+          }
 
-      if (_hideCooperatives && s.isCooperative) {
-        return false;
-      }
+          if (_hideCooperatives && s.isCooperative) {
+            return false;
+          }
 
-      if (_isOpen24h && !s.isOpen24H) {
-        return false;
-      }
+          if (_isOpen24h && !s.isOpen24H) {
+            return false;
+          }
 
-      if (!hasSearchQuery) return true;
-      return s.searchName.contains(lowerSearchQuery);
-    }).toList(growable: false);
+          if (!hasSearchQuery) return true;
+          return s.searchName.contains(lowerSearchQuery);
+        })
+        .toList(growable: false);
 
     return _allFilteredStationsCache!;
   }
@@ -1140,11 +1148,11 @@ class GasStationsProvider extends ChangeNotifier {
               if (neighbor == Country.spain) {
                 final borderProvinces = _provinceLookupService
                     .getBorderProvincesWithinRadius(
-                  position.latitude,
-                  position.longitude,
-                  borderRadiusKm,
-                  _selectedCountry,
-                );
+                      position.latitude,
+                      position.longitude,
+                      borderRadiusKm,
+                      _selectedCountry,
+                    );
                 if (borderProvinces.any(
                   (code) => !_sessionNetworkFetchedProvinces.contains(code),
                 )) {
@@ -1256,8 +1264,6 @@ class GasStationsProvider extends ChangeNotifier {
           }
           _listVisibleProvinceNames = Set.from(_visibleProvinceNames);
 
-
-
           // Eagerly populate _stations from local DB for these nearby provinces if missing
           try {
             final cachedEntities = await _databaseService.getStationsInBounds(
@@ -1269,10 +1275,12 @@ class GasStationsProvider extends ChangeNotifier {
             if (cachedEntities.isNotEmpty) {
               final currentIds = _stations.map((s) => s.id).toSet();
               final newStations = cachedEntities
-                  .where((e) =>
-                      !currentIds.contains(e.ideess) &&
-                      e.latitude.isFinite &&
-                      e.longitude.isFinite)
+                  .where(
+                    (e) =>
+                        !currentIds.contains(e.ideess) &&
+                        e.latitude.isFinite &&
+                        e.longitude.isFinite,
+                  )
                   .map((e) => e.toGasStation())
                   .toList();
               if (newStations.isNotEmpty) {
@@ -1701,11 +1709,11 @@ class GasStationsProvider extends ChangeNotifier {
         // Primary country is France, Portugal, or Andorra, and Spain is nearby
         final borderProvinces = _provinceLookupService
             .getBorderProvincesWithinRadius(
-          lat,
-          lng,
-          borderRadiusKm,
-          primaryCountry,
-        );
+              lat,
+              lng,
+              borderRadiusKm,
+              primaryCountry,
+            );
         if (borderProvinces.isNotEmpty) {
           borderTasks.add(() async {
             // 1. Eagerly load from local Isar DB if available
@@ -1717,10 +1725,12 @@ class GasStationsProvider extends ChangeNotifier {
                 lng + 1.0,
               );
               final spanishInBounds = cached
-                  .where((e) =>
-                      e.countryCode == 'ES' &&
-                      e.latitude.isFinite &&
-                      e.longitude.isFinite)
+                  .where(
+                    (e) =>
+                        e.countryCode == 'ES' &&
+                        e.latitude.isFinite &&
+                        e.longitude.isFinite,
+                  )
                   .map((e) => e.toGasStation())
                   .toList();
               if (spanishInBounds.isNotEmpty) {
@@ -1777,15 +1787,17 @@ class GasStationsProvider extends ChangeNotifier {
           borderTasks.add(() async {
             // 1. Eagerly load from local Isar DB if available
             try {
-              final cachedEntities =
-                  await _databaseService.getStationsByCountry(neighbor.code);
+              final cachedEntities = await _databaseService
+                  .getStationsByCountry(neighbor.code);
               if (cachedEntities.isNotEmpty) {
                 final currentIds = _stations.map((s) => s.id).toSet();
                 final newOnes = cachedEntities
-                    .where((e) =>
-                        !currentIds.contains(e.ideess) &&
-                        e.latitude.isFinite &&
-                        e.longitude.isFinite)
+                    .where(
+                      (e) =>
+                          !currentIds.contains(e.ideess) &&
+                          e.latitude.isFinite &&
+                          e.longitude.isFinite,
+                    )
                     .map((e) => e.toGasStation())
                     .toList();
                 if (newOnes.isNotEmpty) {
@@ -2104,8 +2116,7 @@ class GasStationsProvider extends ChangeNotifier {
             (code) => !_sessionNetworkFetchedProvinces.contains(code),
           );
 
-          if (needsFetch ||
-              !nearbyProvinceCodes.contains(realProvinceCode)) {
+          if (needsFetch || !nearbyProvinceCodes.contains(realProvinceCode)) {
             nearbyProvinceCodes = realNearby;
             _loadingState = _stations.isEmpty
                 ? LoadingState.loading
@@ -2372,7 +2383,8 @@ class GasStationsProvider extends ChangeNotifier {
       }
 
       // 1. Direct province code check
-      final sCode = _provinceLookupService.getProvinceCodeFromName(s.province) ??
+      final sCode =
+          _provinceLookupService.getProvinceCodeFromName(s.province) ??
           _provinceLookupService.getProvinceCodeFromCoordinates(
             s.latitude,
             s.longitude,
@@ -2384,7 +2396,9 @@ class GasStationsProvider extends ChangeNotifier {
 
       // 2. Name check (exact or normalized)
       if (_listVisibleProvinceNames.contains(s.province)) return true;
-      final normSProvince = ProvinceLookupService.normalizeProvinceName(s.province);
+      final normSProvince = ProvinceLookupService.normalizeProvinceName(
+        s.province,
+      );
       if (visibleNormNames.contains(normSProvince)) return true;
 
       return false;
@@ -2674,9 +2688,11 @@ class GasStationsProvider extends ChangeNotifier {
       }
       // If there are more than maxMapMarkers in dense cities, keep the cheapest
       inBoundsStations.sort((a, b) {
-        final pa = _cachedDiscountedPrices[a.id] ??
+        final pa =
+            _cachedDiscountedPrices[a.id] ??
             (a.getPrice(_selectedFuelType) ?? double.infinity);
-        final pb = _cachedDiscountedPrices[b.id] ??
+        final pb =
+            _cachedDiscountedPrices[b.id] ??
             (b.getPrice(_selectedFuelType) ?? double.infinity);
         return pa.compareTo(pb);
       });
@@ -2745,9 +2761,11 @@ class GasStationsProvider extends ChangeNotifier {
     // Safety hard cap on the clustered result
     if (result.length > maxMapMarkers) {
       result.sort((a, b) {
-        final pa = _cachedDiscountedPrices[a.id] ??
+        final pa =
+            _cachedDiscountedPrices[a.id] ??
             (a.getPrice(_selectedFuelType) ?? double.infinity);
-        final pb = _cachedDiscountedPrices[b.id] ??
+        final pb =
+            _cachedDiscountedPrices[b.id] ??
             (b.getPrice(_selectedFuelType) ?? double.infinity);
         return pa.compareTo(pb);
       });

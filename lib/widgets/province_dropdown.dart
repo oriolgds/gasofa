@@ -1,7 +1,7 @@
 /// Province dropdown selector widget
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../config/constants.dart';
 import 'package:easy_localization/easy_localization.dart';
 

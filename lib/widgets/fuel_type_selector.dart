@@ -1,7 +1,7 @@
 /// Fuel type selector widget with chips
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/fuel_type.dart';
 import '../models/country.dart';
 

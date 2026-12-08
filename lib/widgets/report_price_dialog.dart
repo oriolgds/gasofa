@@ -1,7 +1,7 @@
 /// Bottom sheet modal to allow users to report an incorrect fuel price.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
@@ -39,8 +39,12 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
   void initState() {
     super.initState();
     // Default to first available fuel type or gasolina95
-    final available = FuelType.values.where((f) => widget.station.hasPrice(f)).toList();
-    _selectedFuelType = available.isNotEmpty ? available.first : FuelType.gasolina95;
+    final available = FuelType.values
+        .where((f) => widget.station.hasPrice(f))
+        .toList();
+    _selectedFuelType = available.isNotEmpty
+        ? available.first
+        : FuelType.gasolina95;
     _updateDefaultPrice();
   }
 
@@ -92,8 +96,10 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
           _isSubmitting = false;
         });
         final msgKey = switch (e.type) {
-          CommunityPriceErrorType.dailyLimitExceeded => 'community_error_daily_limit',
-          CommunityPriceErrorType.alreadyVoted => 'community_error_already_voted',
+          CommunityPriceErrorType.dailyLimitExceeded =>
+            'community_error_daily_limit',
+          CommunityPriceErrorType.alreadyVoted =>
+            'community_error_already_voted',
           CommunityPriceErrorType.generic => 'community_error_generic',
         };
         ScaffoldMessenger.of(context).showSnackBar(
@@ -200,12 +206,16 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
                 initialValue: _selectedFuelType,
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
+                  fillColor: theme.colorScheme.surfaceContainerHighest
+                      .withAlpha(120),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                 ),
                 items: FuelType.values.map((fuel) {
                   return DropdownMenuItem<FuelType>(
@@ -236,18 +246,24 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
               const SizedBox(height: 8),
               TextField(
                 controller: _priceController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   hintText: 'Ej. 1.459',
                   filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
+                  fillColor: theme.colorScheme.surfaceContainerHighest
+                      .withAlpha(120),
                   suffixText: widget.station.country.priceUnit,
                   errorText: _errorMessage,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -258,7 +274,9 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primaryContainer.withAlpha(60),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: theme.colorScheme.primary.withAlpha(60)),
+                  border: Border.all(
+                    color: theme.colorScheme.primary.withAlpha(60),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -293,10 +311,15 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Icon(Icons.send_rounded),
-                  label: Text(_isSubmitting ? 'Enviando...' : 'Publicar reporte'),
+                  label: Text(
+                    _isSubmitting ? 'Enviando...' : 'Publicar reporte',
+                  ),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(

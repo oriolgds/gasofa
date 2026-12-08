@@ -184,7 +184,10 @@ class DatabaseService {
       // Delete old stations for all these provinces at once
       isar.stationEntitys
           .where()
-          .anyOf(provinceNames, (q, String name) => q.provinceEqualTo(name, caseSensitive: false))
+          .anyOf(
+            provinceNames,
+            (q, String name) => q.provinceEqualTo(name, caseSensitive: false),
+          )
           .deleteAll();
 
       // Insert all new stations at once
@@ -420,7 +423,9 @@ class DatabaseService {
   // ── Community Prices ──────────────────────────────────────────────────────
 
   /// Get cached community prices for [stationId] (filtering out expired >5 days).
-  Future<List<CommunityPriceEntity>> getCommunityPrices(String stationId) async {
+  Future<List<CommunityPriceEntity>> getCommunityPrices(
+    String stationId,
+  ) async {
     final isar = await db;
     final list = isar.communityPriceEntitys
         .where()
@@ -447,10 +452,13 @@ class DatabaseService {
 
   /// Returns a map of verified community price overrides: `stationId -> { fuelType -> price }`.
   /// Uses highest likes count as primary criteria, and most recent createdAt as tie-breaker.
-  Future<Map<String, Map<String, double>>> getVerifiedCommunityPricesMap() async {
+  Future<Map<String, Map<String, double>>>
+  getVerifiedCommunityPricesMap() async {
     final isar = await db;
     final allList = isar.communityPriceEntitys.where().findAll();
-    final verifiedList = allList.where((e) => !e.isExpired && (e.isVerified || e.likes >= 3)).toList();
+    final verifiedList = allList
+        .where((e) => !e.isExpired && (e.isVerified || e.likes >= 3))
+        .toList();
 
     // Sort by likes desc, then createdAt desc as tie-breaker
     verifiedList.sort((a, b) {

@@ -99,7 +99,8 @@ class AnalyticsService {
         'error_type': errorType,
         'station_id': ?stationId,
         'fuel_type': ?fuelType,
-        if (errorMessage != null && errorMessage.isNotEmpty) 'error_message': errorMessage,
+        if (errorMessage != null && errorMessage.isNotEmpty)
+          'error_message': errorMessage,
       },
     );
   }

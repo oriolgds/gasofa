@@ -2,7 +2,7 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../config/constants.dart';
 import '../services/location_service.dart';
 import 'package:easy_localization/easy_localization.dart';

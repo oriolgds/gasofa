@@ -25,7 +25,9 @@ class DiscountPlan {
     required this.targetAudience,
     int id = 0,
   }) {
-    this.id = id != 0 ? id : fastHash('${operatorName}_${planName}_$description');
+    this.id = id != 0
+        ? id
+        : fastHash('${operatorName}_${planName}_$description');
   }
 
   factory DiscountPlan.fromCsvRow(List<String> row) {

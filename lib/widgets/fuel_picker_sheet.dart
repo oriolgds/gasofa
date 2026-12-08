@@ -1,7 +1,7 @@
 /// Shared fuel type picker bottom sheet
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
 import 'package:easy_localization/easy_localization.dart';

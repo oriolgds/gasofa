@@ -14,11 +14,7 @@ import '../models/fast_hash.dart';
 import 'database_service.dart';
 import 'analytics_service.dart';
 
-enum CommunityPriceErrorType {
-  dailyLimitExceeded,
-  alreadyVoted,
-  generic,
-}
+enum CommunityPriceErrorType { dailyLimitExceeded, alreadyVoted, generic }
 
 class CommunityPriceException implements Exception {
   final CommunityPriceErrorType type;
@@ -31,7 +27,8 @@ class CommunityPriceException implements Exception {
 }
 
 class CommunityPriceService {
-  static final CommunityPriceService _instance = CommunityPriceService._internal();
+  static final CommunityPriceService _instance =
+      CommunityPriceService._internal();
   factory CommunityPriceService() => _instance;
   CommunityPriceService._internal();
 
@@ -59,11 +56,14 @@ class CommunityPriceService {
       final deviceInfo = DeviceInfoPlugin();
       if (kIsWeb) {
         final webInfo = await deviceInfo.webBrowserInfo;
-        final raw = '${webInfo.vendor}_${webInfo.userAgent}_${webInfo.hardwareConcurrency}_${webInfo.platform}';
+        final raw =
+            '${webInfo.vendor}_${webInfo.userAgent}_${webInfo.hardwareConcurrency}_${webInfo.platform}';
         return 'web_${fastHash(raw)}';
       } else if (defaultTargetPlatform == TargetPlatform.android) {
         final androidInfo = await deviceInfo.androidInfo;
-        final rawId = androidInfo.id.isNotEmpty ? androidInfo.id : androidInfo.fingerprint;
+        final rawId = androidInfo.id.isNotEmpty
+            ? androidInfo.id
+            : androidInfo.fingerprint;
         return 'android_${fastHash(rawId)}';
       } else if (defaultTargetPlatform == TargetPlatform.iOS) {
         final iosInfo = await deviceInfo.iosInfo;
@@ -71,13 +71,15 @@ class CommunityPriceService {
         return 'ios_${fastHash(rawId)}';
       }
     } catch (e) {
-      if (kDebugMode) debugPrint('[CommunityPriceService] Device info error: $e');
+      if (kDebugMode)
+        debugPrint('[CommunityPriceService] Device info error: $e');
     }
 
     final prefs = await SharedPreferences.getInstance();
     String? uid = prefs.getString('user_device_id');
     if (uid == null || uid.isEmpty) {
-      uid = 'user_${DateTime.now().millisecondsSinceEpoch}_${fastHash(DateTime.now().toIso8601String())}';
+      uid =
+          'user_${DateTime.now().millisecondsSinceEpoch}_${fastHash(DateTime.now().toIso8601String())}';
       await prefs.setString('user_device_id', uid);
     }
     return uid;
@@ -93,9 +95,15 @@ class CommunityPriceService {
     } catch (_) {}
 
     if (response.statusCode == 429 || code == 'DAILY_LIMIT_EXCEEDED') {
-      throw CommunityPriceException(CommunityPriceErrorType.dailyLimitExceeded, errorMsg);
+      throw CommunityPriceException(
+        CommunityPriceErrorType.dailyLimitExceeded,
+        errorMsg,
+      );
     } else if (response.statusCode == 409 || code == 'ALREADY_VOTED') {
-      throw CommunityPriceException(CommunityPriceErrorType.alreadyVoted, errorMsg);
+      throw CommunityPriceException(
+        CommunityPriceErrorType.alreadyVoted,
+        errorMsg,
+      );
     } else {
       throw CommunityPriceException(CommunityPriceErrorType.generic, errorMsg);
     }
@@ -116,9 +124,12 @@ class CommunityPriceService {
       final newestUpdate = cached
           .map((e) => e.updatedAt)
           .reduce((a, b) => a.isAfter(b) ? a : b);
-      if (DateTime.now().difference(newestUpdate) < const Duration(minutes: 15)) {
+      if (DateTime.now().difference(newestUpdate) <
+          const Duration(minutes: 15)) {
         if (kDebugMode) {
-          debugPrint('[CommunityPriceService] Isar hit for $stationId (${cached.length} items)');
+          debugPrint(
+            '[CommunityPriceService] Isar hit for $stationId (${cached.length} items)',
+          );
         }
         return cached;
       }
@@ -126,15 +137,18 @@ class CommunityPriceService {
 
     try {
       final baseUrl = _apiBaseUrl;
-      final uri = Uri.parse(baseUrl).replace(queryParameters: {
-        'stationId': stationId,
-        if (_appToken.isNotEmpty) 'token': _appToken,
-      });
+      final uri = Uri.parse(baseUrl).replace(
+        queryParameters: {
+          'stationId': stationId,
+          if (_appToken.isNotEmpty) 'token': _appToken,
+        },
+      );
 
       final response = await http
-          .get(uri, headers: {
-            if (_appToken.isNotEmpty) 'X-App-Token': _appToken,
-          })
+          .get(
+            uri,
+            headers: {if (_appToken.isNotEmpty) 'X-App-Token': _appToken},
+          )
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
@@ -142,26 +156,36 @@ class CommunityPriceService {
         final items = (data['items'] as List<dynamic>?) ?? [];
         final userId = await _getUserId();
 
-        final entities = items.map((raw) {
-          final item = raw as Map<String, dynamic>;
-          final reportId = item['report_id']?.toString() ?? '${stationId}_${item['fuel_type']}';
-          final voters = (item['voters'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [];
-          final likes = item['likes'] as int? ?? 1;
+        final entities = items
+            .map((raw) {
+              final item = raw as Map<String, dynamic>;
+              final reportId =
+                  item['report_id']?.toString() ??
+                  '${stationId}_${item['fuel_type']}';
+              final voters =
+                  (item['voters'] as List<dynamic>?)
+                      ?.map((e) => e.toString())
+                      .toList() ??
+                  [];
+              final likes = item['likes'] as int? ?? 1;
 
-          return CommunityPriceEntity()
-            ..id = fastHash(reportId)
-            ..reportId = reportId
-            ..stationId = stationId
-            ..countryCode = item['country']?.toString() ?? 'ES'
-            ..fuelType = item['fuel_type']?.toString() ?? 'g95'
-            ..price = (item['price'] as num?)?.toDouble() ?? 0.0
-            ..likes = likes
-            ..isLikedByMe = voters.contains(userId)
-            ..isVerified = (item['is_verified'] as bool?) ?? (likes >= 3)
-            ..createdAt = DateTime.fromMillisecondsSinceEpoch(
-                ((item['created_at'] as num?)?.toInt() ?? 0) * 1000)
-            ..updatedAt = DateTime.now();
-        }).where((e) => !e.isExpired && e.price > 0).toList();
+              return CommunityPriceEntity()
+                ..id = fastHash(reportId)
+                ..reportId = reportId
+                ..stationId = stationId
+                ..countryCode = item['country']?.toString() ?? 'ES'
+                ..fuelType = item['fuel_type']?.toString() ?? 'g95'
+                ..price = (item['price'] as num?)?.toDouble() ?? 0.0
+                ..likes = likes
+                ..isLikedByMe = voters.contains(userId)
+                ..isVerified = (item['is_verified'] as bool?) ?? (likes >= 3)
+                ..createdAt = DateTime.fromMillisecondsSinceEpoch(
+                  ((item['created_at'] as num?)?.toInt() ?? 0) * 1000,
+                )
+                ..updatedAt = DateTime.now();
+            })
+            .where((e) => !e.isExpired && e.price > 0)
+            .toList();
 
         if (entities.isNotEmpty) {
           await _db.saveCommunityPrices(entities);
@@ -200,9 +224,9 @@ class CommunityPriceService {
 
     try {
       final baseUrl = _apiBaseUrl;
-      final uri = Uri.parse(baseUrl).replace(queryParameters: {
-        if (_appToken.isNotEmpty) 'token': _appToken,
-      });
+      final uri = Uri.parse(baseUrl).replace(
+        queryParameters: {if (_appToken.isNotEmpty) 'token': _appToken},
+      );
 
       final body = json.encode({
         'station_id': stationId,
@@ -225,7 +249,9 @@ class CommunityPriceService {
 
       if (response.statusCode >= 400) {
         if (kDebugMode) {
-          debugPrint('[CommunityPriceService] Report rejected: ${response.statusCode} ${response.body}');
+          debugPrint(
+            '[CommunityPriceService] Report rejected: ${response.statusCode} ${response.body}',
+          );
         }
         _handleErrorResponse(response);
       }
@@ -251,7 +277,8 @@ class CommunityPriceService {
       );
       rethrow;
     } catch (e) {
-      if (kDebugMode) debugPrint('[CommunityPriceService] Report sync error: $e');
+      if (kDebugMode)
+        debugPrint('[CommunityPriceService] Report sync error: $e');
       AnalyticsService.logCommunityPriceError(
         action: 'report',
         errorType: CommunityPriceErrorType.generic.name,
@@ -283,9 +310,9 @@ class CommunityPriceService {
 
     try {
       final baseUrl = '$_apiBaseUrl/community/like';
-      final uri = Uri.parse(baseUrl).replace(queryParameters: {
-        if (_appToken.isNotEmpty) 'token': _appToken,
-      });
+      final uri = Uri.parse(baseUrl).replace(
+        queryParameters: {if (_appToken.isNotEmpty) 'token': _appToken},
+      );
 
       final body = json.encode({
         'report_id': entity.reportId,
@@ -307,7 +334,9 @@ class CommunityPriceService {
 
       if (response.statusCode >= 400) {
         if (kDebugMode) {
-          debugPrint('[CommunityPriceService] Like rejected: ${response.statusCode} ${response.body}');
+          debugPrint(
+            '[CommunityPriceService] Like rejected: ${response.statusCode} ${response.body}',
+          );
         }
         // Revert optimistic count and state
         entity.likes = originalLikes;
@@ -352,19 +381,24 @@ class CommunityPriceService {
 
   /// Bulk fetch and sync verified community prices for [country] into local Isar DB.
   /// Made once per station list load / sync to ensure high performance with 1 network call.
-  Future<List<CommunityPriceEntity>> syncVerifiedPrices({String country = 'ES'}) async {
+  Future<List<CommunityPriceEntity>> syncVerifiedPrices({
+    String country = 'ES',
+  }) async {
     try {
       final baseUrl = _apiBaseUrl;
-      final uri = Uri.parse(baseUrl).replace(queryParameters: {
-        'verifiedOnly': 'true',
-        'country': country,
-        if (_appToken.isNotEmpty) 'token': _appToken,
-      });
+      final uri = Uri.parse(baseUrl).replace(
+        queryParameters: {
+          'verifiedOnly': 'true',
+          'country': country,
+          if (_appToken.isNotEmpty) 'token': _appToken,
+        },
+      );
 
       final response = await http
-          .get(uri, headers: {
-            if (_appToken.isNotEmpty) 'X-App-Token': _appToken,
-          })
+          .get(
+            uri,
+            headers: {if (_appToken.isNotEmpty) 'X-App-Token': _appToken},
+          )
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
@@ -372,38 +406,51 @@ class CommunityPriceService {
         final items = (data['items'] as List<dynamic>?) ?? [];
         final userId = await _getUserId();
 
-        final entities = items.map((raw) {
-          final item = raw as Map<String, dynamic>;
-          final stationId = item['station_id']?.toString() ?? '';
-          final reportId = item['report_id']?.toString() ?? '${stationId}_${item['fuel_type']}';
-          final voters = (item['voters'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [];
-          final likes = item['likes'] as int? ?? 1;
+        final entities = items
+            .map((raw) {
+              final item = raw as Map<String, dynamic>;
+              final stationId = item['station_id']?.toString() ?? '';
+              final reportId =
+                  item['report_id']?.toString() ??
+                  '${stationId}_${item['fuel_type']}';
+              final voters =
+                  (item['voters'] as List<dynamic>?)
+                      ?.map((e) => e.toString())
+                      .toList() ??
+                  [];
+              final likes = item['likes'] as int? ?? 1;
 
-          return CommunityPriceEntity()
-            ..id = fastHash(reportId)
-            ..reportId = reportId
-            ..stationId = stationId
-            ..countryCode = item['country']?.toString() ?? country
-            ..fuelType = item['fuel_type']?.toString() ?? 'g95'
-            ..price = (item['price'] as num?)?.toDouble() ?? 0.0
-            ..likes = likes
-            ..isLikedByMe = voters.contains(userId)
-            ..isVerified = (item['is_verified'] as bool?) ?? (likes >= 3)
-            ..createdAt = DateTime.fromMillisecondsSinceEpoch(
-                ((item['created_at'] as num?)?.toInt() ?? 0) * 1000)
-            ..updatedAt = DateTime.now();
-        }).where((e) => !e.isExpired && e.price > 0 && e.stationId.isNotEmpty).toList();
+              return CommunityPriceEntity()
+                ..id = fastHash(reportId)
+                ..reportId = reportId
+                ..stationId = stationId
+                ..countryCode = item['country']?.toString() ?? country
+                ..fuelType = item['fuel_type']?.toString() ?? 'g95'
+                ..price = (item['price'] as num?)?.toDouble() ?? 0.0
+                ..likes = likes
+                ..isLikedByMe = voters.contains(userId)
+                ..isVerified = (item['is_verified'] as bool?) ?? (likes >= 3)
+                ..createdAt = DateTime.fromMillisecondsSinceEpoch(
+                  ((item['created_at'] as num?)?.toInt() ?? 0) * 1000,
+                )
+                ..updatedAt = DateTime.now();
+            })
+            .where((e) => !e.isExpired && e.price > 0 && e.stationId.isNotEmpty)
+            .toList();
 
         if (entities.isNotEmpty) {
           await _db.saveCommunityPrices(entities);
           if (kDebugMode) {
-            debugPrint('[CommunityPriceService] Synced ${entities.length} verified community prices into Isar');
+            debugPrint(
+              '[CommunityPriceService] Synced ${entities.length} verified community prices into Isar',
+            );
           }
         }
         return entities;
       }
     } catch (e) {
-      if (kDebugMode) debugPrint('[CommunityPriceService] syncVerifiedPrices error: $e');
+      if (kDebugMode)
+        debugPrint('[CommunityPriceService] syncVerifiedPrices error: $e');
     }
     return [];
   }

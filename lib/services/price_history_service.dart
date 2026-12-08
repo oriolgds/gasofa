@@ -165,7 +165,8 @@ class PriceHistoryService {
             station.getPrice(FuelType.dieselPremium) ?? existing.dieselPremium,
         glp: station.getPrice(FuelType.glp) ?? existing.glp,
         gnc: station.getPrice(FuelType.gnc) ?? existing.gnc,
-        gasoilCalefaccio: station.getPrice(FuelType.gasoilCalefaccio) ??
+        gasoilCalefaccio:
+            station.getPrice(FuelType.gasoilCalefaccio) ??
             existing.gasoilCalefaccio,
       );
     } else {
@@ -244,12 +245,14 @@ class PriceHistoryService {
     final isLongInterval = ['year1', 'year2', 'year5'].contains(interval);
 
     if (kIsWeb) {
-      cloudflareToken = await CloudflareVerificationService().getCloudflareToken();
+      cloudflareToken = await CloudflareVerificationService()
+          .getCloudflareToken();
     } else if (isLongInterval) {
       integrityToken = await _getPlayIntegrityToken();
       // If Play Integrity is unavailable or fails, use fallback verification token
       if (integrityToken == null || integrityToken.isEmpty) {
-        cloudflareToken = await CloudflareVerificationService().getCloudflareToken();
+        cloudflareToken = await CloudflareVerificationService()
+            .getCloudflareToken();
       }
     }
 
@@ -366,7 +369,9 @@ class PriceHistoryService {
     String interval,
   ) {
     return HistoricalPriceRecord()
-      ..id = fastHash('${stationId}_${interval}_${e.date.millisecondsSinceEpoch}')
+      ..id = fastHash(
+        '${stationId}_${interval}_${e.date.millisecondsSinceEpoch}',
+      )
       ..stationId = stationId
       ..interval = interval
       ..date = e.date
@@ -401,20 +406,27 @@ class PriceHistoryService {
 
     const url =
         'https://sig.govern.ad/server/rest/services/CARBURANTS/CARBURANTS/FeatureServer/2/query';
-    final uri = Uri.parse(url).replace(queryParameters: {
-      'where': 'idIPE=$idIPE AND DataInici>=$minTimestamp',
-      'outFields': 'DataInici,idProducte,PREU',
-      'orderByFields': 'DataInici ASC',
-      'returnGeometry': 'false',
-      'f': 'json',
-    });
+    final uri = Uri.parse(url).replace(
+      queryParameters: {
+        'where': 'idIPE=$idIPE AND DataInici>=$minTimestamp',
+        'outFields': 'DataInici,idProducte,PREU',
+        'orderByFields': 'DataInici ASC',
+        'returnGeometry': 'false',
+        'f': 'json',
+      },
+    );
 
     try {
-      final response = await http.get(uri, headers: {
-        'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'application/json, text/plain, */*',
-      }).timeout(const Duration(seconds: 15));
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              'Accept': 'application/json, text/plain, */*',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
         if (kDebugMode) {

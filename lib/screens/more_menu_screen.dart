@@ -1,7 +1,7 @@
 /// A hub screen for secondary navigation items
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'about_screen.dart';
 import 'discounts_screen.dart';
 import 'announcements_screen.dart';

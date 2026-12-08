@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
@@ -617,8 +617,8 @@ Widget _buildChart(
         getTouchedSpotIndicator: (LineChartBarData barData, List<int> spotIndexes) {
           final isForecast =
               barData.dashArray != null && barData.dashArray!.isNotEmpty;
-          final double maxDataX =
-              masterData.last.date.millisecondsSinceEpoch.toDouble();
+          final double maxDataX = masterData.last.date.millisecondsSinceEpoch
+              .toDouble();
 
           return spotIndexes.map((spotIndex) {
             final spot = barData.spots[spotIndex];

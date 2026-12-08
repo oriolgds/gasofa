@@ -5,7 +5,7 @@ import 'dart:math';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shape of the spotlight cutout around the target widget.
 enum SpotlightShape { circle, roundedRect }

@@ -22,8 +22,18 @@ class ProvinceLookupService {
     '41': [36.8, 38.2, -6.5, -4.6], // Sevilla
     // Aragón
     '22': [41.4, 42.9, -0.9, 0.8], // Huesca
-    '44': [39.8, 41.3, -2.3, 0.4], // Teruel (Alcañiz & Eastern Teruel: -0.13 to 0.34)
-    '50': [41.0, 42.4, -2.1, 0.4], // Zaragoza (Caspe & Eastern Zaragoza: -0.04 to 0.33)
+    '44': [
+      39.8,
+      41.3,
+      -2.3,
+      0.4,
+    ], // Teruel (Alcañiz & Eastern Teruel: -0.13 to 0.34)
+    '50': [
+      41.0,
+      42.4,
+      -2.1,
+      0.4,
+    ], // Zaragoza (Caspe & Eastern Zaragoza: -0.04 to 0.33)
     // Asturias
     '33': [42.8, 43.7, -7.2, -4.5], // Asturias
     // Baleares
@@ -157,7 +167,8 @@ class ProvinceLookupService {
       if (lat >= minLat && lat <= maxLat && lon >= minLon && lon <= maxLon) {
         final centerLat = (minLat + maxLat) / 2.0;
         final centerLon = (minLon + maxLon) / 2.0;
-        final distSq = (lat - centerLat) * (lat - centerLat) +
+        final distSq =
+            (lat - centerLat) * (lat - centerLat) +
             (lon - centerLon) * (lon - centerLon);
 
         if (distSq < minDistanceSq) {
@@ -174,7 +185,8 @@ class ProvinceLookupService {
       final bounds = entry.value;
       final centerLat = (bounds[0] + bounds[1]) / 2.0;
       final centerLon = (bounds[2] + bounds[3]) / 2.0;
-      final distSq = (lat - centerLat) * (lat - centerLat) +
+      final distSq =
+          (lat - centerLat) * (lat - centerLat) +
           (lon - centerLon) * (lon - centerLon);
 
       if (distSq < minDistanceSq) {
@@ -184,7 +196,6 @@ class ProvinceLookupService {
     }
     return bestMatch;
   }
-
 
   /// Normalize a province name string by lowercasing, stripping accents, and removing non-alphanumeric chars.
   static String normalizeProvinceName(String name) {
@@ -201,58 +212,129 @@ class ProvinceLookupService {
 
   /// Map of normalized province name/alias strings to their 2-digit province code.
   static final Map<String, String> _normalizedNameToCode = {
-    '15': '15', 'acoruna': '15', 'coruna': '15', 'corunaa': '15',
-    '01': '01', 'alava': '01', 'araba': '01', 'arabaalava': '01',
-    '02': '02', 'albacete': '02',
-    '03': '03', 'alicante': '03', 'alacant': '03', 'alicantealacant': '03',
-    '04': '04', 'almeria': '04',
-    '33': '33', 'asturias': '33',
-    '05': '05', 'avila': '05',
-    '06': '06', 'badajoz': '06',
-    '08': '08', 'barcelona': '08',
-    '48': '48', 'bizkaia': '48', 'vizcaya': '48',
-    '09': '09', 'burgos': '09',
-    '10': '10', 'caceres': '10',
-    '11': '11', 'cadiz': '11',
-    '39': '39', 'cantabria': '39',
-    '12': '12', 'castellon': '12', 'castello': '12', 'castellocastellon': '12',
-    '51': '51', 'ceuta': '51',
-    '13': '13', 'ciudadreal': '13',
-    '14': '14', 'cordoba': '14',
-    '16': '16', 'cuenca': '16',
-    '20': '20', 'gipuzkoa': '20', 'guipuzcoa': '20',
-    '17': '17', 'girona': '17', 'gerona': '17',
-    '18': '18', 'granada': '18',
-    '19': '19', 'guadalajara': '19',
-    '21': '21', 'huelva': '21',
-    '22': '22', 'huesca': '22',
-    '07': '07', 'illesbalears': '07', 'balears': '07', 'baleares': '07', 'illesbalearsbaleares': '07',
-    '23': '23', 'jaen': '23',
-    '26': '26', 'larioja': '26', 'rioja': '26',
-    '35': '35', 'laspalmas': '35',
-    '24': '24', 'leon': '24',
-    '25': '25', 'lleida': '25', 'lerida': '25',
-    '27': '27', 'lugo': '27',
-    '28': '28', 'madrid': '28',
-    '29': '29', 'malaga': '29',
-    '52': '52', 'melilla': '52',
-    '30': '30', 'murcia': '30',
-    '31': '31', 'navarra': '31',
-    '32': '32', 'ourense': '32', 'orense': '32',
-    '34': '34', 'palencia': '34',
-    '36': '36', 'pontevedra': '36',
-    '37': '37', 'salamanca': '37',
-    '38': '38', 'santacruzdetenerife': '38', 'tenerife': '38',
-    '40': '40', 'segovia': '40',
-    '41': '41', 'sevilla': '41',
-    '42': '42', 'soria': '42',
-    '43': '43', 'tarragona': '43',
-    '44': '44', 'teruel': '44',
-    '45': '45', 'toledo': '45',
-    '46': '46', 'valencia': '46', 'valenciavalencia': '46',
-    '47': '47', 'valladolid': '47',
-    '49': '49', 'zamora': '49',
-    '50': '50', 'zaragoza': '50',
+    '15': '15',
+    'acoruna': '15',
+    'coruna': '15',
+    'corunaa': '15',
+    '01': '01',
+    'alava': '01',
+    'araba': '01',
+    'arabaalava': '01',
+    '02': '02',
+    'albacete': '02',
+    '03': '03',
+    'alicante': '03',
+    'alacant': '03',
+    'alicantealacant': '03',
+    '04': '04',
+    'almeria': '04',
+    '33': '33',
+    'asturias': '33',
+    '05': '05',
+    'avila': '05',
+    '06': '06',
+    'badajoz': '06',
+    '08': '08',
+    'barcelona': '08',
+    '48': '48',
+    'bizkaia': '48',
+    'vizcaya': '48',
+    '09': '09',
+    'burgos': '09',
+    '10': '10',
+    'caceres': '10',
+    '11': '11',
+    'cadiz': '11',
+    '39': '39',
+    'cantabria': '39',
+    '12': '12',
+    'castellon': '12',
+    'castello': '12',
+    'castellocastellon': '12',
+    '51': '51',
+    'ceuta': '51',
+    '13': '13',
+    'ciudadreal': '13',
+    '14': '14',
+    'cordoba': '14',
+    '16': '16',
+    'cuenca': '16',
+    '20': '20',
+    'gipuzkoa': '20',
+    'guipuzcoa': '20',
+    '17': '17',
+    'girona': '17',
+    'gerona': '17',
+    '18': '18',
+    'granada': '18',
+    '19': '19',
+    'guadalajara': '19',
+    '21': '21',
+    'huelva': '21',
+    '22': '22',
+    'huesca': '22',
+    '07': '07',
+    'illesbalears': '07',
+    'balears': '07',
+    'baleares': '07',
+    'illesbalearsbaleares': '07',
+    '23': '23',
+    'jaen': '23',
+    '26': '26',
+    'larioja': '26',
+    'rioja': '26',
+    '35': '35',
+    'laspalmas': '35',
+    '24': '24',
+    'leon': '24',
+    '25': '25',
+    'lleida': '25',
+    'lerida': '25',
+    '27': '27',
+    'lugo': '27',
+    '28': '28',
+    'madrid': '28',
+    '29': '29',
+    'malaga': '29',
+    '52': '52',
+    'melilla': '52',
+    '30': '30',
+    'murcia': '30',
+    '31': '31',
+    'navarra': '31',
+    '32': '32',
+    'ourense': '32',
+    'orense': '32',
+    '34': '34',
+    'palencia': '34',
+    '36': '36',
+    'pontevedra': '36',
+    '37': '37',
+    'salamanca': '37',
+    '38': '38',
+    'santacruzdetenerife': '38',
+    'tenerife': '38',
+    '40': '40',
+    'segovia': '40',
+    '41': '41',
+    'sevilla': '41',
+    '42': '42',
+    'soria': '42',
+    '43': '43',
+    'tarragona': '43',
+    '44': '44',
+    'teruel': '44',
+    '45': '45',
+    'toledo': '45',
+    '46': '46',
+    'valencia': '46',
+    'valenciavalencia': '46',
+    '47': '47',
+    'valladolid': '47',
+    '49': '49',
+    'zamora': '49',
+    '50': '50',
+    'zaragoza': '50',
   };
 
   /// Get 2-digit province code from a province name string (returns null if unknown).
@@ -326,8 +408,18 @@ class ProvinceLookupService {
         candidates = const ['25', '17'];
       default:
         candidates = const [
-          '20', '31', '22', '25', '17',
-          '36', '32', '49', '37', '10', '06', '21',
+          '20',
+          '31',
+          '22',
+          '25',
+          '17',
+          '36',
+          '32',
+          '49',
+          '37',
+          '10',
+          '06',
+          '21',
         ];
     }
 
@@ -350,4 +442,3 @@ class ProvinceLookupService {
     return matching;
   }
 }
-

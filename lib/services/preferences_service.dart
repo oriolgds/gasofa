@@ -111,10 +111,7 @@ class PreferencesService {
     return DateTime.fromMillisecondsSinceEpoch(ms);
   }
 
-  Future<void> setStationCacheTimestamp(
-    String key,
-    DateTime date,
-  ) async {
+  Future<void> setStationCacheTimestamp(String key, DateTime date) async {
     await _prefs.setInt(
       '$_keyStationCachePrefix$key',
       date.millisecondsSinceEpoch,
@@ -181,4 +178,3 @@ class PreferencesService {
     await _prefs.setInt(_keySelectedMapLayer, index);
   }
 }
-

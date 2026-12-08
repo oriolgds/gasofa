@@ -3,7 +3,7 @@ library;
 
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../providers/gas_stations_provider.dart';
@@ -19,7 +19,7 @@ import '../services/update_service.dart';
 import '../services/preferences_service.dart';
 import '../services/review_service.dart';
 import 'station_detail_screen.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import '../providers/announcements_provider.dart';
 import 'announcements_screen.dart';
 import '../widgets/announcement_modal.dart';
