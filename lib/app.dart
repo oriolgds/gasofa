@@ -4,6 +4,8 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'config/theme.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/main_shell.dart';
@@ -34,7 +36,12 @@ class _GasofaAppState extends State<GasofaApp> {
       navigatorObservers: [
         FirebaseAnalyticsObserver(analytics: AnalyticsService.analytics),
       ],
-      localizationsDelegates: context.localizationDelegates,
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        ...context.localizationDelegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       supportedLocales: context.supportedLocales,
       locale: context.locale,
       title: 'GASOFA',

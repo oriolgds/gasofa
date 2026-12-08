@@ -52,6 +52,8 @@ dependencies:
 
   material_ui: any
   cupertino_ui: any
+  flutter_localizations:
+    sdk: flutter
 dev_dependencies:
   flutter_test:
     sdk: flutter
