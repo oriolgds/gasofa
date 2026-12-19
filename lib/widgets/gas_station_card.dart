@@ -7,7 +7,6 @@ import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
 import 'package:provider/provider.dart';
 import '../providers/gas_stations_provider.dart';
-import '../services/brand_service.dart';
 import 'price_badge.dart';
 import 'bouncing_widget.dart';
 
@@ -43,10 +42,7 @@ class GasStationCard extends StatelessWidget {
           child: Row(
             children: [
               // Brand logo
-              _BrandLogo(
-                stationName: station.name,
-                countryCode: station.country.code,
-              ),
+              _BrandLogo(logoUrl: station.logoUrl),
               const SizedBox(width: 12),
 
               // Station info
@@ -151,17 +147,11 @@ class GasStationCard extends StatelessWidget {
 
 /// Displays the brand logo for a gas station, or an empty placeholder.
 class _BrandLogo extends StatelessWidget {
-  final String stationName;
-  final String? countryCode;
-  const _BrandLogo({required this.stationName, this.countryCode});
+  final String? logoUrl;
+  const _BrandLogo({this.logoUrl});
 
   @override
   Widget build(BuildContext context) {
-    final logoUrl = BrandService().getLogoUrl(
-      stationName,
-      countryCode: countryCode,
-    );
-
     return SizedBox(
       width: 48,
       height: 48,
@@ -169,7 +159,7 @@ class _BrandLogo extends StatelessWidget {
         padding: const EdgeInsets.all(4),
         child: logoUrl != null
             ? CachedNetworkImage(
-                imageUrl: logoUrl,
+                imageUrl: logoUrl!,
                 fit: BoxFit.contain,
                 errorListener: (_) {},
                 errorWidget: (_, _, _) => Icon(

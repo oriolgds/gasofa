@@ -16,7 +16,6 @@ import '../models/brand_entity.dart';
 import '../providers/user_discounts_provider.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
-import '../services/database_service.dart';
 import '../widgets/bouncing_widget.dart';
 import '../config/constants.dart';
 import '../services/analytics_service.dart';
@@ -135,9 +134,8 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
     });
   }
 
-  Future<void> _loadBrands() async {
-    final db = DatabaseService();
-    final brands = await db.getAllBrands();
+  void _loadBrands() {
+    final brands = BrandService().getAllBrands();
     if (mounted) {
       setState(() {
         _brands = brands;
@@ -723,9 +721,9 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                                       final String option = options.elementAt(
                                         index,
                                       );
-                                      final logoUrl = BrandService().getLogoUrl(
-                                        option,
-                                      );
+                                      final logoUrl = context
+                                          .read<GasStationsProvider>()
+                                          .logoUrlForBrand(option);
                                       return InkWell(
                                         onTap: () {
                                           onSelected(option);
@@ -1087,10 +1085,7 @@ class _StationMapPickerState extends State<_StationMapPicker> {
                       )
                       .map((station) {
                         final isSelected = _ids.contains(station.id);
-                        final logoUrl = BrandService().getLogoUrl(
-                          station.name,
-                          countryCode: station.country.code,
-                        );
+                        final logoUrl = station.logoUrl;
                         return Marker(
                           point: LatLng(station.latitude, station.longitude),
                           width: 44,

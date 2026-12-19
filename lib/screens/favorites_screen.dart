@@ -10,7 +10,6 @@ import '../models/gas_station.dart';
 import '../models/discount_applier.dart';
 import '../providers/gas_stations_provider.dart';
 import '../providers/user_discounts_provider.dart';
-import '../services/brand_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 
@@ -456,10 +455,7 @@ class _FavoriteStationCard extends StatelessWidget {
             // Brand logo
             Builder(
               builder: (context) {
-                final logoUrl = BrandService().getLogoUrl(
-                  station.name,
-                  countryCode: station.country.code,
-                );
+                final logoUrl = station.logoUrl;
                 return SizedBox(
                   width: 42,
                   height: 42,

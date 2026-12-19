@@ -8,7 +8,6 @@ import 'package:provider/provider.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
-import '../services/brand_service.dart';
 import '../services/place_suggestions_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
@@ -920,10 +919,7 @@ class _StationCard extends StatelessWidget {
     final originalPrice = station.getPrice(fuelType);
     final discountedPrice = provider.getDiscountedPrice(station, fuelType);
     final isDiscounted = provider.isDiscounted(station, fuelType);
-    final logoUrl = BrandService().getLogoUrl(
-      station.name,
-      countryCode: station.country.code,
-    );
+    final logoUrl = station.logoUrl;
 
     return BouncingWidget(
       onTap: onTap,

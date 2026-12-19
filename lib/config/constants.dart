@@ -40,12 +40,10 @@ class AppColors {
 }
 
 class ApiConstants {
-  static const baseUrl =
-      'https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes';
-  static const allStations = '/EstacionesTerrestres/';
-  static const stationsByProvince = '/EstacionesTerrestres/FiltroProvincia/';
-  static const fuelTypes = '/Listados/ProductosPetroliferos/';
-  static const provinces = '/Listados/Provincias/';
+  static const baseUrl = 'https://geoportalgasolineras.es/geoportal/rest';
+  static const stations = '/busquedaEstaciones';
+  static const provinces = '/getProvincias';
+  static const logoBaseUrl = 'https://geoportal.minetur.gob.es/';
 }
 
 /// Province codes for Spain

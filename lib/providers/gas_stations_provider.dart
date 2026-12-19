@@ -540,6 +540,23 @@ class GasStationsProvider extends ChangeNotifier {
     return brands;
   }
 
+  /// Returns a Geoportal logo for a brand using the loaded stations.
+  String? logoUrlForBrand(String brand) {
+    final brandId = BrandService().getBrandId(brand);
+    final target =
+        (brandId != null ? BrandService.formatBrandName(brandId) : brand)
+            .toLowerCase();
+    if (target == 'otros') return null;
+
+    for (final station in _stations) {
+      if (station.country != _selectedCountry || station.logoUrl == null) {
+        continue;
+      }
+      if (station.brand.toLowerCase() == target) return station.logoUrl;
+    }
+    return null;
+  }
+
   void toggleBrandFilter(String brand) {
     if (_selectedBrands.contains(brand)) {
       _selectedBrands.remove(brand);
@@ -617,8 +634,6 @@ class GasStationsProvider extends ChangeNotifier {
   double? get highPriceThreshold => getHighPriceThreshold();
 
   GasStationsProvider() {
-    // Load brand logos in background (non-blocking)
-    BrandService().loadBrands();
     // Initial fetch from DB
     _dbLoadFuture = _loadFromDatabase();
   }

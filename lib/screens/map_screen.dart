@@ -18,7 +18,6 @@ import 'package:flutter_map_cache/flutter_map_cache.dart';
 import '../config/constants.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
-import '../services/brand_service.dart';
 import '../services/place_suggestions_service.dart';
 import '../models/discount_applier.dart';
 import '../providers/user_discounts_provider.dart';
@@ -686,8 +685,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                                 category: item.category,
                                 isSelected:
                                     _selectedStation?.id == item.station.id,
-                                stationName: item.station.name,
-                                countryCode: item.station.country.code,
+                                logoUrl: item.station.logoUrl,
                                 isDiscounted: item.isDiscounted,
                                 discountedPrice: item.discountedPrice,
                               ),
@@ -1224,8 +1222,7 @@ class _PriceMarker extends StatelessWidget {
   final double? price;
   final PriceCategory category;
   final bool isSelected;
-  final String stationName;
-  final String? countryCode;
+  final String? logoUrl;
   final bool isDiscounted;
   final double? discountedPrice;
 
@@ -1233,8 +1230,7 @@ class _PriceMarker extends StatelessWidget {
     required this.price,
     required this.category,
     required this.isSelected,
-    required this.stationName,
-    this.countryCode,
+    this.logoUrl,
     this.isDiscounted = false,
     this.discountedPrice,
   });
@@ -1258,10 +1254,6 @@ class _PriceMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logoUrl = BrandService().getLogoUrl(
-      stationName,
-      countryCode: countryCode,
-    );
     final borderWidth = isSelected ? 2.5 : 1.8;
     final bubbleHeight = 32.0;
     final pointerSize = 6.0;
@@ -1297,7 +1289,7 @@ class _PriceMarker extends StatelessWidget {
                     color: Colors.white,
                     padding: const EdgeInsets.all(3),
                     child: CachedNetworkImage(
-                      imageUrl: logoUrl,
+                      imageUrl: logoUrl!,
                       fit: BoxFit.contain,
                       errorListener: (_) {},
                       errorWidget: (_, _, _) => const SizedBox.shrink(),
@@ -1521,17 +1513,13 @@ class _StationSheet extends StatelessWidget {
                                     children: [
                                       Row(
                                         children: [
-                                          if (BrandService().getLogoUrl(
-                                                station.name,
-                                              ) !=
-                                              null)
+                                          if (station.logoUrl != null)
                                             Padding(
                                               padding: const EdgeInsets.only(
                                                 right: 8.0,
                                               ),
                                               child: CachedNetworkImage(
-                                                imageUrl: BrandService()
-                                                    .getLogoUrl(station.name)!,
+                                                imageUrl: station.logoUrl!,
                                                 height: 20,
                                                 width: 20,
                                                 fit: BoxFit.contain,

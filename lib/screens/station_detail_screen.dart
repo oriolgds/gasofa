@@ -12,7 +12,6 @@ import '../models/gas_station.dart';
 import '../models/country.dart';
 import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
-import '../services/brand_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../config/constants.dart';
 import '../widgets/historical_price_chart_widget.dart';
@@ -831,10 +830,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           tag: 'icon_${widget.station.id}',
           child: Builder(
             builder: (context) {
-              final logoUrl = BrandService().getLogoUrl(
-                widget.station.name,
-                countryCode: widget.station.country.code,
-              );
+              final logoUrl = widget.station.logoUrl;
               return SizedBox(
                 width: 56,
                 height: 56,

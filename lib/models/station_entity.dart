@@ -19,7 +19,7 @@ class StationEntity {
   late String locality;
   late String municipality;
 
-  /// Numeric municipality ID from the Ministry API. Used for historical price queries.
+  /// Optional numeric municipality ID retained for historical-price queries.
   late String municipioId;
 
   @Index()
@@ -37,6 +37,8 @@ class StationEntity {
   @Index()
   late String countryCode;
 
+  late String? logoUrl;
+
   StationEntity();
 
   StationEntity.fromGasStation(GasStation station) {
@@ -52,6 +54,7 @@ class StationEntity {
     latitude = station.latitude;
     longitude = station.longitude;
     schedule = station.schedule;
+    logoUrl = station.logoUrl;
     countryCode = station.country.code;
 
     // Convert Map<FuelType, double?> to a List<double?> where index matches enum value
@@ -82,6 +85,7 @@ class StationEntity {
       latitude: latitude,
       longitude: longitude,
       schedule: schedule,
+      logoUrl: logoUrl,
       prices: pricesMap,
       country: Country.fromCode(countryCode) ?? Country.spain,
     );

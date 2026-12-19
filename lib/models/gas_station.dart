@@ -3,7 +3,9 @@ library;
 
 import 'fuel_type.dart';
 import 'country.dart';
+import '../config/constants.dart';
 import '../services/brand_service.dart';
+import '../services/province_lookup_service.dart';
 
 class GasStation {
   final String id;
@@ -14,13 +16,13 @@ class GasStation {
   final String municipality;
   final String province;
 
-  /// Numeric municipality identifier from the Ministry API (`IDMunicipio`).
-  /// Used to query the historical price endpoint which filters by municipality.
+  /// Optional numeric municipality identifier retained for historical-price integrations.
   final String municipioId;
 
   final double latitude;
   final double longitude;
   final String schedule;
+  final String? logoUrl;
   final Map<FuelType, double?> prices;
   final Map<FuelType, double?> officialPrices;
   final Country country;
@@ -43,6 +45,7 @@ class GasStation {
     required this.latitude,
     required this.longitude,
     required this.schedule,
+    this.logoUrl,
     required this.prices,
     Map<FuelType, double?>? officialPrices,
     this.country = Country.spain,
@@ -67,9 +70,59 @@ class GasStation {
     );
   }
 
-  static double _parseCoordinate(String? value) {
-    if (value == null || value.isEmpty) return 0.0;
-    final parsed = double.tryParse(value.replaceAll(',', '.'));
+  /// Builds a station from the station object returned by Geoportal searches.
+  /// Prices are merged by [ApiService] from the product-specific responses.
+  factory GasStation.fromGeoportalJson(
+    Map<String, dynamic> json, {
+    Map<FuelType, double?>? prices,
+    String? logoUrl,
+  }) {
+    return GasStation(
+      id: json['id']?.toString() ?? '',
+      name: _stringValue(json['rotulo'], fallback: 'Desconocido'),
+      address: _stringValue(json['direccion']),
+      postalCode: _stringValue(json['codPostal']),
+      locality: _stringValue(json['localidad']),
+      municipality: _stringValue(json['municipio']),
+      province: _parseProvince(json['provincia']),
+      municipioId: _stringValue(json['idMunicipio'] ?? json['municipioId']),
+      latitude: _parseCoordinate(json['coordenadaY_dec']),
+      longitude: _parseCoordinate(json['coordenadaX_dec']),
+      schedule: _stringValue(json['horario']),
+      logoUrl: logoUrl ?? _logoUrlFromPath(json['imagenEESS']),
+      prices:
+          prices ?? {for (final fuelType in FuelType.values) fuelType: null},
+      country: Country.spain,
+    );
+  }
+
+  static String _stringValue(dynamic value, {String fallback = ''}) {
+    final result = value?.toString().trim() ?? '';
+    return result.isEmpty ? fallback : result;
+  }
+
+  static String _parseProvince(dynamic value) {
+    final name = _stringValue(value);
+    if (name.isEmpty) return name;
+    final code = ProvinceLookupService().getProvinceCodeFromName(name);
+    return code != null ? provincesCodes[code] ?? name : name;
+  }
+
+  static String? _logoUrlFromPath(dynamic value) {
+    final path = _stringValue(value);
+    if (path.isEmpty || path.startsWith('data:')) return null;
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return path;
+    }
+    final normalized = path.replaceAll('\\', '/');
+    return '${ApiConstants.logoBaseUrl}${normalized.startsWith('/') ? normalized.substring(1) : normalized}';
+  }
+
+  static double _parseCoordinate(dynamic value) {
+    if (value == null) return 0.0;
+    final parsed = value is num
+        ? value.toDouble()
+        : double.tryParse(value.toString().replaceAll(',', '.'));
     if (parsed == null || !parsed.isFinite) return 0.0;
     return parsed;
   }
@@ -81,9 +134,13 @@ class GasStation {
     };
   }
 
-  static double? _parsePrice(String? value) {
-    if (value == null || value.isEmpty) return null;
-    return double.tryParse(value.replaceAll(',', '.'));
+  static double? _parsePrice(dynamic value) {
+    if (value == null) return null;
+    final parsed = value is num
+        ? value.toDouble()
+        : double.tryParse(value.toString().replaceAll(',', '.'));
+    if (parsed == null || !parsed.isFinite || parsed <= 0) return null;
+    return parsed;
   }
 
   /// Get price for a specific fuel type

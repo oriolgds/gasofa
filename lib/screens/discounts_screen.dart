@@ -11,7 +11,6 @@ import '../models/discount_plan.dart';
 import '../providers/gas_stations_provider.dart';
 import '../screens/add_discount_screen.dart';
 import '../widgets/bouncing_widget.dart';
-import '../services/brand_service.dart';
 import '../config/constants.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
@@ -833,13 +832,8 @@ class _WalletCardState extends State<_WalletCard> {
     if (widget.discount.rules.isNotEmpty &&
         widget.discount.rules.first.target == 'brand' &&
         widget.discount.rules.first.value != null) {
-      final countryCode = context
-          .read<GasStationsProvider>()
-          .selectedCountry
-          .code;
-      return BrandService().getLogoUrl(
-        widget.discount.rules.first.value!.toUpperCase(),
-        countryCode: countryCode,
+      return context.read<GasStationsProvider>().logoUrlForBrand(
+        widget.discount.rules.first.value!,
       );
     }
     return null;
