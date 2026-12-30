@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'dart:math';
 import '../models/refuel_strategy.dart';
 import '../models/fuel_type.dart';
@@ -58,6 +59,11 @@ class AiCopilotService {
   factory AiCopilotService() => _instance;
   AiCopilotService._internal();
 
+  static const _copilotEnabledKey = 'copilot_enabled';
+  bool _copilotEnabled = true;
+  Future<bool>? _copilotEnabledRequest;
+  DateTime? _copilotEnabledLoadedAt;
+
   // ── Constants ──────────────────────────────────────────────────────────────
 
   static String get _endpoint {
@@ -76,7 +82,44 @@ class AiCopilotService {
     return 'https://app.gasofa.tech/api/copilot';
   }
 
-  static const _defaultModel = 'nvidia/nemotron-3-super-120b-a12b';
+  /// Returns the Remote Config feature flag, cached for one hour.
+  Future<bool> isCopilotEnabled() async {
+    final activeRequest = _copilotEnabledRequest;
+    if (activeRequest != null) return activeRequest;
+
+    final loadedAt = _copilotEnabledLoadedAt;
+    if (loadedAt != null &&
+        DateTime.now().difference(loadedAt) < const Duration(hours: 1)) {
+      return _copilotEnabled;
+    }
+
+    _copilotEnabledRequest = _loadCopilotEnabled();
+    try {
+      return await _copilotEnabledRequest!;
+    } finally {
+      _copilotEnabledRequest = null;
+    }
+  }
+
+  Future<bool> _loadCopilotEnabled() async {
+    try {
+      final remoteConfig = FirebaseRemoteConfig.instance;
+      await remoteConfig.setDefaults({_copilotEnabledKey: true});
+      await remoteConfig.fetchAndActivate().timeout(
+        const Duration(seconds: 15),
+      );
+      _copilotEnabled = remoteConfig.getBool(_copilotEnabledKey);
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AiCopilot] Failed to load copilot_enabled: $e');
+      }
+    } finally {
+      _copilotEnabledLoadedAt = DateTime.now();
+    }
+    return _copilotEnabled;
+  }
+
+  static const _defaultModel = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 
   static const _systemPrompt =
       'Eres el copiloto de Gasofa, una app española de precios de gasolineras. '
@@ -110,7 +153,9 @@ class AiCopilotService {
       'Sé súper directo. Menciona los precios previstos si son relevantes para que quede claro. '
       'Usa un tono cercano y amigable. Usa algún emoji que encaje. '
       'No inventes predicciones, básate ESTRICTAMENTE en los datos. '
-      'IMPORTANTE: Devuelve DIRECTAMENTE el consejo en español, sin preámbulos, sin pensamientos ni texto en inglés.';
+      'No copies ni reformatees los datos recibidos ni expliques tu razonamiento. '
+      'No uses encabezados ni etiquetas como Data, Trend, Volatility o Prediction, y no uses texto en inglés. '
+      'IMPORTANTE: Devuelve DIRECTAMENTE el consejo final en español, en una o dos frases, sin preámbulos ni pensamientos.';
 
   // ── Default vehicle parameters ─────────────────────────────────────────────
 
@@ -667,6 +712,8 @@ class AiCopilotService {
     required double routePrice,
     required double extraDistanceKm,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     final userPrompt = _buildUserPrompt(
       analysis: analysis,
       stationName: detourStationName,
@@ -700,6 +747,8 @@ class AiCopilotService {
     required double routePrice,
     required double extraDistanceKm,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     final userPrompt = _buildUserPrompt(
       analysis: analysis,
       stationName: detourStationName,
@@ -733,6 +782,8 @@ class AiCopilotService {
   Stream<String> getMultiStopCopilotMessageStream({
     required RefuelStrategy strategy,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     final userPrompt = _buildMultiStopUserPrompt(strategy: strategy);
 
     final stream = _fetchAiResponseStream(
@@ -758,6 +809,8 @@ class AiCopilotService {
     required RefuelStrategy strategy,
     bool isRoundTrip = false,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     if (!strategy.isProfitable) {
       yield 'Lo sentimos, no hay suficientes gasolineras en nuestra base de datos para planificar este viaje completo, o tu autonomía es insuficiente. Mostramos la cobertura disponible.';
       return;
@@ -798,6 +851,8 @@ class AiCopilotService {
     required String stationName,
     required FuelType fuelType,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     final String dayName = _getDayName(metrics.bestDayOfWeek);
     final String directionText = metrics.trendDirection == 'up'
         ? 'El precio está subiendo (tendencia de ${metrics.shortTermSlope.toStringAsFixed(4)}€/día).'
@@ -822,7 +877,7 @@ class AiCopilotService {
         '- Día más barato histórico: $dayName (ahorro medio del ${metrics.maxWeeklySavingsPercent.toStringAsFixed(1)}%).\n'
         '$forecastText\n'
         'Basándote solo en esto, ¿debería repostar hoy o esperar? '
-        'Devuelve ÚNICAMENTE el consejo final en español (sin preámbulo ni razonamiento):';
+        'Responde solo con una o dos frases en español. No copies los datos, no expliques tu razonamiento y no uses inglés:';
 
     final stream = _fetchAiResponseStream(
       systemPrompt: _trendSystemPrompt,
@@ -869,14 +924,15 @@ class AiCopilotService {
     }
   }
 
-  static const _historyDbUrl =
-      'https://raw.githubusercontent.com/MauroDruwel/NIMStats/refs/heads/main/history.db';
+  static const _remoteConfigKey = 'copilot_ai_model';
 
   Stream<String> _fetchAiResponseStream({
     required String systemPrompt,
     required String userPrompt,
     required int maxTokens,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     final apiKey =
         dotenv.env['NVIDIA_NIM'] ?? const String.fromEnvironment('NVIDIA_NIM');
     final headers = <String, String>{'Content-Type': 'application/json'};
@@ -1005,6 +1061,7 @@ class AiCopilotService {
 
       if (response.statusCode == 200) {
         String accumulated = '';
+        String accumulatedReasoning = '';
         bool receivedData = false;
         await for (final line
             in response.stream
@@ -1017,9 +1074,19 @@ class AiCopilotService {
               final choices = data['choices'] as List<dynamic>?;
               if (choices != null && choices.isNotEmpty) {
                 final delta = choices[0]['delta'] as Map<String, dynamic>?;
-                if (delta != null && delta.containsKey('content')) {
-                  accumulated += delta['content'] as String;
-                  receivedData = true;
+                if (delta != null) {
+                  final content = delta['content'] as String?;
+                  final reasoningContent =
+                      delta['reasoning_content'] as String?;
+                  if (content != null && content.isNotEmpty) {
+                    accumulated += content;
+                    receivedData = true;
+                  }
+                  if (reasoningContent != null &&
+                      reasoningContent.isNotEmpty) {
+                    accumulatedReasoning += reasoningContent;
+                    receivedData = true;
+                  }
                 }
               }
             } catch (_) {
@@ -1027,8 +1094,11 @@ class AiCopilotService {
             }
           }
         }
-        if (receivedData && accumulated.trim().isNotEmpty) {
-          final cleaned = _cleanReasoningText(accumulated);
+        final responseText = accumulated.trim().isNotEmpty
+            ? accumulated
+            : accumulatedReasoning;
+        if (receivedData && responseText.trim().isNotEmpty) {
+          final cleaned = _cleanReasoningText(responseText);
           if (cleaned.isNotEmpty) return cleaned;
         }
       }
@@ -1057,8 +1127,12 @@ class AiCopilotService {
         if (choices != null && choices.isNotEmpty) {
           final message = choices[0]['message'] as Map<String, dynamic>?;
           final content = message?['content'] as String?;
-          if (content != null && content.isNotEmpty) {
-            final cleaned = _cleanReasoningText(content);
+          final reasoningContent = message?['reasoning_content'] as String?;
+          final responseText = content != null && content.isNotEmpty
+              ? content
+              : reasoningContent;
+          if (responseText != null && responseText.isNotEmpty) {
+            final cleaned = _cleanReasoningText(responseText);
             if (cleaned.isNotEmpty) return cleaned;
           }
         }
@@ -1069,6 +1143,13 @@ class AiCopilotService {
       }
     }
     return null;
+  }
+
+  @visibleForTesting
+  void setCopilotEnabledForTesting(bool enabled) {
+    _copilotEnabled = enabled;
+    _copilotEnabledLoadedAt = DateTime.now();
+    _copilotEnabledRequest = null;
   }
 
   @visibleForTesting
@@ -1102,6 +1183,15 @@ class AiCopilotService {
       caseSensitive: false,
     );
     return spanishWords.hasMatch(text);
+  }
+
+  /// Detects report/data-dump lines that can contain a few Spanish words.
+  static bool _hasEnglishDataDumpMarkers(String text) {
+    return RegExp(
+      r'^\s*(?:[-•]\s*)?(?:data|trend|volatility|cheapest historical day|prediction|current price|wait|stable|highest)\b',
+      caseSensitive: false,
+      multiLine: true,
+    ).hasMatch(text);
   }
 
   /// Checks whether a text is predominantly English reasoning / Chain-of-Thought.
@@ -1283,6 +1373,8 @@ class AiCopilotService {
     // NEVER return rawText. Return empty string so caller uses deterministic fallback.
     if (result.isEmpty ||
         _isEnglishReasoning(result) ||
+        _hasEnglishDataDumpMarkers(text) ||
+        _hasEnglishDataDumpMarkers(result) ||
         !_containsSpanishIndicators(result)) {
       return '';
     }
@@ -1291,16 +1383,29 @@ class AiCopilotService {
   }
 
   static const List<String> _topResponseSpeedModels = [
-    'nvidia/nemotron-3-super-120b-a12b',
-    'openai/gpt-oss-20b',
+    'nvidia/nemotron-3.5-super-vl-120b-a12b',
+    'nvidia/nemotron-3-ultra-550b-a55b',
     'nvidia/nemotron-3.5-lightning-30b-a3b',
-    'z-ai/glm-5.3-flash',
-    'google/gemma-4-31b-it',
-    'meta/llama-3.3-70b-instruct',
-    'meta/llama-3.2-90b-vision-instruct',
   ];
 
-  /// Fetches model names from NIMStats history.db, cached hourly in SharedPreferences.
+  static String _normalizeModelName(String model) {
+    final trimmed = model.trim();
+    return trimmed.contains('/') ? trimmed : 'nvidia/$trimmed';
+  }
+
+  static List<String> _supportedModels(Iterable<String> models) {
+    final requested = models
+        .map(_normalizeModelName)
+        .where(_topResponseSpeedModels.contains)
+        .toSet();
+    return [
+      ...requested,
+      ..._topResponseSpeedModels.where((m) => !requested.contains(m)),
+    ];
+  }
+
+  /// Fetches model names from Firebase Remote Config (key: copilot_ai_model),
+  /// cached hourly in SharedPreferences. The value is a comma-separated list.
   Future<List<String>> _fetchSpeedModels() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -1315,10 +1420,9 @@ class AiCopilotService {
           cachedModelsJson != null &&
           cachedModelsJson.isNotEmpty) {
         final List<dynamic> list = jsonDecode(cachedModelsJson);
-        final List<String> cachedList = list
-            .cast<String>()
-            .where((m) => !_isReasoningModel(m))
-            .toList();
+        final cachedList = _supportedModels(
+          list.cast<String>().where((m) => !_isReasoningModel(m)),
+        );
         if (cachedList.isNotEmpty) {
           if (kDebugMode) {
             debugPrint(
@@ -1329,67 +1433,51 @@ class AiCopilotService {
         }
       }
 
-      // Hourly cache miss or expired: fetch history.db over HTTP (timeout 15s)
+      // Hourly cache miss or expired: fetch from Remote Config (timeout 15s)
       if (kDebugMode) {
         debugPrint(
-          '[AiCopilot] Fetching NIMStats history.db for hour $hourKey...',
+          '[AiCopilot] Fetching model list from Remote Config for hour $hourKey...',
         );
       }
 
-      final response = await http
-          .get(Uri.parse(_historyDbUrl))
-          .timeout(const Duration(seconds: 15));
+      final remoteConfig = FirebaseRemoteConfig.instance;
+      await remoteConfig.fetchAndActivate().timeout(const Duration(seconds: 15));
 
-      if (response.statusCode == 200) {
-        final List<String> parsedModels = _parseFastestModelsFromSqlite(
-          response.bodyBytes,
-        ).where((m) => !_isReasoningModel(m)).toList();
-
-        final List<String> orderedModels = [];
-
-        // 1. Order models according to response-speed benchmark rank
-        for (final bm in _topResponseSpeedModels) {
-          if (_isReasoningModel(bm)) continue;
-          final match = parsedModels.firstWhere(
-            (m) => m == bm || m.endsWith(bm) || bm.endsWith(m),
-            orElse: () => '',
-          );
-          if (match.isNotEmpty && !orderedModels.contains(match)) {
-            orderedModels.add(match);
-          }
+      final modelString = remoteConfig.getString(_remoteConfigKey);
+      
+      if (modelString.isEmpty) {
+        if (kDebugMode) {
+          debugPrint('[AiCopilot] Remote Config key "$_remoteConfigKey" is empty. Falling back to default list...');
         }
-
-        // 2. Add remaining parsed models (excluding reasoning models)
-        for (final m in parsedModels) {
-          if (!_isReasoningModel(m) && !orderedModels.contains(m)) {
-            orderedModels.add(m);
-          }
-        }
-
-        final List<String> finalModels = orderedModels.isNotEmpty
-            ? orderedModels
-            : _topResponseSpeedModels
-                  .where((m) => !_isReasoningModel(m))
-                  .toList();
-
-        if (finalModels.isNotEmpty) {
-          if (kDebugMode) {
-            debugPrint(
-              '[AiCopilot] Parsed ${finalModels.length} fastest response model(s) from history.db for $hourKey: $finalModels',
-            );
-          }
-          await prefs.setString('copilot_fastest_models_hour', hourKey);
-          await prefs.setString(
-            'copilot_fastest_models_list',
-            jsonEncode(finalModels),
-          );
-          return finalModels;
-        }
+        return _topResponseSpeedModels.where((m) => !_isReasoningModel(m)).toList();
       }
+
+      // Split by comma and trim whitespace. Remote Config may only prioritize
+      // the supported models; it cannot reintroduce retired model IDs.
+      final requestedModels = modelString
+          .split(',')
+          .map((m) => m.trim())
+          .where((m) => m.isNotEmpty)
+          .where((m) => !_isReasoningModel(m))
+          .toList();
+      final finalModels = _supportedModels(requestedModels);
+
+      if (kDebugMode) {
+        debugPrint(
+          '[AiCopilot] Got ${finalModels.length} model(s) from Remote Config for $hourKey: $finalModels',
+        );
+      }
+      
+      await prefs.setString('copilot_fastest_models_hour', hourKey);
+      await prefs.setString(
+        'copilot_fastest_models_list',
+        jsonEncode(finalModels),
+      );
+      return finalModels;
     } catch (e) {
       if (kDebugMode) {
         debugPrint(
-          '[AiCopilot] Failed to fetch/parse history.db: $e. Falling back to response speed benchmark list...',
+          '[AiCopilot] Failed to fetch from Remote Config: $e. Falling back to response speed benchmark list...',
         );
       }
     }
@@ -1506,207 +1594,4 @@ class _DpState {
   final double cost;
   final List<RefuelStop> stops;
   const _DpState(this.cost, this.stops);
-}
-
-// ─── Pure Dart SQLite Parser for NIMStats history.db ─────────────────────────
-
-class _NimParsedRecord {
-  final int rowId;
-  final List<dynamic> values;
-  _NimParsedRecord(this.rowId, this.values);
-}
-
-class _NimRunRecord {
-  final int runId;
-  final String timestamp;
-  final int fastestModelId;
-  final int fastestTime;
-  _NimRunRecord({
-    required this.runId,
-    required this.timestamp,
-    required this.fastestModelId,
-    required this.fastestTime,
-  });
-}
-
-class _NimVarint {
-  final int value;
-  final int nextOffset;
-  _NimVarint(this.value, this.nextOffset);
-}
-
-_NimVarint _readNimVarint(Uint8List data, int offset) {
-  int res = 0;
-  for (int i = 0; i < 9; i++) {
-    if (offset + i >= data.length) {
-      return _NimVarint(res, offset + i);
-    }
-    final int b = data[offset + i];
-    if (i == 8) {
-      res = (res << 8) | b;
-      return _NimVarint(res, offset + 9);
-    }
-    res = (res << 7) | (b & 0x7F);
-    if ((b & 0x80) == 0) {
-      return _NimVarint(res, offset + i + 1);
-    }
-  }
-  return _NimVarint(res, offset + 9);
-}
-
-_NimParsedRecord? _parseNimRecord(Uint8List data, int offset) {
-  int curr = offset;
-  final payloadVar = _readNimVarint(data, curr);
-  curr = payloadVar.nextOffset;
-
-  final rowIdVar = _readNimVarint(data, curr);
-  final int rowId = rowIdVar.value;
-  curr = rowIdVar.nextOffset;
-
-  final int recordStart = curr;
-
-  final hdrSizeVar = _readNimVarint(data, curr);
-  final int hdrSize = hdrSizeVar.value;
-  curr = hdrSizeVar.nextOffset;
-
-  final List<int> serialTypes = [];
-  while (curr < recordStart + hdrSize && curr < data.length) {
-    final stVar = _readNimVarint(data, curr);
-    serialTypes.add(stVar.value);
-    curr = stVar.nextOffset;
-  }
-
-  curr = recordStart + hdrSize;
-  final List<dynamic> values = [];
-
-  for (final st in serialTypes) {
-    if (curr > data.length) break;
-    if (st == 0) {
-      values.add(null);
-    } else if (st == 1) {
-      values.add(data[curr] > 127 ? data[curr] - 256 : data[curr]);
-      curr += 1;
-    } else if (st == 2) {
-      final bd = ByteData.sublistView(data, curr, curr + 2);
-      values.add(bd.getInt16(0));
-      curr += 2;
-    } else if (st == 3) {
-      int v = (data[curr] << 16) | (data[curr + 1] << 8) | data[curr + 2];
-      if (v & 0x800000 != 0) v |= 0xFF000000;
-      values.add(v);
-      curr += 3;
-    } else if (st == 4) {
-      final bd = ByteData.sublistView(data, curr, curr + 4);
-      values.add(bd.getInt32(0));
-      curr += 4;
-    } else if (st == 5) {
-      int v = 0;
-      for (int b = 0; b < 6; b++) {
-        v = (v << 8) | data[curr + b];
-      }
-      if (v & 0x800000000000 != 0) v |= 0xFFFF000000000000;
-      values.add(v);
-      curr += 6;
-    } else if (st == 6) {
-      final bd = ByteData.sublistView(data, curr, curr + 8);
-      values.add(bd.getInt64(0));
-      curr += 8;
-    } else if (st == 7) {
-      final bd = ByteData.sublistView(data, curr, curr + 8);
-      values.add(bd.getFloat64(0));
-      curr += 8;
-    } else if (st == 8) {
-      values.add(0);
-    } else if (st == 9) {
-      values.add(1);
-    } else if (st >= 12 && st % 2 == 0) {
-      final int len = (st - 12) ~/ 2;
-      curr += len;
-      values.add(null);
-    } else if (st >= 13 && st % 2 == 1) {
-      final int len = (st - 13) ~/ 2;
-      if (curr + len <= data.length) {
-        final strBytes = data.sublist(curr, curr + len);
-        values.add(utf8.decode(strBytes, allowMalformed: true));
-      } else {
-        values.add('');
-      }
-      curr += len;
-    }
-  }
-
-  return _NimParsedRecord(rowId, values);
-}
-
-List<String> _parseFastestModelsFromSqlite(Uint8List bytes) {
-  if (bytes.length < 100) return [];
-  final bd = ByteData.sublistView(bytes);
-  final int pageSize = bd.getUint16(16);
-  if (pageSize == 0) return [];
-
-  final Map<int, String> models = {};
-  final List<_NimRunRecord> runs = [];
-
-  final int pageCount = bytes.length ~/ pageSize;
-  for (int p = 0; p < pageCount; p++) {
-    final int pageStart = p * pageSize;
-    final int pageHdr = p > 0 ? pageStart : pageStart + 100;
-    if (pageHdr >= bytes.length) break;
-
-    final int pType = bytes[pageHdr];
-    if (pType == 13) {
-      final int nCells = bd.getUint16(pageHdr + 3);
-      final int ptrOffset = pageHdr + 8;
-
-      for (int c = 0; c < nCells; c++) {
-        if (ptrOffset + c * 2 + 2 > bytes.length) break;
-        final int cellPtr = bd.getUint16(ptrOffset + c * 2);
-        final int cellOffset = pageStart + cellPtr;
-        if (cellOffset >= bytes.length) continue;
-
-        try {
-          final rec = _parseNimRecord(bytes, cellOffset);
-          if (rec != null) {
-            for (final v in rec.values) {
-              if (v is String &&
-                  v.contains('/') &&
-                  !v.startsWith('SELECT') &&
-                  !v.startsWith('CREATE') &&
-                  !v.startsWith('HTTP') &&
-                  !v.contains(' ')) {
-                models[rec.rowId] = v;
-              }
-            }
-            if (rec.values.length >= 5 &&
-                rec.values[1] is String &&
-                (rec.values[1] as String).contains('T') &&
-                rec.values[3] is int &&
-                rec.values[4] is int) {
-              runs.add(
-                _NimRunRecord(
-                  runId: rec.rowId,
-                  timestamp: rec.values[1] as String,
-                  fastestModelId: rec.values[3] as int,
-                  fastestTime: rec.values[4] as int,
-                ),
-              );
-            }
-          }
-        } catch (_) {}
-      }
-    }
-  }
-
-  runs.sort((a, b) => b.runId.compareTo(a.runId));
-
-  final List<String> result = [];
-  for (final run in runs) {
-    final mName = models[run.fastestModelId];
-    if (mName != null &&
-        !result.contains(mName) &&
-        !AiCopilotService._isReasoningModel(mName)) {
-      result.add(mName);
-    }
-  }
-  return result;
 }

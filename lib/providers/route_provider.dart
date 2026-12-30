@@ -315,6 +315,14 @@ class RouteProvider extends ChangeNotifier {
   }) async {
     if (_routeResult == null || _origin == null) return;
 
+    if (!await _copilot.isCopilotEnabled()) {
+      _copilotDetailedMessage = null;
+      _isCopilotDetailedGenerating = false;
+      _refuelStrategy = null;
+      notifyListeners();
+      return;
+    }
+
     _lastTankCapacityLiters = tankCapacityLiters;
     _lastConsumptionPer100km = consumptionPer100km;
     _lastCurrentFuelFraction = currentFuelFraction;
@@ -374,6 +382,16 @@ class RouteProvider extends ChangeNotifier {
 
   Future<void> _runCopilotAnalysis(FuelType fuelType) async {
     if (_bestDetour == null || _routeStation == null) return;
+
+    if (!await _copilot.isCopilotEnabled()) {
+      _copilotAnalysis = null;
+      _copilotMessage = null;
+      _copilotDetailedMessage = null;
+      _isCopilotGenerating = false;
+      _isCopilotDetailedGenerating = false;
+      notifyListeners();
+      return;
+    }
 
     final detourPrice =
         DiscountApplier.applyDiscounts(
