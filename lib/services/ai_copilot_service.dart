@@ -59,6 +59,11 @@ class AiCopilotService {
   factory AiCopilotService() => _instance;
   AiCopilotService._internal();
 
+  static const _copilotEnabledKey = 'copilot_enabled';
+  bool _copilotEnabled = true;
+  Future<bool>? _copilotEnabledRequest;
+  DateTime? _copilotEnabledLoadedAt;
+
   // ── Constants ──────────────────────────────────────────────────────────────
 
   static String get _endpoint {
@@ -77,7 +82,44 @@ class AiCopilotService {
     return 'https://app.gasofa.tech/api/copilot';
   }
 
-  static const _defaultModel = 'nvidia/nemotron-3-super-120b-a12b';
+  /// Returns the Remote Config feature flag, cached for one hour.
+  Future<bool> isCopilotEnabled() async {
+    final activeRequest = _copilotEnabledRequest;
+    if (activeRequest != null) return activeRequest;
+
+    final loadedAt = _copilotEnabledLoadedAt;
+    if (loadedAt != null &&
+        DateTime.now().difference(loadedAt) < const Duration(hours: 1)) {
+      return _copilotEnabled;
+    }
+
+    _copilotEnabledRequest = _loadCopilotEnabled();
+    try {
+      return await _copilotEnabledRequest!;
+    } finally {
+      _copilotEnabledRequest = null;
+    }
+  }
+
+  Future<bool> _loadCopilotEnabled() async {
+    try {
+      final remoteConfig = FirebaseRemoteConfig.instance;
+      await remoteConfig.setDefaults({_copilotEnabledKey: true});
+      await remoteConfig.fetchAndActivate().timeout(
+        const Duration(seconds: 15),
+      );
+      _copilotEnabled = remoteConfig.getBool(_copilotEnabledKey);
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[AiCopilot] Failed to load copilot_enabled: $e');
+      }
+    } finally {
+      _copilotEnabledLoadedAt = DateTime.now();
+    }
+    return _copilotEnabled;
+  }
+
+  static const _defaultModel = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 
   static const _systemPrompt =
       'Eres el copiloto de Gasofa, una app española de precios de gasolineras. '
@@ -111,7 +153,9 @@ class AiCopilotService {
       'Sé súper directo. Menciona los precios previstos si son relevantes para que quede claro. '
       'Usa un tono cercano y amigable. Usa algún emoji que encaje. '
       'No inventes predicciones, básate ESTRICTAMENTE en los datos. '
-      'IMPORTANTE: Devuelve DIRECTAMENTE el consejo en español, sin preámbulos, sin pensamientos ni texto en inglés.';
+      'No copies ni reformatees los datos recibidos ni expliques tu razonamiento. '
+      'No uses encabezados ni etiquetas como Data, Trend, Volatility o Prediction, y no uses texto en inglés. '
+      'IMPORTANTE: Devuelve DIRECTAMENTE el consejo final en español, en una o dos frases, sin preámbulos ni pensamientos.';
 
   // ── Default vehicle parameters ─────────────────────────────────────────────
 
@@ -668,6 +712,8 @@ class AiCopilotService {
     required double routePrice,
     required double extraDistanceKm,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     final userPrompt = _buildUserPrompt(
       analysis: analysis,
       stationName: detourStationName,
@@ -701,6 +747,8 @@ class AiCopilotService {
     required double routePrice,
     required double extraDistanceKm,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     final userPrompt = _buildUserPrompt(
       analysis: analysis,
       stationName: detourStationName,
@@ -734,6 +782,8 @@ class AiCopilotService {
   Stream<String> getMultiStopCopilotMessageStream({
     required RefuelStrategy strategy,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     final userPrompt = _buildMultiStopUserPrompt(strategy: strategy);
 
     final stream = _fetchAiResponseStream(
@@ -759,6 +809,8 @@ class AiCopilotService {
     required RefuelStrategy strategy,
     bool isRoundTrip = false,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     if (!strategy.isProfitable) {
       yield 'Lo sentimos, no hay suficientes gasolineras en nuestra base de datos para planificar este viaje completo, o tu autonomía es insuficiente. Mostramos la cobertura disponible.';
       return;
@@ -799,6 +851,8 @@ class AiCopilotService {
     required String stationName,
     required FuelType fuelType,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     final String dayName = _getDayName(metrics.bestDayOfWeek);
     final String directionText = metrics.trendDirection == 'up'
         ? 'El precio está subiendo (tendencia de ${metrics.shortTermSlope.toStringAsFixed(4)}€/día).'
@@ -823,7 +877,7 @@ class AiCopilotService {
         '- Día más barato histórico: $dayName (ahorro medio del ${metrics.maxWeeklySavingsPercent.toStringAsFixed(1)}%).\n'
         '$forecastText\n'
         'Basándote solo en esto, ¿debería repostar hoy o esperar? '
-        'Devuelve ÚNICAMENTE el consejo final en español (sin preámbulo ni razonamiento):';
+        'Responde solo con una o dos frases en español. No copies los datos, no expliques tu razonamiento y no uses inglés:';
 
     final stream = _fetchAiResponseStream(
       systemPrompt: _trendSystemPrompt,
@@ -877,6 +931,8 @@ class AiCopilotService {
     required String userPrompt,
     required int maxTokens,
   }) async* {
+    if (!await isCopilotEnabled()) return;
+
     final apiKey =
         dotenv.env['NVIDIA_NIM'] ?? const String.fromEnvironment('NVIDIA_NIM');
     final headers = <String, String>{'Content-Type': 'application/json'};
@@ -1005,6 +1061,7 @@ class AiCopilotService {
 
       if (response.statusCode == 200) {
         String accumulated = '';
+        String accumulatedReasoning = '';
         bool receivedData = false;
         await for (final line
             in response.stream
@@ -1017,9 +1074,19 @@ class AiCopilotService {
               final choices = data['choices'] as List<dynamic>?;
               if (choices != null && choices.isNotEmpty) {
                 final delta = choices[0]['delta'] as Map<String, dynamic>?;
-                if (delta != null && delta.containsKey('content')) {
-                  accumulated += delta['content'] as String;
-                  receivedData = true;
+                if (delta != null) {
+                  final content = delta['content'] as String?;
+                  final reasoningContent =
+                      delta['reasoning_content'] as String?;
+                  if (content != null && content.isNotEmpty) {
+                    accumulated += content;
+                    receivedData = true;
+                  }
+                  if (reasoningContent != null &&
+                      reasoningContent.isNotEmpty) {
+                    accumulatedReasoning += reasoningContent;
+                    receivedData = true;
+                  }
                 }
               }
             } catch (_) {
@@ -1027,8 +1094,11 @@ class AiCopilotService {
             }
           }
         }
-        if (receivedData && accumulated.trim().isNotEmpty) {
-          final cleaned = _cleanReasoningText(accumulated);
+        final responseText = accumulated.trim().isNotEmpty
+            ? accumulated
+            : accumulatedReasoning;
+        if (receivedData && responseText.trim().isNotEmpty) {
+          final cleaned = _cleanReasoningText(responseText);
           if (cleaned.isNotEmpty) return cleaned;
         }
       }
@@ -1057,8 +1127,12 @@ class AiCopilotService {
         if (choices != null && choices.isNotEmpty) {
           final message = choices[0]['message'] as Map<String, dynamic>?;
           final content = message?['content'] as String?;
-          if (content != null && content.isNotEmpty) {
-            final cleaned = _cleanReasoningText(content);
+          final reasoningContent = message?['reasoning_content'] as String?;
+          final responseText = content != null && content.isNotEmpty
+              ? content
+              : reasoningContent;
+          if (responseText != null && responseText.isNotEmpty) {
+            final cleaned = _cleanReasoningText(responseText);
             if (cleaned.isNotEmpty) return cleaned;
           }
         }
@@ -1069,6 +1143,13 @@ class AiCopilotService {
       }
     }
     return null;
+  }
+
+  @visibleForTesting
+  void setCopilotEnabledForTesting(bool enabled) {
+    _copilotEnabled = enabled;
+    _copilotEnabledLoadedAt = DateTime.now();
+    _copilotEnabledRequest = null;
   }
 
   @visibleForTesting
@@ -1102,6 +1183,15 @@ class AiCopilotService {
       caseSensitive: false,
     );
     return spanishWords.hasMatch(text);
+  }
+
+  /// Detects report/data-dump lines that can contain a few Spanish words.
+  static bool _hasEnglishDataDumpMarkers(String text) {
+    return RegExp(
+      r'^\s*(?:[-•]\s*)?(?:data|trend|volatility|cheapest historical day|prediction|current price|wait|stable|highest)\b',
+      caseSensitive: false,
+      multiLine: true,
+    ).hasMatch(text);
   }
 
   /// Checks whether a text is predominantly English reasoning / Chain-of-Thought.
@@ -1283,6 +1373,8 @@ class AiCopilotService {
     // NEVER return rawText. Return empty string so caller uses deterministic fallback.
     if (result.isEmpty ||
         _isEnglishReasoning(result) ||
+        _hasEnglishDataDumpMarkers(text) ||
+        _hasEnglishDataDumpMarkers(result) ||
         !_containsSpanishIndicators(result)) {
       return '';
     }
@@ -1291,14 +1383,26 @@ class AiCopilotService {
   }
 
   static const List<String> _topResponseSpeedModels = [
-    'nvidia/nemotron-3-super-120b-a12b',
-    'openai/gpt-oss-20b',
+    'nvidia/nemotron-3.5-super-vl-120b-a12b',
+    'nvidia/nemotron-3-ultra-550b-a55b',
     'nvidia/nemotron-3.5-lightning-30b-a3b',
-    'z-ai/glm-5.3-flash',
-    'google/gemma-4-31b-it',
-    'meta/llama-3.3-70b-instruct',
-    'meta/llama-3.2-90b-vision-instruct',
   ];
+
+  static String _normalizeModelName(String model) {
+    final trimmed = model.trim();
+    return trimmed.contains('/') ? trimmed : 'nvidia/$trimmed';
+  }
+
+  static List<String> _supportedModels(Iterable<String> models) {
+    final requested = models
+        .map(_normalizeModelName)
+        .where(_topResponseSpeedModels.contains)
+        .toSet();
+    return [
+      ...requested,
+      ..._topResponseSpeedModels.where((m) => !requested.contains(m)),
+    ];
+  }
 
   /// Fetches model names from Firebase Remote Config (key: copilot_ai_model),
   /// cached hourly in SharedPreferences. The value is a comma-separated list.
@@ -1316,10 +1420,9 @@ class AiCopilotService {
           cachedModelsJson != null &&
           cachedModelsJson.isNotEmpty) {
         final List<dynamic> list = jsonDecode(cachedModelsJson);
-        final List<String> cachedList = list
-            .cast<String>()
-            .where((m) => !_isReasoningModel(m))
-            .toList();
+        final cachedList = _supportedModels(
+          list.cast<String>().where((m) => !_isReasoningModel(m)),
+        );
         if (cachedList.isNotEmpty) {
           if (kDebugMode) {
             debugPrint(
@@ -1349,22 +1452,15 @@ class AiCopilotService {
         return _topResponseSpeedModels.where((m) => !_isReasoningModel(m)).toList();
       }
 
-      // Split by comma and trim whitespace
-      final List<String> parsedModels = modelString
+      // Split by comma and trim whitespace. Remote Config may only prioritize
+      // the supported models; it cannot reintroduce retired model IDs.
+      final requestedModels = modelString
           .split(',')
           .map((m) => m.trim())
           .where((m) => m.isNotEmpty)
           .where((m) => !_isReasoningModel(m))
           .toList();
-
-      if (parsedModels.isEmpty) {
-        if (kDebugMode) {
-          debugPrint('[AiCopilot] No valid models after parsing Remote Config. Falling back to default list...');
-        }
-        return _topResponseSpeedModels.where((m) => !_isReasoningModel(m)).toList();
-      }
-
-      final List<String> finalModels = parsedModels;
+      final finalModels = _supportedModels(requestedModels);
 
       if (kDebugMode) {
         debugPrint(

@@ -23,6 +23,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Shows the copilot bottom sheet as a modal.
 void showCopilotSheet(BuildContext context) {
+  _showCopilotSheetIfEnabled(context);
+}
+
+Future<void> _showCopilotSheetIfEnabled(BuildContext context) async {
+  if (!context.mounted) return;
+  final enabled = await AiCopilotService().isCopilotEnabled();
+  if (!enabled || !context.mounted) return;
+
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,

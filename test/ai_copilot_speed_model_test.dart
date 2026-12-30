@@ -99,6 +99,48 @@ El precio tiende a subir en esta gasolinera. Te conviene repostar hoy para ahorr
       );
     });
 
+    test('Mixed English data dump returns empty string for deterministic fallback', () {
+      const rawText = '''
+Consejo del Copiloto (IA)
+→ Estable
+Día barato: Jue
+Data:
+Trend: Stable.
+- Volatility: Low (0.016€).
+- Cheapest historical day: Thursday (0.7% saving).
+- Wait, "Posición relativa... 100% (0% es mínimo, 100% es máximo)". Current price is the highest of the month.
+- Prediction for 31/12 is 1.2
+''';
+
+      final cleaned = AiCopilotService.cleanReasoningTextForTesting(rawText);
+      expect(cleaned, isEmpty);
+    });
+
+    test('Disabled copilot emits no messages or fallbacks', () async {
+      final service = AiCopilotService();
+      service.setCopilotEnabledForTesting(false);
+      try {
+        const analysis = DetourAnalysis(
+          grossSavings: 2.0,
+          detourCost: 1.0,
+          netSavings: 1.0,
+        );
+        final messages = <String>[];
+        await for (final message in service.getCopilotMessageStream(
+          analysis: analysis,
+          detourStationName: 'Estación',
+          detourPrice: 1.5,
+          routePrice: 1.6,
+          extraDistanceKm: 2.0,
+        )) {
+          messages.add(message);
+        }
+        expect(messages, isEmpty);
+      } finally {
+        service.setCopilotEnabledForTesting(true);
+      }
+    });
+
     test('Reasoning models are identified correctly', () {
       expect(
         AiCopilotService.isReasoningModelForTesting(

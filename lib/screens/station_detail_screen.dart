@@ -51,12 +51,14 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   bool _isLoadingTrend = false;
   bool _isGeneratingTrend = false;
   bool _trendFetched = false;
+  bool _isCopilotEnabled = false;
 
   List<CommunityPriceEntity> _communityPrices = [];
 
   @override
   void initState() {
     super.initState();
+    _loadCopilotEnabled();
     _fetchCommunityPrices();
     if (widget.station.country == Country.spain ||
         widget.station.country == Country.andorra) {
@@ -112,12 +114,32 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
     }
   }
 
+  Future<bool> _loadCopilotEnabled() async {
+    final enabled = await AiCopilotService().isCopilotEnabled();
+    if (mounted) {
+      setState(() => _isCopilotEnabled = enabled);
+    }
+    return enabled;
+  }
+
   Future<void> _fetchTrend() async {
     if (_trendFetched) return;
     setState(() {
       _isLoadingTrend = true;
       _trendFetched = true;
     });
+
+    final copilotEnabled = await _loadCopilotEnabled();
+    if (!mounted) return;
+    if (!copilotEnabled) {
+      setState(() {
+        _isLoadingTrend = false;
+        _isGeneratingTrend = false;
+        _trendMetrics = null;
+        _trendMessage = null;
+      });
+      return;
+    }
 
     try {
       final provider = context.read<GasStationsProvider>();
@@ -467,6 +489,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   }
 
   Widget _buildTrendCard(ThemeData theme) {
+    if (!_isCopilotEnabled) return const SizedBox.shrink();
     if (!_trendFetched || (_isLoadingTrend && _trendMetrics == null)) {
       return Shimmer.fromColors(
         baseColor: theme.colorScheme.surfaceContainerHighest,
