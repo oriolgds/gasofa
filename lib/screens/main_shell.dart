@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +32,39 @@ import '../services/analytics_service.dart';
 import '../services/location_service.dart';
 import 'package:home_widget/home_widget.dart';
 
+enum AppBarShowcaseTarget { fuel, wallet }
+
+class AppBarShowcaseController extends ChangeNotifier {
+  static const Duration expandedDuration = Duration(seconds: 8);
+
+  AppBarShowcaseTarget? _expandedTarget;
+  Timer? _collapseTimer;
+
+  AppBarShowcaseTarget? get expandedTarget => _expandedTarget;
+
+  void expand(AppBarShowcaseTarget target, {bool autoCollapse = true}) {
+    _collapseTimer?.cancel();
+    _expandedTarget = target;
+    notifyListeners();
+    if (autoCollapse) {
+      _collapseTimer = Timer(expandedDuration, collapse);
+    }
+  }
+
+  void collapse() {
+    _collapseTimer?.cancel();
+    if (_expandedTarget == null) return;
+    _expandedTarget = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _collapseTimer?.cancel();
+    super.dispose();
+  }
+}
+
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -41,6 +75,9 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _navIndex = 0;
   bool _hideBottomNav = false;
+  late final AppBarShowcaseController _showcaseController;
+  final math.Random _random = math.Random();
+  bool _showcaseInitialized = false;
 
   // ── Tutorial GlobalKeys ────────────────────────────────────────────────────
   final GlobalKey _listNavKey = GlobalKey(debugLabel: 'listNav');
@@ -71,13 +108,18 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    _showcaseController = AppBarShowcaseController();
+    _showcaseController.addListener(_onShowcaseChanged);
+
     // Add listener to handle tutorial starts/restarts
     context.read<TutorialProvider>().addListener(_onTutorialChanged);
     context.read<AnnouncementsProvider>().addListener(_onAnnouncementsChanged);
     context.read<GasStationsProvider>().addListener(_onLocationErrorChanged);
+    context.read<GasStationsProvider>().addListener(_onShowcaseStationsChanged);
 
     _pageController = PageController(initialPage: _pageIndex);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _initializeShowcase();
       await _loadInitialData();
       _checkWidgetLaunch();
     });
@@ -180,6 +222,32 @@ class _MainShellState extends State<MainShell> {
     context.read<AnnouncementsProvider>().markAsSeen(announcement.id);
   }
 
+  void _onShowcaseChanged() {
+    if (!mounted) return;
+    if (_showcaseController.expandedTarget != null) {
+      _showcaseInitialized = true;
+    }
+    setState(() {});
+  }
+
+  void _onShowcaseStationsChanged() {
+    _initializeShowcase();
+  }
+
+  void _initializeShowcase() {
+    if (_showcaseInitialized) return;
+    final provider = context.read<GasStationsProvider>();
+    if (provider.loadingState != LoadingState.loaded) return;
+
+    _showcaseInitialized = true;
+    final target = _random.nextBool()
+        ? AppBarShowcaseTarget.wallet
+        : AppBarShowcaseTarget.fuel;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showcaseController.expand(target);
+    });
+  }
+
   void _onLocationErrorChanged() {
     if (!mounted) return;
     final provider = context.read<GasStationsProvider>();
@@ -228,7 +296,12 @@ class _MainShellState extends State<MainShell> {
       context.read<GasStationsProvider>().removeListener(
         _onLocationErrorChanged,
       );
+      context.read<GasStationsProvider>().removeListener(
+        _onShowcaseStationsChanged,
+      );
     } catch (_) {}
+    _showcaseController.removeListener(_onShowcaseChanged);
+    _showcaseController.dispose();
     _announcementOverlay?.remove();
     _listScrollController.dispose();
     _pageController.dispose();
@@ -554,35 +627,32 @@ class _MainShellState extends State<MainShell> {
     };
 
     return AppBar(
-      title: FuelAppBarButton(key: _fuelSelectorNavKey, screenTitle: title),
+      title: FuelAppBarButton(
+        key: _fuelSelectorNavKey,
+        screenTitle: title,
+        showcaseController: _showcaseController,
+      ),
       actions: [
-        IconButton(
-          tooltip: 'discount_plans'.tr(),
-          icon: const Icon(Icons.account_balance_wallet_outlined),
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (context) => const DiscountsScreen()),
-            );
-          },
-        ),
-        Consumer<AnnouncementsProvider>(
-          builder: (context, provider, _) {
-            return IconButton(
-              tooltip: 'announcements'.tr(),
-              icon: Badge(
-                isLabelVisible: provider.unseenAnnouncements.isNotEmpty,
-                child: const Icon(Icons.card_giftcard_rounded),
-              ),
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => const AnnouncementsScreen(),
-                  ),
-                );
-              },
-            );
-          },
-        ),
+        WalletAppBarButton(controller: _showcaseController),
+        if (_showcaseController.expandedTarget != AppBarShowcaseTarget.wallet)
+          Consumer<AnnouncementsProvider>(
+            builder: (context, provider, _) {
+              return IconButton(
+                tooltip: 'announcements'.tr(),
+                icon: Badge(
+                  isLabelVisible: provider.unseenAnnouncements.isNotEmpty,
+                  child: const Icon(Icons.card_giftcard_rounded),
+                ),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const AnnouncementsScreen(),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
       ],
     );
   }
@@ -721,8 +791,13 @@ class _MainShellState extends State<MainShell> {
 
 class FuelAppBarButton extends StatefulWidget {
   final String screenTitle;
+  final AppBarShowcaseController? showcaseController;
 
-  const FuelAppBarButton({super.key, required this.screenTitle});
+  const FuelAppBarButton({
+    super.key,
+    required this.screenTitle,
+    this.showcaseController,
+  });
 
   @override
   State<FuelAppBarButton> createState() => _FuelAppBarButtonState();
@@ -742,11 +817,13 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
   void initState() {
     super.initState();
     _stationsProvider = context.read<GasStationsProvider>();
-    _stationsProvider!.addListener(_onStationsChanged);
-    if (_stationsProvider!.loadingState == LoadingState.loaded) {
-      _hasReachedLoadedState = true;
-      _isExpanded = true;
-      _scheduleCollapse();
+    if (widget.showcaseController == null) {
+      _stationsProvider!.addListener(_onStationsChanged);
+      if (_stationsProvider!.loadingState == LoadingState.loaded) {
+        _hasReachedLoadedState = true;
+        _isExpanded = true;
+        _scheduleCollapse();
+      }
     }
   }
 
@@ -781,16 +858,25 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
     BuildContext context,
     GasStationsProvider provider,
   ) async {
+    final showcase = widget.showcaseController;
     _isPickerOpen = true;
-    _collapseTimer?.cancel();
-    setState(() => _isExpanded = true);
+    if (showcase == null) {
+      _collapseTimer?.cancel();
+      setState(() => _isExpanded = true);
+    } else {
+      showcase.expand(AppBarShowcaseTarget.fuel, autoCollapse: false);
+    }
     try {
       await showFuelPickerSheet(context, provider);
     } finally {
       if (mounted) {
         _isPickerOpen = false;
-        setState(() => _isExpanded = true);
-        _scheduleCollapse();
+        if (showcase == null) {
+          setState(() => _isExpanded = true);
+          _scheduleCollapse();
+        } else {
+          showcase.expand(AppBarShowcaseTarget.fuel);
+        }
       }
     }
   }
@@ -804,16 +890,38 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
         final label = fuel.getLocalizedName(provider.selectedCountry);
         final titleStyle =
             theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge;
+        final showcase = widget.showcaseController;
+        final isExpanded = showcase == null
+            ? _isExpanded
+            : showcase.expandedTarget == AppBarShowcaseTarget.fuel;
+        final showScreenTitle =
+            showcase == null ||
+            showcase.expandedTarget != AppBarShowcaseTarget.wallet;
 
         return LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.hasBoundedWidth
+            final maxWidth = constraints.hasBoundedWidth
                 ? constraints.maxWidth
-                : null;
-            return AnimatedSize(
+                : 240.0;
+            final collapsedWidth = showScreenTitle
+                ? math.min(180.0, maxWidth)
+                : math.min(48.0, maxWidth);
+            final expandedContentWidth = math.max(maxWidth, 120.0);
+            final collapsedContentWidth = showScreenTitle ? 180.0 : 48.0;
+
+            return AnimatedContainer(
               duration: _animationDuration,
               curve: Curves.easeInOutCubic,
+              width: isExpanded ? maxWidth : collapsedWidth,
+              height: 48,
               alignment: Alignment.centerLeft,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: isExpanded
+                    ? theme.colorScheme.primaryContainer
+                    : Colors.transparent,
+                borderRadius: AppDesign.rounded(AppDesign.chipRadius),
+              ),
               child: AnimatedSwitcher(
                 duration: _animationDuration,
                 switchInCurve: Curves.easeOutCubic,
@@ -821,22 +929,19 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
                 transitionBuilder: (child, animation) {
                   return FadeTransition(opacity: animation, child: child);
                 },
-                child: _isExpanded
-                    ? SizedBox(
+                child: isExpanded
+                    ? OverflowBox(
                         key: const ValueKey<String>('expanded'),
-                        width: width ?? double.infinity,
+                        minWidth: expandedContentWidth,
+                        maxWidth: expandedContentWidth,
+                        minHeight: 48,
+                        maxHeight: 48,
+                        alignment: Alignment.centerLeft,
                         child: InkWell(
                           onTap: () => _showPicker(context, provider),
                           borderRadius: AppDesign.rounded(AppDesign.chipRadius),
-                          child: Container(
-                            height: 48,
+                          child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 14),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer,
-                              borderRadius: AppDesign.rounded(
-                                AppDesign.chipRadius,
-                              ),
-                            ),
                             child: Row(
                               children: [
                                 Icon(fuel.icon, color: fuel.color, size: 22),
@@ -861,27 +966,107 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
                           ),
                         ),
                       )
-                    : Row(
+                    : OverflowBox(
                         key: const ValueKey<String>('collapsed'),
-                        children: [
-                          Expanded(
-                            child: Text(
-                              widget.screenTitle,
-                              overflow: TextOverflow.ellipsis,
-                              style: titleStyle,
+                        minWidth: collapsedContentWidth,
+                        maxWidth: collapsedContentWidth,
+                        minHeight: 48,
+                        maxHeight: 48,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          children: [
+                            if (showScreenTitle) ...[
+                              Expanded(
+                                child: Text(
+                                  widget.screenTitle,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: titleStyle,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            IconButton.filledTonal(
+                              tooltip: label,
+                              onPressed: () => _showPicker(context, provider),
+                              icon: Icon(fuel.icon, color: fuel.color),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          IconButton.filledTonal(
-                            tooltip: label,
-                            onPressed: () => _showPicker(context, provider),
-                            icon: Icon(fuel.icon, color: fuel.color),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
               ),
             );
           },
+        );
+      },
+    );
+  }
+}
+
+class WalletAppBarButton extends StatelessWidget {
+  final AppBarShowcaseController controller;
+
+  const WalletAppBarButton({super.key, required this.controller});
+
+  void _handleTap(BuildContext context) {
+    if (controller.expandedTarget == AppBarShowcaseTarget.wallet) {
+      controller.collapse();
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (context) => const DiscountsScreen()));
+    } else {
+      controller.expand(AppBarShowcaseTarget.wallet);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final theme = Theme.of(context);
+        final isExpanded =
+            controller.expandedTarget == AppBarShowcaseTarget.wallet;
+
+        return AnimatedSize(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOutCubic,
+          alignment: Alignment.centerRight,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+            child: isExpanded
+                ? FilledButton.tonalIcon(
+                    key: const ValueKey<String>('wallet-expanded'),
+                    onPressed: () => _handleTap(context),
+                    icon: const Icon(Icons.account_balance_wallet_rounded),
+                    label: Text(
+                      'my_discounts'.tr(),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: theme.colorScheme.secondaryContainer,
+                      foregroundColor: theme.colorScheme.onSecondaryContainer,
+                      iconColor: theme.colorScheme.onSecondaryContainer,
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppDesign.rounded(AppDesign.chipRadius),
+                      ),
+                    ),
+                  )
+                : IconButton.filledTonal(
+                    key: const ValueKey<String>('wallet-collapsed'),
+                    tooltip: 'my_discounts'.tr(),
+                    onPressed: () {
+                      controller.expand(AppBarShowcaseTarget.wallet);
+                    },
+                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                  ),
+          ),
         );
       },
     );
