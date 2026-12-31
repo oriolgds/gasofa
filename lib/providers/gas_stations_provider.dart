@@ -2959,7 +2959,10 @@ class GasStationsProvider extends ChangeNotifier {
   /// Position (0..1) of the station's discounted price within its country's
   /// price range, for shading price tags on a gradient from the cheapest (0)
   /// to the most expensive (1). Null when the station has no price or the
-  /// range has not been computed yet.
+  /// range has not been computed yet. The position is eased logarithmically
+  /// so the gradient advances quickly among the cheaper stations (the first
+  /// elements of a price-sorted list) and compresses at the expensive end,
+  /// which users rarely scroll to.
   double? getPriceGradientPosition(GasStation station) {
     final price =
         _cachedDiscountedPrices[station.id] ??
@@ -2969,7 +2972,11 @@ class GasStationsProvider extends ChangeNotifier {
     final max = _maxPriceByCountry[station.country];
     if (min == null || max == null) return null;
     if ((max - min).abs() < 0.0001) return 0.5;
-    return ((price - min) / (max - min)).clamp(0.0, 1.0);
+    final position = ((price - min) / (max - min)).clamp(0.0, 1.0);
+    // Logarithmic easing, strongly front-loaded: small price differences
+    // among the cheaper stations cover most of the gradient.
+    const logScale = 100;
+    return (log(1 + logScale * position) / log(1 + logScale)).toDouble();
   }
 
   /// Get the discounted price for a station and fuel type.
