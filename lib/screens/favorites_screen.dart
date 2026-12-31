@@ -7,7 +7,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../config/constants.dart';
 import '../config/design_tokens.dart';
 import '../models/discount_applier.dart';
 import '../models/fuel_type.dart';
@@ -18,6 +17,7 @@ import '../services/brand_service.dart';
 import '../widgets/app_ui.dart';
 import '../widgets/bouncing_widget.dart';
 import '../widgets/loading_shimmer.dart';
+import '../widgets/price_tag.dart';
 import 'station_detail_screen.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -243,7 +243,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             return _FavoriteStationCard(
               station: station,
               fuelType: provider.selectedFuelType,
-              priceCategory: provider.getCategoryForStation(station),
               isInGrid: true,
               onTap: () => _navigateToDetail(context, station),
             );
@@ -262,7 +261,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             child: _FavoriteStationCard(
               station: station,
               fuelType: provider.selectedFuelType,
-              priceCategory: provider.getCategoryForStation(station),
               onTap: () => _navigateToDetail(context, station),
             ),
           );
@@ -292,14 +290,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 class _FavoriteStationCard extends StatelessWidget {
   final GasStation station;
   final FuelType fuelType;
-  final PriceCategory priceCategory;
   final VoidCallback onTap;
   final bool isInGrid;
 
   const _FavoriteStationCard({
     required this.station,
     required this.fuelType,
-    required this.priceCategory,
     required this.onTap,
     this.isInGrid = false,
   });
@@ -308,6 +304,7 @@ class _FavoriteStationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final provider = context.watch<GasStationsProvider>();
     final price = station.getPrice(fuelType);
     final userProvider = context.watch<UserDiscountsProvider>();
     final discountedPrice = DiscountApplier.applyDiscounts(
@@ -321,15 +318,6 @@ class _FavoriteStationCard extends StatelessWidget {
       station.name,
       countryCode: station.country.code,
     );
-    final priceColor = switch (priceCategory) {
-      PriceCategory.excellent => AppColors.priceExcellent,
-      PriceCategory.low => AppColors.priceGood,
-      PriceCategory.medium => AppColors.priceMedium,
-      PriceCategory.high => AppColors.priceHigh,
-      PriceCategory.unknown => colorScheme.onSurfaceVariant,
-    };
-    final displayPrice = isDiscounted ? discountedPrice : price;
-
     return BouncingWidget(
       onTap: onTap,
       scaleFactor: 0.98,
@@ -422,52 +410,12 @@ class _FavoriteStationCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            AnimatedContainer(
-              duration: AppDesign.shortAnimation,
-              constraints: const BoxConstraints(minWidth: 88),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: isDiscounted
-                    ? colorScheme.primaryContainer
-                    : priceColor.withValues(alpha: 0.12),
-                borderRadius: AppDesign.rounded(AppDesign.controlRadius),
-                border: Border.all(
-                  color: isDiscounted
-                      ? colorScheme.primary
-                      : priceColor.withValues(alpha: 0.28),
-                ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (isDiscounted)
-                    Text(
-                      price.toStringAsFixed(3),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        decoration: TextDecoration.lineThrough,
-                      ),
-                    ),
-                  Text(
-                    displayPrice?.toStringAsFixed(3) ?? '-',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: isDiscounted
-                          ? colorScheme.onPrimaryContainer
-                          : priceColor,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    station.country.priceUnit,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: isDiscounted
-                          ? colorScheme.onPrimaryContainer
-                          : priceColor,
-                    ),
-                  ),
-                ],
-              ),
+            PriceTag(
+              originalPrice: price,
+              discountedPrice: discountedPrice,
+              isDiscounted: isDiscounted,
+              gradientPosition: provider.getPriceGradientPosition(station),
+              priceUnit: station.country.priceUnit,
             ),
             Consumer<GasStationsProvider>(
               builder: (context, provider, _) {

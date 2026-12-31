@@ -177,4 +177,13 @@ class PreferencesService {
   Future<void> setSelectedMapLayerIndex(int index) async {
     await _prefs.setInt(_keySelectedMapLayer, index);
   }
+
+  // --- App Bar Showcase Settings ---
+  static const String _keyLastShowcaseTarget = 'last_showcase_target';
+
+  String? get lastShowcaseTarget => _prefs.getString(_keyLastShowcaseTarget);
+
+  Future<void> setLastShowcaseTarget(String target) async {
+    await _prefs.setString(_keyLastShowcaseTarget, target);
+  }
 }

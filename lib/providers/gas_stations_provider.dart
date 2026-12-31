@@ -403,6 +403,8 @@ class GasStationsProvider extends ChangeNotifier {
   final Set<String> _excellentStationIds = {};
   final Map<Country, double> _lowPriceThresholdsByCountry = {};
   final Map<Country, double> _highPriceThresholdsByCountry = {};
+  final Map<Country, double> _minPriceByCountry = {};
+  final Map<Country, double> _maxPriceByCountry = {};
 
   // Getters
   List<GasStation> get stations => _stations;
@@ -2894,6 +2896,8 @@ class GasStationsProvider extends ChangeNotifier {
   void updateLowHighThresholds() {
     _lowPriceThresholdsByCountry.clear();
     _highPriceThresholdsByCountry.clear();
+    _minPriceByCountry.clear();
+    _maxPriceByCountry.clear();
 
     final stationsToProcess = _stations.isNotEmpty ? _stations : _listStations;
     if (stationsToProcess.isEmpty) return;
@@ -2913,6 +2917,8 @@ class GasStationsProvider extends ChangeNotifier {
       final prices = entry.value;
       if (prices.isEmpty) continue;
       prices.sort();
+      _minPriceByCountry[country] = prices.first;
+      _maxPriceByCountry[country] = prices.last;
       _lowPriceThresholdsByCountry[country] =
           prices[(prices.length * 0.33).floor()];
       _highPriceThresholdsByCountry[country] =
@@ -2948,6 +2954,22 @@ class GasStationsProvider extends ChangeNotifier {
       getDiscountedPrice(station, _selectedFuelType),
       station.country,
     );
+  }
+
+  /// Position (0..1) of the station's discounted price within its country's
+  /// price range, for shading price tags on a gradient from the cheapest (0)
+  /// to the most expensive (1). Null when the station has no price or the
+  /// range has not been computed yet.
+  double? getPriceGradientPosition(GasStation station) {
+    final price =
+        _cachedDiscountedPrices[station.id] ??
+        station.getPrice(_selectedFuelType);
+    if (price == null) return null;
+    final min = _minPriceByCountry[station.country];
+    final max = _maxPriceByCountry[station.country];
+    if (min == null || max == null) return null;
+    if ((max - min).abs() < 0.0001) return 0.5;
+    return ((price - min) / (max - min)).clamp(0.0, 1.0);
   }
 
   /// Get the discounted price for a station and fuel type.

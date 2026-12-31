@@ -24,20 +24,38 @@ import '../widgets/app_ui.dart';
 import '../services/analytics_service.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-class AddDiscountScreen extends StatefulWidget {
+/// Discount editor form: identity, amount, eligible stations and actions.
+///
+/// Shown inline below a wallet card in the discounts screen. [draft] is the
+/// current editable card and [onChanged] emits a fresh snapshot whenever a
+/// field changes, allowing the caller to update its preview in real time.
+/// When [existing] is null a new card is created on save; otherwise the given
+/// card is updated. [onDone] is called after saving, while [onDelete] lets the
+/// caller handle deletion and its undo feedback.
+class DiscountEditForm extends StatefulWidget {
   final UserDiscount? existing;
+  final UserDiscount draft;
+  final ValueChanged<UserDiscount> onChanged;
+  final ValueChanged<UserDiscount> onDelete;
+  final VoidCallback onDone;
 
-  const AddDiscountScreen({super.key, this.existing});
+  const DiscountEditForm({
+    super.key,
+    this.existing,
+    required this.draft,
+    required this.onChanged,
+    required this.onDelete,
+    required this.onDone,
+  });
 
   @override
-  State<AddDiscountScreen> createState() => _AddDiscountScreenState();
+  State<DiscountEditForm> createState() => _DiscountEditFormState();
 }
 
-class _AddDiscountScreenState extends State<AddDiscountScreen> {
+class _DiscountEditFormState extends State<DiscountEditForm> {
   final _titleController = TextEditingController();
   final _amountController = TextEditingController(); // Centavos
   final _amountPercentController = TextEditingController(); // Porcentaje
-  final _scrollController = ScrollController();
 
   final List<DiscountRule> _rules = [];
   final List<TextEditingController> _ruleControllers = [];
@@ -58,72 +76,64 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
   void initState() {
     super.initState();
 
-    if (_isEditing) {
-      final e = widget.existing!;
-      _colorIndex = e.colorIndex;
-      _availableColorIndices = List.generate(
-        AppColors.walletGradients.length,
-        (index) => index,
-      );
-      if (_colorIndex != null &&
-          _colorIndex! >= 0 &&
-          _colorIndex! < AppColors.walletGradients.length) {
-        _availableColorIndices.remove(_colorIndex);
-      } else {
-        _colorIndex = Random().nextInt(AppColors.walletGradients.length);
-        _availableColorIndices.remove(_colorIndex);
-      }
-
-      _titleController.text = e.title;
-
-      double c = 0.0;
-      double p = 0.0;
-
-      if (e.isPercentage) {
-        p = e.amount;
-      } else {
-        c = e.amount;
-      }
-
-      for (var r in e.rules) {
-        if (r.target == '_percent') {
-          p += double.tryParse(r.value ?? '') ?? 0.0;
-        } else if (r.target == '_cents') {
-          c += double.tryParse(r.value ?? '') ?? 0.0;
-        }
-      }
-
-      if (c > 0) _amountController.text = c.toString();
-      if (p > 0) _amountPercentController.text = p.toString();
-
-      _selectedStationIds = List.from(e.stationIds);
-      _pickSpecificStations = e.stationIds.isNotEmpty;
-
-      final visibleRules = e.rules
-          .where((r) => r.target != null && !r.target!.startsWith('_'))
-          .toList();
-      for (var r in visibleRules) {
-        _addRule(
-          DiscountRule(
-            target: r.target,
-            value: r.value,
-            logicalOperator: r.logicalOperator,
-          ),
-        );
-      }
-
-      if (_rules.isNotEmpty) {
-        _logicalOperator = _rules.first.logicalOperator ?? 'AND';
-      }
-    } else {
-      _availableColorIndices = List.generate(
-        AppColors.walletGradients.length,
-        (index) => index,
-      );
+    final e = widget.draft;
+    _availableColorIndices = List.generate(
+      AppColors.walletGradients.length,
+      (index) => index,
+    );
+    _colorIndex = e.colorIndex;
+    if (_colorIndex == null ||
+        _colorIndex! < 0 ||
+        _colorIndex! >= AppColors.walletGradients.length) {
       _colorIndex = Random().nextInt(AppColors.walletGradients.length);
-      _availableColorIndices.remove(_colorIndex);
-      // widget.existing is null, we randomly picked one
     }
+    _availableColorIndices.remove(_colorIndex);
+
+    _titleController.text = e.title;
+
+    double c = 0.0;
+    double p = 0.0;
+
+    if (e.isPercentage) {
+      p = e.amount;
+    } else {
+      c = e.amount;
+    }
+
+    for (var r in e.rules) {
+      if (r.target == '_percent') {
+        p += double.tryParse(r.value ?? '') ?? 0.0;
+      } else if (r.target == '_cents') {
+        c += double.tryParse(r.value ?? '') ?? 0.0;
+      }
+    }
+
+    if (c > 0) _amountController.text = c.toString();
+    if (p > 0) _amountPercentController.text = p.toString();
+
+    _selectedStationIds = List.from(e.stationIds);
+    _pickSpecificStations = e.stationIds.isNotEmpty;
+
+    final visibleRules = e.rules
+        .where((r) => r.target != null && !r.target!.startsWith('_'))
+        .toList();
+    for (var r in visibleRules) {
+      _addRule(
+        DiscountRule(
+          target: r.target,
+          value: r.value,
+          logicalOperator: r.logicalOperator,
+        ),
+      );
+    }
+
+    if (_rules.isNotEmpty) {
+      _logicalOperator = _rules.first.logicalOperator ?? 'AND';
+    }
+
+    _titleController.addListener(_notifyChanged);
+    _amountController.addListener(_notifyChanged);
+    _amountPercentController.addListener(_notifyChanged);
 
     _loadBrands();
     getTemporaryDirectory().then((dir) {
@@ -153,16 +163,26 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
   }
 
   void _addRule(DiscountRule rule) {
+    final controller = TextEditingController(text: rule.value);
+    controller.addListener(_notifyChanged);
     _rules.add(rule);
-    _ruleControllers.add(TextEditingController(text: rule.value));
+    _ruleControllers.add(controller);
   }
 
   void _removeRule(int index) {
     setState(() {
       _rules.removeAt(index);
+      _ruleControllers[index].removeListener(_notifyChanged);
       _ruleControllers[index].dispose();
       _ruleControllers.removeAt(index);
     });
+    _notifyChanged();
+  }
+
+  void _notifyChanged() {
+    if (mounted) {
+      widget.onChanged(_buildDiscount());
+    }
   }
 
   void _changeColor() {
@@ -185,45 +205,42 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
         _availableColorIndices.removeAt(randomPos);
       }
     });
+    _notifyChanged();
   }
 
   @override
   void dispose() {
+    _titleController.removeListener(_notifyChanged);
+    _amountController.removeListener(_notifyChanged);
+    _amountPercentController.removeListener(_notifyChanged);
     _titleController.dispose();
     _amountController.dispose();
     _amountPercentController.dispose();
     for (var c in _ruleControllers) {
+      c.removeListener(_notifyChanged);
       c.dispose();
     }
-    _scrollController.dispose();
     _cacheStore?.close();
     super.dispose();
   }
 
-  void _save() {
-    final title = _titleController.text.trim();
+  UserDiscount _buildDiscount() {
     final cents =
         double.tryParse(_amountController.text.replaceAll(',', '.')) ?? 0.0;
     final percent =
         double.tryParse(_amountPercentController.text.replaceAll(',', '.')) ??
         0.0;
 
-    if (title.isEmpty) {
-      _showError('Por favor, indica un nombre para la tarjeta.');
-      return;
-    }
-    if (cents <= 0 && percent <= 0) {
-      _showError('Indica un importe (céntimos o porcentaje).');
-      return;
-    }
-
-    for (int i = 0; i < _rules.length; i++) {
-      _rules[i].value = _ruleControllers[i].text.trim();
-    }
-
-    final savedRules = List<DiscountRule>.from(_rules);
+    final rules = <DiscountRule>[
+      for (int i = 0; i < _rules.length; i++)
+        DiscountRule(
+          target: _rules[i].target,
+          value: _ruleControllers[i].text.trim(),
+          logicalOperator: _rules[i].logicalOperator ?? _logicalOperator,
+        ),
+    ];
     if (percent > 0 && cents > 0) {
-      savedRules.add(
+      rules.add(
         DiscountRule(
           target: '_percent',
           value: percent.toString(),
@@ -232,25 +249,40 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
       );
     }
 
-    final discount = UserDiscount(
-      title: title,
+    return UserDiscount(
+      id: widget.draft.id,
+      title: _titleController.text.trim(),
       amount: cents > 0 ? cents : percent,
       isPercentage: cents <= 0 && percent > 0,
-      rules: savedRules,
-      stationIds: _pickSpecificStations ? _selectedStationIds : [],
+      rules: rules,
+      stationIds: _pickSpecificStations
+          ? List<String>.from(_selectedStationIds)
+          : <String>[],
+      brandId: widget.draft.brandId,
+      isEnabled: widget.draft.isEnabled,
       colorIndex: _colorIndex,
     );
+  }
+
+  void _save() {
+    final discount = _buildDiscount();
+    if (discount.title.isEmpty) {
+      _showError('Por favor, indica un nombre para la tarjeta.');
+      return;
+    }
+    if (discount.amount <= 0) {
+      _showError('Indica un importe (céntimos o porcentaje).');
+      return;
+    }
 
     final provider = context.read<UserDiscountsProvider>();
     if (_isEditing) {
-      discount.id = widget.existing!.id;
-      discount.isEnabled = widget.existing!.isEnabled;
       provider.updateDiscount(widget.existing!.id, discount);
     } else {
       provider.addDiscount(discount);
     }
     AnalyticsService.logCardConfigured(isEditing: _isEditing);
-    Navigator.pop(context);
+    widget.onDone();
   }
 
   void _showError(String msg) {
@@ -272,142 +304,120 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
     final theme = Theme.of(context);
     final walletGradient = AppColors.walletGradients[_colorIndex ?? 0];
 
-    return AppScreen(
-      title: _isEditing ? 'Configurar Tarjeta' : 'Añadir Tarjeta',
-      leading: IconButton(
-        tooltip: 'Cerrar',
-        icon: const Icon(Icons.close_rounded),
-        onPressed: () => Navigator.pop(context),
-      ),
-      backgroundColor: theme.colorScheme.surface,
-      body: CustomScrollView(
-        controller: _scrollController,
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildCardPreview(walletGradient),
-                  const SizedBox(height: AppDesign.sectionSpacing),
-                  SectionHeader(
-                    title: 'Identidad',
-                    subtitle: 'Nombre y aspecto de la tarjeta',
-                    padding: EdgeInsets.zero,
-                  ),
-                  const SizedBox(height: 12),
-                  AppCard(
-                    child: _buildFloatingInput(
-                      controller: _titleController,
-                      hint: 'Nombre de la promoción o tarjeta',
-                      theme: theme,
-                    ),
-                  ),
-                  const SizedBox(height: AppDesign.sectionSpacing),
-                  SectionHeader(
-                    title: 'Importe',
-                    subtitle: 'Añade céntimos, porcentaje o ambos',
-                    padding: EdgeInsets.zero,
-                  ),
-                  const SizedBox(height: 12),
-                  AppCard(
-                    child: Column(
-                      children: [
-                        _buildGiantNumberInput(
-                          controller: _amountController,
-                          hint: '0',
-                          suffix: 'cts',
-                          label: 'Céntimos por litro',
-                          theme: theme,
-                        ),
-                        const Divider(height: 24),
-                        _buildGiantNumberInput(
-                          controller: _amountPercentController,
-                          hint: '0',
-                          suffix: '%',
-                          label: 'Porcentaje',
-                          theme: theme,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppDesign.sectionSpacing),
-                  SectionHeader(
-                    title: 'Gasolineras elegibles',
-                    subtitle: 'Elige criterios o gasolineras específicas',
-                    padding: EdgeInsets.zero,
-                  ),
-                  const SizedBox(height: 12),
-                  AppCard(
-                    child: SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment<bool>(
-                          value: false,
-                          label: Text('Criterios'),
-                          icon: Icon(Icons.rule_rounded),
-                        ),
-                        ButtonSegment<bool>(
-                          value: true,
-                          label: Text('Específicas'),
-                          icon: Icon(Icons.location_on_outlined),
-                        ),
-                      ],
-                      selected: {_pickSpecificStations},
-                      onSelectionChanged: (selection) {
-                        if (selection.isNotEmpty) {
-                          setState(
-                            () => _pickSpecificStations = selection.first,
-                          );
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  AnimatedCrossFade(
-                    duration: AppDesign.mediumAnimation,
-                    crossFadeState: _pickSpecificStations
-                        ? CrossFadeState.showSecond
-                        : CrossFadeState.showFirst,
-                    firstChild: _buildCriteriaArea(theme),
-                    secondChild: _buildMapArea(theme),
-                  ),
-                  const SizedBox(height: AppDesign.sectionSpacing),
-                  FilledButton.icon(
-                    onPressed: _save,
-                    icon: Icon(
-                      _isEditing ? Icons.save_rounded : Icons.add_rounded,
-                    ),
-                    label: Text(
-                      _isEditing ? 'Guardar Cambios' : 'Generar Tarjeta',
-                    ),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                    ),
-                  ),
-                  if (_isEditing) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        context.read<UserDiscountsProvider>().removeDiscount(
-                          widget.existing!.id,
-                        );
-                        Navigator.pop(context);
-                      },
-                      icon: const Icon(Icons.delete_outline_rounded),
-                      label: const Text('Eliminar Tarjeta'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                        foregroundColor: theme.colorScheme.error,
-                        side: BorderSide(color: theme.colorScheme.error),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildCardPreview(walletGradient),
+          const SizedBox(height: AppDesign.sectionSpacing),
+          SectionHeader(
+            title: 'Identidad',
+            subtitle: 'Nombre y aspecto de la tarjeta',
+            padding: EdgeInsets.zero,
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            child: _buildFloatingInput(
+              controller: _titleController,
+              hint: 'Nombre de la promoción o tarjeta',
+              theme: theme,
             ),
           ),
+          const SizedBox(height: AppDesign.sectionSpacing),
+          SectionHeader(
+            title: 'Importe',
+            subtitle: 'Añade céntimos, porcentaje o ambos',
+            padding: EdgeInsets.zero,
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            child: Column(
+              children: [
+                _buildGiantNumberInput(
+                  controller: _amountController,
+                  hint: '0',
+                  suffix: 'cts',
+                  label: 'Céntimos por litro',
+                  theme: theme,
+                ),
+                const Divider(height: 24),
+                _buildGiantNumberInput(
+                  controller: _amountPercentController,
+                  hint: '0',
+                  suffix: '%',
+                  label: 'Porcentaje',
+                  theme: theme,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppDesign.sectionSpacing),
+          SectionHeader(
+            title: 'Gasolineras elegibles',
+            subtitle: 'Elige criterios o gasolineras específicas',
+            padding: EdgeInsets.zero,
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment<bool>(
+                  value: false,
+                  label: Text('Criterios'),
+                  icon: Icon(Icons.rule_rounded),
+                ),
+                ButtonSegment<bool>(
+                  value: true,
+                  label: Text('Específicas'),
+                  icon: Icon(Icons.location_on_outlined),
+                ),
+              ],
+              selected: {_pickSpecificStations},
+              onSelectionChanged: (selection) {
+                if (selection.isNotEmpty) {
+                  setState(() => _pickSpecificStations = selection.first);
+                  _notifyChanged();
+                }
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+          AnimatedCrossFade(
+            duration: AppDesign.mediumAnimation,
+            crossFadeState: _pickSpecificStations
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            firstChild: _buildCriteriaArea(theme),
+            secondChild: _buildMapArea(theme),
+          ),
+          const SizedBox(height: AppDesign.sectionSpacing),
+          FilledButton.icon(
+            onPressed: _save,
+            icon: Icon(
+              _isEditing ? Icons.save_rounded : Icons.add_rounded,
+            ),
+            label: Text(
+              _isEditing ? 'Guardar Cambios' : 'Generar Tarjeta',
+            ),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+          ),
+          if (_isEditing) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => widget.onDelete(widget.existing!),
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: const Text('Eliminar Tarjeta'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                foregroundColor: theme.colorScheme.error,
+                side: BorderSide(color: theme.colorScheme.error),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -539,6 +549,7 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                       rule.logicalOperator = val;
                     }
                   });
+                  _notifyChanged();
                 }
               },
               items: const [
@@ -583,6 +594,7 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                           onChanged: (val) {
                             if (val != null) {
                               setState(() => rule.target = val);
+                              _notifyChanged();
                             }
                           },
                           items: const [
@@ -756,6 +768,7 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                 ),
               );
             });
+            _notifyChanged();
           },
           icon: const Icon(Icons.add_rounded),
           label: const Text('Añadir regla'),
@@ -768,7 +781,10 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
     return _StationMapPicker(
       selectedIds: _selectedStationIds,
       cacheStore: _cacheStore,
-      onChanged: (ids) => setState(() => _selectedStationIds = ids),
+      onChanged: (ids) {
+        setState(() => _selectedStationIds = ids);
+        _notifyChanged();
+      },
     );
   }
 }

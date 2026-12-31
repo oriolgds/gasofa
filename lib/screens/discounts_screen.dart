@@ -25,51 +25,136 @@ class DiscountsScreen extends StatefulWidget {
 }
 
 class _DiscountsScreenState extends State<DiscountsScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late AnimationController _listAnim;
+  late AnimationController _plansAnim;
+  bool _plansAnimStarted = false;
   bool _isSearching = false;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
+  UserDiscount? _expandedDiscount;
+  UserDiscount? _draftDiscount;
+  final ValueNotifier<UserDiscount?> _draftPreview =
+      ValueNotifier<UserDiscount?>(null);
+  bool _isCreatingCard = false;
 
   @override
   void initState() {
     super.initState();
     _listAnim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 500),
+    );
+    _plansAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<DiscountsProvider>().fetchDiscounts();
-      Future.delayed(const Duration(milliseconds: 150), () {
-        if (mounted) _listAnim.forward();
-      });
+      if (mounted) _listAnim.forward();
     });
   }
 
   @override
   void dispose() {
     _listAnim.dispose();
+    _plansAnim.dispose();
+    _draftPreview.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  void _openAddDiscount([UserDiscount? existing]) {
-    Navigator.push(
-      context,
-      PageRouteBuilder(
-        pageBuilder: (context, anim, secondaryAnim) =>
-            AddDiscountScreen(existing: existing),
-        transitionsBuilder: (context, anim, secondaryAnim, child) {
-          return SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
-                .animate(
-                  CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
-                ),
-            child: child,
-          );
-        },
-        transitionDuration: const Duration(milliseconds: 400),
+  void _toggleCardEdit(UserDiscount discount) {
+    setState(() {
+      final shouldCollapse =
+          !_isCreatingCard && _expandedDiscount?.id == discount.id;
+      _isCreatingCard = false;
+      if (shouldCollapse) {
+        _expandedDiscount = null;
+        _draftDiscount = null;
+        _draftPreview.value = null;
+      } else {
+        _expandedDiscount = discount;
+        _draftDiscount = discount;
+        _draftPreview.value = discount;
+      }
+    });
+  }
+
+  void _startNewCard() {
+    final draft = UserDiscount(
+      colorIndex: Random().nextInt(AppColors.walletGradients.length),
+    );
+    setState(() {
+      _expandedDiscount = null;
+      _isCreatingCard = true;
+      _draftDiscount = draft;
+      _draftPreview.value = draft;
+    });
+  }
+
+  void _collapseCardEditor() {
+    setState(() {
+      _expandedDiscount = null;
+      _draftDiscount = null;
+      _draftPreview.value = null;
+      _isCreatingCard = false;
+    });
+  }
+
+  void _updateDraft(UserDiscount draft) {
+    if (!mounted || (_expandedDiscount == null && !_isCreatingCard)) return;
+    _draftDiscount = draft;
+    _draftPreview.value = draft;
+  }
+
+  void _deleteDiscount(UserDiscount discount) {
+    final userProvider = context.read<UserDiscountsProvider>();
+    final index = userProvider.discounts.indexWhere(
+      (d) => d.id == discount.id,
+    );
+    final removed = index >= 0 ? userProvider.discounts[index] : discount;
+
+    _collapseCardEditor();
+    userProvider.removeDiscount(removed.id);
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Eliminado: ${removed.title}'),
+        behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(
+          label: 'Deshacer',
+          onPressed: () => userProvider.restoreDiscount(removed, index),
+        ),
       ),
+    );
+  }
+
+  /// Official plans entrance: each ticket fades in while sliding in from the
+  /// right, staggered by index. Driven by one shared controller so the
+  /// animation never replays on rebuilds.
+  Widget _buildAnimatedPlanTicket(DiscountPlan plan, int index) {
+    return AnimatedBuilder(
+      animation: _plansAnim,
+      builder: (context, child) {
+        final delay = (index * 0.08).clamp(0.0, 0.5);
+        final curved = CurvedAnimation(
+          parent: _plansAnim,
+          curve: Interval(
+            delay,
+            (delay + 0.5).clamp(0.0, 1.0),
+            curve: Curves.easeOutCubic,
+          ),
+        );
+        return Opacity(
+          opacity: curved.value.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(48 * (1 - curved.value), 0),
+            child: child,
+          ),
+        );
+      },
+      child: _MinistryTicket(plan: plan),
     );
   }
 
@@ -92,7 +177,7 @@ class _DiscountsScreenState extends State<DiscountsScreen>
     final isLandscape = size.width > size.height;
 
     return PopScope(
-      canPop: !_isSearching,
+      canPop: !_isSearching && _expandedDiscount == null && !_isCreatingCard,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
         if (_isSearching) {
@@ -101,6 +186,8 @@ class _DiscountsScreenState extends State<DiscountsScreen>
             _searchQuery = '';
             _searchController.clear();
           });
+        } else {
+          _collapseCardEditor();
         }
       },
       child: AppScreen(
@@ -116,7 +203,7 @@ class _DiscountsScreenState extends State<DiscountsScreen>
           ),
         ],
         floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => _openAddDiscount(),
+          onPressed: _startNewCard,
           backgroundColor: theme.colorScheme.primaryContainer,
           foregroundColor: theme.colorScheme.onPrimaryContainer,
           icon: const Icon(Icons.add_rounded),
@@ -124,6 +211,14 @@ class _DiscountsScreenState extends State<DiscountsScreen>
         ),
         body: Consumer2<DiscountsProvider, UserDiscountsProvider>(
           builder: (context, provider, userProvider, _) {
+            // Start the plans entrance once, when plans first become available
+            // (they load asynchronously after the screen opens).
+            if (provider.plans.isNotEmpty && !_plansAnimStarted) {
+              _plansAnimStarted = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _plansAnim.forward();
+              });
+            }
             return CustomScrollView(
               clipBehavior: Clip.none,
               physics: const BouncingScrollPhysics(),
@@ -151,7 +246,9 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   ),
                 ),
-                if (userProvider.discounts.isEmpty)
+                if (userProvider.discounts.isEmpty &&
+                    !_isCreatingCard &&
+                    _expandedDiscount == null)
                   SliverToBoxAdapter(
                     child: EmptyState(
                       icon: Icons.account_balance_wallet_rounded,
@@ -169,27 +266,18 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                         isSearching: _isSearching,
                         searchQuery: _searchQuery,
                         isLandscape: isLandscape,
-                        onDelete: (d) {
-                          final removed = d;
-                          userProvider.removeDiscount(d.id);
-                          ScaffoldMessenger.of(context).clearSnackBars();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Eliminado: ${d.title}'),
-                              behavior: SnackBarBehavior.floating,
-                              action: SnackBarAction(
-                                label: 'Deshacer',
-                                onPressed: () =>
-                                    userProvider.addDiscount(removed),
-                              ),
-                            ),
-                          );
-                        },
+                        expanded: _expandedDiscount,
+                        draft: _draftDiscount,
+                        draftPreview: _draftPreview,
+                        isCreating: _isCreatingCard,
+                        onDraftChanged: _updateDraft,
+                        onToggleExpand: _toggleCardEdit,
+                        onCollapse: _collapseCardEditor,
+                        onDelete: _deleteDiscount,
                         onToggle: (d, val) {
                           d.isEnabled = val;
                           userProvider.updateDiscount(d.id, d);
                         },
-                        onTap: (d) => _openAddDiscount(d),
                         listAnim: _listAnim,
                       ),
                     ),
@@ -225,10 +313,15 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                                   spacing: 16,
                                   runSpacing: 16,
                                   children: provider.plans
+                                      .asMap()
+                                      .entries
                                       .map(
-                                        (plan) => SizedBox(
+                                        (entry) => SizedBox(
                                           width: itemWidth,
-                                          child: _MinistryTicket(plan: plan),
+                                          child: _buildAnimatedPlanTicket(
+                                            entry.value,
+                                            entry.key,
+                                          ),
                                         ),
                                       )
                                       .toList(),
@@ -240,8 +333,9 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                             delegate: SliverChildBuilderDelegate(
                               (context, index) => Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
-                                child: _MinistryTicket(
-                                  plan: provider.plans[index],
+                                child: _buildAnimatedPlanTicket(
+                                  provider.plans[index],
+                                  index,
                                 ),
                               ),
                               childCount: provider.plans.length,
@@ -272,8 +366,14 @@ class _AnimatedWalletCards extends StatelessWidget {
   final bool isLandscape;
   final Function(UserDiscount) onDelete;
   final Function(UserDiscount, bool) onToggle;
-  final Function(UserDiscount) onTap;
   final AnimationController listAnim;
+  final UserDiscount? expanded;
+  final UserDiscount? draft;
+  final ValueNotifier<UserDiscount?> draftPreview;
+  final bool isCreating;
+  final ValueChanged<UserDiscount> onDraftChanged;
+  final Function(UserDiscount) onToggleExpand;
+  final VoidCallback onCollapse;
 
   const _AnimatedWalletCards({
     required this.discounts,
@@ -282,8 +382,14 @@ class _AnimatedWalletCards extends StatelessWidget {
     required this.isLandscape,
     required this.onDelete,
     required this.onToggle,
-    required this.onTap,
     required this.listAnim,
+    required this.expanded,
+    required this.draft,
+    required this.draftPreview,
+    required this.isCreating,
+    required this.onDraftChanged,
+    required this.onToggleExpand,
+    required this.onCollapse,
   });
 
   @override
@@ -368,17 +474,35 @@ class _AnimatedWalletCards extends StatelessWidget {
             : 0;
         double totalHeight = stackStartY + nonMatchingHeight + spacingY;
 
-        return TweenAnimationBuilder<double>(
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.easeOutCubic,
-          tween: Tween<double>(begin: totalHeight, end: totalHeight),
-          builder: (context, height, child) {
-            return SizedBox(
-              height: height,
+        final isExpanded = expanded != null || isCreating;
+        final hasExpandedCard = !isCreating &&
+            discounts.any((d) => d.id == expanded?.id);
+        final showStandalonePreview = isExpanded &&
+            draft != null &&
+            (isCreating || !hasExpandedCard);
+        final stackHeight = isExpanded ? cardHeight : totalHeight;
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: stackHeight,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  if (showNoResults)
+                  if (showStandalonePreview)
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      width: maxWidth,
+                      child: _buildDraftWalletCard(
+                        fallback: draft!,
+                        onTap: onCollapse,
+                        onDelete: onCollapse,
+                      ),
+                    ),
+                  if (showNoResults && !isExpanded)
                     Positioned(
                       top: 20,
                       left: 0,
@@ -399,12 +523,29 @@ class _AnimatedWalletCards extends StatelessWidget {
                   ...List.generate(discounts.length, (i) {
                     final discount = discounts[i];
                     final info = layoutInfos[i];
+                    final isSelectedCard =
+                        !isCreating && expanded?.id == discount.id;
+                    final isDraftCard = isSelectedCard && draft != null;
+                    final isDropped = isExpanded && !isSelectedCard;
+                    final isGrayedOut =
+                        isSearching &&
+                        searchQuery.isNotEmpty &&
+                        !info.isMatch;
 
                     double top, left, width;
-                    bool isGrayedOut =
-                        isSearching && searchQuery.isNotEmpty && !info.isMatch;
-
-                    if (info.isMatch) {
+                    if (isExpanded) {
+                      if (isSelectedCard) {
+                        top = 0;
+                        left = 0;
+                        width = maxWidth;
+                      } else {
+                        // The other cards drop down and fade out so only the
+                        // selected card stays at the top.
+                        top = cardHeight + 24 + i * 12;
+                        left = 0;
+                        width = maxWidth;
+                      }
+                    } else if (info.isMatch) {
                       if (isLandscape) {
                         int col = info.displayIndex % 2;
                         int row = info.displayIndex ~/ 2;
@@ -429,39 +570,53 @@ class _AnimatedWalletCards extends StatelessWidget {
                       top: top,
                       left: left,
                       width: width,
-                      child: AnimatedBuilder(
-                        animation: listAnim,
-                        builder: (context, child) {
-                          final delay = (i * 0.1).clamp(0.0, 0.6);
-                          final end = (delay + 0.4).clamp(0.0, 1.0);
-                          final curved = CurvedAnimation(
-                            parent: listAnim,
-                            curve: Interval(
-                              delay,
-                              end,
-                              curve: Curves.easeOutBack,
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 300),
+                        opacity: isDropped ? 0 : 1,
+                        child: IgnorePointer(
+                          ignoring: isDropped,
+                          child: AnimatedBuilder(
+                            animation: listAnim,
+                            builder: (context, child) {
+                              final delay = (i * 0.05).clamp(0.0, 0.25);
+                              final end = (delay + 0.5).clamp(0.0, 1.0);
+                              final curved = CurvedAnimation(
+                                parent: listAnim,
+                                curve: Interval(
+                                  delay,
+                                  end,
+                                  curve: Curves.easeOutCubic,
+                                ),
+                              );
+                              return Transform.translate(
+                                offset: Offset(0, 24 * (1 - curved.value)),
+                                child: Transform.scale(
+                                  scale: 0.98 + (0.02 * curved.value),
+                                  child: Opacity(
+                                    opacity: curved.value.clamp(0.0, 1.0),
+                                    child: child,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Padding(
+                              padding: EdgeInsets.only(bottom: spacingY),
+                              child: isDraftCard
+                                  ? _buildDraftWalletCard(
+                                      fallback: discount,
+                                      onTap: () => onToggleExpand(discount),
+                                      onDelete: () => onDelete(discount),
+                                    )
+                                  : _WalletCard(
+                                      discount: discount,
+                                      isGrayedOut: isGrayedOut,
+                                      isSearching: isSearching,
+                                      onTap: () => onToggleExpand(discount),
+                                      onToggle: (val) =>
+                                          onToggle(discount, val),
+                                      onDelete: () => onDelete(discount),
+                                    ),
                             ),
-                          );
-                          return Transform.translate(
-                            offset: Offset(0, 50 * (1 - curved.value)),
-                            child: Transform.scale(
-                              scale: 0.95 + (0.05 * curved.value),
-                              child: Opacity(
-                                opacity: curved.value.clamp(0.0, 1.0),
-                                child: child,
-                              ),
-                            ),
-                          );
-                        },
-                        child: Padding(
-                          padding: EdgeInsets.only(bottom: spacingY),
-                          child: _WalletCard(
-                            discount: discount,
-                            isGrayedOut: isGrayedOut,
-                            isSearching: isSearching,
-                            onTap: () => onTap(discount),
-                            onToggle: (val) => onToggle(discount, val),
-                            onDelete: () => onDelete(discount),
                           ),
                         ),
                       ),
@@ -469,10 +624,87 @@ class _AnimatedWalletCards extends StatelessWidget {
                   }),
                 ],
               ),
-            );
-          },
+            ),
+            if (isExpanded) ...[
+              const SizedBox(height: 16),
+              _buildEditSection(),
+            ],
+          ],
         );
       },
+    );
+  }
+
+  Widget _buildDraftWalletCard({
+    required UserDiscount fallback,
+    required VoidCallback onTap,
+    required VoidCallback onDelete,
+  }) {
+    return ValueListenableBuilder<UserDiscount?>(
+      valueListenable: draftPreview,
+      builder: (context, currentDraft, _) {
+        return _WalletCard(
+          discount: currentDraft ?? fallback,
+          isPreview: true,
+          onTap: onTap,
+          onToggle: (_) {},
+          onDelete: onDelete,
+        );
+      },
+    );
+  }
+
+  Widget _buildEditSection() {
+    final editDraft = draft ?? expanded;
+    if (editDraft == null) {
+      return const SizedBox.shrink();
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 16 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  expanded == null ? 'Nueva tarjeta' : 'Editar tarjeta',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Cerrar',
+                onPressed: onCollapse,
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          DiscountEditForm(
+            key: ValueKey('discount-editor-${editDraft.id}'),
+            existing: expanded,
+            draft: editDraft,
+            onChanged: onDraftChanged,
+            onDelete: onDelete,
+            onDone: onCollapse,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -517,10 +749,19 @@ class _TiltController extends ValueNotifier<_TiltData> {
             final targetPitch = rawPitch.clamp(-0.8, 0.8);
             final targetRoll = rawRoll.clamp(-0.8, 0.8);
             // Smooth interpolation — responsive but not jittery
-            final newPitch =
+            var newPitch =
                 ui.lerpDouble(old.pitch, targetPitch, 0.15) ?? old.pitch;
-            final newRoll =
+            var newRoll =
                 ui.lerpDouble(old.roll, targetRoll, 0.15) ?? old.roll;
+            // Snap when close so a still device stops emitting updates (and
+            // rebuilding every card) once the tilt settles.
+            if ((newPitch - targetPitch).abs() < 0.005) {
+              newPitch = targetPitch;
+            }
+            if ((newRoll - targetRoll).abs() < 0.005) {
+              newRoll = targetRoll;
+            }
+            if (newPitch == old.pitch && newRoll == old.roll) return;
             value = _TiltData(newPitch, newRoll);
           });
     } catch (_) {}
@@ -551,6 +792,7 @@ class _WalletCard extends StatefulWidget {
   final VoidCallback onTap;
   final ValueChanged<bool> onToggle;
   final VoidCallback onDelete;
+  final bool isPreview;
   final bool isGrayedOut;
   final bool isSearching;
 
@@ -559,6 +801,7 @@ class _WalletCard extends StatefulWidget {
     required this.onTap,
     required this.onToggle,
     required this.onDelete,
+    this.isPreview = false,
     this.isGrayedOut = false,
     this.isSearching = false,
   });
@@ -619,6 +862,7 @@ class _WalletCardState extends State<_WalletCard> {
         old.discount.isPercentage != widget.discount.isPercentage ||
         old.discount.colorIndex != widget.discount.colorIndex ||
         old.discount.isEnabled != widget.discount.isEnabled ||
+        old.discount.stationIds.length != widget.discount.stationIds.length ||
         _hasRulesChanged(old.discount.rules, widget.discount.rules)) {
       _computeCachedValues();
     }
@@ -632,22 +876,17 @@ class _WalletCardState extends State<_WalletCard> {
   }
 
   List<Color> _resolveGradient() {
-    if (widget.discount.colorIndex != null &&
-        widget.discount.colorIndex! >= 0 &&
-        widget.discount.colorIndex! < AppColors.walletGradients.length) {
-      return AppColors.walletGradients[widget.discount.colorIndex!];
+    final gradients = AppColors.walletGradients;
+    final colorIndex = widget.discount.colorIndex;
+    if (colorIndex != null &&
+        colorIndex >= 0 &&
+        colorIndex < gradients.length) {
+      return gradients[colorIndex];
     }
-    final newIndex = Random().nextInt(AppColors.walletGradients.length);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        widget.discount.colorIndex = newIndex;
-        context.read<UserDiscountsProvider>().updateDiscount(
-          widget.discount.id,
-          widget.discount,
-        );
-      }
-    });
-    return AppColors.walletGradients[newIndex];
+    // Discounts loaded before gradients were assigned get a stable index
+    // derived from their id; the provider assigns and persists indexes on
+    // load/add, so building a card never triggers provider updates.
+    return gradients[widget.discount.id.abs() % gradients.length];
   }
 
   String _buildAmountText() {
@@ -684,6 +923,10 @@ class _WalletCardState extends State<_WalletCard> {
   }
 
   String _buildRulesLabel() {
+    if (widget.discount.stationIds.isNotEmpty) {
+      final count = widget.discount.stationIds.length;
+      return count == 1 ? '1 GASOLINERA' : '$count GASOLINERAS';
+    }
     if (widget.discount.rules.isNotEmpty) {
       final label = widget.discount.rules
           .where((r) => r.target != null && !r.target!.startsWith('_'))
@@ -840,7 +1083,7 @@ class _WalletCardState extends State<_WalletCard> {
                         scale: 0.9,
                         child: Switch(
                           value: widget.discount.isEnabled,
-                          onChanged: widget.onToggle,
+                          onChanged: widget.isPreview ? null : widget.onToggle,
                           activeThumbColor: Colors.white,
                           activeTrackColor: Colors.black.withValues(
                             alpha: 0.25,
@@ -862,7 +1105,9 @@ class _WalletCardState extends State<_WalletCard> {
                   ),
                   const Spacer(),
                   Text(
-                    widget.discount.title.toUpperCase(),
+                    widget.discount.title.isEmpty
+                        ? 'NUEVA TARJETA'
+                        : widget.discount.title.toUpperCase(),
                     style: const TextStyle(
                       fontFamily: 'monospace',
                       color: Colors.white,
@@ -909,6 +1154,53 @@ class _WalletCardState extends State<_WalletCard> {
       ),
     );
 
+    final card = RepaintBoundary(
+      child: ValueListenableBuilder<_TiltData>(
+        valueListenable: _localTilt,
+        builder: (_, tilt, child) {
+          final transform = Matrix4.identity()
+            ..setEntry(3, 2, 0.001)
+            ..rotateX(tilt.pitch * 0.4)
+            ..rotateY(tilt.roll * 0.4);
+          return Transform(
+            transform: transform,
+            alignment: FractionalOffset.center,
+            child: child,
+          );
+        },
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 300),
+          opacity: disabledOpacity,
+          child: Stack(
+            children: [
+              BouncingWidget(
+                scaleFactor: 0.95,
+                onTap: widget.onTap,
+                child: cardContent,
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 400),
+                    decoration: BoxDecoration(
+                      color: widget.isGrayedOut
+                          ? Colors.black.withValues(alpha: 0.6)
+                          : Colors.transparent,
+                      borderRadius: AppDesign.rounded(AppDesign.cardRadius),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (widget.isPreview) {
+      return card;
+    }
+
     return Dismissible(
       key: ValueKey(widget.discount.id),
       direction: DismissDirection.endToStart,
@@ -923,48 +1215,7 @@ class _WalletCardState extends State<_WalletCard> {
         child: const Icon(Icons.delete_rounded, color: Colors.white, size: 36),
       ),
       onDismissed: (_) => widget.onDelete(),
-      child: RepaintBoundary(
-        child: ValueListenableBuilder<_TiltData>(
-          valueListenable: _localTilt,
-          builder: (_, tilt, child) {
-            final transform = Matrix4.identity()
-              ..setEntry(3, 2, 0.001)
-              ..rotateX(tilt.pitch * 0.4)
-              ..rotateY(tilt.roll * 0.4);
-            return Transform(
-              transform: transform,
-              alignment: FractionalOffset.center,
-              child: child,
-            );
-          },
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 300),
-            opacity: disabledOpacity,
-            child: Stack(
-              children: [
-                BouncingWidget(
-                  scaleFactor: 0.95,
-                  onTap: widget.onTap,
-                  child: cardContent,
-                ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 400),
-                      decoration: BoxDecoration(
-                        color: widget.isGrayedOut
-                            ? Colors.black.withValues(alpha: 0.6)
-                            : Colors.transparent,
-                        borderRadius: AppDesign.rounded(AppDesign.cardRadius),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      child: card,
     );
   }
 }

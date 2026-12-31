@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
+import '../config/constants.dart';
 import '../models/user_discount.dart';
 import '../services/database_service.dart';
 
@@ -19,6 +22,11 @@ class UserDiscountsProvider with ChangeNotifier {
     try {
       final dbService = DatabaseService();
       _discounts = await dbService.getUserDiscounts();
+      if (_ensureColorIndexes()) {
+        // Persist once here instead of letting cards update the provider
+        // while building.
+        await dbService.saveUserDiscounts(_discounts);
+      }
     } catch (e) {
       debugPrint('Error loading user discounts: $e');
     } finally {
@@ -29,7 +37,37 @@ class UserDiscountsProvider with ChangeNotifier {
 
   Future<void> addDiscount(UserDiscount discount) async {
     _discounts.add(discount);
+    _ensureColorIndexes();
     await _saveDiscounts();
+  }
+
+  /// Restores a deleted discount at its previous position when possible.
+  Future<void> restoreDiscount(UserDiscount discount, int index) async {
+    if (_discounts.any((d) => d.id == discount.id)) return;
+    var insertIndex = index >= 0 ? index : _discounts.length;
+    if (insertIndex > _discounts.length) {
+      insertIndex = _discounts.length;
+    }
+    _discounts.insert(insertIndex, discount);
+    _ensureColorIndexes();
+    await _saveDiscounts();
+  }
+
+  /// Assigns a wallet gradient to discounts missing one, so widgets never
+  /// need to trigger provider updates while building.
+  bool _ensureColorIndexes() {
+    var changed = false;
+    final random = Random();
+    for (final discount in _discounts) {
+      final index = discount.colorIndex;
+      if (index == null ||
+          index < 0 ||
+          index >= AppColors.walletGradients.length) {
+        discount.colorIndex = random.nextInt(AppColors.walletGradients.length);
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   Future<void> updateDiscount(int id, UserDiscount newDiscount) async {

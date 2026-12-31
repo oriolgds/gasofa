@@ -150,7 +150,6 @@ class _MainShellState extends State<MainShell> {
   int _navIndex = 0;
   bool _hideBottomNav = false;
   late final AppBarShowcaseController _showcaseController;
-  final math.Random _random = math.Random();
   bool _showcaseInitialized = false;
 
   // ── Tutorial GlobalKeys ────────────────────────────────────────────────────
@@ -314,9 +313,19 @@ class _MainShellState extends State<MainShell> {
     if (provider.loadingState != LoadingState.loaded) return;
 
     _showcaseInitialized = true;
-    final target = _random.nextBool()
+    _expandNextShowcaseTarget();
+  }
+
+  Future<void> _expandNextShowcaseTarget() async {
+    final prefs = await PreferencesService.getInstance();
+    if (!mounted) return;
+    // Alternate the showcased target on each app start instead of
+    // picking it randomly.
+    final lastTarget = prefs.lastShowcaseTarget;
+    final target = lastTarget == AppBarShowcaseTarget.fuel.name
         ? AppBarShowcaseTarget.wallet
         : AppBarShowcaseTarget.fuel;
+    await prefs.setLastShowcaseTarget(target.name);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _showcaseController.expand(
