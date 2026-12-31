@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -62,6 +63,74 @@ class AppBarShowcaseController extends ChangeNotifier {
   void dispose() {
     _collapseTimer?.cancel();
     super.dispose();
+  }
+}
+
+Widget _appBarSwitcherLayout(
+  Widget? currentChild,
+  List<Widget> previousChildren,
+) {
+  return Stack(
+    alignment: Alignment.centerLeft,
+    fit: StackFit.expand,
+    children: [...previousChildren, ?currentChild],
+  );
+}
+
+class _AnimatedAppBarButtonShell extends StatelessWidget {
+  final bool expanded;
+  final double collapsedWidth;
+  final double expandedWidth;
+  final double collapsedRadius;
+  final double expandedRadius;
+  final Color collapsedColor;
+  final Color expandedColor;
+  final Widget child;
+
+  const _AnimatedAppBarButtonShell({
+    required this.expanded,
+    required this.collapsedWidth,
+    required this.expandedWidth,
+    required this.collapsedRadius,
+    required this.expandedRadius,
+    required this.collapsedColor,
+    required this.expandedColor,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(
+        begin: collapsedWidth,
+        end: expanded ? expandedWidth : collapsedWidth,
+      ),
+      duration: AppDesign.mediumAnimation,
+      curve: Curves.easeInOutCubic,
+      child: child,
+      builder: (context, width, child) {
+        final widthRange = expandedWidth - collapsedWidth;
+        final progress = widthRange.abs() > 0.001
+            ? ((width - collapsedWidth) / widthRange).clamp(0.0, 1.0).toDouble()
+            : (expanded ? 1.0 : 0.0);
+        final radius =
+            collapsedRadius + (expandedRadius - collapsedRadius) * progress;
+        final color = Color.lerp(collapsedColor, expandedColor, progress)!;
+
+        return SizedBox(
+          width: width,
+          height: 48,
+          child: Container(
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(radius),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: child,
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -625,35 +694,77 @@ class _MainShellState extends State<MainShell> {
       3 => 'map'.tr(),
       _ => 'more_options'.tr(),
     };
+    final target = _showcaseController.expandedTarget;
+    final showScreenTitle = target == null;
+    final titleStyle =
+        Theme.of(context).appBarTheme.titleTextStyle ??
+        Theme.of(context).textTheme.titleLarge;
+    final announcements = Consumer<AnnouncementsProvider>(
+      builder: (context, provider, _) {
+        return IconButton(
+          tooltip: 'announcements'.tr(),
+          icon: Badge(
+            isLabelVisible: provider.unseenAnnouncements.isNotEmpty,
+            child: const Icon(Icons.card_giftcard_rounded),
+          ),
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => const AnnouncementsScreen(),
+              ),
+            );
+          },
+        );
+      },
+    );
 
     return AppBar(
-      title: FuelAppBarButton(
-        key: _fuelSelectorNavKey,
-        screenTitle: title,
-        showcaseController: _showcaseController,
-      ),
-      actions: [
-        WalletAppBarButton(controller: _showcaseController),
-        if (_showcaseController.expandedTarget != AppBarShowcaseTarget.wallet)
-          Consumer<AnnouncementsProvider>(
-            builder: (context, provider, _) {
-              return IconButton(
-                tooltip: 'announcements'.tr(),
-                icon: Badge(
-                  isLabelVisible: provider.unseenAnnouncements.isNotEmpty,
-                  child: const Icon(Icons.card_giftcard_rounded),
-                ),
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const AnnouncementsScreen(),
-                    ),
-                  );
-                },
-              );
-            },
+      titleSpacing: 16,
+      title: Row(
+        children: [
+          AnimatedOpacity(
+            duration: AppDesign.mediumAnimation,
+            opacity: showScreenTitle ? 1 : 0,
+            child: IgnorePointer(
+              ignoring: !showScreenTitle,
+              child: Text(
+                title,
+                overflow: TextOverflow.ellipsis,
+                style: titleStyle,
+              ),
+            ),
           ),
-      ],
+          const SizedBox(width: 8),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FuelAppBarButton(
+                key: _fuelSelectorNavKey,
+                screenTitle: title,
+                showcaseController: _showcaseController,
+                showTitle: false,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          WalletAppBarButton(controller: _showcaseController),
+          ClipRect(
+            child: SizedBox(
+              width: 60,
+              height: 48,
+              child: OverflowBox(
+                minWidth: 60,
+                maxWidth: 60,
+                fit: OverflowBoxFit.deferToChild,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  children: [const SizedBox(width: 12), announcements],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -792,11 +903,15 @@ class _MainShellState extends State<MainShell> {
 class FuelAppBarButton extends StatefulWidget {
   final String screenTitle;
   final AppBarShowcaseController? showcaseController;
+  final double? maxWidth;
+  final bool showTitle;
 
   const FuelAppBarButton({
     super.key,
     required this.screenTitle,
     this.showcaseController,
+    this.maxWidth,
+    this.showTitle = true,
   });
 
   @override
@@ -895,37 +1010,36 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
             ? _isExpanded
             : showcase.expandedTarget == AppBarShowcaseTarget.fuel;
         final showScreenTitle =
-            showcase == null ||
-            showcase.expandedTarget != AppBarShowcaseTarget.wallet;
+            widget.showTitle &&
+            (showcase == null ||
+                showcase.expandedTarget != AppBarShowcaseTarget.wallet);
 
         return LayoutBuilder(
           builder: (context, constraints) {
-            final maxWidth = constraints.hasBoundedWidth
-                ? constraints.maxWidth
-                : 240.0;
+            final maxWidth =
+                widget.maxWidth ??
+                (constraints.hasBoundedWidth ? constraints.maxWidth : 240.0);
             final collapsedWidth = showScreenTitle
                 ? math.min(180.0, maxWidth)
                 : math.min(48.0, maxWidth);
             final expandedContentWidth = math.max(maxWidth, 120.0);
             final collapsedContentWidth = showScreenTitle ? 180.0 : 48.0;
 
-            return AnimatedContainer(
-              duration: _animationDuration,
-              curve: Curves.easeInOutCubic,
-              width: isExpanded ? maxWidth : collapsedWidth,
-              height: 48,
-              alignment: Alignment.centerLeft,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: isExpanded
-                    ? theme.colorScheme.primaryContainer
-                    : Colors.transparent,
-                borderRadius: AppDesign.rounded(AppDesign.chipRadius),
-              ),
+            return _AnimatedAppBarButtonShell(
+              expanded: isExpanded,
+              collapsedWidth: collapsedWidth,
+              expandedWidth: maxWidth,
+              collapsedRadius: 24.0,
+              expandedRadius: AppDesign.chipRadius,
+              collapsedColor: widget.showTitle
+                  ? Colors.transparent
+                  : theme.colorScheme.secondaryContainer,
+              expandedColor: theme.colorScheme.primaryContainer,
               child: AnimatedSwitcher(
                 duration: _animationDuration,
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
+                layoutBuilder: _appBarSwitcherLayout,
                 transitionBuilder: (child, animation) {
                   return FadeTransition(opacity: animation, child: child);
                 },
@@ -936,6 +1050,7 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
                         maxWidth: expandedContentWidth,
                         minHeight: 48,
                         maxHeight: 48,
+                        fit: OverflowBoxFit.deferToChild,
                         alignment: Alignment.centerLeft,
                         child: InkWell(
                           onTap: () => _showPicker(context, provider),
@@ -967,11 +1082,14 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
                         ),
                       )
                     : OverflowBox(
-                        key: const ValueKey<String>('collapsed'),
+                        key: ValueKey<String>(
+                          'collapsed-${showScreenTitle ? 'titled' : 'compact'}',
+                        ),
                         minWidth: collapsedContentWidth,
                         maxWidth: collapsedContentWidth,
                         minHeight: 48,
                         maxHeight: 48,
+                        fit: OverflowBoxFit.deferToChild,
                         alignment: Alignment.centerLeft,
                         child: Row(
                           children: [
@@ -989,6 +1107,12 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
                               tooltip: label,
                               onPressed: () => _showPicker(context, provider),
                               icon: Icon(fuel.icon, color: fuel.color),
+                              style: widget.showTitle
+                                  ? null
+                                  : IconButton.styleFrom(
+                                      backgroundColor: Colors.transparent,
+                                      shape: const CircleBorder(),
+                                    ),
                             ),
                           ],
                         ),
@@ -1026,45 +1150,73 @@ class WalletAppBarButton extends StatelessWidget {
         final theme = Theme.of(context);
         final isExpanded =
             controller.expandedTarget == AppBarShowcaseTarget.wallet;
+        const expandedWidth = 184.0;
+        const collapsedWidth = 48.0;
 
-        return AnimatedSize(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOutCubic,
-          alignment: Alignment.centerRight,
+        return _AnimatedAppBarButtonShell(
+          expanded: isExpanded,
+          collapsedWidth: collapsedWidth,
+          expandedWidth: expandedWidth,
+          collapsedRadius: 24.0,
+          expandedRadius: AppDesign.chipRadius,
+          collapsedColor: theme.colorScheme.secondaryContainer,
+          expandedColor: theme.colorScheme.secondaryContainer,
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
             switchInCurve: Curves.easeOutCubic,
             switchOutCurve: Curves.easeInCubic,
+            layoutBuilder: _appBarSwitcherLayout,
             transitionBuilder: (child, animation) {
               return FadeTransition(opacity: animation, child: child);
             },
             child: isExpanded
-                ? FilledButton.tonalIcon(
+                ? OverflowBox(
                     key: const ValueKey<String>('wallet-expanded'),
-                    onPressed: () => _handleTap(context),
-                    icon: const Icon(Icons.account_balance_wallet_rounded),
-                    label: Text(
-                      'my_discounts'.tr(),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: theme.colorScheme.secondaryContainer,
-                      foregroundColor: theme.colorScheme.onSecondaryContainer,
-                      iconColor: theme.colorScheme.onSecondaryContainer,
-                      minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: AppDesign.rounded(AppDesign.chipRadius),
+                    minWidth: expandedWidth,
+                    maxWidth: expandedWidth,
+                    minHeight: 48,
+                    maxHeight: 48,
+                    fit: OverflowBoxFit.deferToChild,
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => _handleTap(context),
+                      icon: const Icon(Icons.account_balance_wallet_rounded),
+                      label: Text(
+                        'my_discounts'.tr(),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: theme.colorScheme.onSecondaryContainer,
+                        iconColor: theme.colorScheme.onSecondaryContainer,
+                        minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: AppDesign.rounded(AppDesign.chipRadius),
+                        ),
+                        elevation: 0,
                       ),
                     ),
                   )
-                : IconButton.filledTonal(
+                : OverflowBox(
                     key: const ValueKey<String>('wallet-collapsed'),
-                    tooltip: 'my_discounts'.tr(),
-                    onPressed: () {
-                      controller.expand(AppBarShowcaseTarget.wallet);
-                    },
-                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                    minWidth: collapsedWidth,
+                    maxWidth: collapsedWidth,
+                    minHeight: 48,
+                    maxHeight: 48,
+                    fit: OverflowBoxFit.deferToChild,
+                    alignment: Alignment.centerLeft,
+                    child: IconButton.filledTonal(
+                      tooltip: 'my_discounts'.tr(),
+                      onPressed: () {
+                        controller.expand(AppBarShowcaseTarget.wallet);
+                      },
+                      icon: const Icon(Icons.account_balance_wallet_outlined),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shape: const CircleBorder(),
+                      ),
+                    ),
                   ),
           ),
         );

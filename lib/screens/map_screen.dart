@@ -823,94 +823,102 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 ),
               ),
 
-            // Map controls — one horizontally centered vertical toolbar
+            // Primary map controls — top left.
             Positioned(
               top: baseTop,
-              left: 0,
-              right: 0,
-              child: Align(
-                alignment: Alignment.topCenter,
+              left: AppDesign.screenPadding,
+              child: Column(
+                key: widget.mapControlsKey,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Route Mode button
+                  _MapFabButton(
+                    icon: isRouteActive
+                        ? Icons.close_rounded
+                        : Icons.route_rounded,
+                    tooltip: routeTooltip,
+                    label: isRouteActive ? null : routeLabel,
+                    entranceDelay: const Duration(milliseconds: 180),
+                    isActive: isRouteActive,
+                    selected: isRouteActive,
+                    onTap: () {
+                      if (isRouteActive) {
+                        routeProvider.cancelActiveRoute();
+                      } else {
+                        routeProvider.startInputting();
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Filter button
+                  Consumer<GasStationsProvider>(
+                    builder: (context, prov, _) {
+                      final hasFilters = prov.activeAdditionalFiltersCount > 0;
+                      return _MapFabButton(
+                        icon: Icons.tune_rounded,
+                        tooltip: _mapTooltip('filters_title', 'Filters'),
+                        entranceDelay: Duration.zero,
+                        isActive: hasFilters,
+                        selected: hasFilters,
+                        onTap: () => showFilterSheet(context, prov),
+                        badge: hasFilters
+                            ? prov.activeAdditionalFiltersCount.toString()
+                            : null,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Search button
+                  _MapFabButton(
+                    icon: Icons.search_rounded,
+                    tooltip: _mapTooltip(
+                      'search_gas_stations',
+                      'Search gas stations',
+                    ),
+                    entranceDelay: const Duration(milliseconds: 60),
+                    onTap: () => _showSearchDialog(context),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Hide tags button
+                  _MapFabButton(
+                    icon: _showTags
+                        ? Icons.visibility_rounded
+                        : Icons.visibility_off_rounded,
+                    tooltip: _showTags
+                        ? _mapTooltip(
+                            'hide_station_prices',
+                            'Hide station prices',
+                          )
+                        : _mapTooltip(
+                            'show_station_prices',
+                            'Show station prices',
+                          ),
+                    entranceDelay: const Duration(milliseconds: 120),
+                    isActive: !_showTags,
+                    selected: !_showTags,
+                    onTap: () {
+                      setState(() {
+                        _showTags = !_showTags;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+
+            // Layers, zoom and recenter — bottom right.
+            Positioned(
+              right: AppDesign.screenPadding,
+              bottom: AppDesign.screenPadding,
+              child: SizedBox(
+                width: 48,
                 child: Column(
-                  key: widget.mapControlsKey,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Route Mode button
-                    _MapFabButton(
-                      icon: isRouteActive
-                          ? Icons.close_rounded
-                          : Icons.route_rounded,
-                      tooltip: routeTooltip,
-                      label: isRouteActive ? null : routeLabel,
-                      entranceDelay: const Duration(milliseconds: 180),
-                      isActive: isRouteActive,
-                      selected: isRouteActive,
-                      onTap: () {
-                        if (isRouteActive) {
-                          routeProvider.cancelActiveRoute();
-                        } else {
-                          routeProvider.startInputting();
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Filter button
-                    Consumer<GasStationsProvider>(
-                      builder: (context, prov, _) {
-                        final hasFilters =
-                            prov.activeAdditionalFiltersCount > 0;
-                        return _MapFabButton(
-                          icon: Icons.tune_rounded,
-                          tooltip: _mapTooltip('filters_title', 'Filters'),
-                          entranceDelay: Duration.zero,
-                          isActive: hasFilters,
-                          selected: hasFilters,
-                          onTap: () => showFilterSheet(context, prov),
-                          badge: hasFilters
-                              ? prov.activeAdditionalFiltersCount.toString()
-                              : null,
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Search button
-                    _MapFabButton(
-                      icon: Icons.search_rounded,
-                      tooltip: _mapTooltip(
-                        'search_gas_stations',
-                        'Search gas stations',
-                      ),
-                      entranceDelay: const Duration(milliseconds: 60),
-                      onTap: () => _showSearchDialog(context),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Hide tags button
-                    _MapFabButton(
-                      icon: _showTags
-                          ? Icons.visibility_rounded
-                          : Icons.visibility_off_rounded,
-                      tooltip: _showTags
-                          ? _mapTooltip(
-                              'hide_station_prices',
-                              'Hide station prices',
-                            )
-                          : _mapTooltip(
-                              'show_station_prices',
-                              'Show station prices',
-                            ),
-                      entranceDelay: const Duration(milliseconds: 120),
-                      isActive: !_showTags,
-                      selected: !_showTags,
-                      onTap: () {
-                        setState(() {
-                          _showTags = !_showTags;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 12),
-
                     // Layers button
                     PopupMenuButton<int>(
                       initialValue: _selectedLayerIndex,
