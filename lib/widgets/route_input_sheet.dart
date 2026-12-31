@@ -367,7 +367,12 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
                   icon: Icons.trip_origin_rounded,
                   enabled: enabled,
                   isLoading: _originLoading,
-                  onChanged: (value) => _search(value, true),
+                  onChanged: (value) {
+                    // Manual edits invalidate the selected suggestion; it must
+                    // be picked again for the route to be calculable.
+                    route.clearOrigin();
+                    _search(value, true);
+                  },
                   suffix: IconButton(
                     tooltip: 'route_use_my_location'.tr(),
                     icon: const Icon(Icons.my_location_rounded, size: 18),
@@ -382,7 +387,10 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
                   icon: Icons.place_outlined,
                   enabled: enabled,
                   isLoading: _destLoading,
-                  onChanged: (value) => _search(value, false),
+                  onChanged: (value) {
+                    route.clearDestination();
+                    _search(value, false);
+                  },
                 ),
               ],
             ),

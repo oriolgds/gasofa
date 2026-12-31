@@ -237,9 +237,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
             isRouteActive &&
             routeProvider.routeResult != null &&
             _selectedStation == null;
-        final showCopilotBanner = showRouteSummary && routeProvider.hasCopilot;
-        final showStationSheet = _selectedStation != null;
-        final shouldHide = showCopilotBanner || showStationSheet;
+        // Only the station sheet hides the bottom nav; route modals (input
+        // panel, summary card, copilot banner) must not resize the map.
+        final shouldHide = _selectedStation != null;
 
         if (shouldHide != _lastShouldHideBottomNav) {
           _lastShouldHideBottomNav = shouldHide;

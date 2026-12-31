@@ -23,19 +23,18 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/constants.dart';
 import '../config/design_tokens.dart';
 
-/// Shows the copilot bottom sheet as a modal.
+/// Shows the stop-planning bottom sheet as a modal.
+///
+/// The sheet works independently of the copilot feature flag: the refuel
+/// strategy is computed locally, and only the AI intro message depends on
+/// [AiCopilotService.isCopilotEnabled].
 void showCopilotSheet(BuildContext context) {
-  _showCopilotSheetIfEnabled(context);
-}
-
-Future<void> _showCopilotSheetIfEnabled(BuildContext context) async {
-  if (!context.mounted) return;
-  final enabled = await AiCopilotService().isCopilotEnabled();
-  if (!enabled || !context.mounted) return;
-
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
+    // The app theme enables the built-in drag handle globally; this sheet
+    // draws its own handle, so disable the built-in one to avoid duplicates.
+    showDragHandle: false,
     backgroundColor: Colors.transparent,
     barrierColor: Theme.of(context).colorScheme.scrim.withAlpha(90),
     builder: (_) => const _CopilotBottomSheet(),
@@ -209,6 +208,11 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                       ],
                     ),
                   ),
+                  IconButton(
+                    tooltip: 'Cerrar',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
                 ],
               ),
 
@@ -235,6 +239,14 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                   ),
                 ),
               ),
+              if (_formSubmitted) ...[
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: () => setState(() => _formSubmitted = false),
+                  icon: const Icon(Icons.edit_rounded),
+                  label: const Text('Modificar datos del vehículo'),
+                ),
+              ],
             ],
           ),
         ),
@@ -264,7 +276,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                   decimal: true,
                 ),
                 decoration: InputDecoration(
-                  labelText: 'Capacidad depósito (L)',
+                  labelText: 'Depósito (L)',
                   border: OutlineInputBorder(
                     borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                   ),
@@ -281,7 +293,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                   decimal: true,
                 ),
                 decoration: InputDecoration(
-                  labelText: 'Consumo (L/100km)',
+                  labelText: 'Consumo (L/100 km)',
                   border: OutlineInputBorder(
                     borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                   ),
@@ -307,6 +319,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
               child: ChoiceChip(
                 label: const Center(child: Text('Solo ida')),
                 selected: !_isRoundTrip,
+                showCheckmark: false,
                 onSelected: (selected) {
                   if (selected) setState(() => _isRoundTrip = false);
                 },
@@ -334,6 +347,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
               child: ChoiceChip(
                 label: const Center(child: Text('Ida y vuelta')),
                 selected: _isRoundTrip,
+                showCheckmark: false,
                 onSelected: (selected) {
                   if (selected) setState(() => _isRoundTrip = true);
                 },
@@ -620,9 +634,17 @@ class _CopilotResult extends StatelessWidget {
         : theme.colorScheme.surfaceContainerLow;
     final rp = context.read<RouteProvider>();
     final oneWayDistance = rp.routeResult?.distanceKm ?? 0.0;
+    final hasIntroMessage = introMessage != null && introMessage!.isNotEmpty;
+    // When there is no AI message and nothing is being generated (e.g. the
+    // copilot is disabled in remote config), hide the intro area entirely so
+    // the stop cards are shown on their own.
+    final showIntro = hasIntroMessage || isGenerating;
 
     Widget buildIntro() {
-      if (introMessage == null) {
+      if (!showIntro) {
+        return const SizedBox.shrink();
+      }
+      if (!hasIntroMessage) {
         // Show a small shimmer while waiting for LLM
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
@@ -863,54 +885,56 @@ class _CopilotResult extends StatelessWidget {
                 height: 1.4,
               ),
             ),
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerLow.withAlpha(150),
-                borderRadius: AppDesign.rounded(AppDesign.controlRadius),
-                border: Border.all(
-                  color: theme.colorScheme.outlineVariant.withAlpha(50),
+            if (showIntro) ...[
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerLow.withAlpha(150),
+                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+                  border: Border.all(
+                    color: theme.colorScheme.outlineVariant.withAlpha(50),
+                  ),
                 ),
+                child: !hasIntroMessage
+                    ? Shimmer.fromColors(
+                        baseColor: theme.colorScheme.surfaceContainerHigh,
+                        highlightColor: shimmerHighlightColor,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              height: 10,
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surfaceContainerHighest,
+                                borderRadius: AppDesign.rounded(4),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Container(
+                              height: 10,
+                              width: 150,
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surfaceContainerHighest,
+                                borderRadius: AppDesign.rounded(4),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Text(
+                        introMessage!,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.4,
+                          color: theme.colorScheme.onSurface,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
               ),
-              child: introMessage == null
-                  ? Shimmer.fromColors(
-                      baseColor: theme.colorScheme.surfaceContainerHigh,
-                      highlightColor: shimmerHighlightColor,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            height: 10,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surfaceContainerHighest,
-                              borderRadius: AppDesign.rounded(4),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            height: 10,
-                            width: 150,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surfaceContainerHighest,
-                              borderRadius: AppDesign.rounded(4),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : Text(
-                      introMessage!,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.4,
-                        color: theme.colorScheme.onSurface,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-            ),
+            ],
           ],
         ),
       );

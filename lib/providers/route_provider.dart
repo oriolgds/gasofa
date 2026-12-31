@@ -164,6 +164,20 @@ class RouteProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Invalidates the selected origin when the user edits or clears the field.
+  void clearOrigin() {
+    if (_origin == null) return;
+    _origin = null;
+    notifyListeners();
+  }
+
+  /// Invalidates the selected destination when the user edits or clears the field.
+  void clearDestination() {
+    if (_destination == null) return;
+    _destination = null;
+    notifyListeners();
+  }
+
   void swapOriginDestination() {
     final tmp = _origin;
     _origin = _destination;
@@ -288,8 +302,8 @@ class RouteProvider extends ChangeNotifier {
 
   void clearRoute() {
     _routeMode = RouteMode.none;
-    _origin = null;
-    _destination = null;
+    // Keep _origin/_destination so the previous route can be recalculated
+    // when the input panel is reopened.
     _routeResult = null;
     _stationsOnRoute = [];
     _bestDetour = null;
@@ -314,14 +328,6 @@ class RouteProvider extends ChangeNotifier {
     bool isRoundTrip = false,
   }) async {
     if (_routeResult == null || _origin == null) return;
-
-    if (!await _copilot.isCopilotEnabled()) {
-      _copilotDetailedMessage = null;
-      _isCopilotDetailedGenerating = false;
-      _refuelStrategy = null;
-      notifyListeners();
-      return;
-    }
 
     _lastTankCapacityLiters = tankCapacityLiters;
     _lastConsumptionPer100km = consumptionPer100km;
@@ -352,6 +358,15 @@ class RouteProvider extends ChangeNotifier {
       isRoundTrip: isRoundTrip,
     );
     notifyListeners(); // Show cards immediately
+
+    if (!await _copilot.isCopilotEnabled()) {
+      // Copilot disabled in remote config: the stops are still shown, just
+      // without the AI intro message.
+      _copilotDetailedMessage = null;
+      _isCopilotDetailedGenerating = false;
+      notifyListeners();
+      return;
+    }
 
     final stream = _copilot.getMultiStopIntroMessageStream(
       strategy: _refuelStrategy!,
