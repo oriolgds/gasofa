@@ -568,37 +568,45 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     GasStationsProvider provider,
   ) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final radius = provider.searchRadiusKm;
 
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(
-                Icons.radar_rounded,
-                size: 20,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'search_radius_label'.tr(args: [radius.toStringAsFixed(0)]),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
+          SizedBox(
+            height: 32,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Icon(Icons.radar_rounded, size: 20, color: colorScheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'search_radius_label'.tr(args: [radius.toStringAsFixed(0)]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-              ),
-              if (provider.activeAdditionalFiltersCount > 0 ||
-                  (provider.searchRadiusKm - 30.0).abs() > 0.1)
-                TextButton(
-                  onPressed: provider.clearAllFilters,
-                  child: Text('reset_filters'.tr()),
-                ),
-            ],
+                if (provider.activeAdditionalFiltersCount > 0 ||
+                    (provider.searchRadiusKm - 30.0).abs() > 0.1)
+                  TextButton(
+                    onPressed: provider.clearAllFilters,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text('reset_filters'.tr()),
+                  ),
+              ],
+            ),
           ),
           Slider(
             value: radius,

@@ -82,6 +82,7 @@ Future<void> showFuelPickerSheet(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
+    showDragHandle: false,
     builder: (context) => _FuelPickerSheet(provider: provider),
   );
 }
