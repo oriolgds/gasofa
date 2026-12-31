@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 import '../config/design_tokens.dart';
+import 'app_ui.dart';
 
 // ─── Shared shimmer colours ──────────────────────────────────────────────────
 
@@ -91,12 +92,10 @@ class _ShimmerCardState extends State<ShimmerCard>
         final highlightColor = _highlightColor(context);
         final seed = widget.index % 4;
 
-        // Vary proportions and phase so the skeleton doesn't look cloned.
+        // Keep the real card's proportions while varying the placeholder text.
         final nameFactors = [0.72, 0.58, 0.84, 0.66];
         final localityFactors = [0.48, 0.62, 0.42, 0.55];
-        final distanceFlexes = [3, 2, 4, 3];
-        final scheduleFlexes = [5, 6, 4, 5];
-        final priceWidths = [56.0, 48.0, 64.0, 52.0];
+        final priceTextWidths = [52.0, 46.0, 58.0, 50.0];
 
         return Padding(
           padding: widget.isInGrid
@@ -113,33 +112,27 @@ class _ShimmerCardState extends State<ShimmerCard>
                 theme.brightness == Brightness.dark ? 200 : 140,
               ),
             ),
-            child: Container(
-              padding: AppDesign.cardPadding,
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerLow,
-                borderRadius: AppDesign.rounded(AppDesign.cardRadius),
-                border: Border.all(
-                  color: colorScheme.outlineVariant.withAlpha(45),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: colorScheme.shadow.withAlpha(
-                      theme.brightness == Brightness.dark ? 25 : 8,
-                    ),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
+            child: AppCard(
+              padding: EdgeInsets.all(widget.isInGrid ? 14 : 16),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  _SkeletonBox(
-                    width: 48,
-                    height: 48,
-                    radius: AppDesign.controlRadius,
-                    progress: _progress(),
-                    baseColor: baseColor,
-                    highlightColor: highlightColor,
+                  Container(
+                    width: 52,
+                    height: 52,
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerHighest,
+                      borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+                    ),
+                    child: _SkeletonBox(
+                      width: 40,
+                      height: 40,
+                      radius: 8,
+                      progress: _progress(),
+                      baseColor: baseColor,
+                      highlightColor: highlightColor,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -148,42 +141,41 @@ class _ShimmerCardState extends State<ShimmerCard>
                         final availableWidth = constraints.maxWidth;
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             _SkeletonBox(
                               width: availableWidth * nameFactors[seed],
-                              height: 14,
-                              radius: 4,
+                              height: 24,
+                              radius: 6,
                               progress: _progress(0.08),
                               baseColor: baseColor,
                               highlightColor: highlightColor,
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 4),
                             _SkeletonBox(
                               width: availableWidth * localityFactors[seed],
-                              height: 11,
+                              height: 16,
                               radius: 4,
                               progress: _progress(0.16),
                               baseColor: baseColor,
                               highlightColor: highlightColor,
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  flex: distanceFlexes[seed],
-                                  child: _SkeletonBox(
-                                    height: 10,
-                                    radius: 4,
-                                    progress: _progress(0.24),
-                                    baseColor: baseColor,
-                                    highlightColor: highlightColor,
-                                  ),
+                                _SkeletonBox(
+                                  width: 15,
+                                  height: 15,
+                                  radius: 4,
+                                  progress: _progress(0.24),
+                                  baseColor: baseColor,
+                                  highlightColor: highlightColor,
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 4),
                                 Expanded(
-                                  flex: scheduleFlexes[seed],
                                   child: _SkeletonBox(
-                                    height: 10,
+                                    height: 16,
                                     radius: 4,
                                     progress: _progress(0.32),
                                     baseColor: baseColor,
@@ -197,28 +189,29 @@ class _ShimmerCardState extends State<ShimmerCard>
                       },
                     ),
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _SkeletonBox(
-                        width: priceWidths[seed],
-                        height: 48,
-                        radius: AppDesign.controlRadius,
-                        progress: _progress(0.12),
-                        baseColor: baseColor,
-                        highlightColor: highlightColor,
-                      ),
-                      const SizedBox(height: 4),
-                      _SkeletonBox(
-                        width: 42,
-                        height: 18,
-                        radius: 4,
+                  const SizedBox(width: 8),
+                  _SkeletonPriceTag(
+                    priceWidth: priceTextWidths[seed],
+                    progress: _progress(0.12),
+                    baseColor: baseColor,
+                    highlightColor: highlightColor,
+                    backgroundColor: colorScheme.surfaceContainerHighest
+                        .withAlpha(70),
+                    borderColor: colorScheme.outlineVariant.withAlpha(90),
+                  ),
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Center(
+                      child: _SkeletonBox(
+                        width: 22,
+                        height: 22,
+                        radius: 11,
                         progress: _progress(0.28),
                         baseColor: baseColor,
                         highlightColor: highlightColor,
                       ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -226,6 +219,58 @@ class _ShimmerCardState extends State<ShimmerCard>
           ),
         );
       },
+    );
+  }
+}
+
+class _SkeletonPriceTag extends StatelessWidget {
+  final double priceWidth;
+  final double progress;
+  final Color baseColor;
+  final Color highlightColor;
+  final Color backgroundColor;
+  final Color borderColor;
+
+  const _SkeletonPriceTag({
+    required this.priceWidth,
+    required this.progress,
+    required this.baseColor,
+    required this.highlightColor,
+    required this.backgroundColor,
+    required this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          _SkeletonBox(
+            width: priceWidth,
+            height: 24,
+            radius: 4,
+            progress: progress,
+            baseColor: baseColor,
+            highlightColor: highlightColor,
+          ),
+          _SkeletonBox(
+            width: 32,
+            height: 16,
+            radius: 4,
+            progress: (progress + 0.08) % 1.0,
+            baseColor: baseColor,
+            highlightColor: highlightColor,
+          ),
+        ],
+      ),
     );
   }
 }
