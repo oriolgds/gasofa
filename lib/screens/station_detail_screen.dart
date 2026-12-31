@@ -16,6 +16,7 @@ import '../services/brand_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../config/constants.dart';
 import '../config/design_tokens.dart';
+import '../config/map_layer_config.dart';
 import '../widgets/app_ui.dart';
 import '../widgets/historical_price_chart_widget.dart';
 import '../providers/tutorial_provider.dart';
@@ -23,6 +24,7 @@ import '../widgets/tutorial_overlay.dart';
 import '../services/price_trend_service.dart';
 import '../services/ai_copilot_service.dart';
 import '../services/price_history_service.dart';
+import '../services/preferences_service.dart';
 import '../models/community_price_entity.dart';
 import '../services/community_price_service.dart';
 import '../widgets/report_price_dialog.dart';
@@ -47,6 +49,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   bool _loadChart = false;
   final GlobalKey _chartKey = GlobalKey(debugLabel: 'priceHistoryChart');
   bool _showTutorialOverlay = false;
+  int _selectedLayerIndex = 0;
 
   String? _trendMessage;
   PriceTrendMetrics? _trendMetrics;
@@ -60,6 +63,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _loadSavedMapLayer();
     _loadCopilotEnabled();
     _fetchCommunityPrices();
     if (widget.station.country == Country.spain ||
@@ -86,6 +90,16 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             setState(() => _showTutorialOverlay = true);
           }
         }
+      });
+    }
+  }
+
+  Future<void> _loadSavedMapLayer() async {
+    final prefs = await PreferencesService.getInstance();
+    final savedIndex = prefs.selectedMapLayerIndex;
+    if (mounted && MapLayerConfig.isValidIndex(savedIndex)) {
+      setState(() {
+        _selectedLayerIndex = savedIndex;
       });
     }
   }
@@ -644,6 +658,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   Widget _buildMiniMap(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final layer = MapLayerConfig.layerAt(_selectedLayerIndex);
 
     double lat = widget.station.latitude;
     double lng = widget.station.longitude;
@@ -664,11 +679,20 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           ),
           children: [
             TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              urlTemplate: layer['url']!,
               userAgentPackageName: 'com.gasofa.app',
-              retinaMode: RetinaMode.isHighDensity(context),
+              retinaMode: layer['retinaMode'] == 'false'
+                  ? false
+                  : RetinaMode.isHighDensity(context),
               evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
             ),
+            if (layer['overlayUrl'] != null)
+              TileLayer(
+                urlTemplate: layer['overlayUrl']!,
+                userAgentPackageName: 'com.gasofa.app',
+                retinaMode: RetinaMode.isHighDensity(context),
+                evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
+              ),
             MarkerLayer(
               markers: [
                 Marker(
@@ -706,8 +730,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) =>
-                      _FullScreenMapScreen(station: widget.station),
+                  builder: (context) => _FullScreenMapScreen(
+                    station: widget.station,
+                    layerIndex: _selectedLayerIndex,
+                  ),
                 ),
               );
             },
@@ -862,7 +888,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                   : colorScheme.surfaceContainerLow,
               padding: const EdgeInsets.all(14),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
                     width: 40,
@@ -1396,13 +1422,15 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
 
 class _FullScreenMapScreen extends StatelessWidget {
   final GasStation station;
+  final int layerIndex;
 
-  const _FullScreenMapScreen({required this.station});
+  const _FullScreenMapScreen({required this.station, required this.layerIndex});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final layer = MapLayerConfig.layerAt(layerIndex);
     double lat = station.latitude;
     double lng = station.longitude;
     if (!lat.isFinite || !lng.isFinite) {
@@ -1428,11 +1456,20 @@ class _FullScreenMapScreen extends StatelessWidget {
         ),
         children: [
           TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            urlTemplate: layer['url']!,
             userAgentPackageName: 'com.gasofa.app',
-            retinaMode: RetinaMode.isHighDensity(context),
+            retinaMode: layer['retinaMode'] == 'false'
+                ? false
+                : RetinaMode.isHighDensity(context),
             evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
           ),
+          if (layer['overlayUrl'] != null)
+            TileLayer(
+              urlTemplate: layer['overlayUrl']!,
+              userAgentPackageName: 'com.gasofa.app',
+              retinaMode: RetinaMode.isHighDensity(context),
+              evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
+            ),
           MarkerLayer(
             markers: [
               Marker(

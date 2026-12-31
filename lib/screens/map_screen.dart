@@ -17,6 +17,7 @@ import 'package:dio_cache_interceptor_file_store/dio_cache_interceptor_file_stor
 import 'package:flutter_map_cache/flutter_map_cache.dart';
 import '../config/constants.dart';
 import '../config/design_tokens.dart';
+import '../config/map_layer_config.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
@@ -33,7 +34,6 @@ import '../providers/route_provider.dart';
 import '../widgets/route_input_sheet.dart';
 import '../services/route_service.dart';
 import '../services/preferences_service.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
   final ValueChanged<bool>? onStationSelected;
@@ -67,40 +67,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   bool _showTags = true;
   int _selectedLayerIndex = 0;
 
-  static String _cartoUrl(String style) {
-    final apiKey = dotenv.env['CARTO'] ?? '';
-    final keyParam = apiKey.isNotEmpty ? '?key=$apiKey' : '';
-    return 'https://a.basemaps.cartocdn.com/$style/{z}/{x}/{y}{r}.png$keyParam';
-  }
-
-  late final List<Map<String, String>> _mapLayers = [
-    {
-      'nameKey': 'google_maps',
-      'url': 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&scale=2',
-      'retinaMode': 'false',
-    },
-    {
-      'nameKey': 'esri_street',
-      'url':
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-    },
-    {
-      'nameKey': 'standard_osm',
-      'url': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    },
-    {'nameKey': 'carto_light', 'url': _cartoUrl('light_all')},
-    {'nameKey': 'carto_dark', 'url': _cartoUrl('dark_all')},
-    {
-      'nameKey': 'topographic',
-      'url': 'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
-    },
-    {
-      'nameKey': 'satellite',
-      'url':
-          'https://www.ign.es/wmts/pnoa-ma?request=GetTile&layer=OI.OrthoimageCoverage&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileCol={x}&TileRow={y}&format=image/jpeg&Service=WMTS&Version=1.0.0',
-      'overlayUrl': _cartoUrl('rastertiles/voyager_only_labels'),
-    },
-  ];
+  late final List<Map<String, String>> _mapLayers = MapLayerConfig.layers;
 
   @override
   void dispose() {
