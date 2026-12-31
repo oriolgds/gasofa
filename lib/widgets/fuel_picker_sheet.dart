@@ -1,6 +1,8 @@
 /// Shared fuel type picker bottom sheet
 library;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 
@@ -127,6 +129,8 @@ class _FuelPickerSheetState extends State<_FuelPickerSheet> {
   late final Map<_FuelCategory, FuelType> _selections;
   int _pageIndex = 0;
   bool _isApplying = false;
+  double _wheelAccumulator = 0;
+  DateTime? _lastWheelNavigation;
 
   @override
   void initState() {
@@ -197,6 +201,61 @@ class _FuelPickerSheetState extends State<_FuelPickerSheet> {
     });
   }
 
+  bool get _isDesktop {
+    if (kIsWeb) return true;
+    return defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux;
+  }
+
+  /// Desktop comfort: the mouse wheel (or a trackpad pan) moves the carousel
+  /// to the next/previous fuel instead of scrolling it partially.
+  void _onPointerSignal(PointerSignalEvent event) {
+    if (event is PointerScrollEvent) {
+      _handleWheelDelta(event.scrollDelta);
+    }
+  }
+
+  void _onPointerPanZoomUpdate(PointerPanZoomUpdateEvent event) {
+    _handleWheelDelta(event.panDelta);
+  }
+
+  void _handleWheelDelta(Offset delta) {
+    if (!_isDesktop) return;
+
+    // Follow the dominant axis so diagonal trackpad gestures don't cancel out.
+    final d = delta.dy.abs() >= delta.dx.abs() ? delta.dy : delta.dx;
+    if (d == 0) return;
+
+    final now = DateTime.now();
+    if (_lastWheelNavigation != null &&
+        now.difference(_lastWheelNavigation!) <
+            const Duration(milliseconds: 300)) {
+      return;
+    }
+
+    _wheelAccumulator += d;
+    const threshold = 50.0;
+    if (_wheelAccumulator.abs() < threshold) return;
+
+    final currentPage =
+        _pageController.hasClients && _pageController.page != null
+        ? _pageController.page!.round()
+        : _pageIndex;
+    final nextIndex = currentPage + (_wheelAccumulator > 0 ? 1 : -1);
+    _wheelAccumulator = 0;
+    if (nextIndex < 0 || nextIndex >= _categoryFuels.length) return;
+
+    _lastWheelNavigation = now;
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        nextIndex,
+        duration: AppDesign.mediumAnimation,
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
   Future<bool> _updateFuel(FuelType fuel) async {
     try {
       await widget.provider.setFuelType(fuel);
@@ -265,19 +324,28 @@ class _FuelPickerSheetState extends State<_FuelPickerSheet> {
                   SizedBox(height: verticalGap),
                   _buildCategorySelector(theme),
                   SizedBox(height: verticalGap),
-                  SizedBox(
-                    height: carouselHeight,
-                    child: PageView.builder(
-                      controller: _pageController,
-                      onPageChanged: _onPageChanged,
-                      itemCount: _categoryFuels.length,
-                      itemBuilder: (context, index) {
-                        return _buildFuelCard(
-                          context,
-                          _categoryFuels[index],
-                          dense: dense,
-                        );
-                      },
+                  Listener(
+                    onPointerSignal: _onPointerSignal,
+                    onPointerPanZoomUpdate: _onPointerPanZoomUpdate,
+                    child: SizedBox(
+                      height: carouselHeight,
+                      child: PageView.builder(
+                        controller: _pageController,
+                        onPageChanged: _onPageChanged,
+                        // On desktop the wheel is handled by _onPointerSignal;
+                        // disable the native partial scrolling to avoid fighting it.
+                        physics: _isDesktop
+                            ? const NeverScrollableScrollPhysics()
+                            : null,
+                        itemCount: _categoryFuels.length,
+                        itemBuilder: (context, index) {
+                          return _buildFuelCard(
+                            context,
+                            _categoryFuels[index],
+                            dense: dense,
+                          );
+                        },
+                      ),
                     ),
                   ),
                   SizedBox(height: dense ? 6 : 10),

@@ -8,7 +8,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../config/constants.dart';
 import '../config/design_tokens.dart';
 import '../models/fuel_type.dart';
 import '../models/gas_station.dart';
@@ -835,11 +834,13 @@ class _StationCard extends StatelessWidget {
       station.name,
       countryCode: station.country.code,
     );
+    // Price coding follows the user's Material 3 color scheme instead of
+    // hardcoded green/yellow/red, so it matches their theme.
     final priceColor = switch (priceCategory) {
-      PriceCategory.excellent => AppColors.priceExcellent,
-      PriceCategory.low => AppColors.priceGood,
-      PriceCategory.medium => AppColors.priceMedium,
-      PriceCategory.high => AppColors.priceHigh,
+      PriceCategory.excellent => colorScheme.primary,
+      PriceCategory.low => colorScheme.tertiary,
+      PriceCategory.medium => colorScheme.secondary,
+      PriceCategory.high => colorScheme.error,
       PriceCategory.unknown => colorScheme.onSurfaceVariant,
     };
     final displayPrice = isDiscounted ? discountedPrice : originalPrice;
