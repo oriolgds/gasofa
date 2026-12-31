@@ -6,6 +6,9 @@
 /// 3. Displays the full Markdown analysis via [AnimatedSwitcher].
 library;
 
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:provider/provider.dart';
@@ -381,41 +384,9 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
           ),
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _FuelChip(
-              label: 'Reserva',
-              value: 0.1,
-              selected: _fuelFraction == 0.1,
-              onSelect: (v) => setState(() => _fuelFraction = v),
-            ),
-            _FuelChip(
-              label: '1/4',
-              value: 0.25,
-              selected: _fuelFraction == 0.25,
-              onSelect: (v) => setState(() => _fuelFraction = v),
-            ),
-            _FuelChip(
-              label: 'Medio',
-              value: 0.5,
-              selected: _fuelFraction == 0.5,
-              onSelect: (v) => setState(() => _fuelFraction = v),
-            ),
-            _FuelChip(
-              label: '3/4',
-              value: 0.75,
-              selected: _fuelFraction == 0.75,
-              onSelect: (v) => setState(() => _fuelFraction = v),
-            ),
-            _FuelChip(
-              label: 'Lleno',
-              value: 1.0,
-              selected: _fuelFraction == 1.0,
-              onSelect: (v) => setState(() => _fuelFraction = v),
-            ),
-          ],
+        _FuelGauge(
+          value: _fuelFraction,
+          onChanged: (v) => setState(() => _fuelFraction = v),
         ),
         const SizedBox(height: 24),
         FilledButton(
@@ -436,36 +407,165 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
   }
 }
 
-class _FuelChip extends StatelessWidget {
-  final String label;
+/// Semicircular fuel gauge, like the one in a car dashboard. The user taps or
+/// drags on the dial to move the needle from empty (E) to full (F); the value
+/// is reported in 1% steps.
+class _FuelGauge extends StatelessWidget {
   final double value;
-  final bool selected;
-  final ValueChanged<double> onSelect;
+  final ValueChanged<double> onChanged;
 
-  const _FuelChip({
-    required this.label,
-    required this.value,
-    required this.selected,
-    required this.onSelect,
-  });
+  const _FuelGauge({required this.value, required this.onChanged});
+
+  static const double _height = 176;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return FilterChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onSelect(value),
-      selectedColor: theme.colorScheme.primaryContainer,
-      checkmarkColor: theme.colorScheme.onPrimaryContainer,
-      labelStyle: TextStyle(
-        color: selected
-            ? theme.colorScheme.onPrimaryContainer
-            : theme.colorScheme.onSurfaceVariant,
-        fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final center = Offset(width / 2, _height - 62);
+        final radius = math.min(width / 2 - 36, _height - 92);
+
+        void updateFromPosition(Offset position) {
+          final dx = position.dx - center.dx;
+          final dy = position.dy - center.dy;
+          var angle = math.atan2(dy, dx);
+          if (angle < 0) angle += 2 * math.pi;
+          // The dial spans pi (E, left) to 2 pi (F, right) over the top.
+          if (angle < math.pi) {
+            // Touch below the pivot: snap to the nearer end.
+            angle = angle < math.pi / 2 ? 2 * math.pi : math.pi;
+          }
+          final fraction = ((angle - math.pi) / math.pi).clamp(0.0, 1.0);
+          final rounded = (fraction * 100).round() / 100;
+          if (rounded != value) {
+            onChanged(rounded);
+            HapticFeedback.selectionClick();
+          }
+        }
+
+        return SizedBox(
+          height: _height,
+          width: width,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (d) => updateFromPosition(d.localPosition),
+            onPanStart: (d) => updateFromPosition(d.localPosition),
+            onPanUpdate: (d) => updateFromPosition(d.localPosition),
+            child: CustomPaint(
+              painter: _FuelGaugePainter(
+                center: center,
+                radius: radius,
+                value: value,
+                primaryColor: theme.colorScheme.primary,
+                trackColor: theme.colorScheme.surfaceContainerHighest,
+                labelColor: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
+}
+
+class _FuelGaugePainter extends CustomPainter {
+  final Offset center;
+  final double radius;
+  final double value;
+  final Color primaryColor;
+  final Color trackColor;
+  final Color labelColor;
+
+  const _FuelGaugePainter({
+    required this.center,
+    required this.radius,
+    required this.value,
+    required this.primaryColor,
+    required this.trackColor,
+    required this.labelColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 14
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, math.pi, math.pi, false, trackPaint);
+
+    if (value > 0) {
+      final progressPaint = Paint()
+        ..color = primaryColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 14
+        ..strokeCap = StrokeCap.round;
+      canvas.drawArc(rect, math.pi, math.pi * value, false, progressPaint);
+    }
+
+    // Needle from the pivot to the current fraction.
+    final angle = math.pi + math.pi * value;
+    final tip = Offset(
+      center.dx + radius * 0.82 * math.cos(angle),
+      center.dy + radius * 0.82 * math.sin(angle),
+    );
+    final needlePaint = Paint()
+      ..color = primaryColor
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(center, tip, needlePaint);
+    canvas.drawCircle(
+      center,
+      7,
+      Paint()..color = primaryColor,
+    );
+
+    // Bottom row: E, percentage, F.
+    final labelOffset = center.dy + 20;
+    _drawLabel(canvas, 'E', Offset(center.dx - radius, labelOffset));
+    _drawLabel(canvas, 'F', Offset(center.dx + radius, labelOffset));
+    _drawLabel(
+      canvas,
+      '${(value * 100).round()} %',
+      Offset(center.dx, labelOffset),
+      big: true,
+    );
+  }
+
+  void _drawLabel(
+    Canvas canvas,
+    String text,
+    Offset center, {
+    bool big = false,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: big ? primaryColor : labelColor,
+          fontSize: big ? 22 : 14,
+          fontWeight: big ? FontWeight.w800 : FontWeight.w600,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(
+      canvas,
+      Offset(center.dx - painter.width / 2, center.dy - painter.height / 2),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FuelGaugePainter old) =>
+      old.value != value ||
+      old.center != center ||
+      old.radius != radius ||
+      old.primaryColor != primaryColor ||
+      old.trackColor != trackColor ||
+      old.labelColor != labelColor;
 }
 
 // ─── Shimmer (AI "typing" effect) ────────────────────────────────────────────
