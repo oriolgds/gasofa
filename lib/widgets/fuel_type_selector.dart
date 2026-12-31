@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import '../models/fuel_type.dart';
 import '../models/country.dart';
+import 'fuel_badge.dart';
 import '../config/design_tokens.dart';
 
 class FuelTypeSelector extends StatelessWidget {
@@ -35,13 +36,7 @@ class FuelTypeSelector extends StatelessWidget {
             label: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  fuelType.icon,
-                  size: 16,
-                  color: isSelected
-                      ? Theme.of(context).colorScheme.onPrimaryContainer
-                      : Theme.of(context).colorScheme.onSurface,
-                ),
+                FuelBadge(fuel: fuelType, size: 22),
                 const SizedBox(width: 6),
                 Text(fuelType.getLocalizedName(currentCountry)),
               ],

@@ -7,6 +7,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../config/design_tokens.dart';
 import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
+import 'fuel_badge.dart';
 
 // --- Fuel category metadata ---
 
@@ -423,25 +424,7 @@ class _FuelPickerSheetState extends State<_FuelPickerSheet> {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: dense ? 40 : 46,
-                            height: dense ? 40 : 46,
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? color.withAlpha(28)
-                                  : theme.colorScheme.surfaceContainerHighest,
-                              borderRadius: AppDesign.rounded(
-                                AppDesign.controlRadius,
-                              ),
-                            ),
-                            child: Icon(
-                              fuel.icon,
-                              size: dense ? 22 : 24,
-                              color: isSelected
-                                  ? color
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
+                          FuelBadge(fuel: fuel, size: dense ? 40 : 46),
                           const Spacer(),
                           AnimatedSwitcher(
                             duration: AppDesign.shortAnimation,

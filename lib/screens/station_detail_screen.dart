@@ -18,6 +18,7 @@ import '../config/constants.dart';
 import '../config/design_tokens.dart';
 import '../config/map_layer_config.dart';
 import '../widgets/app_ui.dart';
+import '../widgets/fuel_badge.dart';
 import '../widgets/historical_price_chart_widget.dart';
 import '../providers/tutorial_provider.dart';
 import '../widgets/tutorial_overlay.dart';
@@ -901,13 +902,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                           : colorScheme.surfaceContainerHighest,
                       borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                     ),
-                    child: Icon(
-                      fuelType.icon,
-                      size: 22,
-                      color: isSelected
-                          ? colorScheme.onPrimaryContainer
-                          : colorScheme.onSurfaceVariant,
-                    ),
+                    child: FuelBadge(fuel: fuelType, size: 30),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

@@ -13,6 +13,7 @@ import '../config/design_tokens.dart';
 import '../providers/gas_stations_provider.dart';
 import '../providers/tutorial_provider.dart';
 import '../widgets/fuel_picker_sheet.dart';
+import '../widgets/fuel_badge.dart';
 import '../widgets/tutorial_overlay.dart';
 import 'list_screen.dart';
 import 'map_screen.dart';
@@ -1054,7 +1055,7 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
                             padding: const EdgeInsets.symmetric(horizontal: 14),
                             child: Row(
                               children: [
-                                Icon(fuel.icon, color: fuel.color, size: 22),
+                                FuelBadge(fuel: fuel, size: 26),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
@@ -1101,7 +1102,7 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
                             IconButton.filledTonal(
                               tooltip: label,
                               onPressed: () => _showPicker(context, provider),
-                              icon: Icon(fuel.icon, color: fuel.color),
+                              icon: FuelBadge(fuel: fuel, size: 24),
                               style: widget.showTitle
                                   ? null
                                   : IconButton.styleFrom(
