@@ -370,6 +370,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
               children: [
                 // Map tiles based on selected layer
                 TileLayer(
+                  key: ValueKey('base-$_selectedLayerIndex'),
                   urlTemplate: _mapLayers[_selectedLayerIndex]['url']!,
                   userAgentPackageName: 'com.gasofa.app',
                   retinaMode:
@@ -385,6 +386,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                 // Label overlay (e.g. town and city names on satellite view)
                 if (_mapLayers[_selectedLayerIndex]['overlayUrl'] != null)
                   TileLayer(
+                    key: ValueKey('overlay-$_selectedLayerIndex'),
                     urlTemplate: _mapLayers[_selectedLayerIndex]['overlayUrl']!,
                     userAgentPackageName: 'com.gasofa.app',
                     retinaMode: RetinaMode.isHighDensity(context),
