@@ -1,10 +1,13 @@
 /// Main shell with bottom navigation bar and tutorial orchestration
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
+import '../config/design_tokens.dart';
 import '../providers/gas_stations_provider.dart';
 import '../providers/tutorial_provider.dart';
 import '../providers/route_provider.dart';
@@ -544,16 +547,15 @@ class _MainShellState extends State<MainShell> {
 
   AppBar _buildAppBar(BuildContext context) {
     final title = switch (_navIndex) {
-      0 => 'list'.tr(),
+      0 => 'Gasofa',
       1 => 'your_favorites'.tr(),
       3 => 'map'.tr(),
       _ => 'more_options'.tr(),
     };
 
     return AppBar(
-      title: Text(title),
+      title: FuelAppBarButton(key: _fuelSelectorNavKey, screenTitle: title),
       actions: [
-        FuelAppBarButton(key: _fuelSelectorNavKey),
         IconButton(
           tooltip: 'discount_plans'.tr(),
           icon: const Icon(Icons.account_balance_wallet_outlined),
@@ -717,27 +719,169 @@ class _MainShellState extends State<MainShell> {
   }
 }
 
-class FuelAppBarButton extends StatelessWidget {
-  const FuelAppBarButton({super.key});
+class FuelAppBarButton extends StatefulWidget {
+  final String screenTitle;
+
+  const FuelAppBarButton({super.key, required this.screenTitle});
+
+  @override
+  State<FuelAppBarButton> createState() => _FuelAppBarButtonState();
+}
+
+class _FuelAppBarButtonState extends State<FuelAppBarButton> {
+  static const Duration _expandedDuration = Duration(seconds: 8);
+  static const Duration _animationDuration = Duration(milliseconds: 300);
+
+  bool _isExpanded = false;
+  bool _hasReachedLoadedState = false;
+  bool _isPickerOpen = false;
+  Timer? _collapseTimer;
+  GasStationsProvider? _stationsProvider;
+
+  @override
+  void initState() {
+    super.initState();
+    _stationsProvider = context.read<GasStationsProvider>();
+    _stationsProvider!.addListener(_onStationsChanged);
+    if (_stationsProvider!.loadingState == LoadingState.loaded) {
+      _hasReachedLoadedState = true;
+      _isExpanded = true;
+      _scheduleCollapse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _collapseTimer?.cancel();
+    _stationsProvider?.removeListener(_onStationsChanged);
+    super.dispose();
+  }
+
+  void _onStationsChanged() {
+    if (!mounted || _hasReachedLoadedState) return;
+    if (_stationsProvider!.loadingState != LoadingState.loaded) return;
+
+    _hasReachedLoadedState = true;
+    if (_isPickerOpen) return;
+
+    _collapseTimer?.cancel();
+    setState(() => _isExpanded = true);
+    _scheduleCollapse();
+  }
+
+  void _scheduleCollapse() {
+    _collapseTimer?.cancel();
+    _collapseTimer = Timer(_expandedDuration, () {
+      if (!mounted || _isPickerOpen) return;
+      setState(() => _isExpanded = false);
+    });
+  }
+
+  Future<void> _showPicker(
+    BuildContext context,
+    GasStationsProvider provider,
+  ) async {
+    _isPickerOpen = true;
+    _collapseTimer?.cancel();
+    setState(() => _isExpanded = true);
+    try {
+      await showFuelPickerSheet(context, provider);
+    } finally {
+      if (mounted) {
+        _isPickerOpen = false;
+        setState(() => _isExpanded = true);
+        _scheduleCollapse();
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
+        final theme = Theme.of(context);
         final fuel = provider.selectedFuelType;
         final label = fuel.getLocalizedName(provider.selectedCountry);
-        void onPressed() => showFuelPickerSheet(context, provider);
-        if (MediaQuery.sizeOf(context).width < 480) {
-          return IconButton.filledTonal(
-            tooltip: label,
-            onPressed: onPressed,
-            icon: Icon(fuel.icon, color: fuel.color),
-          );
-        }
-        return FilledButton.tonalIcon(
-          onPressed: onPressed,
-          icon: Icon(fuel.icon, color: fuel.color),
-          label: Text(label),
+        final titleStyle =
+            theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge;
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.hasBoundedWidth
+                ? constraints.maxWidth
+                : null;
+            return AnimatedSize(
+              duration: _animationDuration,
+              curve: Curves.easeInOutCubic,
+              alignment: Alignment.centerLeft,
+              child: AnimatedSwitcher(
+                duration: _animationDuration,
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+                child: _isExpanded
+                    ? SizedBox(
+                        key: const ValueKey<String>('expanded'),
+                        width: width ?? double.infinity,
+                        child: InkWell(
+                          onTap: () => _showPicker(context, provider),
+                          borderRadius: AppDesign.rounded(AppDesign.chipRadius),
+                          child: Container(
+                            height: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primaryContainer,
+                              borderRadius: AppDesign.rounded(
+                                AppDesign.chipRadius,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(fuel.icon, color: fuel.color, size: 22),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    label,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color:
+                                          theme.colorScheme.onPrimaryContainer,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: theme.colorScheme.onPrimaryContainer,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : Row(
+                        key: const ValueKey<String>('collapsed'),
+                        children: [
+                          Expanded(
+                            child: Text(
+                              widget.screenTitle,
+                              overflow: TextOverflow.ellipsis,
+                              style: titleStyle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.filledTonal(
+                            tooltip: label,
+                            onPressed: () => _showPicker(context, provider),
+                            icon: Icon(fuel.icon, color: fuel.color),
+                          ),
+                        ],
+                      ),
+              ),
+            );
+          },
         );
       },
     );

@@ -139,7 +139,7 @@ class MoreMenuScreen extends StatelessWidget {
         ];
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           children: [
             Center(
               child: ConstrainedBox(
@@ -151,7 +151,12 @@ class MoreMenuScreen extends StatelessWidget {
                       _buildUpdateBanner(context, updateService),
                       const SizedBox(height: 8),
                     ],
-                    _buildMenuSection(context, 'general'.tr(), generalItems),
+                    _buildMenuSection(
+                      context,
+                      'general'.tr(),
+                      generalItems,
+                      isFirst: true,
+                    ),
                     _buildMenuSection(context, 'discover'.tr(), discoverItems),
                     _buildMenuSection(
                       context,
@@ -179,13 +184,14 @@ class MoreMenuScreen extends StatelessWidget {
     String title,
     List<_MoreMenuItem> items, {
     Widget? header,
+    bool isFirst = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
           title: title,
-          padding: const EdgeInsets.fromLTRB(0, 24, 0, 8),
+          padding: EdgeInsets.fromLTRB(0, isFirst ? 0 : 24, 0, 8),
         ),
         if (header != null) ...[header, const SizedBox(height: 8)],
         ...items.map(

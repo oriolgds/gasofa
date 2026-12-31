@@ -107,31 +107,39 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
 
   Widget _buildOverlay(BuildContext ctx) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final query = _searchController.text.trim();
+
     return Positioned(
       width: MediaQuery.sizeOf(context).width - AppDesign.screenPadding * 2,
       child: CompositedTransformFollower(
         link: _layerLink,
         showWhenUnlinked: false,
-        offset: const Offset(0, 56),
+        offset: const Offset(0, 64),
         child: Material(
-          elevation: 3,
-          borderRadius: AppDesign.rounded(AppDesign.controlRadius),
-          color: theme.colorScheme.surfaceContainerHigh,
-          shadowColor: theme.colorScheme.shadow,
-          child: ClipRRect(
-            borderRadius: AppDesign.rounded(AppDesign.controlRadius),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+          elevation: 2,
+          color: colorScheme.surfaceContainerLow,
+          shadowColor: colorScheme.shadow,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppDesign.rounded(AppDesign.cardRadius),
+            side: BorderSide(color: colorScheme.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 360),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(vertical: 6),
               children: [
                 _buildSuggestionItem(
                   theme,
                   icon: Icons.search_rounded,
-                  label: 'search_prefix'.tr(
-                    args: [_searchController.text.trim()],
-                  ),
+                  label: 'search_prefix'.tr(args: [query]),
+                  subtitle: 'search_gas_stations'.tr(),
                   onTap: () =>
                       _triggerCitySearch(context.read<GasStationsProvider>()),
                   showBorder: _suggestions.isNotEmpty,
+                  isAction: true,
                 ),
                 ..._suggestions.asMap().entries.map((entry) {
                   final index = entry.key;
@@ -140,6 +148,9 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                     theme,
                     icon: Icons.location_on_outlined,
                     label: suggestion.displayName,
+                    subtitle: suggestion.fullName != suggestion.displayName
+                        ? suggestion.fullName
+                        : null,
                     onTap: () => _selectSuggestion(suggestion),
                     showBorder: index < _suggestions.length - 1,
                   );
@@ -156,47 +167,87 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     ThemeData theme, {
     required IconData icon,
     required String label,
+    String? subtitle,
     required VoidCallback onTap,
     required bool showBorder,
+    bool isAction = false,
   }) {
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    final colorScheme = theme.colorScheme;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          onTap: onTap,
+          borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
-                Icon(icon, size: 20, color: theme.colorScheme.primary),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: isAction
+                        ? colorScheme.primaryContainer
+                        : colorScheme.surfaceContainerHighest,
+                    borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: isAction
+                        ? colorScheme.onPrimaryContainer
+                        : colorScheme.primary,
+                  ),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    label,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (subtitle != null && subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
                 Icon(
-                  Icons.north_west_rounded,
-                  size: 16,
-                  color: theme.colorScheme.onSurfaceVariant,
+                  Icons.arrow_outward_rounded,
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ],
             ),
           ),
-          if (showBorder)
-            Divider(
-              height: 1,
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-            ),
-        ],
-      ),
+        ),
+        if (showBorder)
+          Divider(
+            height: 1,
+            indent: 62,
+            endIndent: 16,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+      ],
     );
   }
 
@@ -308,61 +359,87 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
         children: [
           CompositedTransformTarget(
             link: _layerLink,
-            child: TextField(
+            child: SearchBar(
               controller: _searchController,
               focusNode: _focusNode,
+              hintText: 'search_hint'.tr(),
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _triggerCitySearch(provider),
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: colorScheme.onSurface,
+              onChanged: (_) => setState(() {}),
+              constraints: const BoxConstraints(
+                minWidth: 0,
+                maxWidth: 800,
+                minHeight: 56,
               ),
-              decoration: InputDecoration(
-                hintText: 'search_hint'.tr(),
-                hintStyle: theme.textTheme.bodyMedium?.copyWith(
+              leading: IconButton.filledTonal(
+                tooltip: 'search_gas_stations'.tr(),
+                onPressed: () => _triggerCitySearch(provider),
+                constraints: const BoxConstraints.tightFor(
+                  width: 40,
+                  height: 40,
+                ),
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.search_rounded, size: 20),
+              ),
+              trailing: [
+                if (provider.isGeocodingLoading)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                if (!provider.isGeocodingLoading &&
+                    _searchController.text.isNotEmpty)
+                  IconButton(
+                    tooltip: 'close'.tr(),
+                    onPressed: () {
+                      _searchController.clear();
+                      _removeOverlay();
+                      provider.setSearchQuery('');
+                    },
+                    constraints: const BoxConstraints.tightFor(
+                      width: 40,
+                      height: 40,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+              elevation: WidgetStatePropertyAll<double>(1),
+              backgroundColor: WidgetStatePropertyAll<Color>(
+                colorScheme.surfaceContainerLow,
+              ),
+              shadowColor: WidgetStatePropertyAll<Color>(
+                colorScheme.shadow.withValues(alpha: 0.08),
+              ),
+              side: WidgetStatePropertyAll<BorderSide>(
+                BorderSide(color: colorScheme.outlineVariant),
+              ),
+              shape: WidgetStatePropertyAll<OutlinedBorder>(
+                RoundedRectangleBorder(
+                  borderRadius: AppDesign.rounded(AppDesign.chipRadius),
+                ),
+              ),
+              padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+                const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              textStyle: WidgetStatePropertyAll<TextStyle?>(
+                theme.textTheme.bodyLarge?.copyWith(
+                  color: colorScheme.onSurface,
+                ),
+              ),
+              hintStyle: WidgetStatePropertyAll<TextStyle?>(
+                theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
-                ),
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHighest,
-                prefixIcon: IconButton(
-                  onPressed: () => _triggerCitySearch(provider),
-                  icon: Icon(Icons.search_rounded, color: colorScheme.primary),
-                ),
-                suffixIcon: provider.isGeocodingLoading
-                    ? Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: colorScheme.primary,
-                          ),
-                        ),
-                      )
-                    : _searchController.text.isNotEmpty
-                    ? IconButton(
-                        onPressed: () {
-                          _searchController.clear();
-                          _removeOverlay();
-                          provider.setSearchQuery('');
-                        },
-                        icon: Icon(
-                          Icons.close_rounded,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      )
-                    : null,
-                border: OutlineInputBorder(
-                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
-                  borderSide: BorderSide(color: colorScheme.outlineVariant),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
-                  borderSide: BorderSide(color: colorScheme.primary, width: 2),
                 ),
               ),
             ),
@@ -548,6 +625,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
 
     return ChoiceChip(
       selected: isSelected,
+      showCheckmark: false,
       onSelected: enabled ? (_) => provider.setSortMode(mode) : null,
       avatar: Icon(
         icon,

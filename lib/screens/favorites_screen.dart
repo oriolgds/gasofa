@@ -181,6 +181,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
     return ChoiceChip(
       selected: isSelected,
+      showCheckmark: false,
       onSelected: enabled ? (_) => provider.setSortMode(mode) : null,
       avatar: Icon(
         icon,
