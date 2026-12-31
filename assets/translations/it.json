@@ -130,6 +130,7 @@
   "route_cancel": "Annulla percorso",
   "route_edit": "Modifica percorso",
   "route_stations_found": "{} stazioni lungo il percorso",
+  "route_plan_stops": "Pianifica le soste per il carburante",
   "route": "Itinerario",
   "no_brands_available": "Non ci sono marche disponibili in quest'area",
   "fuel_category_gasoline": "Benzina",

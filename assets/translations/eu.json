@@ -130,6 +130,7 @@
   "route_cancel": "Utzi ibilbidea",
   "route_edit": "Editatu ibilbidea",
   "route_stations_found": "{} gasolindegi ibilbidean",
+  "route_plan_stops": "Planifikatu erregaia hartzeko geldialdiak",
   "route": "Ibilbidea",
   "no_brands_available": "Ez dago markarik erabilgarri eremu honetan",
   "fuel_category_gasoline": "Gasolina",

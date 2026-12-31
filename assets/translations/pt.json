@@ -130,6 +130,7 @@
   "route_cancel": "Cancelar rota",
   "route_edit": "Editar rota",
   "route_stations_found": "{} postos na rota",
+  "route_plan_stops": "Planear paragens de combustível",
   "route": "Rota",
   "no_brands_available": "Não há marcas disponíveis nesta área",
   "fuel_category_gasoline": "Gasolina",

@@ -130,6 +130,7 @@
   "route_cancel": "Cancel route",
   "route_edit": "Edit route",
   "route_stations_found": "{} stations along the route",
+  "route_plan_stops": "Plan fuel stops",
   "route": "Route",
   "no_brands_available": "There are no brands available in this area",
   "fuel_category_gasoline": "Gasoline",

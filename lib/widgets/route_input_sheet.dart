@@ -454,6 +454,7 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
 class RouteSummaryCard extends StatelessWidget {
   final RouteResult result;
   final int stationCount;
+  final VoidCallback onPlanStops;
   final VoidCallback onEdit;
   final VoidCallback onCancel;
 
@@ -461,6 +462,7 @@ class RouteSummaryCard extends StatelessWidget {
     super.key,
     required this.result,
     required this.stationCount,
+    required this.onPlanStops,
     required this.onEdit,
     required this.onCancel,
   });
@@ -511,6 +513,15 @@ class RouteSummaryCard extends StatelessWidget {
             'route_stations_found'.tr(args: ['$stationCount']),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onPlanStops,
+              icon: const Icon(Icons.local_gas_station_rounded),
+              label: Text('route_plan_stops'.tr()),
             ),
           ),
           const SizedBox(height: 16),

@@ -694,11 +694,6 @@ class _MainShellState extends State<MainShell> {
       3 => 'map'.tr(),
       _ => 'more_options'.tr(),
     };
-    final target = _showcaseController.expandedTarget;
-    final showScreenTitle = target == null;
-    final titleStyle =
-        Theme.of(context).appBarTheme.titleTextStyle ??
-        Theme.of(context).textTheme.titleLarge;
     final announcements = Consumer<AnnouncementsProvider>(
       builder: (context, provider, _) {
         return IconButton(
@@ -720,51 +715,16 @@ class _MainShellState extends State<MainShell> {
 
     return AppBar(
       titleSpacing: 16,
-      title: Row(
-        children: [
-          AnimatedOpacity(
-            duration: AppDesign.mediumAnimation,
-            opacity: showScreenTitle ? 1 : 0,
-            child: IgnorePointer(
-              ignoring: !showScreenTitle,
-              child: Text(
-                title,
-                overflow: TextOverflow.ellipsis,
-                style: titleStyle,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: FuelAppBarButton(
-                key: _fuelSelectorNavKey,
-                screenTitle: title,
-                showcaseController: _showcaseController,
-                showTitle: false,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          WalletAppBarButton(controller: _showcaseController),
-          ClipRect(
-            child: SizedBox(
-              width: 60,
-              height: 48,
-              child: OverflowBox(
-                minWidth: 60,
-                maxWidth: 60,
-                fit: OverflowBoxFit.deferToChild,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  children: [const SizedBox(width: 12), announcements],
-                ),
-              ),
-            ),
-          ),
-        ],
+      title: FuelAppBarButton(
+        key: _fuelSelectorNavKey,
+        screenTitle: title,
+        showcaseController: _showcaseController,
       ),
+      actions: [
+        WalletAppBarButton(controller: _showcaseController),
+        const SizedBox(width: 12),
+        announcements,
+      ],
     );
   }
 
@@ -1134,12 +1094,10 @@ class WalletAppBarButton extends StatelessWidget {
   void _handleTap(BuildContext context) {
     if (controller.expandedTarget == AppBarShowcaseTarget.wallet) {
       controller.collapse();
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (context) => const DiscountsScreen()));
-    } else {
-      controller.expand(AppBarShowcaseTarget.wallet);
     }
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (context) => const DiscountsScreen()));
   }
 
   @override
@@ -1208,9 +1166,7 @@ class WalletAppBarButton extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: IconButton.filledTonal(
                       tooltip: 'my_discounts'.tr(),
-                      onPressed: () {
-                        controller.expand(AppBarShowcaseTarget.wallet);
-                      },
+                      onPressed: () => _handleTap(context),
                       icon: const Icon(Icons.account_balance_wallet_outlined),
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.transparent,

@@ -1102,6 +1102,7 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                               result: routeProvider.routeResult!,
                               stationCount:
                                   routeProvider.stationsOnRoute.length,
+                              onPlanStops: () => showCopilotSheet(context),
                               onEdit: routeProvider.cancelActiveRoute,
                               onCancel: routeProvider.clearRoute,
                             ),

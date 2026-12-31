@@ -130,6 +130,7 @@
   "route_cancel": "Annuler l’itinéraire",
   "route_edit": "Modifier l'itinéraire",
   "route_stations_found": "{} stations sur l'itinéraire",
+  "route_plan_stops": "Planifier les arrêts carburant",
   "route": "Itinéraire",
   "no_brands_available": "Aucune marque disponible dans cette zone",
   "fuel_category_gasoline": "Essence",

@@ -130,6 +130,7 @@
   "route_cancel": "Cancel·la la ruta",
   "route_edit": "Edita la ruta",
   "route_stations_found": "{} gasolineres a la ruta",
+  "route_plan_stops": "Planificar parades de combustible",
   "route": "Ruta",
   "no_brands_available": "No hi ha marques disponibles en aquesta zona",
   "fuel_category_gasoline": "Gasolina",
