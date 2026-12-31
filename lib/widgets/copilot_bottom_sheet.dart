@@ -20,6 +20,8 @@ import '../screens/station_detail_screen.dart';
 import 'bouncing_widget.dart';
 import 'blinking_cursor.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../config/constants.dart';
+import '../config/design_tokens.dart';
 
 /// Shows the copilot bottom sheet as a modal.
 void showCopilotSheet(BuildContext context) {
@@ -35,7 +37,7 @@ Future<void> _showCopilotSheetIfEnabled(BuildContext context) async {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withAlpha(90),
+    barrierColor: Theme.of(context).colorScheme.scrim.withAlpha(90),
     builder: (_) => const _CopilotBottomSheet(),
   );
 }
@@ -124,11 +126,13 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.vertical(
+          top: AppDesign.radius(AppDesign.cardRadius),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha(isDark ? 60 : 30),
+            color: theme.colorScheme.shadow.withAlpha(isDark ? 60 : 30),
             blurRadius: 24,
             offset: const Offset(0, -8),
           ),
@@ -137,7 +141,12 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+          padding: EdgeInsets.fromLTRB(
+            AppDesign.sectionSpacing,
+            AppDesign.controlRadius,
+            AppDesign.sectionSpacing,
+            AppDesign.sectionSpacing,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -147,7 +156,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                 height: 4,
                 decoration: BoxDecoration(
                   color: theme.colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: AppDesign.rounded(2),
                 ),
               ),
               const SizedBox(height: 20),
@@ -166,7 +175,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                     ),
                     child: Icon(
                       Icons.auto_awesome_rounded,
@@ -257,7 +266,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                 decoration: InputDecoration(
                   labelText: 'Capacidad depósito (L)',
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                   ),
                   prefixIcon: const Icon(Icons.local_gas_station),
                 ),
@@ -274,7 +283,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                 decoration: InputDecoration(
                   labelText: 'Consumo (L/100km)',
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                   ),
                   prefixIcon: const Icon(Icons.speed),
                 ),
@@ -305,14 +314,14 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                   Icons.trending_flat,
                   size: 16,
                   color: !_isRoundTrip
-                      ? theme.colorScheme.primary
+                      ? theme.colorScheme.onPrimaryContainer
                       : theme.colorScheme.onSurfaceVariant,
                 ),
-                selectedColor: theme.colorScheme.primary.withAlpha(40),
-                checkmarkColor: theme.colorScheme.primary,
+                selectedColor: theme.colorScheme.primaryContainer,
+                checkmarkColor: theme.colorScheme.onPrimaryContainer,
                 labelStyle: TextStyle(
                   color: !_isRoundTrip
-                      ? theme.colorScheme.primary
+                      ? theme.colorScheme.onPrimaryContainer
                       : theme.colorScheme.onSurfaceVariant,
                   fontWeight: !_isRoundTrip
                       ? FontWeight.bold
@@ -332,14 +341,14 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
                   Icons.sync,
                   size: 16,
                   color: _isRoundTrip
-                      ? theme.colorScheme.primary
+                      ? theme.colorScheme.onPrimaryContainer
                       : theme.colorScheme.onSurfaceVariant,
                 ),
-                selectedColor: theme.colorScheme.primary.withAlpha(40),
-                checkmarkColor: theme.colorScheme.primary,
+                selectedColor: theme.colorScheme.primaryContainer,
+                checkmarkColor: theme.colorScheme.onPrimaryContainer,
                 labelStyle: TextStyle(
                   color: _isRoundTrip
-                      ? theme.colorScheme.primary
+                      ? theme.colorScheme.onPrimaryContainer
                       : theme.colorScheme.onSurfaceVariant,
                   fontWeight: _isRoundTrip
                       ? FontWeight.bold
@@ -400,7 +409,7 @@ class _CopilotBottomSheetState extends State<_CopilotBottomSheet> {
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppDesign.rounded(AppDesign.controlRadius),
             ),
           ),
           child: const Text(
@@ -433,11 +442,11 @@ class _FuelChip extends StatelessWidget {
       label: Text(label),
       selected: selected,
       onSelected: (_) => onSelect(value),
-      selectedColor: theme.colorScheme.primary.withAlpha(40),
-      checkmarkColor: theme.colorScheme.primary,
+      selectedColor: theme.colorScheme.primaryContainer,
+      checkmarkColor: theme.colorScheme.onPrimaryContainer,
       labelStyle: TextStyle(
         color: selected
-            ? theme.colorScheme.primary
+            ? theme.colorScheme.onPrimaryContainer
             : theme.colorScheme.onSurfaceVariant,
         fontWeight: selected ? FontWeight.bold : FontWeight.normal,
       ),
@@ -452,13 +461,11 @@ class _CopilotShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseColor = isDark
-        ? const Color(0xFF2A2A2A)
-        : const Color(0xFFE8E8E8);
-    final highlightColor = isDark
-        ? const Color(0xFF3D3D3D)
-        : const Color(0xFFF5F5F5);
+    final theme = Theme.of(context);
+    final baseColor = theme.colorScheme.surfaceContainerHigh;
+    final highlightColor = theme.brightness == Brightness.dark
+        ? theme.colorScheme.surfaceContainerHighest
+        : theme.colorScheme.surfaceContainerLow;
 
     return Shimmer.fromColors(
       baseColor: baseColor,
@@ -474,8 +481,8 @@ class _CopilotShimmer extends StatelessWidget {
               height: 14,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: AppDesign.rounded(6),
               ),
             ),
             const SizedBox(height: 10),
@@ -484,8 +491,8 @@ class _CopilotShimmer extends StatelessWidget {
               height: 14,
               width: MediaQuery.sizeOf(context).width * 0.65,
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: AppDesign.rounded(6),
               ),
             ),
             const SizedBox(height: 10),
@@ -494,8 +501,8 @@ class _CopilotShimmer extends StatelessWidget {
               height: 14,
               width: MediaQuery.sizeOf(context).width * 0.45,
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: AppDesign.rounded(6),
               ),
             ),
           ],
@@ -590,7 +597,10 @@ class _CopilotResult extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('No se pudo abrir Google Maps: $e'),
+            content: Text(
+              'No se pudo abrir Google Maps: $e',
+              style: TextStyle(color: Theme.of(context).colorScheme.onError),
+            ),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
@@ -602,6 +612,12 @@ class _CopilotResult extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final savingsColor = isDark
+        ? AppColors.priceGood
+        : AppColors.priceExcellent;
+    final shimmerHighlightColor = isDark
+        ? theme.colorScheme.surfaceContainerHighest
+        : theme.colorScheme.surfaceContainerLow;
     final rp = context.read<RouteProvider>();
     final oneWayDistance = rp.routeResult?.distanceKm ?? 0.0;
 
@@ -611,8 +627,8 @@ class _CopilotResult extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: Shimmer.fromColors(
-            baseColor: theme.colorScheme.surfaceContainerHighest,
-            highlightColor: theme.colorScheme.surface,
+            baseColor: theme.colorScheme.surfaceContainerHigh,
+            highlightColor: shimmerHighlightColor,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -620,8 +636,8 @@ class _CopilotResult extends StatelessWidget {
                   height: 14,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(4),
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: AppDesign.rounded(4),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -629,8 +645,8 @@ class _CopilotResult extends StatelessWidget {
                   height: 14,
                   width: 200,
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(4),
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: AppDesign.rounded(4),
                   ),
                 ),
               ],
@@ -667,7 +683,7 @@ class _CopilotResult extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: theme.colorScheme.errorContainer.withAlpha(isDark ? 50 : 30),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: AppDesign.rounded(AppDesign.cardRadius),
           border: Border.all(
             color: theme.colorScheme.error.withAlpha(40),
             width: 1.5,
@@ -714,8 +730,8 @@ class _CopilotResult extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surface.withAlpha(150),
-                  borderRadius: BorderRadius.circular(12),
+                  color: theme.colorScheme.surfaceContainerLow.withAlpha(150),
+                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                   border: Border.all(
                     color: theme.colorScheme.outlineVariant.withAlpha(50),
                   ),
@@ -757,7 +773,7 @@ class _CopilotResult extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                   ),
                   side: BorderSide(
                     color: theme.colorScheme.primary.withAlpha(150),
@@ -806,7 +822,7 @@ class _CopilotResult extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: theme.colorScheme.primaryContainer.withAlpha(isDark ? 50 : 30),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: AppDesign.rounded(AppDesign.cardRadius),
           border: Border.all(
             color: theme.colorScheme.primary.withAlpha(40),
             width: 1.5,
@@ -852,16 +868,16 @@ class _CopilotResult extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surface.withAlpha(150),
-                borderRadius: BorderRadius.circular(12),
+                color: theme.colorScheme.surfaceContainerLow.withAlpha(150),
+                borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                 border: Border.all(
                   color: theme.colorScheme.outlineVariant.withAlpha(50),
                 ),
               ),
               child: introMessage == null
                   ? Shimmer.fromColors(
-                      baseColor: theme.colorScheme.surfaceContainerHighest,
-                      highlightColor: theme.colorScheme.surface,
+                      baseColor: theme.colorScheme.surfaceContainerHigh,
+                      highlightColor: shimmerHighlightColor,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -869,8 +885,8 @@ class _CopilotResult extends StatelessWidget {
                             height: 10,
                             width: double.infinity,
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(4),
+                              color: theme.colorScheme.surfaceContainerHighest,
+                              borderRadius: AppDesign.rounded(4),
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -878,8 +894,8 @@ class _CopilotResult extends StatelessWidget {
                             height: 10,
                             width: 150,
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(4),
+                              color: theme.colorScheme.surfaceContainerHighest,
+                              borderRadius: AppDesign.rounded(4),
                             ),
                           ),
                         ],
@@ -907,9 +923,9 @@ class _CopilotResult extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFF2E7D32).withAlpha(20),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF2E7D32).withAlpha(40)),
+            color: savingsColor.withAlpha(20),
+            borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+            border: Border.all(color: savingsColor.withAlpha(40)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -917,20 +933,20 @@ class _CopilotResult extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Ahorro Total Estimado',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF2E7D32),
+                      color: savingsColor,
                     ),
                   ),
                   Text(
                     '+${strategy.totalSavings.toStringAsFixed(2)} €',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF2E7D32),
+                      color: savingsColor,
                     ),
                   ),
                 ],
@@ -938,20 +954,20 @@ class _CopilotResult extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text(
+                  Text(
                     'Coste del Repostaje',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Colors.grey,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   Text(
                     '${strategy.totalCost.toStringAsFixed(2)} €',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -973,7 +989,7 @@ class _CopilotResult extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppDesign.rounded(AppDesign.controlRadius),
             ),
             side: BorderSide(
               color: theme.colorScheme.primary.withAlpha(150),
@@ -1039,14 +1055,14 @@ class _StopCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
+          color: theme.colorScheme.surfaceContainerLow,
+          borderRadius: AppDesign.rounded(AppDesign.cardRadius),
           border: Border.all(
             color: theme.colorScheme.outlineVariant.withAlpha(60),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withAlpha(isDark ? 40 : 10),
+              color: theme.colorScheme.shadow.withAlpha(isDark ? 40 : 10),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -1094,7 +1110,7 @@ class _StopCard extends StatelessWidget {
                     color: isReturnLeg
                         ? theme.colorScheme.tertiaryContainer
                         : theme.colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: AppDesign.rounded(AppDesign.chipRadius),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1223,15 +1239,12 @@ class CopilotBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final profitable = analysis.isProfitable;
     final accentColor = profitable
-        ? const Color(0xFF2E7D32)
-        : const Color(0xFFE57373);
-    final isDark = theme.brightness == Brightness.dark;
-    final baseColor = isDark
-        ? const Color(0xFF2A2A2A)
-        : const Color(0xFFE8E8E8);
-    final highlightColor = isDark
-        ? const Color(0xFF3D3D3D)
-        : const Color(0xFFF5F5F5);
+        ? AppColors.priceExcellent
+        : AppColors.priceHigh;
+    final baseColor = theme.colorScheme.surfaceContainerHigh;
+    final highlightColor = theme.brightness == Brightness.dark
+        ? theme.colorScheme.surfaceContainerHighest
+        : theme.colorScheme.surfaceContainerLow;
 
     return GestureDetector(
       onTap: () => showCopilotSheet(context),
@@ -1239,12 +1252,12 @@ class CopilotBanner extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(18),
+          color: theme.colorScheme.surfaceContainerLow,
+          borderRadius: AppDesign.rounded(AppDesign.cardRadius),
           border: Border.all(color: accentColor.withAlpha(60), width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withAlpha(
+              color: theme.colorScheme.shadow.withAlpha(
                 theme.brightness == Brightness.dark ? 50 : 20,
               ),
               blurRadius: 16,
@@ -1298,8 +1311,10 @@ class CopilotBanner extends StatelessWidget {
                                   height: 12,
                                   width: double.infinity,
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(4),
+                                    color: theme
+                                        .colorScheme
+                                        .surfaceContainerHighest,
+                                    borderRadius: AppDesign.rounded(4),
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -1307,8 +1322,10 @@ class CopilotBanner extends StatelessWidget {
                                   height: 12,
                                   width: 140,
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(4),
+                                    color: theme
+                                        .colorScheme
+                                        .surfaceContainerHighest,
+                                    borderRadius: AppDesign.rounded(4),
                                   ),
                                 ),
                               ],
@@ -1349,7 +1366,7 @@ class CopilotBanner extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: accentColor.withAlpha(20),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: AppDesign.rounded(AppDesign.chipRadius),
                     border: Border.all(color: accentColor.withAlpha(40)),
                   ),
                   child: Text(

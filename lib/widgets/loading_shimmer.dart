@@ -3,21 +3,19 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
+import '../config/design_tokens.dart';
 
 // ─── Shared shimmer colours ──────────────────────────────────────────────────
 
 Color _baseColor(BuildContext context) {
-  final brightness = Theme.of(context).brightness;
-  return brightness == Brightness.dark
-      ? const Color(0xFF2A2A2A)
-      : const Color(0xFFE8E8E8);
+  return Theme.of(context).colorScheme.surfaceContainerHigh;
 }
 
 Color _highlightColor(BuildContext context) {
-  final brightness = Theme.of(context).brightness;
-  return brightness == Brightness.dark
-      ? const Color(0xFF3D3D3D)
-      : const Color(0xFFF5F5F5);
+  final theme = Theme.of(context);
+  return theme.brightness == Brightness.dark
+      ? theme.colorScheme.surfaceContainerHighest
+      : theme.colorScheme.surfaceContainerLow;
 }
 
 // ─── Station card skeleton ────────────────────────────────────────────────────
@@ -55,14 +53,17 @@ class ShimmerCard extends StatelessWidget {
       child: Container(
         margin: isInGrid
             ? EdgeInsets.zero
-            : const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        padding: const EdgeInsets.all(16),
+            : EdgeInsets.symmetric(
+                horizontal: AppDesign.screenPadding,
+                vertical: 6,
+              ),
+        padding: AppDesign.cardPadding,
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
+          color: theme.colorScheme.surfaceContainerLow,
+          borderRadius: AppDesign.rounded(AppDesign.cardRadius),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withAlpha(
+              color: theme.colorScheme.shadow.withAlpha(
                 theme.brightness == Brightness.dark ? 25 : 8,
               ),
               blurRadius: 8,
@@ -77,8 +78,8 @@ class ShimmerCard extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: AppDesign.rounded(AppDesign.controlRadius),
               ),
             ),
             const SizedBox(width: 14),
@@ -93,8 +94,10 @@ class ShimmerCard extends StatelessWidget {
                     height: 14,
                     width: 130,
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(4),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
+                      borderRadius: AppDesign.rounded(4),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -103,8 +106,10 @@ class ShimmerCard extends StatelessWidget {
                     height: 11,
                     width: 80,
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(4),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
+                      borderRadius: AppDesign.rounded(4),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -115,8 +120,10 @@ class ShimmerCard extends StatelessWidget {
                         height: 10,
                         width: 50,
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(4),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
+                          borderRadius: AppDesign.rounded(4),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -124,8 +131,10 @@ class ShimmerCard extends StatelessWidget {
                         height: 10,
                         width: 90,
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(4),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
+                          borderRadius: AppDesign.rounded(4),
                         ),
                       ),
                     ],
@@ -143,8 +152,10 @@ class ShimmerCard extends StatelessWidget {
                   width: 56,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
+                    borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -153,8 +164,10 @@ class ShimmerCard extends StatelessWidget {
                   width: 42,
                   height: 18,
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(4),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
+                    borderRadius: AppDesign.rounded(4),
                   ),
                 ),
               ],
@@ -189,7 +202,11 @@ class ShimmerChipRow extends StatelessWidget {
               if (i == 1) ...[
                 // Separator placeholder
                 const SizedBox(width: 8),
-                Container(width: 1, height: 24, color: Colors.white),
+                Container(
+                  width: 1,
+                  height: 24,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
                 const SizedBox(width: 8),
               ] else
                 const SizedBox(width: 8),
@@ -212,8 +229,8 @@ class _ShimmerChip extends StatelessWidget {
       width: width,
       height: 34,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: AppDesign.rounded(AppDesign.chipRadius),
       ),
     );
   }

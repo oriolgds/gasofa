@@ -1,24 +1,30 @@
-/// Redesigned list screen with full-screen scrolling and geocoding city search
+/// Station list with live search, city suggestions, filters and sorting.
 library;
 
 import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../config/constants.dart';
+import '../config/design_tokens.dart';
+import '../models/fuel_type.dart';
 import '../models/gas_station.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
 import '../services/place_suggestions_service.dart';
-import 'package:easy_localization/easy_localization.dart';
-import 'station_detail_screen.dart';
-import '../widgets/filter_sheet.dart';
+import '../widgets/app_ui.dart';
 import '../widgets/bouncing_widget.dart';
+import '../widgets/filter_sheet.dart';
 import '../widgets/loading_shimmer.dart';
+import 'station_detail_screen.dart';
 
 class ListScreenRedesigned extends StatefulWidget {
   final GlobalKey? firstStationCardKey;
   final ScrollController? scrollController;
+
   const ListScreenRedesigned({
     super.key,
     this.firstStationCardKey,
@@ -59,14 +65,13 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
 
   void _onFocusChange() {
     if (!_focusNode.hasFocus) {
-      // Small delay so tap-on-suggestion registers before overlay disappears
+      // Let a suggestion tap register before removing the overlay.
       Future.delayed(const Duration(milliseconds: 150), _removeOverlay);
     }
   }
 
   void _onSearchTextChanged() {
     final query = _searchController.text;
-    // Live name filter
     context.read<GasStationsProvider>().setSearchQuery(query);
 
     _debounce?.cancel();
@@ -103,24 +108,21 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
   Widget _buildOverlay(BuildContext ctx) {
     final theme = Theme.of(context);
     return Positioned(
-      width:
-          MediaQuery.of(context).size.width -
-          40, // matches 20px padding each side
+      width: MediaQuery.sizeOf(context).width - AppDesign.screenPadding * 2,
       child: CompositedTransformFollower(
         link: _layerLink,
         showWhenUnlinked: false,
-        offset: const Offset(0, 52), // just below the search bar
+        offset: const Offset(0, 56),
         child: Material(
-          elevation: 8,
-          borderRadius: BorderRadius.circular(14),
-          color: theme.colorScheme.surface,
-          shadowColor: Colors.black.withAlpha(40),
+          elevation: 3,
+          borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+          color: theme.colorScheme.surfaceContainerHigh,
+          shadowColor: theme.colorScheme.shadow,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppDesign.rounded(AppDesign.controlRadius),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // First option: Exact text search
                 _buildSuggestionItem(
                   theme,
                   icon: Icons.search_rounded,
@@ -131,16 +133,15 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                       _triggerCitySearch(context.read<GasStationsProvider>()),
                   showBorder: _suggestions.isNotEmpty,
                 ),
-                // Nominatim suggestions
                 ..._suggestions.asMap().entries.map((entry) {
-                  final i = entry.key;
-                  final s = entry.value;
+                  final index = entry.key;
+                  final suggestion = entry.value;
                   return _buildSuggestionItem(
                     theme,
                     icon: Icons.location_on_outlined,
-                    label: s.displayName,
-                    onTap: () => _selectSuggestion(s),
-                    showBorder: i < _suggestions.length - 1,
+                    label: suggestion.displayName,
+                    onTap: () => _selectSuggestion(suggestion),
+                    showBorder: index < _suggestions.length - 1,
                   );
                 }),
               ],
@@ -160,40 +161,41 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
   }) {
     return InkWell(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          border: showBorder
-              ? Border(
-                  bottom: BorderSide(
-                    color: theme.colorScheme.outlineVariant.withAlpha(80),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: theme.colorScheme.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                )
-              : null,
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: theme.colorScheme.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: theme.colorScheme.onSurface,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.north_west_rounded,
+                  size: 16,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ],
             ),
-            Icon(
-              Icons.north_west_rounded,
-              size: 14,
-              color: theme.colorScheme.onSurfaceVariant.withAlpha(120),
+          ),
+          if (showBorder)
+            Divider(
+              height: 1,
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -204,7 +206,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     _focusNode.unfocus();
     final provider = context.read<GasStationsProvider>();
     provider.setSearchQuery('');
-    // Coordinates are already known from Nominatim — apply directly, no re-geocoding
+    // Coordinates are already known from Nominatim; apply them directly.
     await provider.applyCityFilterDirect(
       lat: suggestion.lat,
       lng: suggestion.lng,
@@ -221,13 +223,13 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     if (error != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error),
+          content: Text(
+            error,
+            style: TextStyle(color: Theme.of(context).colorScheme.onError),
+          ),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 80),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          backgroundColor: AppColors.priceHigh,
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     } else if (error == null && mounted) {
@@ -239,18 +241,15 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final size = MediaQuery.sizeOf(context);
-    final isLandscape = size.width > size.height;
-    final topPad = isLandscape
-        ? MediaQuery.of(context).padding.top + 8
-        : MediaQuery.of(context).padding.top + 80;
+    final isLandscape =
+        MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
 
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
         return RefreshIndicator(
-          edgeOffset: topPad,
+          edgeOffset: AppDesign.screenPadding,
           color: theme.colorScheme.primary,
-          backgroundColor: theme.colorScheme.surface,
+          backgroundColor: theme.colorScheme.surfaceContainerHigh,
           onRefresh: () async {
             if (provider.useLocation) {
               await provider.fetchUserLocation();
@@ -261,12 +260,9 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             controller: widget.scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              // Header
               SliverToBoxAdapter(
-                child: _buildHeader(context, provider, isLandscape, topPad),
+                child: _buildHeader(context, provider, isLandscape),
               ),
-
-              // Content
               if ((provider.loadingState == LoadingState.loading ||
                       provider.loadingState == LoadingState.syncing) &&
                   provider.filteredStations.isEmpty)
@@ -280,7 +276,6 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                 SliverFillRemaining(child: _buildEmptyState(context))
               else
                 _buildStationsList(context, provider, isLandscape),
-
               SliverToBoxAdapter(
                 child: SizedBox(
                   height: MediaQuery.textScalerOf(context).scale(120),
@@ -297,172 +292,131 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     BuildContext context,
     GasStationsProvider provider,
     bool isLandscape,
-    double topPad,
   ) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
-    return Container(
-      padding: EdgeInsets.only(top: topPad, left: 20, right: 20, bottom: 20),
-      decoration: BoxDecoration(color: theme.scaffoldBackgroundColor),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppDesign.screenPadding,
+        isLandscape ? 12 : AppDesign.screenPadding,
+        AppDesign.screenPadding,
+        8,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Search bar
-          const SizedBox(height: 16),
           CompositedTransformTarget(
             link: _layerLink,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withAlpha(
-                      theme.brightness == Brightness.dark ? 25 : 8,
-                    ),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+            child: TextField(
+              controller: _searchController,
+              focusNode: _focusNode,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _triggerCitySearch(provider),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: colorScheme.onSurface,
               ),
-              child: TextField(
-                controller: _searchController,
-                focusNode: _focusNode,
-                textInputAction: TextInputAction.search,
-                // onChanged is handled by the controller listener (_onSearchTextChanged)
-                onSubmitted: (_) => _triggerCitySearch(provider),
-                style: TextStyle(color: theme.colorScheme.onSurface),
-                decoration: InputDecoration(
-                  hintText: 'search_hint'.tr(),
-                  hintStyle: TextStyle(
-                    color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
-                    fontSize: 14,
-                  ),
-                  border: InputBorder.none,
-                  prefixIcon: BouncingWidget(
-                    onTap: () => _triggerCitySearch(provider),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Icon(
-                        Icons.search_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 22,
-                      ),
-                    ),
-                  ),
-                  prefixIconConstraints: const BoxConstraints(minWidth: 42),
-                  // Right: spinner while geocoding, else clear button
-                  suffixIcon: provider.isGeocodingLoading
-                      ? const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+              decoration: InputDecoration(
+                hintText: 'search_hint'.tr(),
+                hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                filled: true,
+                fillColor: colorScheme.surfaceContainerHighest,
+                prefixIcon: IconButton(
+                  onPressed: () => _triggerCitySearch(provider),
+                  icon: Icon(Icons.search_rounded, color: colorScheme.primary),
+                ),
+                suffixIcon: provider.isGeocodingLoading
+                    ? Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colorScheme.primary,
                           ),
-                        )
-                      : _searchController.text.isNotEmpty
-                      ? BouncingWidget(
-                          onTap: () {
-                            _searchController.clear();
-                            _removeOverlay();
-                            provider.setSearchQuery('');
-                          },
-                          child: Icon(
-                            Icons.close_rounded,
-                            color: theme.colorScheme.onSurfaceVariant,
-                            size: 18,
-                          ),
-                        )
-                      : null,
+                        ),
+                      )
+                    : _searchController.text.isNotEmpty
+                    ? IconButton(
+                        onPressed: () {
+                          _searchController.clear();
+                          _removeOverlay();
+                          provider.setSearchQuery('');
+                        },
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+                  borderSide: BorderSide(color: colorScheme.outlineVariant),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+                  borderSide: BorderSide(color: colorScheme.primary, width: 2),
                 ),
               ),
             ),
           ),
-
           if (provider.hasCityFilter) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.location_on_rounded,
-                          size: 15,
-                          color: theme.colorScheme.onPrimaryContainer,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            provider.cityFilterName ?? '',
-                            style: TextStyle(
-                              color: theme.colorScheme.onPrimaryContainer,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        BouncingWidget(
-                          onTap: () async {
-                            await provider.clearCityFilter();
-                            _searchController.clear();
-                            provider.setSearchQuery('');
-                          },
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 15,
-                            color: theme.colorScheme.onPrimaryContainer,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+            const SizedBox(height: 12),
+            InputChip(
+              avatar: Icon(
+                Icons.location_on_rounded,
+                size: 18,
+                color: colorScheme.onPrimaryContainer,
+              ),
+              label: Text(
+                provider.cityFilterName ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onDeleted: () async {
+                await provider.clearCityFilter();
+                _searchController.clear();
+                provider.setSearchQuery('');
+              },
+              deleteIcon: Icon(
+                Icons.close_rounded,
+                color: colorScheme.onPrimaryContainer,
+              ),
+              backgroundColor: colorScheme.primaryContainer,
+              side: BorderSide.none,
+              shape: RoundedRectangleBorder(
+                borderRadius: AppDesign.rounded(AppDesign.chipRadius),
+              ),
+              labelStyle: theme.textTheme.labelLarge?.copyWith(
+                color: colorScheme.onPrimaryContainer,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
-
-          // Radius slider — shown when city filter OR user location is active
           if (provider.hasCityFilter || provider.hasLocation) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             _buildRadiusSlider(context, provider),
           ],
-
-          // Sort options — or shimmer placeholders while loading
           if (provider.stations.isNotEmpty) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
                   _buildFilterButton(context, provider),
                   const SizedBox(width: 8),
-                  Container(
-                    width: 1,
-                    height: 24,
-                    color: theme.colorScheme.outlineVariant,
-                  ),
-                  const SizedBox(width: 8),
                   _buildSortChip(
                     context,
                     provider,
                     SortMode.price,
-                    Icons.euro,
+                    Icons.euro_rounded,
                     'price'.tr(),
                   ),
                   const SizedBox(width: 8),
@@ -470,7 +424,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                     context,
                     provider,
                     SortMode.distance,
-                    Icons.near_me,
+                    Icons.near_me_rounded,
                     'distance'.tr(),
                     enabled: provider.hasLocation || provider.hasCityFilter,
                   ),
@@ -479,7 +433,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
                     context,
                     provider,
                     SortMode.combined,
-                    Icons.balance,
+                    Icons.balance_rounded,
                     'combined'.tr(),
                     enabled: provider.hasLocation || provider.hasCityFilter,
                   ),
@@ -488,7 +442,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
             ),
           ] else if (provider.loadingState == LoadingState.loading ||
               provider.loadingState == LoadingState.syncing) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             const ShimmerChipRow(),
           ],
         ],
@@ -503,42 +457,31 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     final theme = Theme.of(context);
     final activeFilters = provider.activeAdditionalFiltersCount;
     final hasFilters = activeFilters > 0;
-    final color = hasFilters
-        ? theme.colorScheme.onPrimary
-        : theme.colorScheme.onSurface;
-    final bgColor = hasFilters
-        ? theme.colorScheme.primary
-        : theme.colorScheme.surface;
 
-    return BouncingWidget(
-      onTap: () => showFilterSheet(context, provider),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(20),
-          border: hasFilters
-              ? null
-              : Border.all(color: theme.colorScheme.outlineVariant),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.tune_rounded, size: 14, color: color),
-            const SizedBox(width: 6),
-            Text(
-              'filters_button'.tr(
-                args: [hasFilters ? ' ($activeFilters)' : ''],
-              ),
-              style: TextStyle(
-                color: color,
-                fontWeight: hasFilters ? FontWeight.w600 : FontWeight.normal,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
+    return FilterChip(
+      onSelected: (_) => showFilterSheet(context, provider),
+      selected: hasFilters,
+      avatar: Icon(
+        Icons.tune_rounded,
+        size: 18,
+        color: hasFilters
+            ? theme.colorScheme.onPrimaryContainer
+            : theme.colorScheme.onSurfaceVariant,
+      ),
+      label: Text(
+        'filters_button'.tr(args: [hasFilters ? ' ($activeFilters)' : '']),
+      ),
+      backgroundColor: theme.colorScheme.surfaceContainerHighest,
+      selectedColor: theme.colorScheme.primaryContainer,
+      side: BorderSide(color: theme.colorScheme.outlineVariant),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppDesign.rounded(AppDesign.chipRadius),
+      ),
+      labelStyle: theme.textTheme.labelLarge?.copyWith(
+        color: hasFilters
+            ? theme.colorScheme.onPrimaryContainer
+            : theme.colorScheme.onSurface,
+        fontWeight: hasFilters ? FontWeight.w700 : FontWeight.w500,
       ),
     );
   }
@@ -550,66 +493,48 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     final theme = Theme.of(context);
     final radius = provider.searchRadiusKm;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.radar_rounded,
-                  size: 20,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 12),
-                Text(
+          Row(
+            children: [
+              Icon(
+                Icons.radar_rounded,
+                size: 20,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
                   'search_radius_label'.tr(args: [radius.toStringAsFixed(0)]),
-                  style: TextStyle(
+                  style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurface,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const Spacer(),
-                if (provider.activeAdditionalFiltersCount > 0 ||
-                    (provider.searchRadiusKm - 30.0).abs() > 0.1)
-                  BouncingWidget(
-                    onTap: () => provider.clearAllFilters(),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      child: Text(
-                        'reset_filters'.tr(),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+              ),
+              if (provider.activeAdditionalFiltersCount > 0 ||
+                  (provider.searchRadiusKm - 30.0).abs() > 0.1)
+                TextButton(
+                  onPressed: provider.clearAllFilters,
+                  child: Text('reset_filters'.tr()),
+                ),
+            ],
           ),
           Slider(
             value: radius,
             min: 5,
             max: 100,
             divisions: 19,
-            // Sin divisions para un diseño limpio e ininterrumpido a lo M3
-            onChanged: (v) => provider.setSearchRadius(v),
+            onChanged: provider.setSearchRadius,
           ),
         ],
       ),
     );
   }
 
-  /// Helper kept as non-static because it now accesses [_triggerCitySearch]
   Widget _buildSortChip(
     BuildContext context,
     GasStationsProvider provider,
@@ -620,41 +545,33 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
   }) {
     final theme = Theme.of(context);
     final isSelected = provider.sortMode == mode;
-    final color = !enabled
-        ? theme.colorScheme.onSurfaceVariant.withAlpha(120)
-        : isSelected
-        ? theme.colorScheme.onPrimary
-        : theme.colorScheme.onSurface;
 
-    return BouncingWidget(
-      onTap: enabled ? () => provider.setSortMode(mode) : null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? theme.colorScheme.primary
-              : theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: isSelected
-              ? null
-              : Border.all(color: theme.colorScheme.outlineVariant),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: color),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
+    return ChoiceChip(
+      selected: isSelected,
+      onSelected: enabled ? (_) => provider.setSortMode(mode) : null,
+      avatar: Icon(
+        icon,
+        size: 18,
+        color: isSelected
+            ? theme.colorScheme.onPrimary
+            : enabled
+            ? theme.colorScheme.onSurfaceVariant
+            : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.38),
+      ),
+      label: Text(label),
+      backgroundColor: theme.colorScheme.surfaceContainerHighest,
+      selectedColor: theme.colorScheme.primary,
+      side: BorderSide(color: theme.colorScheme.outlineVariant),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppDesign.rounded(AppDesign.chipRadius),
+      ),
+      labelStyle: theme.textTheme.labelLarge?.copyWith(
+        color: isSelected
+            ? theme.colorScheme.onPrimary
+            : enabled
+            ? theme.colorScheme.onSurface
+            : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.38),
+        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
       ),
     );
   }
@@ -663,10 +580,10 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     if (isLandscape) {
       return GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: 520,
-          mainAxisExtent: 114,
+          mainAxisExtent: 148,
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
         ),
@@ -677,9 +594,12 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
     }
     return ListView.builder(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
       itemCount: 6,
-      itemBuilder: (context, index) => ShimmerCard(index: index),
+      itemBuilder: (context, index) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: ShimmerCard(index: index, isInGrid: true),
+      ),
     );
   }
 
@@ -692,22 +612,21 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
 
     if (isLandscape) {
       return SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
         sliver: SliverGrid(
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 520,
-            mainAxisExtent: 114,
+            mainAxisExtent: 148,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
           ),
           delegate: SliverChildBuilderDelegate((context, index) {
             final station = stations[index];
-            final priceCategory = provider.getCategoryForStation(station);
             return _StationCard(
               key: index == 0 ? widget.firstStationCardKey : null,
               station: station,
               fuelType: provider.selectedFuelType,
-              priceCategory: priceCategory,
+              priceCategory: provider.getCategoryForStation(station),
               isInGrid: true,
               onTap: () => _navigateToDetail(context, station),
             );
@@ -716,158 +635,78 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
       );
     }
 
-    return SliverList(
-      delegate: SliverChildBuilderDelegate((context, index) {
-        final station = stations[index];
-        final priceCategory = provider.getCategoryForStation(station);
-
-        return _StationCard(
-          key: index == 0 ? widget.firstStationCardKey : null,
-          station: station,
-          fuelType: provider.selectedFuelType,
-          priceCategory: priceCategory,
-          onTap: () => _navigateToDetail(context, station),
-        );
-      }, childCount: stations.length),
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+      sliver: SliverList(
+        delegate: SliverChildBuilderDelegate((context, index) {
+          final station = stations[index];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _StationCard(
+              key: index == 0 ? widget.firstStationCardKey : null,
+              station: station,
+              fuelType: provider.selectedFuelType,
+              priceCategory: provider.getCategoryForStation(station),
+              onTap: () => _navigateToDetail(context, station),
+            ),
+          );
+        }, childCount: stations.length),
+      ),
     );
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    final theme = Theme.of(context);
     final provider = context.read<GasStationsProvider>();
     final isCityFilter = provider.hasCityFilter;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                isCityFilter
-                    ? Icons.location_off_outlined
-                    : Icons.local_gas_station_outlined,
-                size: 48,
-                color: theme.colorScheme.onSurfaceVariant.withAlpha(150),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'no_stations_found'.tr(),
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              isCityFilter
-                  ? 'no_stations_city_filter'.tr(
-                      args: [
-                        provider.searchRadiusKm.toStringAsFixed(0),
-                        provider.cityFilterName ?? "",
-                      ],
-                    )
-                  : 'no_stations_empty'.tr(),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontSize: 14,
-              ),
-            ),
-            if (isCityFilter) ...[
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: () async {
-                  await provider.clearCityFilter();
-                },
-                icon: const Icon(Icons.close_rounded, size: 18),
-                label: Text('clear_city_filter'.tr()),
-                style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+
+    return EmptyState(
+      icon: isCityFilter
+          ? Icons.location_off_outlined
+          : Icons.local_gas_station_outlined,
+      title: 'no_stations_found'.tr(),
+      message: isCityFilter
+          ? 'no_stations_city_filter'.tr(
+              args: [
+                provider.searchRadiusKm.toStringAsFixed(0),
+                provider.cityFilterName ?? '',
+              ],
+            )
+          : 'no_stations_empty'.tr(),
+      action: isCityFilter
+          ? FilledButton.icon(
+              onPressed: () async => provider.clearCityFilter(),
+              icon: const Icon(Icons.close_rounded),
+              label: Text('clear_city_filter'.tr()),
+            )
+          : null,
     );
   }
 
   Widget _buildErrorState(BuildContext context, GasStationsProvider provider) {
     final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.priceHigh.withAlpha(26),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.error_outline_rounded,
-                size: 48,
-                color: AppColors.priceHigh,
-              ),
-            ),
-            const SizedBox(height: 20),
+    return EmptyState(
+      icon: Icons.error_outline_rounded,
+      title: 'load_error'.tr(),
+      message: provider.errorMessage ?? 'unexpected_error'.tr(),
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (provider.retryCountdown > 0) ...[
             Text(
-              'load_error'.tr(),
-              style: TextStyle(
-                fontSize: 18,
+              'retry_countdown'.tr(args: [provider.retryCountdown.toString()]),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.primary,
                 fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurface,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              provider.errorMessage ?? 'unexpected_error'.tr(),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontSize: 14,
-              ),
-            ),
-            if (provider.retryCountdown > 0) ...[
-              const SizedBox(height: 16),
-              Text(
-                'retry_countdown'.tr(
-                  args: [provider.retryCountdown.toString()],
-                ),
-                style: TextStyle(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => provider.fetchStations(),
-              icon: const Icon(Icons.refresh_rounded),
-              label: Text('retry'.tr()),
-              style: FilledButton.styleFrom(
-                backgroundColor: theme.colorScheme.primary,
-                foregroundColor: theme.colorScheme.onPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
+            const SizedBox(height: 12),
           ],
-        ),
+          FilledButton.icon(
+            onPressed: provider.fetchStations,
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text('retry'.tr()),
+          ),
+        ],
       ),
     );
   }
@@ -884,7 +723,7 @@ class _ListScreenRedesignedState extends State<ListScreenRedesigned> {
 
 class _StationCard extends StatelessWidget {
   final GasStation station;
-  final dynamic fuelType;
+  final FuelType fuelType;
   final PriceCategory priceCategory;
   final VoidCallback onTap;
   final bool isInGrid;
@@ -898,24 +737,10 @@ class _StationCard extends StatelessWidget {
     this.isInGrid = false,
   });
 
-  Color get priceColor {
-    switch (priceCategory) {
-      case PriceCategory.excellent:
-        return AppColors.priceExcellent;
-      case PriceCategory.low:
-        return AppColors.priceGood;
-      case PriceCategory.medium:
-        return AppColors.priceMedium;
-      case PriceCategory.high:
-        return AppColors.priceHigh;
-      case PriceCategory.unknown:
-        return AppColors.textLight;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final provider = context.watch<GasStationsProvider>();
     final originalPrice = station.getPrice(fuelType);
     final discountedPrice = provider.getDiscountedPrice(station, fuelType);
@@ -924,121 +749,98 @@ class _StationCard extends StatelessWidget {
       station.name,
       countryCode: station.country.code,
     );
+    final priceColor = switch (priceCategory) {
+      PriceCategory.excellent => AppColors.priceExcellent,
+      PriceCategory.low => AppColors.priceGood,
+      PriceCategory.medium => AppColors.priceMedium,
+      PriceCategory.high => AppColors.priceHigh,
+      PriceCategory.unknown => colorScheme.onSurfaceVariant,
+    };
+    final displayPrice = isDiscounted ? discountedPrice : originalPrice;
 
     return BouncingWidget(
       onTap: onTap,
       scaleFactor: 0.98,
-      child: Container(
-        margin: isInGrid
-            ? EdgeInsets.zero
-            : const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        padding: isInGrid
-            ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
-            : const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(
-                theme.brightness == Brightness.dark ? 25 : 8,
-              ),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
+      child: AppCard(
+        padding: EdgeInsets.all(isInGrid ? 14 : 16),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Brand logo (left)
-            SizedBox(
-              width: 48,
-              height: 48,
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: logoUrl != null
-                    ? CachedNetworkImage(
-                        imageUrl: logoUrl,
-                        fit: BoxFit.contain,
-                        errorListener: (_) {},
-                        errorWidget: (_, _, _) => Icon(
-                          Icons.local_gas_station_rounded,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurfaceVariant.withAlpha(100),
-                          size: 32,
-                        ),
-                      )
-                    : Icon(
-                        Icons.local_gas_station_rounded,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurfaceVariant.withAlpha(100),
-                        size: 32,
-                      ),
+            Container(
+              width: 52,
+              height: 52,
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHighest,
+                borderRadius: AppDesign.rounded(AppDesign.controlRadius),
               ),
+              child: logoUrl != null
+                  ? CachedNetworkImage(
+                      imageUrl: logoUrl,
+                      fit: BoxFit.contain,
+                      errorListener: (_) {},
+                      errorWidget: (_, _, _) => Icon(
+                        Icons.local_gas_station_rounded,
+                        color: colorScheme.onSurfaceVariant,
+                        size: 28,
+                      ),
+                    )
+                  : Icon(
+                      Icons.local_gas_station_rounded,
+                      color: colorScheme.onSurfaceVariant,
+                      size: 28,
+                    ),
             ),
             const SizedBox(width: 14),
-
-            // Info (middle)
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     station.name,
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.w700,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
-                    station.locality.isNotEmpty ? station.locality : ' ',
-                    style: TextStyle(
-                      color: theme.colorScheme.primary,
-                      fontSize: 12,
+                    station.locality.isNotEmpty
+                        ? station.locality
+                        : station.address,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.primary,
                       fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 6),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (station.distanceKm != null) ...[
-                        Icon(
-                          Icons.near_me_rounded,
-                          size: 14,
-                          color: theme.colorScheme.outline,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          station.distanceFormatted,
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                      ],
                       Icon(
-                        Icons.schedule_rounded,
-                        size: 14,
-                        color: theme.colorScheme.outline,
+                        station.distanceKm != null
+                            ? Icons.near_me_rounded
+                            : Icons.schedule_rounded,
+                        size: 15,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          station.schedule,
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 12,
+                          [
+                            if (station.distanceKm != null)
+                              station.distanceFormatted,
+                            station.schedule,
+                          ].where((value) => value.isNotEmpty).join(' • '),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
                           ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -1047,122 +849,75 @@ class _StationCard extends StatelessWidget {
                 ],
               ),
             ),
-
-            // Price + heart + chevron (right)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Compact price badge
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDiscounted
-                        ? const Color(0xFFB3D4F5).withAlpha(
-                            theme.brightness == Brightness.dark ? 40 : 80,
-                          )
-                        : priceColor.withAlpha(26),
-                    borderRadius: BorderRadius.circular(10),
-                    border: isDiscounted
-                        ? Border.all(
-                            color: const Color(0xFF90C0ED).withAlpha(
-                              theme.brightness == Brightness.dark ? 60 : 120,
-                            ),
-                            width: 1,
-                          )
-                        : null,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      // Price row: strikethrough (if discounted) + current price
-                      if (isDiscounted && originalPrice != null)
-                        Text(
-                          originalPrice.toStringAsFixed(3),
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant.withAlpha(
-                              120,
-                            ),
-                            fontWeight: FontWeight.w400,
-                            fontSize: 10,
-                            decoration: TextDecoration.lineThrough,
-                            decorationColor: theme.colorScheme.onSurfaceVariant
-                                .withAlpha(120),
-                          ),
-                        ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(
-                            (isDiscounted ? discountedPrice : originalPrice)
-                                    ?.toStringAsFixed(3) ??
-                                '-',
-                            style: TextStyle(
-                              color: isDiscounted
-                                  ? (theme.brightness == Brightness.dark
-                                        ? const Color(0xFF90C0ED)
-                                        : const Color(0xFF2C72B8))
-                                  : priceColor,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        station.country.priceUnit,
-                        style: TextStyle(
-                          color: isDiscounted
-                              ? (theme.brightness == Brightness.dark
-                                    ? const Color(0xFF90C0ED).withAlpha(160)
-                                    : const Color(0xFF2C72B8).withAlpha(160))
-                              : priceColor.withAlpha(179),
-                          fontSize: 9,
-                        ),
-                      ),
-                    ],
-                  ),
+            const SizedBox(width: 8),
+            AnimatedContainer(
+              duration: AppDesign.shortAnimation,
+              constraints: const BoxConstraints(minWidth: 88),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: isDiscounted
+                    ? colorScheme.primaryContainer
+                    : priceColor.withValues(alpha: 0.12),
+                borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+                border: Border.all(
+                  color: isDiscounted
+                      ? colorScheme.primary
+                      : priceColor.withValues(alpha: 0.28),
                 ),
-                const SizedBox(height: 4),
-                // Heart + chevron row
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Consumer<GasStationsProvider>(
-                      builder: (context, provider, _) {
-                        final isFav = provider.isFavorite(station.id);
-                        return GestureDetector(
-                          onTap: () => provider.toggleFavorite(station.id),
-                          behavior: HitTestBehavior.opaque,
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: Icon(
-                              isFav
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_outline_rounded,
-                              color: isFav
-                                  ? Colors.red
-                                  : theme.colorScheme.onSurfaceVariant,
-                              size: 18,
-                            ),
-                          ),
-                        );
-                      },
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (isDiscounted && originalPrice != null)
+                    Text(
+                      originalPrice.toStringAsFixed(3),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        decoration: TextDecoration.lineThrough,
+                      ),
                     ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: theme.colorScheme.outline,
-                      size: 18,
+                  Text(
+                    displayPrice?.toStringAsFixed(3) ?? '-',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: isDiscounted
+                          ? colorScheme.onPrimaryContainer
+                          : priceColor,
+                      fontWeight: FontWeight.w800,
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  Text(
+                    station.country.priceUnit,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: isDiscounted
+                          ? colorScheme.onPrimaryContainer
+                          : priceColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Consumer<GasStationsProvider>(
+              builder: (context, provider, _) {
+                final isFavorite = provider.isFavorite(station.id);
+                return IconButton(
+                  onPressed: () => provider.toggleFavorite(station.id),
+                  icon: Icon(
+                    isFavorite
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_outline_rounded,
+                    color: isFavorite
+                        ? colorScheme.error
+                        : colorScheme.onSurfaceVariant,
+                    size: 22,
+                  ),
+                  constraints: const BoxConstraints.tightFor(
+                    width: 40,
+                    height: 40,
+                  ),
+                  padding: EdgeInsets.zero,
+                );
+              },
             ),
           ],
         ),

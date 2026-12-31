@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/announcement.dart';
 import '../providers/announcements_provider.dart';
+import '../config/design_tokens.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
@@ -34,7 +35,10 @@ class AnnouncementModal extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: theme.colorScheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppDesign.rounded(AppDesign.cardRadius),
+      ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -49,7 +53,7 @@ class AnnouncementModal extends StatelessWidget {
               errorWidget: (_, _, _) => const SizedBox.shrink(),
             ),
           Padding(
-            padding: const EdgeInsets.all(24.0),
+            padding: AppDesign.cardPadding,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -67,7 +71,9 @@ class AnnouncementModal extends StatelessWidget {
                   MarkdownBody(
                     data: announcement.description!,
                     styleSheet: MarkdownStyleSheet(
-                      p: theme.textTheme.bodyMedium,
+                      p: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                      ),
                       textAlign: WrapAlignment.center,
                     ),
                     onTapLink: (text, href, title) {

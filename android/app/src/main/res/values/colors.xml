@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_background">#FFF7F7F7</color>
+    <color name="widget_surface">#FFFFFFFF</color>
+    <color name="widget_outline">#FFE2E8F0</color>
+    <color name="widget_text_primary">#FF1A202C</color>
+    <color name="widget_text_secondary">#FF718096</color>
+    <color name="widget_text_muted">#FFA0AEC0</color>
+    <color name="widget_accent">#FF3182CE</color>
+    <color name="widget_on_accent">#FFFFFFFF</color>
+    <color name="price_excellent">#FF2F855A</color>
+    <color name="price_low">#FF38A169</color>
+    <color name="price_medium">#FFB7791F</color>
+    <color name="price_high">#FFC53030</color>
+    <color name="price_unknown">#FF718096</color>
+</resources>

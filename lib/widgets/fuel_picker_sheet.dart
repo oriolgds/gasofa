@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
+import '../config/design_tokens.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 // --- Fuel category metadata ---
@@ -116,8 +117,10 @@ class _FuelPickerSheet extends StatelessWidget {
     return Container(
       constraints: BoxConstraints(maxHeight: size.height * 0.85),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.vertical(
+          top: AppDesign.radius(AppDesign.cardRadius),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -132,7 +135,7 @@ class _FuelPickerSheet extends StatelessWidget {
                 color: Theme.of(
                   context,
                 ).colorScheme.outlineVariant.withAlpha(150),
-                borderRadius: BorderRadius.circular(2.5),
+                borderRadius: AppDesign.rounded(2.5),
               ),
             ),
           ),
@@ -148,7 +151,12 @@ class _FuelPickerSheet extends StatelessWidget {
                 children: [
                   // Title
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                    padding: EdgeInsets.fromLTRB(
+                      AppDesign.screenPadding,
+                      0,
+                      AppDesign.screenPadding,
+                      4,
+                    ),
                     child: Text(
                       'fuel_picker_title'.tr(),
                       style: TextStyle(
@@ -160,7 +168,12 @@ class _FuelPickerSheet extends StatelessWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    padding: EdgeInsets.fromLTRB(
+                      AppDesign.screenPadding,
+                      0,
+                      AppDesign.screenPadding,
+                      AppDesign.controlRadius,
+                    ),
                     child: Text(
                       'fuel_picker_subtitle'.tr(),
                       style: TextStyle(
@@ -197,7 +210,12 @@ class _FuelPickerSheet extends StatelessWidget {
     int crossAxisCount,
   ) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      padding: EdgeInsets.fromLTRB(
+        AppDesign.screenPadding,
+        0,
+        AppDesign.screenPadding,
+        AppDesign.screenPadding,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -274,9 +292,11 @@ class _FuelPickerSheet extends StatelessWidget {
           color: isSelected
               ? color.withAlpha(20)
               : theme.colorScheme.surfaceContainerHighest.withAlpha(150),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppDesign.rounded(AppDesign.controlRadius),
           border: Border.all(
-            color: isSelected ? color.withAlpha(140) : Colors.transparent,
+            color: isSelected
+                ? color.withAlpha(140)
+                : theme.colorScheme.outlineVariant,
             width: 1.5,
           ),
         ),

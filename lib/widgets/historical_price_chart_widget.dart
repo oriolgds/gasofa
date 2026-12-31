@@ -11,6 +11,8 @@ import '../models/historical_price_entry.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/price_history_service.dart';
 import '../services/price_trend_service.dart';
+import '../config/design_tokens.dart';
+import 'app_ui.dart';
 
 enum ChartInterval { week1, month1, month3, month9, year1, year2, year5 }
 
@@ -56,8 +58,6 @@ class _ChartShimmerState extends State<_ChartShimmer>
       animation: _controller,
       builder: (context, child) {
         final theme = Theme.of(context);
-        final isDark = theme.brightness == Brightness.dark;
-
         final double timeOffset =
             DateTime.now().millisecondsSinceEpoch / 1000.0 * 2.0;
         final List<FlSpot> dummySpots = [];
@@ -70,8 +70,10 @@ class _ChartShimmerState extends State<_ChartShimmer>
         }
 
         return Shimmer.fromColors(
-          baseColor: isDark ? Colors.grey[800]! : Colors.grey[300]!,
-          highlightColor: isDark ? Colors.grey[700]! : Colors.grey[100]!,
+          baseColor: theme.colorScheme.surfaceContainerHigh,
+          highlightColor: theme.brightness == Brightness.dark
+              ? theme.colorScheme.surfaceContainerHighest
+              : theme.colorScheme.surfaceContainerLow,
           child: LineChart(
             LineChartData(
               minY: 1.2,
@@ -82,10 +84,14 @@ class _ChartShimmerState extends State<_ChartShimmer>
                 show: true,
                 drawVerticalLine: true,
                 horizontalInterval: 0.15,
-                getDrawingHorizontalLine: (value) =>
-                    FlLine(color: Colors.white, strokeWidth: 1),
-                getDrawingVerticalLine: (value) =>
-                    FlLine(color: Colors.white, strokeWidth: 1),
+                getDrawingHorizontalLine: (value) => FlLine(
+                  color: theme.colorScheme.outlineVariant,
+                  strokeWidth: 1,
+                ),
+                getDrawingVerticalLine: (value) => FlLine(
+                  color: theme.colorScheme.outlineVariant,
+                  strokeWidth: 1,
+                ),
               ),
               titlesData: FlTitlesData(
                 show: true,
@@ -106,7 +112,7 @@ class _ChartShimmerState extends State<_ChartShimmer>
                         child: Container(
                           width: 24,
                           height: 12,
-                          color: Colors.white,
+                          color: theme.colorScheme.surfaceContainerHighest,
                           margin: const EdgeInsets.symmetric(horizontal: 4),
                         ),
                       );
@@ -127,7 +133,7 @@ class _ChartShimmerState extends State<_ChartShimmer>
                         child: Container(
                           width: 30,
                           height: 12,
-                          color: Colors.white,
+                          color: theme.colorScheme.surfaceContainerHighest,
                         ),
                       );
                     },
@@ -140,7 +146,7 @@ class _ChartShimmerState extends State<_ChartShimmer>
                   spots: dummySpots,
                   isCurved: true,
                   preventCurveOverShooting: true,
-                  color: Colors.white,
+                  color: theme.colorScheme.primary,
                   barWidth: 3,
                   isStrokeCapRound: true,
                   dotData: const FlDotData(show: false),
@@ -148,8 +154,8 @@ class _ChartShimmerState extends State<_ChartShimmer>
                     show: true,
                     gradient: LinearGradient(
                       colors: [
-                        Colors.white.withAlpha(100),
-                        Colors.white.withAlpha(10),
+                        theme.colorScheme.primary.withAlpha(100),
+                        theme.colorScheme.primary.withAlpha(10),
                       ],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -336,7 +342,7 @@ class _HistoricalPriceChartWidgetState
                             .last, // Shorter label
                         style: TextStyle(
                           color: isSelected
-                              ? theme.colorScheme.onPrimary
+                              ? theme.colorScheme.onSurface
                               : theme.colorScheme.onSurfaceVariant,
                           fontWeight: isSelected
                               ? FontWeight.bold
@@ -345,6 +351,7 @@ class _HistoricalPriceChartWidgetState
                       ),
                       selected: isSelected,
                       selectedColor: fuel.color,
+                      checkmarkColor: theme.colorScheme.onSurface,
                       backgroundColor:
                           theme.colorScheme.surfaceContainerHighest,
                       onSelected: (bool selected) {
@@ -399,10 +406,14 @@ class _HistoricalPriceChartWidgetState
         const SizedBox(height: 16),
         Container(
           height: 300,
-          padding: const EdgeInsets.only(right: 16, top: 24, bottom: 8),
+          padding: EdgeInsets.only(
+            right: AppDesign.controlRadius,
+            top: AppDesign.sectionSpacing,
+            bottom: 8,
+          ),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
+            color: theme.colorScheme.surfaceContainerLow,
+            borderRadius: AppDesign.rounded(AppDesign.cardRadius),
             border: Border.all(color: theme.colorScheme.outlineVariant),
           ),
           child: _buildChartContent(theme),
@@ -510,7 +521,7 @@ Widget _buildChart(
               spots: forecastSpots,
               isCurved: true,
               preventCurveOverShooting: true,
-              color: Colors.grey, // Gray forecast
+              color: theme.colorScheme.onSurfaceVariant, // Theme-aware forecast
               barWidth: 3,
               isStrokeCapRound: true,
               dashArray: [5, 5], // Dashed line
@@ -633,13 +644,16 @@ Widget _buildChart(
                 );
               }
               return TouchedSpotIndicatorData(
-                FlLine(color: Colors.grey[400]!, strokeWidth: 1.5),
+                FlLine(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  strokeWidth: 1.5,
+                ),
                 FlDotData(
                   show: true,
                   getDotPainter: (spot, percent, barData, index) {
                     return FlDotCirclePainter(
                       radius: 6,
-                      color: Colors.grey[400]!,
+                      color: theme.colorScheme.onSurfaceVariant,
                       strokeWidth: 2,
                       strokeColor: theme.colorScheme.surface,
                     );
@@ -741,9 +755,7 @@ Widget _buildChart(
                 LineTooltipItem(
                   '${date.day}/${date.month}/${date.year}\n${touchedSpot.y.toStringAsFixed(3)} $priceUnit',
                   TextStyle(
-                    color:
-                        touchedSpot.bar.color ??
-                        theme.colorScheme.onInverseSurface,
+                    color: theme.colorScheme.onInverseSurface,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -906,11 +918,11 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
           context,
         ).pop({'interval': _selectedInterval, 'fuels': _selectedFuels});
       },
-      child: Scaffold(
+      child: AppScreen(
         backgroundColor: theme.colorScheme.surface,
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: AppDesign.cardPadding,
             child: Column(
               children: [
                 Row(
@@ -964,7 +976,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
                                           .last,
                                       style: TextStyle(
                                         color: isSelected
-                                            ? theme.colorScheme.onPrimary
+                                            ? theme.colorScheme.onSurface
                                             : theme
                                                   .colorScheme
                                                   .onSurfaceVariant,
@@ -976,6 +988,7 @@ class _FullScreenChartScreenState extends State<_FullScreenChartScreen> {
                                     ),
                                     selected: isSelected,
                                     selectedColor: fuel.color,
+                                    checkmarkColor: theme.colorScheme.onSurface,
                                     backgroundColor: theme
                                         .colorScheme
                                         .surfaceContainerHighest,

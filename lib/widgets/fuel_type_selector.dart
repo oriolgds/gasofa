@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import '../models/fuel_type.dart';
 import '../models/country.dart';
+import '../config/design_tokens.dart';
 
 class FuelTypeSelector extends StatelessWidget {
   final FuelType selectedFuelType;
@@ -23,7 +24,7 @@ class FuelTypeSelector extends StatelessWidget {
       height: 50,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.symmetric(horizontal: AppDesign.screenPadding),
         itemCount: FuelType.values.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
@@ -47,7 +48,9 @@ class FuelTypeSelector extends StatelessWidget {
             ),
             selected: isSelected,
             onSelected: (_) => onChanged(fuelType),
-            backgroundColor: Theme.of(context).colorScheme.surface,
+            backgroundColor: Theme.of(
+              context,
+            ).colorScheme.surfaceContainerHighest,
             selectedColor: Theme.of(context).colorScheme.primaryContainer,
             labelStyle: TextStyle(
               color: isSelected
@@ -56,7 +59,7 @@ class FuelTypeSelector extends StatelessWidget {
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
             ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: AppDesign.rounded(AppDesign.chipRadius),
               side: BorderSide(
                 color: isSelected
                     ? Theme.of(context).colorScheme.primary

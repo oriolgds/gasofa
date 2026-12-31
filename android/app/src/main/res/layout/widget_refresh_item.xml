@@ -15,10 +15,10 @@
         android:paddingTop="8dp"
         android:paddingBottom="8dp"
         android:text="Actualizar"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/widget_on_accent"
         android:textSize="12sp"
         android:textStyle="bold" />
-        
+
     <ProgressBar
         android:id="@+id/widget_bottom_refresh_spinner"
         android:layout_width="24dp"

@@ -3,6 +3,7 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  dynamic_color
   firebase_core
   firebase_remote_config
   geolocator_windows

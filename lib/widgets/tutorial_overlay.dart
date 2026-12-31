@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
+import '../config/design_tokens.dart';
 
 /// Shape of the spotlight cutout around the target widget.
 enum SpotlightShape { circle, roundedRect }
@@ -152,6 +153,8 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final screenSize = MediaQuery.of(context).size;
     final topPadding = MediaQuery.of(context).padding.top;
 
@@ -183,6 +186,8 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
                 shape: widget.config.shape,
                 padding: widget.config.padding,
                 overlayOpacity: 0.75,
+                overlayColor: colorScheme.scrim,
+                borderColor: colorScheme.outline,
               ),
             ),
           ),
@@ -211,22 +216,22 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
             child: GestureDetector(
               onTap: widget.onSkip,
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppDesign.controlRadius,
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withAlpha(30),
-                  borderRadius: BorderRadius.circular(20),
+                  color: colorScheme.inverseSurface.withAlpha(220),
+                  borderRadius: AppDesign.rounded(AppDesign.chipRadius),
                   border: Border.all(
-                    color: Colors.white.withAlpha(60),
+                    color: colorScheme.onInverseSurface.withAlpha(60),
                     width: 1,
                   ),
                 ),
                 child: Text(
                   'tutorial_skip'.tr(),
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: colorScheme.onInverseSurface,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     decoration: TextDecoration.none,
@@ -244,8 +249,9 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
   }
 
   Widget _buildTooltip(BuildContext context, Size screenSize) {
+    final colorScheme = Theme.of(context).colorScheme;
     final config = widget.config;
-    const tooltipMargin = 20.0;
+    final tooltipMargin = AppDesign.screenPadding;
     final tooltipMaxWidth = min(340.0, screenSize.width - tooltipMargin * 2);
 
     // Use the effective rect (with fallback) for positioning
@@ -285,13 +291,13 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
       left: tooltipLeft,
       child: Container(
         constraints: BoxConstraints(maxWidth: tooltipMaxWidth),
-        padding: const EdgeInsets.all(20),
+        padding: AppDesign.cardPadding,
         decoration: BoxDecoration(
-          color: const Color(0xFF1A2332),
-          borderRadius: BorderRadius.circular(16),
+          color: colorScheme.surfaceContainerHigh,
+          borderRadius: AppDesign.rounded(AppDesign.controlRadius),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withAlpha(60),
+              color: colorScheme.shadow.withAlpha(60),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -304,8 +310,8 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
             // Title
             Text(
               config.titleKey.tr(),
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: colorScheme.onSurface,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 decoration: TextDecoration.none,
@@ -318,7 +324,7 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
             Text(
               config.descriptionKey.tr(),
               style: TextStyle(
-                color: Colors.white.withAlpha(200),
+                color: colorScheme.onSurfaceVariant,
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
                 decoration: TextDecoration.none,
@@ -339,9 +345,9 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
                     margin: const EdgeInsets.only(right: 4),
                     decoration: BoxDecoration(
                       color: isActive
-                          ? Colors.white
-                          : Colors.white.withAlpha(60),
-                      borderRadius: BorderRadius.circular(4),
+                          ? colorScheme.primary
+                          : colorScheme.onSurfaceVariant.withAlpha(60),
+                      borderRadius: AppDesign.rounded(4),
                     ),
                   );
                 }),
@@ -355,14 +361,14 @@ class _TutorialOverlayWidgetState extends State<TutorialOverlayWidget>
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary,
+                        color: colorScheme.primary,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         widget.stepIndex == widget.totalSteps - 1
                             ? Icons.check_rounded
                             : Icons.arrow_forward_rounded,
-                        color: Colors.white,
+                        color: colorScheme.onPrimary,
                         size: 20,
                       ),
                     ),
@@ -382,18 +388,22 @@ class _SpotlightPainter extends CustomPainter {
   final SpotlightShape shape;
   final double padding;
   final double overlayOpacity;
+  final Color overlayColor;
+  final Color borderColor;
 
   _SpotlightPainter({
     required this.targetRect,
     required this.shape,
     required this.padding,
     required this.overlayOpacity,
+    required this.overlayColor,
+    required this.borderColor,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final overlayPaint = Paint()
-      ..color = Colors.black.withAlpha((overlayOpacity * 255).round());
+      ..color = overlayColor.withAlpha((overlayOpacity * 255).round());
 
     // Full screen path
     final fullPath = Path()
@@ -409,7 +419,7 @@ class _SpotlightPainter extends CustomPainter {
       cutoutPath.addRRect(
         RRect.fromRectAndRadius(
           targetRect.inflate(padding),
-          const Radius.circular(16),
+          AppDesign.radius(AppDesign.controlRadius),
         ),
       );
     }
@@ -425,7 +435,7 @@ class _SpotlightPainter extends CustomPainter {
 
     // Optional: Draw a subtle glow/border around the cutout
     final borderPaint = Paint()
-      ..color = Colors.white.withAlpha(40)
+      ..color = borderColor.withAlpha(40)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
 
@@ -437,7 +447,7 @@ class _SpotlightPainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           targetRect.inflate(padding),
-          const Radius.circular(16),
+          AppDesign.radius(AppDesign.controlRadius),
         ),
         borderPaint,
       );
@@ -448,5 +458,7 @@ class _SpotlightPainter extends CustomPainter {
   bool shouldRepaint(_SpotlightPainter old) =>
       old.targetRect != targetRect ||
       old.shape != shape ||
-      old.padding != padding;
+      old.padding != padding ||
+      old.overlayColor != overlayColor ||
+      old.borderColor != borderColor;
 }

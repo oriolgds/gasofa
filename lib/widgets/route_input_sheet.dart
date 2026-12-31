@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import '../providers/gas_stations_provider.dart';
 import '../providers/route_provider.dart';
 import '../services/place_suggestions_service.dart';
+import '../config/design_tokens.dart';
 
 // ─── Public entry point ───────────────────────────────────────────────────────
 
@@ -213,21 +214,23 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
         child: ExcludeFocus(
           excluding: !widget.isVisible,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: AppDesign.rounded(AppDesign.cardRadius),
             child: BackdropFilter(
               filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
               child: Container(
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surface.withAlpha(
+                  color: theme.colorScheme.surfaceContainerLow.withAlpha(
                     isDark ? 220 : 230,
                   ),
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: AppDesign.rounded(AppDesign.cardRadius),
                   border: Border.all(
                     color: theme.colorScheme.outlineVariant.withAlpha(80),
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withAlpha(isDark ? 60 : 25),
+                      color: theme.colorScheme.shadow.withAlpha(
+                        isDark ? 60 : 25,
+                      ),
                       blurRadius: 20,
                       offset: const Offset(0, 4),
                     ),
@@ -286,7 +289,7 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
                           Column(
                             children: [
                               _Dot(
-                                color: const Color(0xFF2E7D32),
+                                color: theme.colorScheme.primary,
                                 icon: Icons.trip_origin,
                               ),
                               Container(
@@ -380,7 +383,9 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
 
                     // ── Radius slider ────────────────────────────────────────────
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppDesign.controlRadius,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -402,7 +407,9 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: theme.colorScheme.primaryContainer,
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: AppDesign.rounded(
+                                    AppDesign.chipRadius,
+                                  ),
                                 ),
                                 child: Text(
                                   '${rp.radiusKm.toStringAsFixed(0)} km',
@@ -485,7 +492,9 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
                                     vertical: 14,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: AppDesign.rounded(
+                                      AppDesign.controlRadius,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -552,7 +561,7 @@ class _SearchField extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withAlpha(160),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppDesign.rounded(AppDesign.controlRadius),
         border: Border.all(
           color: theme.colorScheme.outlineVariant.withAlpha(60),
         ),
@@ -654,7 +663,10 @@ class _SuggestionList extends StatelessWidget {
           return InkWell(
             onTap: () => onSelect(s),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDesign.controlRadius,
+                vertical: 10,
+              ),
               child: Row(
                 children: [
                   Icon(

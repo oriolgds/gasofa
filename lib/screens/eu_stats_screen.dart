@@ -1,10 +1,13 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
+import '../config/design_tokens.dart';
+import '../models/eu_stat.dart';
 import '../providers/eu_stats_provider.dart';
 import '../providers/tutorial_provider.dart';
-import '../models/eu_stat.dart';
+import '../widgets/app_ui.dart';
 import '../widgets/tutorial_overlay.dart';
-import 'package:easy_localization/easy_localization.dart';
 
 /// Helper to hold both with-taxes and without-taxes data for a country.
 class _CountryStatPair {
@@ -95,43 +98,23 @@ class _EuStatsScreenState extends State<EuStatsScreen>
     // Always return a Stack — toggling overlay via Visibility preserves widget tree
     return Stack(
       children: [
-        Scaffold(
+        AppScreen(
+          title: 'eu_stats_title'.tr(),
           backgroundColor: theme.scaffoldBackgroundColor,
-          appBar: AppBar(
-            title: Text('eu_stats_title'.tr()),
-            backgroundColor: theme.scaffoldBackgroundColor,
-            elevation: 0,
-            centerTitle: true,
-            titleTextStyle: TextStyle(
-              color: theme.colorScheme.onSurface,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
-            actions: [
-              IconButton(
-                onPressed: () => setState(() => _isAscending = !_isAscending),
-                icon: Icon(
-                  _isAscending ? Icons.south_rounded : Icons.north_rounded,
-                  color: theme.colorScheme.primary,
-                ),
-                tooltip: _isAscending
-                    ? 'sort_ascending'.tr()
-                    : 'sort_descending'.tr(),
+          actions: [
+            IconButton(
+              onPressed: () => setState(() => _isAscending = !_isAscending),
+              icon: Icon(
+                _isAscending ? Icons.south_rounded : Icons.north_rounded,
+                color: theme.colorScheme.primary,
               ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          body: provider.isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : provider.error != null
-              ? _buildErrorView(provider, theme)
-              : Column(
-                  key: _statsContentKey,
-                  children: [
-                    _buildFuelTabs(theme),
-                    Expanded(child: _buildAnimatedStatsList(provider, theme)),
-                  ],
-                ),
+              tooltip: _isAscending
+                  ? 'sort_ascending'.tr()
+                  : 'sort_descending'.tr(),
+            ),
+            const SizedBox(width: 8),
+          ],
+          body: _buildBody(provider, theme),
         ),
 
         // Tutorial overlay — always in the tree, shown/hidden via Visibility
@@ -166,6 +149,22 @@ class _EuStatsScreenState extends State<EuStatsScreen>
               ),
             ),
           ),
+      ],
+    );
+  }
+
+  Widget _buildBody(EuStatsProvider provider, ThemeData theme) {
+    if (provider.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (provider.error != null) {
+      return _buildErrorView(provider);
+    }
+    return Column(
+      key: _statsContentKey,
+      children: [
+        _buildFuelTabs(theme),
+        Expanded(child: _buildAnimatedStatsList(provider, theme)),
       ],
     );
   }
@@ -212,67 +211,43 @@ class _EuStatsScreenState extends State<EuStatsScreen>
     );
   }
 
-  Widget _buildErrorView(EuStatsProvider provider, ThemeData theme) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline_rounded,
-              size: 60,
-              color: theme.colorScheme.error,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'could_not_load_data'.tr(),
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              provider.error!,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () => provider.fetchData(),
-              icon: const Icon(Icons.refresh),
-              label: Text('retry'.tr()),
-            ),
-          ],
-        ),
+  Widget _buildErrorView(EuStatsProvider provider) {
+    return EmptyState(
+      icon: Icons.error_outline_rounded,
+      title: 'could_not_load_data'.tr(),
+      message: provider.error,
+      action: FilledButton.icon(
+        onPressed: () => provider.fetchData(),
+        icon: const Icon(Icons.refresh),
+        label: Text('retry'.tr()),
       ),
     );
   }
 
   Widget _buildFuelTabs(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.only(left: 16, right: 16, top: 4, bottom: 8),
+      padding: EdgeInsets.fromLTRB(
+        AppDesign.screenPadding,
+        4,
+        AppDesign.screenPadding,
+        8,
+      ),
       child: TabBar(
         controller: _fuelTabController,
         onTap: (_) => setState(() {}),
         isScrollable: false,
         dividerColor: Colors.transparent,
         indicatorColor: theme.colorScheme.primary,
-        indicatorWeight: 3.5,
+        indicatorWeight: 3,
         indicatorSize: TabBarIndicatorSize.label,
         labelPadding: const EdgeInsets.only(bottom: 8),
         labelColor: theme.colorScheme.primary,
-        labelStyle: const TextStyle(
-          fontWeight: FontWeight.w900,
-          fontSize: 16,
-          letterSpacing: 0.8,
+        labelStyle: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w800,
         ),
-        unselectedLabelColor: theme.colorScheme.onSurfaceVariant.withAlpha(140),
-        unselectedLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w700,
-          fontSize: 15,
+        unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+        unselectedLabelStyle: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w600,
         ),
         tabs: [
           Tab(text: 'gasoline_95'.tr()),
@@ -283,84 +258,90 @@ class _EuStatsScreenState extends State<EuStatsScreen>
   }
 
   Widget _buildTaxLegend(ThemeData theme) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withAlpha(100),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withAlpha(100),
-        ),
+    final textStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      height: 1.4,
+    );
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppDesign.screenPadding,
+        0,
+        AppDesign.screenPadding,
+        12,
       ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.info_outline_rounded,
-            size: 18,
-            color: theme.colorScheme.primary,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: theme.colorScheme.onSurfaceVariant,
-                  height: 1.4,
+      child: AppCard(
+        color: theme.colorScheme.surfaceContainerHighest,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Icon(
+              Icons.info_outline_rounded,
+              size: 18,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: RichText(
+                text: TextSpan(
+                  style: textStyle,
+                  children: [
+                    TextSpan(
+                      text: 'final_price'.tr(),
+                      style: textStyle?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                    TextSpan(text: 'includes_taxes'.tr()),
+                    TextSpan(
+                      text: 'net_price'.tr(),
+                      style: textStyle?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    TextSpan(text: 'cost_before_taxes'.tr()),
+                  ],
                 ),
-                children: [
-                  TextSpan(
-                    text: 'final_price'.tr(),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                  TextSpan(text: 'includes_taxes'.tr()),
-                  TextSpan(
-                    text: 'net_price'.tr(),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  TextSpan(text: 'cost_before_taxes'.tr()),
-                ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildInfoBanner(String date, ThemeData theme) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer.withAlpha(60),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: theme.colorScheme.primary.withAlpha(60)),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppDesign.screenPadding,
+        0,
+        AppDesign.screenPadding,
+        8,
       ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.calendar_today_outlined,
-            size: 15,
-            color: theme.colorScheme.primary,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            'official_bulletin'.tr(args: [date]),
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: theme.colorScheme.primary,
+      child: AppCard(
+        color: theme.colorScheme.primaryContainer,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Icon(
+              Icons.calendar_today_outlined,
+              size: 18,
+              color: theme.colorScheme.onPrimaryContainer,
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'official_bulletin'.tr(args: [date]),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -372,7 +353,10 @@ class _EuStatsScreenState extends State<EuStatsScreen>
     ThemeData theme,
   ) {
     if (pairs.isEmpty) {
-      return Center(child: Text('no_data_available'.tr()));
+      return EmptyState(
+        icon: Icons.bar_chart_rounded,
+        title: 'no_data_available'.tr(),
+      );
     }
 
     final sortedPairs = List<_CountryStatPair>.from(pairs);
@@ -400,7 +384,7 @@ class _EuStatsScreenState extends State<EuStatsScreen>
 
     return ListView.builder(
       controller: _scrollController,
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: EdgeInsets.only(bottom: AppDesign.sectionSpacing),
       itemCount: sortedPairs.length + 2, // +2 for legend + date banner
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -408,10 +392,7 @@ class _EuStatsScreenState extends State<EuStatsScreen>
         }
         if (index == 1) {
           if (reportDate == null) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _buildInfoBanner(reportDate, theme),
-          );
+          return _buildInfoBanner(reportDate, theme);
         }
 
         final realIndex = index - 2;
@@ -428,252 +409,207 @@ class _EuStatsScreenState extends State<EuStatsScreen>
         );
         final isSpain = pair.withTaxes.countryName == 'Spain';
         final rank = realIndex + 1;
+        final normalizedPercentage = (priceWithTaxes / displayMaxPrice)
+            .clamp(0.0, 1.0)
+            .toDouble();
 
-        final normalizedPercentage = (priceWithTaxes / displayMaxPrice).clamp(
-          0.0,
-          1.0,
-        );
-
-        return Container(
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: isSpain
-                ? theme.colorScheme.primaryContainer.withAlpha(200)
-                : theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isSpain
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outlineVariant.withAlpha(100),
-              width: isSpain ? 2 : 1,
-            ),
-            boxShadow: [
-              if (isSpain)
-                BoxShadow(
-                  color: theme.colorScheme.primary.withAlpha(40),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                )
-              else
-                BoxShadow(
-                  color: Colors.black.withAlpha(10),
-                  blurRadius: 5,
-                  offset: const Offset(0, 2),
-                ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Country name row
-              Row(
-                children: [
-                  Text(
-                    '$rank. ',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: isSpain
-                          ? theme.colorScheme.onPrimaryContainer
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    pair.withTaxes.flagEmoji,
-                    style: const TextStyle(fontSize: 20),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      pair.withTaxes.localizedName,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: isSpain ? FontWeight.w800 : FontWeight.w600,
-                        color: isSpain
-                            ? theme.colorScheme.onPrimaryContainer
-                            : theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-
-              // Prices row
-              Row(
-                children: [
-                  // With taxes (final price)
-                  Expanded(
-                    flex: 11,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'final_price_label'.tr(),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: isSpain
-                                ? theme.colorScheme.onPrimaryContainer
-                                      .withAlpha(180)
-                                : theme.colorScheme.onSurfaceVariant,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          priceWithTaxes > 0.0
-                              ? '${priceWithTaxes.toStringAsFixed(3)} €'
-                              : 'N/A',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: isSpain
-                                ? theme.colorScheme.onPrimaryContainer
-                                : theme.colorScheme.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Divider
-                  Container(
-                    height: 36,
-                    width: 1,
-                    color: isSpain
-                        ? theme.colorScheme.onPrimaryContainer.withAlpha(60)
-                        : theme.colorScheme.outlineVariant.withAlpha(120),
-                    margin: const EdgeInsets.symmetric(horizontal: 10),
-                  ),
-
-                  // Without taxes (net price)
-                  Expanded(
-                    flex: 9,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'net_price_label'.tr(),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: isSpain
-                                ? theme.colorScheme.onPrimaryContainer
-                                      .withAlpha(180)
-                                : theme.colorScheme.onSurfaceVariant,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          priceWithoutTaxes > 0.0
-                              ? '${priceWithoutTaxes.toStringAsFixed(3)} €'
-                              : 'N/A',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: isSpain
-                                ? theme.colorScheme.onPrimaryContainer
-                                      .withAlpha(200)
-                                : theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Divider
-                  Container(
-                    height: 36,
-                    width: 1,
-                    color: isSpain
-                        ? theme.colorScheme.onPrimaryContainer.withAlpha(60)
-                        : theme.colorScheme.outlineVariant.withAlpha(120),
-                    margin: const EdgeInsets.symmetric(horizontal: 10),
-                  ),
-
-                  // Tax Percentage
-                  Expanded(
-                    flex: 8,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'taxes'.tr(),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: isSpain
-                                ? theme.colorScheme.onPrimaryContainer
-                                      .withAlpha(180)
-                                : theme.colorScheme.onSurfaceVariant,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          taxPercentage > 0.0
-                              ? '${taxPercentage.toStringAsFixed(1)}%'
-                              : 'N/A',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: isSpain
-                                ? theme.colorScheme.onPrimaryContainer
-                                      .withAlpha(200)
-                                : theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-
-              // Progress bar (based on with-taxes price)
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  return Stack(
-                    children: [
-                      Container(
-                        height: 6,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 500),
-                        curve: Curves.easeOut,
-                        height: 6,
-                        width: constraints.maxWidth * normalizedPercentage,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: isSpain
-                                ? [
-                                    theme.colorScheme.primary,
-                                    theme.colorScheme.secondary,
-                                  ]
-                                : [
-                                    theme.colorScheme.primary.withAlpha(150),
-                                    theme.colorScheme.primary.withAlpha(200),
-                                  ],
-                          ),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
+        return _buildStatCard(
+          theme: theme,
+          pair: pair,
+          rank: rank,
+          isSpain: isSpain,
+          priceWithTaxes: priceWithTaxes,
+          priceWithoutTaxes: priceWithoutTaxes,
+          taxPercentage: taxPercentage,
+          normalizedPercentage: normalizedPercentage,
         );
       },
+    );
+  }
+
+  Widget _buildStatCard({
+    required ThemeData theme,
+    required _CountryStatPair pair,
+    required int rank,
+    required bool isSpain,
+    required double priceWithTaxes,
+    required double priceWithoutTaxes,
+    required double taxPercentage,
+    required double normalizedPercentage,
+  }) {
+    final primaryTextColor = isSpain
+        ? theme.colorScheme.onPrimaryContainer
+        : theme.colorScheme.onSurface;
+    final secondaryTextColor = isSpain
+        ? theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.72)
+        : theme.colorScheme.onSurfaceVariant;
+    final accentColor = isSpain
+        ? theme.colorScheme.onPrimaryContainer
+        : theme.colorScheme.primary;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppDesign.screenPadding,
+        0,
+        AppDesign.screenPadding,
+        12,
+      ),
+      child: AppCard(
+        color: isSpain
+            ? theme.colorScheme.primaryContainer
+            : theme.colorScheme.surfaceContainerLow,
+        padding: AppDesign.cardPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  '$rank. ',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: secondaryTextColor,
+                  ),
+                ),
+                Text(
+                  pair.withTaxes.flagEmoji,
+                  style: const TextStyle(fontSize: 20),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    pair.withTaxes.localizedName,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: isSpain ? FontWeight.w800 : FontWeight.w600,
+                      color: primaryTextColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 11,
+                  child: _buildStatValue(
+                    theme,
+                    label: 'final_price_label'.tr(),
+                    value: priceWithTaxes > 0.0
+                        ? '${priceWithTaxes.toStringAsFixed(3)} €'
+                        : 'N/A',
+                    labelColor: secondaryTextColor,
+                    valueColor: accentColor,
+                    prominent: true,
+                  ),
+                ),
+                _buildStatDivider(theme, isSpain),
+                Expanded(
+                  flex: 9,
+                  child: _buildStatValue(
+                    theme,
+                    label: 'net_price_label'.tr(),
+                    value: priceWithoutTaxes > 0.0
+                        ? '${priceWithoutTaxes.toStringAsFixed(3)} €'
+                        : 'N/A',
+                    labelColor: secondaryTextColor,
+                    valueColor: secondaryTextColor,
+                  ),
+                ),
+                _buildStatDivider(theme, isSpain),
+                Expanded(
+                  flex: 8,
+                  child: _buildStatValue(
+                    theme,
+                    label: 'taxes'.tr(),
+                    value: taxPercentage > 0.0
+                        ? '${taxPercentage.toStringAsFixed(1)}%'
+                        : 'N/A',
+                    labelColor: secondaryTextColor,
+                    valueColor: secondaryTextColor,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                return Stack(
+                  children: [
+                    Container(
+                      height: 6,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: isSpain
+                            ? theme.colorScheme.onPrimaryContainer.withValues(
+                                alpha: 0.16,
+                              )
+                            : theme.colorScheme.surfaceContainerHighest,
+                        borderRadius: AppDesign.rounded(3),
+                      ),
+                    ),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 500),
+                      curve: Curves.easeOut,
+                      height: 6,
+                      width: constraints.maxWidth * normalizedPercentage,
+                      decoration: BoxDecoration(
+                        color: accentColor,
+                        borderRadius: AppDesign.rounded(3),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatValue(
+    ThemeData theme, {
+    required String label,
+    required String value,
+    required Color labelColor,
+    required Color valueColor,
+    bool prominent = false,
+  }) {
+    final valueStyle = prominent
+        ? theme.textTheme.titleMedium
+        : theme.textTheme.titleSmall;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: labelColor,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: valueStyle?.copyWith(
+            fontWeight: prominent ? FontWeight.w800 : FontWeight.w700,
+            color: valueColor,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatDivider(ThemeData theme, bool isSpain) {
+    return Container(
+      height: 36,
+      width: 1,
+      color: isSpain
+          ? theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.24)
+          : theme.colorScheme.outlineVariant,
+      margin: EdgeInsets.symmetric(horizontal: AppDesign.cardPadding.left / 2),
     );
   }
 }

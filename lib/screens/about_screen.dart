@@ -1,12 +1,14 @@
-import '../services/database_service.dart';
-import 'dart:async';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../services/update_service.dart';
-import 'package:easy_localization/easy_localization.dart';
+
+import '../config/design_tokens.dart';
 import '../providers/gas_stations_provider.dart';
+import '../services/database_service.dart';
+import '../services/update_service.dart';
+import '../widgets/app_ui.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -24,43 +26,30 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('about'.tr()),
-        backgroundColor: theme.brightness == Brightness.dark
-            ? null
-            : theme.colorScheme.primary,
-        foregroundColor: theme.brightness == Brightness.dark
-            ? null
-            : Colors.white,
-      ),
+    return AppScreen(
+      title: 'about'.tr(),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
+            padding: AppDesign.screenPaddingInsets,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // App Logo and Name
                 Center(
                   child: Column(
                     children: [
-                      const SizedBox(height: 20),
-                      // Assuming logo is available as asset, otherwise using icon
+                      const SizedBox(height: 8),
                       Container(
-                        width: 100,
-                        height: 100,
-                        padding: const EdgeInsets.all(20),
+                        width: 112,
+                        height: 112,
+                        padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: theme.colorScheme.primaryContainer,
                           shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withAlpha(26),
-                              blurRadius: 10,
-                            ),
-                          ],
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant,
+                          ),
                         ),
                         child: Image.asset(
                           'assets/icon/logo.png',
@@ -72,7 +61,7 @@ class AboutScreen extends StatelessWidget {
                         'GASOFA',
                         style: theme.textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.primary,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
                       FutureBuilder<PackageInfo>(
@@ -94,62 +83,79 @@ class AboutScreen extends StatelessWidget {
                           return const SizedBox.shrink();
                         },
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppDesign.sectionSpacing),
                       const _UpdateCard(),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: AppDesign.sectionSpacing),
                     ],
                   ),
                 ),
-
-                _buildSectionTitle(theme, 'legal_notice_data_source'.tr()),
-                const SizedBox(height: 16),
-
+                SectionHeader(
+                  title: 'legal_notice_data_source'.tr(),
+                  padding: const EdgeInsets.only(bottom: 12),
+                ),
                 _buildInfoCard(
-                  theme,
                   children: [
                     Text(
                       'disclaimer'.tr(),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text('disclaimer_text'.tr()),
+                    Text(
+                      'disclaimer_text'.tr(),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     const Divider(height: 24),
                     Text(
                       'info_source'.tr(),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text('info_source_text'.tr()),
+                    Text(
+                      'info_source_text'.tr(),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     InkWell(
                       onTap: () =>
                           _launchUrl('https://geoportalgasolineras.es/'),
-                      child: Text(
-                        'https://geoportalgasolineras.es/',
-                        style: TextStyle(
-                          color: theme.colorScheme.primary,
-                          decoration: TextDecoration.underline,
+                      borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          'https://geoportalgasolineras.es/',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                            decoration: TextDecoration.underline,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'app_limitation_text'.tr(),
-                      style: const TextStyle(fontStyle: FontStyle.italic),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontStyle: FontStyle.italic,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
-
-                const SizedBox(height: 32),
-                _buildSectionTitle(theme, 'developer'.tr()),
-                const SizedBox(height: 16),
-
+                const SizedBox(height: AppDesign.sectionSpacing),
+                SectionHeader(
+                  title: 'developer'.tr(),
+                  padding: const EdgeInsets.only(bottom: 12),
+                ),
                 _buildInfoCard(
-                  theme,
                   children: [
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -162,11 +168,19 @@ class AboutScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      title: const Text('Oriol Giner'),
-                      subtitle: Text('full_stack_developer'.tr()),
+                      title: Text(
+                        'Oriol Giner',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      subtitle: Text(
+                        'full_stack_developer'.tr(),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8.0),
+                      padding: EdgeInsets.symmetric(vertical: 8),
                       child: Divider(),
                     ),
                     _buildLinkRow(
@@ -191,13 +205,13 @@ class AboutScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-
-                const SizedBox(height: 32),
-                _buildSectionTitle(theme, 'data_management'.tr()),
-                const SizedBox(height: 16),
-                _buildInfoCard(theme, children: const [_DeleteCacheButton()]),
-
-                const SizedBox(height: 100),
+                const SizedBox(height: AppDesign.sectionSpacing),
+                SectionHeader(
+                  title: 'data_management'.tr(),
+                  padding: const EdgeInsets.only(bottom: 12),
+                ),
+                _buildInfoCard(children: const [_DeleteCacheButton()]),
+                const SizedBox(height: AppDesign.sectionSpacing * 2),
               ],
             ),
           ),
@@ -206,37 +220,15 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionTitle(ThemeData theme, String title) {
-    return Text(
-      title,
-      style: theme.textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: theme.colorScheme.onSurface,
-      ),
-    );
-  }
-
-  Widget _buildInfoCard(ThemeData theme, {required List<Widget> children}) {
-    return Container(
+  Widget _buildInfoCard({required List<Widget> children}) {
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+      child: AppCard(
+        padding: AppDesign.cardPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
       ),
     );
   }
@@ -249,22 +241,24 @@ class AboutScreen extends StatelessWidget {
   ) {
     return InkWell(
       onTap: () => _launchUrl(url),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppDesign.rounded(AppDesign.controlRadius),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Row(
           children: [
             Icon(icon, size: 20, color: theme.colorScheme.primary),
             const SizedBox(width: 12),
-            Text(
-              label,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w500,
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: theme.colorScheme.onSurface,
+                ),
               ),
             ),
-            const Spacer(),
             Icon(
-              Icons.arrow_forward_ios,
+              Icons.arrow_forward_ios_rounded,
               size: 16,
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -324,21 +318,25 @@ class _DeleteCacheButtonState extends State<_DeleteCacheButton>
       await _animationController.reverse();
 
       if (mounted) {
+        final theme = Theme.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle_rounded, color: Colors.white),
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: theme.colorScheme.onPrimary,
+                ),
                 const SizedBox(width: 12),
                 Text('cache_deleted'.tr()),
               ],
             ),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppDesign.rounded(AppDesign.controlRadius),
             ),
             margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            backgroundColor: Theme.of(context).colorScheme.primary,
+            backgroundColor: theme.colorScheme.primary,
           ),
         );
       }
@@ -348,25 +346,11 @@ class _DeleteCacheButtonState extends State<_DeleteCacheButton>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return ScaleTransition(
       scale: _scaleAnimation,
-      child: Container(
+      child: SizedBox(
         width: double.infinity,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            if (!_isDeleting)
-              BoxShadow(
-                color: theme.colorScheme.error.withValues(
-                  alpha: isDark ? 0.05 : 0.1,
-                ),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-          ],
-        ),
         child: FilledButton.icon(
           onPressed: _isDeleting ? null : _handleDelete,
           icon: _isDeleting
@@ -375,43 +359,33 @@ class _DeleteCacheButtonState extends State<_DeleteCacheButton>
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: theme.colorScheme.error,
+                    color: theme.colorScheme.onErrorContainer,
                   ),
                 )
               : Icon(
                   Icons.delete_sweep_rounded,
-                  color: theme.colorScheme.error,
+                  color: theme.colorScheme.onErrorContainer,
                   size: 22,
                 ),
           label: Text(
             'delete_all_cache'.tr(),
-            style: TextStyle(
+            style: theme.textTheme.labelLarge?.copyWith(
               fontWeight: FontWeight.w700,
-              fontSize: 15,
-              color: theme.colorScheme.error,
-              letterSpacing: 0.2,
+              color: theme.colorScheme.onErrorContainer,
             ),
           ),
           style: FilledButton.styleFrom(
-            backgroundColor: theme.colorScheme.error.withValues(
-              alpha: isDark ? 0.15 : 0.08,
-            ),
-            foregroundColor: theme.colorScheme.error,
-            disabledBackgroundColor: theme.colorScheme.error.withValues(
-              alpha: 0.05,
-            ),
+            backgroundColor: theme.colorScheme.errorContainer,
+            foregroundColor: theme.colorScheme.onErrorContainer,
+            disabledBackgroundColor: theme.colorScheme.surfaceContainerHighest,
             padding: const EdgeInsets.symmetric(vertical: 20),
             side: BorderSide(
-              color: theme.colorScheme.error.withValues(
-                alpha: isDark ? 0.3 : 0.15,
-              ),
-              width: 1,
+              color: theme.colorScheme.error.withValues(alpha: 0.3),
             ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: AppDesign.rounded(AppDesign.controlRadius),
             ),
             elevation: 0,
-            splashFactory: InkSparkle.splashFactory,
           ),
         ),
       ),
@@ -519,16 +493,16 @@ class _UpdateCardState extends State<_UpdateCard>
       title = 'checking_updates'.tr();
       subtitle = 'checking_latest_version'.tr();
     } else if (_isUpToDate == true) {
-      cardColor = Colors.green.withAlpha(20);
-      iconColor = Colors.green;
-      textColor = theme.colorScheme.onSurface;
+      cardColor = theme.colorScheme.secondaryContainer;
+      iconColor = theme.colorScheme.onSecondaryContainer;
+      textColor = theme.colorScheme.onSecondaryContainer;
       icon = Icon(Icons.check_circle_rounded, color: iconColor, size: 28);
       title = 'up_to_date'.tr();
       subtitle = 'latest_version_installed'.tr();
     } else if (updateService.updateAvailable) {
-      cardColor = theme.colorScheme.primaryContainer.withAlpha(50);
-      iconColor = theme.colorScheme.primary;
-      textColor = theme.colorScheme.onSurface;
+      cardColor = theme.colorScheme.primaryContainer;
+      iconColor = theme.colorScheme.onPrimaryContainer;
+      textColor = theme.colorScheme.onPrimaryContainer;
       icon = Icon(Icons.system_update_rounded, color: iconColor, size: 28);
       title = 'update_available'.tr();
       subtitle = 'download_latest_version'.tr();
@@ -538,13 +512,9 @@ class _UpdateCardState extends State<_UpdateCard>
         },
         icon: const Icon(Icons.download_rounded),
         label: Text('update_now_action'.tr()),
-        style: FilledButton.styleFrom(
-          backgroundColor: theme.colorScheme.primary,
-          foregroundColor: theme.colorScheme.onPrimary,
-        ),
       );
     } else {
-      cardColor = theme.colorScheme.surface;
+      cardColor = theme.colorScheme.surfaceContainerLow;
       iconColor = theme.colorScheme.primary;
       textColor = theme.colorScheme.onSurface;
       icon = Icon(Icons.update_rounded, color: iconColor, size: 28);
@@ -554,10 +524,6 @@ class _UpdateCardState extends State<_UpdateCard>
         onPressed: () => _checkUpdate(updateService),
         icon: const Icon(Icons.search_rounded),
         label: Text('check_now'.tr()),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: theme.colorScheme.primary,
-          side: BorderSide(color: theme.colorScheme.primary.withAlpha(100)),
-        ),
       );
     }
 
@@ -567,27 +533,25 @@ class _UpdateCardState extends State<_UpdateCard>
         duration: const Duration(milliseconds: 600),
         curve: Curves.fastOutSlowIn,
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: AppDesign.cardPadding,
         decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: AppDesign.rounded(AppDesign.cardRadius),
           border: Border.all(
             color: _isUpToDate == true
-                ? Colors.green.withAlpha(100)
-                : theme.colorScheme.outlineVariant.withAlpha(100),
+                ? theme.colorScheme.secondary
+                : theme.colorScheme.outlineVariant,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: _isChecking
-                  ? theme.colorScheme.primary.withAlpha(40)
-                  : Colors.black.withAlpha(
-                      theme.brightness == Brightness.dark ? 20 : 10,
-                    ),
-              blurRadius: _isChecking ? 24 : 15,
-              spreadRadius: _isChecking ? 2 : 0,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          boxShadow: _isChecking
+              ? [
+                  BoxShadow(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.16),
+                    blurRadius: 24,
+                    spreadRadius: 2,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : const [],
         ),
         child: Column(
           children: [
@@ -596,7 +560,7 @@ class _UpdateCardState extends State<_UpdateCard>
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: iconColor.withAlpha(26),
+                    color: iconColor.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: AnimatedSwitcher(
@@ -632,10 +596,9 @@ class _UpdateCardState extends State<_UpdateCard>
                         child: Text(
                           title,
                           key: ValueKey(title),
-                          style: TextStyle(
+                          style: theme.textTheme.titleMedium?.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w700,
-                            fontSize: 16,
                           ),
                         ),
                       ),
@@ -657,9 +620,8 @@ class _UpdateCardState extends State<_UpdateCard>
                         child: Text(
                           subtitle,
                           key: ValueKey(subtitle),
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 13,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: textColor.withValues(alpha: 0.75),
                             height: 1.3,
                           ),
                         ),

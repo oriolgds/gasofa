@@ -8,6 +8,8 @@ import '../models/fuel_type.dart';
 import 'package:provider/provider.dart';
 import '../providers/gas_stations_provider.dart';
 import '../services/brand_service.dart';
+import '../config/design_tokens.dart';
+import 'app_ui.dart';
 import 'price_badge.dart';
 import 'bouncing_widget.dart';
 
@@ -34,12 +36,14 @@ class GasStationCard extends StatelessWidget {
     return BouncingWidget(
       onTap: onTap,
       scaleFactor: 0.98,
-      child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: AppDesign.screenPadding,
+          vertical: 6,
+        ),
+        child: AppCard(
+          color: theme.colorScheme.surfaceContainerLow,
+          padding: AppDesign.cardPadding,
           child: Row(
             children: [
               // Brand logo
@@ -131,7 +135,7 @@ class GasStationCard extends StatelessWidget {
                                 ? Icons.favorite_rounded
                                 : Icons.favorite_outline_rounded,
                             color: isFav
-                                ? Colors.red
+                                ? theme.colorScheme.error
                                 : theme.colorScheme.onSurfaceVariant,
                             size: 24,
                           ),

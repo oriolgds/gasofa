@@ -13,6 +13,8 @@ import '../screens/add_discount_screen.dart';
 import '../widgets/bouncing_widget.dart';
 import '../services/brand_service.dart';
 import '../config/constants.dart';
+import '../config/design_tokens.dart';
+import '../widgets/app_ui.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 class DiscountsScreen extends StatefulWidget {
@@ -71,6 +73,18 @@ class _DiscountsScreenState extends State<DiscountsScreen>
     );
   }
 
+  void _toggleSearch() {
+    setState(() {
+      if (_isSearching) {
+        _isSearching = false;
+        _searchQuery = '';
+        _searchController.clear();
+      } else {
+        _isSearching = true;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -89,21 +103,24 @@ class _DiscountsScreenState extends State<DiscountsScreen>
           });
         }
       },
-      child: Scaffold(
-        backgroundColor: theme.scaffoldBackgroundColor,
+      child: AppScreen(
+        title: 'Mi Cartera',
+        backgroundColor: theme.colorScheme.surface,
+        actions: [
+          IconButton(
+            tooltip: _isSearching ? 'Cerrar búsqueda' : 'Buscar tarjeta',
+            icon: Icon(
+              _isSearching ? Icons.close_rounded : Icons.search_rounded,
+            ),
+            onPressed: _toggleSearch,
+          ),
+        ],
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _openAddDiscount(),
-          backgroundColor: theme.colorScheme.primary,
-          elevation: 4,
-          icon: const Icon(Icons.add_rounded, color: Colors.white),
-          label: const Text(
-            'Nueva Tarjeta',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
+          backgroundColor: theme.colorScheme.primaryContainer,
+          foregroundColor: theme.colorScheme.onPrimaryContainer,
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Nueva Tarjeta'),
         ),
         body: Consumer2<DiscountsProvider, UserDiscountsProvider>(
           builder: (context, provider, userProvider, _) {
@@ -111,307 +128,128 @@ class _DiscountsScreenState extends State<DiscountsScreen>
               clipBehavior: Clip.none,
               physics: const BouncingScrollPhysics(),
               slivers: [
-                // HEADER
-                SliverAppBar(
-                  pinned: true,
-                  expandedHeight: _isSearching ? 180 : 140,
-                  backgroundColor: theme.scaffoldBackgroundColor,
-                  surfaceTintColor: Colors.transparent,
-                  elevation: 0,
-                  actions: [
-                    IconButton(
-                      icon: Icon(_isSearching ? Icons.close : Icons.search),
-                      onPressed: () {
-                        setState(() {
-                          if (_isSearching) {
-                            _isSearching = false;
-                            _searchQuery = '';
-                            _searchController.clear();
-                          } else {
-                            _isSearching = true;
-                          }
-                        });
-                      },
-                    ),
-                  ],
-                  bottom: _isSearching
-                      ? PreferredSize(
-                          preferredSize: const Size.fromHeight(60),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color:
-                                    theme.colorScheme.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: TextField(
-                                controller: _searchController,
-                                autofocus: true,
-                                style: TextStyle(
-                                  color: theme.colorScheme.onSurface,
-                                  fontSize: 16,
-                                ),
-                                decoration: InputDecoration(
-                                  hintText: 'Buscar tarjeta...',
-                                  hintStyle: TextStyle(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                  border: InputBorder.none,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 14,
-                                  ),
-                                ),
-                                onChanged: (value) {
-                                  setState(() {
-                                    _searchQuery = value;
-                                  });
-                                },
-                              ),
-                            ),
-                          ),
-                        )
-                      : null,
-                  flexibleSpace: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final top = constraints.biggest.height;
-                      final statusBarHeight = MediaQuery.of(
-                        context,
-                      ).padding.top;
-                      final collapsedHeight =
-                          kToolbarHeight +
-                          statusBarHeight +
-                          (_isSearching ? 60 : 0);
-                      final expandedHeight =
-                          (_isSearching ? 180.0 : 140.0) + statusBarHeight;
-
-                      double t = 0.0;
-                      if (top <= collapsedHeight) {
-                        t = 1.0;
-                      } else if (top >= expandedHeight) {
-                        t = 0.0;
-                      } else {
-                        t =
-                            (1.0 -
-                                    ((top - collapsedHeight) /
-                                        (expandedHeight - collapsedHeight)))
-                                .clamp(0.0, 1.0);
-                      }
-
-                      final leftPadding = 24.0 + (32.0 * t);
-                      final bottomPadding =
-                          16.0 - (4.0 * t) + (_isSearching ? 60 : 0);
-
-                      return FlexibleSpaceBar(
-                        titlePadding: EdgeInsets.fromLTRB(
-                          leftPadding,
-                          0,
-                          24,
-                          bottomPadding,
-                        ),
-                        title: Text(
-                          'Mi Cartera',
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurface,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                        background: Container(
-                          color: theme.scaffoldBackgroundColor,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-                // USER DISCOUNTS (Wallet Cards)
-                Builder(
-                  builder: (context) {
-                    if (userProvider.discounts.isEmpty) {
-                      return SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24.0,
-                            vertical: 40,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(24),
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary.withValues(
-                                    alpha: 0.1,
-                                  ),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  Icons.account_balance_wallet_rounded,
-                                  size: 48,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                              const SizedBox(height: 20),
-                              Text(
-                                'Cartera vacía',
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
-                                  color: theme.colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Añade tus tarjetas de fidelización para que se apliquen los descuentos automáticamente.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-
-                    return SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      sliver: SliverToBoxAdapter(
-                        child: _AnimatedWalletCards(
-                          discounts: userProvider.discounts,
-                          isSearching: _isSearching,
-                          searchQuery: _searchQuery,
-                          isLandscape: isLandscape,
-                          onDelete: (d) {
-                            final removed = d;
-                            userProvider.removeDiscount(d.id);
-                            ScaffoldMessenger.of(context).clearSnackBars();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Eliminado: ${d.title}',
-                                  style: TextStyle(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                backgroundColor:
-                                    theme.colorScheme.surfaceContainerHighest,
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                action: SnackBarAction(
-                                  label: 'Deshacer',
-                                  textColor: theme.colorScheme.primary,
-                                  onPressed: () =>
-                                      userProvider.addDiscount(removed),
-                                ),
-                              ),
-                            );
-                          },
-                          onToggle: (d, val) {
-                            d.isEnabled = val;
-                            userProvider.updateDiscount(d.id, d);
-                          },
-                          onTap: (d) => _openAddDiscount(d),
-                          listAnim: _listAnim,
+                if (_isSearching)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                      child: TextField(
+                        controller: _searchController,
+                        autofocus: true,
+                        onChanged: (value) {
+                          setState(() => _searchQuery = value);
+                        },
+                        decoration: const InputDecoration(
+                          hintText: 'Buscar tarjeta...',
+                          prefixIcon: Icon(Icons.search_rounded),
                         ),
                       ),
-                    );
-                  },
+                    ),
+                  ),
+                SliverToBoxAdapter(
+                  child: SectionHeader(
+                    title: 'Mis tarjetas',
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  ),
                 ),
-
-                // MINISTRY SECTION
+                if (userProvider.discounts.isEmpty)
+                  SliverToBoxAdapter(
+                    child: EmptyState(
+                      icon: Icons.account_balance_wallet_rounded,
+                      title: 'Cartera vacía',
+                      message:
+                          'Añade tus tarjetas de fidelización para que se apliquen los descuentos automáticamente.',
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    sliver: SliverToBoxAdapter(
+                      child: _AnimatedWalletCards(
+                        discounts: userProvider.discounts,
+                        isSearching: _isSearching,
+                        searchQuery: _searchQuery,
+                        isLandscape: isLandscape,
+                        onDelete: (d) {
+                          final removed = d;
+                          userProvider.removeDiscount(d.id);
+                          ScaffoldMessenger.of(context).clearSnackBars();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Eliminado: ${d.title}'),
+                              behavior: SnackBarBehavior.floating,
+                              action: SnackBarAction(
+                                label: 'Deshacer',
+                                onPressed: () =>
+                                    userProvider.addDiscount(removed),
+                              ),
+                            ),
+                          );
+                        },
+                        onToggle: (d, val) {
+                          d.isEnabled = val;
+                          userProvider.updateDiscount(d.id, d);
+                        },
+                        onTap: (d) => _openAddDiscount(d),
+                        listAnim: _listAnim,
+                      ),
+                    ),
+                  ),
                 if (provider.loadingState == LoadingState.loading &&
                     provider.plans.isEmpty)
                   const SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: 32.0),
+                      padding: EdgeInsets.symmetric(vertical: 32),
                       child: Center(child: CircularProgressIndicator()),
                     ),
                   )
-                else if (provider.plans.isNotEmpty) ...[
-                  SliverAnimatedOpacity(
-                    opacity: _isSearching ? 0.0 : 1.0,
-                    duration: const Duration(milliseconds: 300),
-                    sliver: SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 24),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: Text(
-                              'Planes Oficiales',
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurface,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                      ),
+                else if (provider.plans.isNotEmpty && !_isSearching) ...[
+                  SliverToBoxAdapter(
+                    child: SectionHeader(
+                      title: 'Planes Oficiales',
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
                     ),
                   ),
-                  SliverAnimatedOpacity(
-                    opacity: _isSearching ? 0.0 : 1.0,
-                    duration: const Duration(milliseconds: 300),
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     sliver: isLandscape
                         ? SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              child: LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final double maxWidth = constraints.maxWidth;
-                                  final int cols = maxWidth > 1200
-                                      ? 3
-                                      : (maxWidth > 600 ? 2 : 1);
-                                  final itemWidth =
-                                      (maxWidth - (cols - 1) * 16) / cols;
-                                  return Wrap(
-                                    spacing: 16,
-                                    runSpacing: 16,
-                                    children: provider.plans.map((plan) {
-                                      return SizedBox(
-                                        width: itemWidth,
-                                        child: _MinistryTicket(plan: plan),
-                                      );
-                                    }).toList(),
-                                  );
-                                },
-                              ),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final maxWidth = constraints.maxWidth;
+                                final cols = maxWidth > 1200
+                                    ? 3
+                                    : (maxWidth > 600 ? 2 : 1);
+                                final itemWidth =
+                                    (maxWidth - (cols - 1) * 16) / cols;
+                                return Wrap(
+                                  spacing: 16,
+                                  runSpacing: 16,
+                                  children: provider.plans
+                                      .map(
+                                        (plan) => SizedBox(
+                                          width: itemWidth,
+                                          child: _MinistryTicket(plan: plan),
+                                        ),
+                                      )
+                                      .toList(),
+                                );
+                              },
                             ),
                           )
-                        : SliverPadding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate((
-                                context,
-                                index,
-                              ) {
-                                return _MinistryTicket(
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) => Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _MinistryTicket(
                                   plan: provider.plans[index],
-                                );
-                              }, childCount: provider.plans.length),
+                                ),
+                              ),
+                              childCount: provider.plans.length,
                             ),
                           ),
                   ),
                 ],
-
-                const SliverToBoxAdapter(child: SizedBox(height: 140)),
+                const SliverToBoxAdapter(child: SizedBox(height: 120)),
               ],
             );
           },
@@ -877,7 +715,7 @@ class _WalletCardState extends State<_WalletCard> {
     final cardContent = Container(
       height: 200,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: AppDesign.rounded(AppDesign.cardRadius),
         gradient: LinearGradient(
           colors: _grad,
           begin: Alignment.topLeft,
@@ -894,7 +732,7 @@ class _WalletCardState extends State<_WalletCard> {
             : [],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: AppDesign.rounded(AppDesign.cardRadius),
         child: Stack(
           children: [
             // Parallax decorative circles + shimmer — all move with tilt
@@ -957,7 +795,7 @@ class _WalletCardState extends State<_WalletCard> {
             ),
             // Card content — fully static
             Padding(
-              padding: const EdgeInsets.all(24),
+              padding: AppDesign.cardPadding,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1080,7 +918,7 @@ class _WalletCardState extends State<_WalletCard> {
         padding: const EdgeInsets.only(right: 28),
         decoration: BoxDecoration(
           color: theme.colorScheme.error,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: AppDesign.rounded(AppDesign.cardRadius),
         ),
         child: const Icon(Icons.delete_rounded, color: Colors.white, size: 36),
       ),
@@ -1117,7 +955,7 @@ class _WalletCardState extends State<_WalletCard> {
                         color: widget.isGrayedOut
                             ? Colors.black.withValues(alpha: 0.6)
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: AppDesign.rounded(AppDesign.cardRadius),
                       ),
                     ),
                   ),
@@ -1150,141 +988,101 @@ class _MinistryTicketState extends State<_MinistryTicket> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final String amountText = widget.plan.discountAmount > 0
+    final colorScheme = theme.colorScheme;
+    final amountText = widget.plan.discountAmount > 0
         ? '${widget.plan.discountAmount}${widget.plan.discountType.contains('Porcentaje') ? '%' : 'cts'}'
         : 'Info';
 
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+    return AppCard(
+      onTap: () {
+        setState(() => _isExpanded = !_isExpanded);
+      },
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 4,
+            height: 48,
+            decoration: BoxDecoration(
+              color: colorScheme.primary,
+              borderRadius: AppDesign.rounded(2),
+            ),
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Left Accent Strip
-              Container(width: 6, color: AppColors.secondary),
-              Expanded(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () {
-                      setState(() {
-                        _isExpanded = !_isExpanded;
-                      });
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  widget.plan.operatorName,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14,
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.secondary.withValues(
-                                    alpha: 0.15,
-                                  ),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  amountText,
-                                  style: TextStyle(
-                                    color: AppColors.secondary,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  widget.plan.planName,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Icon(
-                                _isExpanded
-                                    ? Icons.keyboard_arrow_up_rounded
-                                    : Icons.keyboard_arrow_down_rounded,
-                                size: 20,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ],
-                          ),
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOutCubic,
-                            alignment: Alignment.topCenter,
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 8.0),
-                              child: Text(
-                                widget.plan.description,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: theme.colorScheme.outline,
-                                  height: 1.4,
-                                ),
-                                maxLines: _isExpanded ? null : 2,
-                                overflow: _isExpanded
-                                    ? null
-                                    : TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.plan.operatorName,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: colorScheme.onSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.secondaryContainer,
+                        borderRadius: AppDesign.rounded(AppDesign.chipRadius),
+                      ),
+                      child: Text(
+                        amountText,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: colorScheme.onSecondaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  widget.plan.planName,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                AnimatedSize(
+                  duration: AppDesign.mediumAnimation,
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      widget.plan.description,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                      maxLines: _isExpanded ? null : 2,
+                      overflow: _isExpanded ? null : TextOverflow.ellipsis,
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Icon(
+            _isExpanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ],
       ),
     );
   }

@@ -6,7 +6,6 @@
     android:background="@drawable/widget_background"
     android:padding="12dp">
 
-    <!-- Header Section -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -18,7 +17,7 @@
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:text="GASOFA"
-            android:textColor="#1A202C"
+            android:textColor="@color/widget_text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -30,7 +29,7 @@
             android:layout_marginStart="8dp"
             android:layout_alignBaseline="@id/widget_title"
             android:text="--"
-            android:textColor="#A0AEC0"
+            android:textColor="@color/widget_text_muted"
             android:textSize="10sp" />
 
         <TextView
@@ -40,7 +39,7 @@
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:text="Gasolina 95"
-            android:textColor="#718096"
+            android:textColor="@color/widget_text_secondary"
             android:textSize="11sp"
             android:textStyle="italic" />
 
@@ -52,9 +51,9 @@
             android:layout_centerVertical="true"
             android:layout_marginEnd="6dp"
             android:src="@android:drawable/ic_popup_sync"
-            android:tint="#A0AEC0"
+            android:tint="@color/widget_text_muted"
             android:background="@null" />
-            
+
         <ProgressBar
             android:id="@+id/widget_refresh_spinner"
             android:layout_width="18dp"
@@ -66,25 +65,22 @@
             android:visibility="gone" />
     </RelativeLayout>
 
-    <!-- Divider line -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#E2E8F0"
+        android:background="@color/widget_outline"
         android:layout_marginBottom="6dp" />
 
-    <!-- Empty State View -->
     <TextView
         android:id="@+id/widget_empty_state"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center"
         android:text="No hay favoritos seleccionados.\n¡Añade algunos en la app!"
-        android:textColor="#718096"
+        android:textColor="@color/widget_text_secondary"
         android:textSize="12sp"
         android:visibility="gone" />
 
-    <!-- Scrollable ListView of Favorites -->
     <ListView
         android:id="@+id/widget_list"
         android:layout_width="match_parent"
