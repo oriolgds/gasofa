@@ -938,7 +938,6 @@ class _StationCard extends StatelessWidget {
             const SizedBox(width: 8),
             AnimatedContainer(
               duration: AppDesign.shortAnimation,
-              constraints: const BoxConstraints(minWidth: 88),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: isDiscounted
