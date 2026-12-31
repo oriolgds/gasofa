@@ -274,38 +274,24 @@ class MoreMenuScreen extends StatelessWidget {
   Widget _buildDonationBanner(BuildContext context) {
     final theme = Theme.of(context);
     return AppCard(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const DonationScreen()),
-        );
-      },
-      child: Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: theme.colorScheme.secondaryContainer,
-            child: Icon(
-              Icons.volunteer_activism_rounded,
-              color: theme.colorScheme.onSecondaryContainer,
-            ),
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: theme.colorScheme.primaryContainer,
+          child: Icon(
+            Icons.volunteer_activism_rounded,
+            color: theme.colorScheme.onPrimaryContainer,
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'donations'.tr(),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text('donations_subtitle'.tr()),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right_rounded),
-        ],
+        ),
+        title: Text('donations'.tr()),
+        subtitle: Text('donations_subtitle'.tr()),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const DonationScreen()),
+          );
+        },
       ),
     );
   }
