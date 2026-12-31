@@ -82,7 +82,6 @@ Future<void> showFuelPickerSheet(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    showDragHandle: false,
     builder: (context) => _FuelPickerSheet(provider: provider),
   );
 }
@@ -126,21 +125,6 @@ class _FuelPickerSheet extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Handle
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 16),
-              width: 40,
-              height: 5,
-              decoration: BoxDecoration(
-                color: Theme.of(
-                  context,
-                ).colorScheme.outlineVariant.withAlpha(150),
-                borderRadius: AppDesign.rounded(2.5),
-              ),
-            ),
-          ),
-
           Flexible(
             child: SingleChildScrollView(
               padding: EdgeInsets.only(

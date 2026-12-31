@@ -37,18 +37,23 @@ enum AppBarShowcaseTarget { fuel, wallet }
 
 class AppBarShowcaseController extends ChangeNotifier {
   static const Duration expandedDuration = Duration(seconds: 8);
+  static const Duration clickedExpandedDuration = Duration(seconds: 2);
 
   AppBarShowcaseTarget? _expandedTarget;
   Timer? _collapseTimer;
 
   AppBarShowcaseTarget? get expandedTarget => _expandedTarget;
 
-  void expand(AppBarShowcaseTarget target, {bool autoCollapse = true}) {
+  void expand(
+    AppBarShowcaseTarget target, {
+    bool autoCollapse = true,
+    Duration? duration,
+  }) {
     _collapseTimer?.cancel();
     _expandedTarget = target;
     notifyListeners();
     if (autoCollapse) {
-      _collapseTimer = Timer(expandedDuration, collapse);
+      _collapseTimer = Timer(duration ?? expandedDuration, collapse);
     }
   }
 
@@ -313,7 +318,12 @@ class _MainShellState extends State<MainShell> {
         ? AppBarShowcaseTarget.wallet
         : AppBarShowcaseTarget.fuel;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _showcaseController.expand(target);
+      if (mounted) {
+        _showcaseController.expand(
+          target,
+          duration: AppBarShowcaseController.expandedDuration,
+        );
+      }
     });
   }
 
@@ -694,6 +704,11 @@ class _MainShellState extends State<MainShell> {
       3 => 'map'.tr(),
       _ => 'more_options'.tr(),
     };
+    final target = _showcaseController.expandedTarget;
+    final showScreenTitle = target == null;
+    final titleStyle =
+        Theme.of(context).appBarTheme.titleTextStyle ??
+        Theme.of(context).textTheme.titleLarge;
     final announcements = Consumer<AnnouncementsProvider>(
       builder: (context, provider, _) {
         return IconButton(
@@ -715,12 +730,27 @@ class _MainShellState extends State<MainShell> {
 
     return AppBar(
       titleSpacing: 16,
-      title: FuelAppBarButton(
-        key: _fuelSelectorNavKey,
-        screenTitle: title,
-        showcaseController: _showcaseController,
+      title: AnimatedOpacity(
+        duration: AppDesign.mediumAnimation,
+        opacity: showScreenTitle ? 1 : 0,
+        child: IgnorePointer(
+          ignoring: !showScreenTitle,
+          child: Text(
+            title,
+            overflow: TextOverflow.ellipsis,
+            style: titleStyle,
+          ),
+        ),
       ),
       actions: [
+        FuelAppBarButton(
+          key: _fuelSelectorNavKey,
+          screenTitle: title,
+          showcaseController: _showcaseController,
+          showTitle: false,
+          maxWidth: 180,
+        ),
+        const SizedBox(width: 12),
         WalletAppBarButton(controller: _showcaseController),
         const SizedBox(width: 12),
         announcements,
@@ -921,9 +951,9 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
     _scheduleCollapse();
   }
 
-  void _scheduleCollapse() {
+  void _scheduleCollapse([Duration? duration]) {
     _collapseTimer?.cancel();
-    _collapseTimer = Timer(_expandedDuration, () {
+    _collapseTimer = Timer(duration ?? _expandedDuration, () {
       if (!mounted || _isPickerOpen) return;
       setState(() => _isExpanded = false);
     });
@@ -946,11 +976,16 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
     } finally {
       if (mounted) {
         _isPickerOpen = false;
+        final collapseDuration =
+            AppBarShowcaseController.clickedExpandedDuration;
         if (showcase == null) {
           setState(() => _isExpanded = true);
-          _scheduleCollapse();
+          _scheduleCollapse(collapseDuration);
         } else {
-          showcase.expand(AppBarShowcaseTarget.fuel);
+          showcase.expand(
+            AppBarShowcaseTarget.fuel,
+            duration: collapseDuration,
+          );
         }
       }
     }
