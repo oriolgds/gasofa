@@ -1,6 +1,8 @@
 /// Station detail screen showing all fuel prices and mini map
 library;
 
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import '../widgets/blinking_cursor.dart';
@@ -8,6 +10,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
+import 'package:dio_cache_interceptor_file_store/dio_cache_interceptor_file_store.dart';
+import 'package:flutter_map_cache/flutter_map_cache.dart';
 import '../models/gas_station.dart';
 import '../models/country.dart';
 import '../models/fuel_type.dart';
@@ -51,6 +57,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   final GlobalKey _chartKey = GlobalKey(debugLabel: 'priceHistoryChart');
   bool _showTutorialOverlay = false;
   int _selectedLayerIndex = 0;
+  CacheStore? _cacheStore;
 
   String? _trendMessage;
   PriceTrendMetrics? _trendMetrics;
@@ -65,6 +72,15 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   void initState() {
     super.initState();
     _loadSavedMapLayer();
+    getTemporaryDirectory().then((dir) {
+      if (mounted) {
+        setState(() {
+          _cacheStore = FileCacheStore(
+            '${dir.path}${Platform.pathSeparator}MapTiles',
+          );
+        });
+      }
+    });
     _loadCopilotEnabled();
     _fetchCommunityPrices();
     if (widget.station.country == Country.spain ||
@@ -231,6 +247,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
 
   @override
   void dispose() {
+    _cacheStore?.close();
     _scrollController.dispose();
     super.dispose();
   }
@@ -304,7 +321,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                       flex: 5,
                       child: SingleChildScrollView(
                         controller: _scrollController,
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
                         child: _buildDetailContent(context, theme, provider),
                       ),
                     ),
@@ -332,7 +349,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                     ),
                   ),
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
                     sliver: SliverToBoxAdapter(
                       child: _buildDetailContent(context, theme, provider),
                     ),
@@ -399,15 +416,14 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             widget.station.country == Country.andorra) ...[
           _buildTrendCard(theme),
           const SizedBox(height: AppDesign.sectionSpacing),
-          if (_loadChart)
-            AppCard(
-              key: _chartKey,
-              padding: const EdgeInsets.all(16),
-              child: HistoricalPriceChartWidget(station: widget.station),
-            )
-          else
-            const SizedBox(height: 300),
-          const SizedBox(height: 20),
+          AppCard(
+            key: _chartKey,
+            padding: const EdgeInsets.all(16),
+            child: HistoricalPriceChartWidget(
+              station: widget.station,
+              autoFetch: _loadChart,
+            ),
+          ),
         ],
       ],
     );
@@ -685,6 +701,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               retinaMode: layer['retinaMode'] == 'false'
                   ? false
                   : RetinaMode.isHighDensity(context),
+              tileProvider: _cacheStore != null
+                  ? CachedTileProvider(store: _cacheStore!)
+                  : null,
               evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
             ),
             if (layer['overlayUrl'] != null)
@@ -692,6 +711,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                 urlTemplate: layer['overlayUrl']!,
                 userAgentPackageName: 'com.gasofa.app',
                 retinaMode: RetinaMode.isHighDensity(context),
+                tileProvider: _cacheStore != null
+                    ? CachedTileProvider(store: _cacheStore!)
+                    : null,
                 evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
               ),
             MarkerLayer(
@@ -734,6 +756,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                   builder: (context) => _FullScreenMapScreen(
                     station: widget.station,
                     layerIndex: _selectedLayerIndex,
+                    cacheStore: _cacheStore,
                   ),
                 ),
               );
@@ -1418,8 +1441,13 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
 class _FullScreenMapScreen extends StatelessWidget {
   final GasStation station;
   final int layerIndex;
+  final CacheStore? cacheStore;
 
-  const _FullScreenMapScreen({required this.station, required this.layerIndex});
+  const _FullScreenMapScreen({
+    required this.station,
+    required this.layerIndex,
+    this.cacheStore,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1456,6 +1484,9 @@ class _FullScreenMapScreen extends StatelessWidget {
             retinaMode: layer['retinaMode'] == 'false'
                 ? false
                 : RetinaMode.isHighDensity(context),
+            tileProvider: cacheStore != null
+                ? CachedTileProvider(store: cacheStore!)
+                : null,
             evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
           ),
           if (layer['overlayUrl'] != null)
@@ -1463,6 +1494,9 @@ class _FullScreenMapScreen extends StatelessWidget {
               urlTemplate: layer['overlayUrl']!,
               userAgentPackageName: 'com.gasofa.app',
               retinaMode: RetinaMode.isHighDensity(context),
+              tileProvider: cacheStore != null
+                  ? CachedTileProvider(store: cacheStore!)
+                  : null,
               evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
             ),
           MarkerLayer(

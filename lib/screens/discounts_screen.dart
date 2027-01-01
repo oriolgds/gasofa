@@ -28,6 +28,8 @@ class _DiscountsScreenState extends State<DiscountsScreen>
     with TickerProviderStateMixin {
   late AnimationController _listAnim;
   late AnimationController _plansAnim;
+  bool _cardsAnimStarted = false;
+  bool _cardsAnimFinished = false;
   bool _plansAnimStarted = false;
   bool _isSearching = false;
   String _searchQuery = '';
@@ -43,15 +45,32 @@ class _DiscountsScreenState extends State<DiscountsScreen>
     super.initState();
     _listAnim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 1600),
     );
     _plansAnim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 1000),
     );
+    _listAnim.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        _cardsAnimFinished = true;
+        _startPlansAnimationIfReady();
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<DiscountsProvider>().fetchDiscounts();
-      if (mounted) _listAnim.forward();
+    });
+  }
+
+  void _startPlansAnimationIfReady() {
+    if (!mounted || _plansAnimStarted || !_cardsAnimFinished) return;
+    if (context.read<DiscountsProvider>().plans.isEmpty) return;
+
+    _plansAnimStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 150), () {
+        if (mounted) _plansAnim.forward();
+      });
     });
   }
 
@@ -130,31 +149,112 @@ class _DiscountsScreenState extends State<DiscountsScreen>
     );
   }
 
-  /// Official plans entrance: each ticket fades in while sliding in from the
+  /// Official plans entrance: each ticket fades in while sliding up from the
   /// right, staggered by index. Driven by one shared controller so the
   /// animation never replays on rebuilds.
   Widget _buildAnimatedPlanTicket(DiscountPlan plan, int index) {
     return AnimatedBuilder(
       animation: _plansAnim,
       builder: (context, child) {
-        final delay = (index * 0.08).clamp(0.0, 0.5);
+        final delay = (index * 0.07).clamp(0.0, 0.42);
         final curved = CurvedAnimation(
           parent: _plansAnim,
           curve: Interval(
             delay,
-            (delay + 0.5).clamp(0.0, 1.0),
+            (delay + 0.58).clamp(0.0, 1.0),
             curve: Curves.easeOutCubic,
           ),
         );
+        final progress = curved.value.clamp(0.0, 1.0);
+        final remaining = 1 - progress;
+        if (progress == 1) return child!;
         return Opacity(
-          opacity: curved.value.clamp(0.0, 1.0),
+          opacity: progress,
           child: Transform.translate(
-            offset: Offset(48 * (1 - curved.value), 0),
-            child: child,
+            offset: Offset(64 * remaining, 16 * remaining),
+            child: Transform.scale(
+              scale: 0.98 + (0.02 * progress),
+              child: child,
+            ),
           ),
         );
       },
       child: _MinistryTicket(plan: plan),
+    );
+  }
+
+  Widget _buildAnimatedPlansHeader() {
+    return AnimatedBuilder(
+      animation: _plansAnim,
+      builder: (context, child) {
+        final curved = CurvedAnimation(
+          parent: _plansAnim,
+          curve: const Interval(
+            0.0,
+            0.35,
+            curve: Curves.easeOutCubic,
+          ),
+        );
+        final progress = curved.value.clamp(0.0, 1.0);
+        if (progress == 1) return child!;
+        final remaining = 1 - progress;
+        return Opacity(
+          opacity: progress,
+          child: Transform.translate(
+            offset: Offset(32 * remaining, 0),
+            child: child,
+          ),
+        );
+      },
+      child: const SectionHeader(
+        title: 'Planes Oficiales',
+        padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
+      ),
+    );
+  }
+
+  Widget _buildCardsHeader() {
+    if (!_isSearching) {
+      return const SectionHeader(
+        title: 'Mis tarjetas',
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
+      );
+    }
+
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: TextField(
+        controller: _searchController,
+        autofocus: true,
+        onChanged: (value) => setState(() => _searchQuery = value),
+        decoration: InputDecoration(
+          hintText: 'Buscar tarjeta...',
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: _searchQuery.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Limpiar búsqueda',
+                  onPressed: () {
+                    setState(() {
+                      _searchQuery = '';
+                      _searchController.clear();
+                    });
+                  },
+                  icon: const Icon(Icons.clear_rounded),
+                ),
+          filled: true,
+          fillColor: theme.colorScheme.surfaceContainerHigh,
+          border: OutlineInputBorder(
+            borderRadius: AppDesign.rounded(AppDesign.chipRadius),
+            borderSide: BorderSide.none,
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
+        ),
+      ),
     );
   }
 
@@ -211,41 +311,30 @@ class _DiscountsScreenState extends State<DiscountsScreen>
         ),
         body: Consumer2<DiscountsProvider, UserDiscountsProvider>(
           builder: (context, provider, userProvider, _) {
-            // Start the plans entrance once, when plans first become available
+            // Start the cards entrance once, when cards first become available
             // (they load asynchronously after the screen opens).
-            if (provider.plans.isNotEmpty && !_plansAnimStarted) {
-              _plansAnimStarted = true;
+            if (userProvider.discounts.isNotEmpty &&
+                !_cardsAnimStarted &&
+                !_cardsAnimFinished) {
+              _cardsAnimStarted = true;
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) _plansAnim.forward();
+                Future.delayed(const Duration(milliseconds: 150), () {
+                  if (mounted) _listAnim.forward();
+                });
               });
+            } else if (!userProvider.isLoading &&
+                userProvider.discounts.isEmpty &&
+                !_cardsAnimStarted) {
+              // An empty wallet has no card entrance to wait for.
+              _cardsAnimStarted = true;
+              _cardsAnimFinished = true;
             }
+            _startPlansAnimationIfReady();
             return CustomScrollView(
               clipBehavior: Clip.none,
               physics: const BouncingScrollPhysics(),
               slivers: [
-                if (_isSearching)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      child: TextField(
-                        controller: _searchController,
-                        autofocus: true,
-                        onChanged: (value) {
-                          setState(() => _searchQuery = value);
-                        },
-                        decoration: const InputDecoration(
-                          hintText: 'Buscar tarjeta...',
-                          prefixIcon: Icon(Icons.search_rounded),
-                        ),
-                      ),
-                    ),
-                  ),
-                SliverToBoxAdapter(
-                  child: SectionHeader(
-                    title: 'Mis tarjetas',
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                  ),
-                ),
+                SliverToBoxAdapter(child: _buildCardsHeader()),
                 if (userProvider.discounts.isEmpty &&
                     !_isCreatingCard &&
                     _expandedDiscount == null)
@@ -292,10 +381,7 @@ class _DiscountsScreenState extends State<DiscountsScreen>
                   )
                 else if (provider.plans.isNotEmpty && !_isSearching) ...[
                   SliverToBoxAdapter(
-                    child: SectionHeader(
-                      title: 'Planes Oficiales',
-                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-                    ),
+                    child: _buildAnimatedPlansHeader(),
                   ),
                   SliverPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -578,25 +664,52 @@ class _AnimatedWalletCards extends StatelessWidget {
                           child: AnimatedBuilder(
                             animation: listAnim,
                             builder: (context, child) {
-                              final delay = (i * 0.05).clamp(0.0, 0.25);
-                              final end = (delay + 0.5).clamp(0.0, 1.0);
-                              final curved = CurvedAnimation(
+                              final cardCount = discounts.length;
+                              final slide = CurvedAnimation(
                                 parent: listAnim,
-                                curve: Interval(
-                                  delay,
-                                  end,
+                                curve: const Interval(
+                                  0.0,
+                                  0.30,
                                   curve: Curves.easeOutCubic,
                                 ),
                               );
-                              return Transform.translate(
-                                offset: Offset(0, 24 * (1 - curved.value)),
-                                child: Transform.scale(
-                                  scale: 0.98 + (0.02 * curved.value),
-                                  child: Opacity(
-                                    opacity: curved.value.clamp(0.0, 1.0),
-                                    child: child,
-                                  ),
+                              final slideProgress =
+                                  slide.value.clamp(0.0, 1.0);
+                              final dropStagger = cardCount <= 1
+                                  ? 0.0
+                                  : 0.36 / (cardCount - 1);
+                              final dropIndex = cardCount - 1 - i;
+                              final dropDelay =
+                                  0.30 + (dropIndex * dropStagger);
+                              final drop = CurvedAnimation(
+                                parent: listAnim,
+                                curve: Interval(
+                                  dropDelay,
+                                  (dropDelay + 0.34).clamp(0.0, 1.0),
+                                  curve: Curves.bounceOut,
                                 ),
+                              );
+                              final dropProgress = i == 0
+                                  ? 1.0
+                                  : drop.value.clamp(0.0, 1.0);
+                              if (slideProgress == 1 && dropProgress == 1) {
+                                return child!;
+                              }
+
+                              // The deck slides left-to-right. The first card
+                              // stays at the top; the others drop fully opaque.
+                              final stackTop = i * 8.0;
+                              final dropRemaining = 1 - dropProgress;
+                              final slideOffset =
+                                  -(maxWidth + 80) * (1 - slideProgress);
+                              final offset = Offset(
+                                ((-left) * dropRemaining) + slideOffset,
+                                (stackTop - top) * dropRemaining,
+                              );
+
+                              return Transform.translate(
+                                offset: offset,
+                                child: child,
                               );
                             },
                             child: Padding(

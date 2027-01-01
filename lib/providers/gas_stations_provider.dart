@@ -159,6 +159,7 @@ class GasStationsProvider extends ChangeNotifier {
   }
 
   FuelType _selectedFuelType = FuelType.gasolina95;
+  bool _isFuelTypeLoaded = false;
   Country _selectedCountry = Country.spain;
   String? _selectedProvinceCode;
   SortMode _sortMode = SortMode.combined;
@@ -411,6 +412,7 @@ class GasStationsProvider extends ChangeNotifier {
   LoadingState get loadingState => _loadingState;
   String? get errorMessage => _errorMessage;
   FuelType get selectedFuelType => _selectedFuelType;
+  bool get isFuelTypeLoaded => _isFuelTypeLoaded;
   Country get selectedCountry => _selectedCountry;
   String? get selectedProvinceCode => _selectedProvinceCode;
   SortMode get sortMode => _sortMode;
@@ -1336,6 +1338,8 @@ class GasStationsProvider extends ChangeNotifier {
           debugPrint('Error parsing saved fuel type: $e');
         }
       }
+      _isFuelTypeLoaded = true;
+      notifyListeners();
 
       // Restore last known location to enable distance calcs immediately
       await _restoreUserLocation();

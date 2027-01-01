@@ -18,8 +18,13 @@ enum ChartInterval { week1, month1, month3, month9, year1, year2, year5 }
 
 class HistoricalPriceChartWidget extends StatefulWidget {
   final GasStation station;
+  final bool autoFetch;
 
-  const HistoricalPriceChartWidget({super.key, required this.station});
+  const HistoricalPriceChartWidget({
+    super.key,
+    required this.station,
+    this.autoFetch = true,
+  });
 
   @override
   State<HistoricalPriceChartWidget> createState() =>
@@ -188,7 +193,19 @@ class _HistoricalPriceChartWidgetState
     _selectedFuels = {
       Provider.of<GasStationsProvider>(context, listen: false).selectedFuelType,
     };
-    _fetchData();
+    if (widget.autoFetch) {
+      _fetchData();
+    } else {
+      _chartData = <HistoricalPriceEntry>[];
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant HistoricalPriceChartWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.autoFetch && widget.autoFetch && !_isLoading) {
+      _fetchData();
+    }
   }
 
   Future<void> _fetchData() async {

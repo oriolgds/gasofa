@@ -36,13 +36,11 @@ import '../services/route_service.dart';
 import '../services/preferences_service.dart';
 
 class MapScreenRedesigned extends StatefulWidget {
-  final ValueChanged<bool>? onStationSelected;
   final GlobalKey? mapControlsKey;
   final bool isActive;
 
   const MapScreenRedesigned({
     super.key,
-    this.onStationSelected,
     this.mapControlsKey,
     this.isActive = true,
   });
@@ -60,7 +58,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   double _currentZoom = 6.0;
   CacheStore? _cacheStore;
   RouteResult? _lastRouteResult;
-  bool _lastShouldHideBottomNav = false;
   bool _isMapReady = false;
   bool _hasBeenActive = false;
 
@@ -73,9 +70,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
   void dispose() {
     _debounce?.cancel();
     _cacheStore?.close();
-    if (_lastShouldHideBottomNav) {
-      widget.onStationSelected?.call(false);
-    }
     super.dispose();
   }
 
@@ -237,19 +231,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
             isRouteActive &&
             routeProvider.routeResult != null &&
             _selectedStation == null;
-        // Only the station sheet hides the bottom nav; route modals (input
-        // panel, summary card, copilot banner) must not resize the map.
-        final shouldHide = _selectedStation != null;
-
-        if (shouldHide != _lastShouldHideBottomNav) {
-          _lastShouldHideBottomNav = shouldHide;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              widget.onStationSelected?.call(shouldHide);
-            }
-          });
-        }
-
         if (isRouteActive &&
             routeProvider.routeResult != null &&
             routeProvider.routeResult != _lastRouteResult &&
@@ -336,7 +317,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                       _lastSelectedStation = _selectedStation;
                       _selectedStation = null;
                     });
-                    widget.onStationSelected?.call(false);
                   }
                 },
                 onPositionChanged: (position, hasGesture) {
@@ -640,7 +620,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                                     _lastSelectedStation = _selectedStation;
                                     _selectedStation = item.station;
                                   });
-                                  widget.onStationSelected?.call(true);
                                 }
                                 if (item.station.latitude.isFinite &&
                                     item.station.longitude.isFinite) {
@@ -1029,7 +1008,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                           _lastSelectedStation = _selectedStation;
                           _selectedStation = null;
                         });
-                        widget.onStationSelected?.call(false);
                       },
                     )
                   : const SizedBox.shrink(),
@@ -1341,6 +1319,9 @@ class _StationSheet extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 600),
           child: AppCard(
             color: colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppDesign.cardRadius),
+            ),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
             child: SafeArea(
               top: false,
@@ -1357,13 +1338,13 @@ class _StationSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       if (logoUrl != null) ...[
                         Container(
-                          width: 32,
-                          height: 32,
-                          padding: const EdgeInsets.all(4),
+                          width: 40,
+                          height: 40,
+                          padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
                             color: colorScheme.surfaceContainerHighest,
                             borderRadius: AppDesign.rounded(
@@ -1381,7 +1362,7 @@ class _StationSheet extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                       ],
                       Expanded(
                         child: Text(
@@ -1390,7 +1371,7 @@ class _StationSheet extends StatelessWidget {
                             color: colorScheme.onSurface,
                             fontWeight: FontWeight.w800,
                           ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -1434,7 +1415,7 @@ class _StationSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -1456,7 +1437,7 @@ class _StationSheet extends StatelessWidget {
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             if (isDiscounted)
                               Text(
@@ -1489,14 +1470,32 @@ class _StationSheet extends StatelessWidget {
                       ),
                       const SizedBox(width: 16),
                       Expanded(
-                        child: Text(
-                          station.address,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            height: 1.35,
-                          ),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              provider.selectedFuelType.getLocalizedName(
+                                station.country,
+                              ),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              station.address,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                height: 1.35,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
                       ),
                     ],

@@ -236,6 +236,7 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final VoidCallback? onTap;
   final Color? color;
+  final BorderRadius? borderRadius;
 
   const AppCard({
     super.key,
@@ -243,6 +244,7 @@ class AppCard extends StatelessWidget {
     this.padding,
     this.onTap,
     this.color,
+    this.borderRadius,
   });
 
   @override
@@ -251,13 +253,17 @@ class AppCard extends StatelessWidget {
       padding: padding ?? AppDesign.cardPadding,
       child: child,
     );
+    final radius = borderRadius ?? AppDesign.rounded(AppDesign.cardRadius);
     return Card(
       color: color,
       margin: EdgeInsets.zero,
+      shape: borderRadius == null
+          ? null
+          : RoundedRectangleBorder(borderRadius: radius),
       child: onTap == null
           ? content
           : InkWell(
-              borderRadius: AppDesign.rounded(AppDesign.cardRadius),
+              borderRadius: radius,
               onTap: onTap,
               child: content,
             ),

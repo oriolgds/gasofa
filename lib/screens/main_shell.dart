@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../config/design_tokens.dart';
+import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
 import '../providers/tutorial_provider.dart';
 import '../widgets/fuel_picker_sheet.dart';
@@ -148,7 +149,6 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _navIndex = 0;
-  bool _hideBottomNav = false;
   late final AppBarShowcaseController _showcaseController;
   bool _showcaseInitialized = false;
 
@@ -615,10 +615,6 @@ class _MainShellState extends State<MainShell> {
       builder: (context, tutorial, _) {
         final size = MediaQuery.sizeOf(context);
         final isLandscape = size.width > size.height;
-        // Route modals must not hide the bottom nav: removing
-        // bottomNavigationBar resizes the map body and moves the view.
-        final shouldHideBottomNav = _hideBottomNav;
-
         final pageView = PageView(
           physics: const NeverScrollableScrollPhysics(),
           controller: _pageController,
@@ -643,13 +639,6 @@ class _MainShellState extends State<MainShell> {
               child: MapScreenRedesigned(
                 isActive: _pageIndex == 2,
                 mapControlsKey: _mapControlsKey,
-                onStationSelected: (isSelected) {
-                  if (mounted && _hideBottomNav != isSelected && !isLandscape) {
-                    setState(() => _hideBottomNav = isSelected);
-                  } else if (mounted && isLandscape && _hideBottomNav) {
-                    setState(() => _hideBottomNav = false);
-                  }
-                },
               ),
             ),
             const _KeepAlivePage(child: MoreMenuScreen()),
@@ -667,7 +656,9 @@ class _MainShellState extends State<MainShell> {
                   ],
                 )
               : pageView,
-          bottomNavigationBar: !isLandscape && !shouldHideBottomNav
+          // Keep the bottom nav mounted in portrait so station sheets do not
+          // resize the map viewport.
+          bottomNavigationBar: !isLandscape
               ? _buildNavigationBar(context)
               : null,
         );
@@ -1001,12 +992,45 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
     }
   }
 
+  Widget _buildFuelIcon(
+    BuildContext context,
+    FuelType fuel,
+    double size,
+    bool showPlaceholder,
+  ) {
+    final theme = Theme.of(context);
+    return AnimatedSwitcher(
+      duration: _animationDuration,
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        return FadeTransition(opacity: animation, child: child);
+      },
+      child: showPlaceholder
+          ? Container(
+              key: const ValueKey<String>('fuel-placeholder'),
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                shape: BoxShape.circle,
+              ),
+            )
+          : FuelBadge(
+              key: ValueKey<String>('fuel-badge-${fuel.name}'),
+              fuel: fuel,
+              size: size,
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<GasStationsProvider>(
       builder: (context, provider, _) {
         final theme = Theme.of(context);
         final fuel = provider.selectedFuelType;
+        final showFuelPlaceholder = !provider.isFuelTypeLoaded;
         final label = fuel.getLocalizedName(provider.selectedCountry);
         final titleStyle =
             theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge;
@@ -1064,7 +1088,12 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
                             padding: const EdgeInsets.symmetric(horizontal: 14),
                             child: Row(
                               children: [
-                                FuelBadge(fuel: fuel, size: 26),
+                                _buildFuelIcon(
+                                  context,
+                                  fuel,
+                                  26,
+                                  showFuelPlaceholder,
+                                ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
@@ -1111,7 +1140,12 @@ class _FuelAppBarButtonState extends State<FuelAppBarButton> {
                             IconButton.filledTonal(
                               tooltip: label,
                               onPressed: () => _showPicker(context, provider),
-                              icon: FuelBadge(fuel: fuel, size: 24),
+                              icon: _buildFuelIcon(
+                                context,
+                                fuel,
+                                24,
+                                showFuelPlaceholder,
+                              ),
                               style: widget.showTitle
                                   ? null
                                   : IconButton.styleFrom(
