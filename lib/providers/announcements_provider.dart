@@ -19,11 +19,12 @@ class AnnouncementsProvider extends ChangeNotifier {
   }
 
   int get announcementsMaxDays {
-    final maxDays = _remoteConfig.getInt(
-      'announcementsMaxDays',
-      _defaultAnnouncementsMaxDays,
+    final maxDays = int.tryParse(
+      _remoteConfig.getString('announcementsMaxDays'),
     );
-    return maxDays >= 0 ? maxDays : _defaultAnnouncementsMaxDays;
+    return maxDays != null && maxDays >= 0
+        ? maxDays
+        : _defaultAnnouncementsMaxDays;
   }
 
   List<Announcement> get recentAnnouncements =>
