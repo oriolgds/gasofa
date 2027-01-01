@@ -49,7 +49,7 @@ class MoreMenuScreen extends StatelessWidget {
           _MoreMenuItem(
             title: 'announcements'.tr(),
             subtitle: 'announcements_subtitle'.tr(),
-            icon: Icons.card_giftcard_rounded,
+            icon: Icons.campaign_rounded,
             onTap: () {
               Navigator.push(
                 context,

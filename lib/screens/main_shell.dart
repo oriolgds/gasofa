@@ -696,7 +696,7 @@ class _MainShellState extends State<MainShell> {
           tooltip: 'announcements'.tr(),
           icon: Badge(
             isLabelVisible: provider.unseenAnnouncements.isNotEmpty,
-            child: const Icon(Icons.card_giftcard_rounded),
+            child: const Icon(Icons.campaign_rounded),
           ),
           onPressed: () {
             Navigator.of(context).push(

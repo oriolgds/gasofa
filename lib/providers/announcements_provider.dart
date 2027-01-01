@@ -80,6 +80,11 @@ class AnnouncementsProvider extends ChangeNotifier {
 
       // Order by date descending (newest first)
       _rawAnnouncements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+      // New users should not be overwhelmed by the existing announcements.
+      if (_prefsService.isFirstSession) {
+        await markAllAsSeen();
+      }
     } catch (e) {
       if (kDebugMode) {
         debugPrint("Error parsing announcements JSON: $e");
