@@ -2,7 +2,7 @@ name: gasofa
 description: "Compara precios de gasolina en tiempo real en España"
 publish_to: 'none'
 
-version: 3.5.11+272
+version: 3.6.10-beta+283
 
 environment:
   sdk: ^3.10.7
@@ -50,10 +50,11 @@ dependencies:
   home_widget: ^0.11.0
   device_info_plus: ^13.2.0
 
-  material_ui: any
-  cupertino_ui: any
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
   flutter_localizations:
     sdk: flutter
+  dynamic_color: ^2.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

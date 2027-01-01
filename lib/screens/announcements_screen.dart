@@ -1,14 +1,17 @@
-import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:shimmer/shimmer.dart';
-import '../providers/announcements_provider.dart';
-import '../models/announcement.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../config/design_tokens.dart';
+import '../models/announcement.dart';
+import '../providers/announcements_provider.dart';
+import '../widgets/app_ui.dart';
 
 class AnnouncementsScreen extends StatefulWidget {
   const AnnouncementsScreen({super.key});
@@ -30,14 +33,11 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('announcements'.tr()),
-        backgroundColor: theme.colorScheme.surface,
-        elevation: 0,
-        centerTitle: true,
-      ),
+    return AppScreen(
+      title: 'announcements'.tr(),
       body: RefreshIndicator(
+        color: theme.colorScheme.primary,
+        backgroundColor: theme.colorScheme.surface,
         onRefresh: () async {
           await context.read<AnnouncementsProvider>().refresh();
           if (context.mounted) {
@@ -64,13 +64,12 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
   Widget _buildShimmerLoading(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Shimmer.fromColors(
-      baseColor: isDark ? Colors.grey[850]! : Colors.grey[300]!,
-      highlightColor: isDark ? Colors.grey[800]! : Colors.grey[100]!,
+      baseColor: theme.colorScheme.surfaceContainerHigh,
+      highlightColor: theme.colorScheme.surfaceContainerLow,
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: AppDesign.screenPaddingInsets,
         itemCount: 3,
         physics: const NeverScrollableScrollPhysics(),
         itemBuilder: (context, index) {
@@ -78,8 +77,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             height: 260,
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              color: theme.colorScheme.surface,
+              borderRadius: AppDesign.rounded(AppDesign.cardRadius),
             ),
           );
         },
@@ -88,51 +87,15 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    final theme = Theme.of(context);
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest
-                          .withAlpha(120),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.notifications_none_rounded,
-                      size: 64,
-                      color: theme.colorScheme.primary.withAlpha(180),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'no_announcements'.tr(),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'announcements_subtitle'.tr(),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant.withAlpha(180),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          child: EmptyState(
+            icon: Icons.notifications_none_rounded,
+            title: 'no_announcements'.tr(),
+            message: 'announcements_subtitle'.tr(),
           ),
         ),
       ),
@@ -152,7 +115,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         if (columns == 1) {
           return ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            padding: AppDesign.screenPaddingInsets,
             itemCount: items.length,
             itemBuilder: (context, index) =>
                 _AnnouncementCard(announcement: items[index]),
@@ -170,7 +133,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
         return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(AppDesign.screenPadding / 2),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: List.generate(columns, (colIndex) {
@@ -221,88 +184,100 @@ class _AnnouncementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      elevation: 2,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (announcement.imageUrl != null)
-            CachedNetworkImage(
-              imageUrl: announcement.imageUrl!,
-              height: 180,
-              fit: BoxFit.cover,
-              errorListener: (_) {},
-              placeholder: (context, url) => Container(
-                height: 180,
-                color: theme.colorScheme.surfaceContainerHighest,
-                child: const Center(child: CircularProgressIndicator()),
-              ),
-              errorWidget: (context, url, error) => Container(
-                height: 180,
-                color: theme.colorScheme.surfaceContainerHighest,
-                child: const Icon(Icons.image_not_supported, size: 48),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (announcement.title != null) ...[
-                  Text(
-                    announcement.title!,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: ClipRRect(
+          borderRadius: AppDesign.rounded(AppDesign.cardRadius),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (announcement.imageUrl != null)
+                CachedNetworkImage(
+                  imageUrl: announcement.imageUrl!,
+                  height: 180,
+                  fit: BoxFit.cover,
+                  errorListener: (_) {},
+                  placeholder: (context, url) => Container(
+                    height: 180,
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    child: const Center(child: CircularProgressIndicator()),
+                  ),
+                  errorWidget: (context, url, error) => Container(
+                    height: 180,
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    child: Icon(
+                      Icons.image_not_supported,
+                      size: 48,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                ],
-                if (announcement.description != null) ...[
-                  MarkdownBody(
-                    data: announcement.description!,
-                    styleSheet: MarkdownStyleSheet(
-                      p: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    onTapLink: (text, href, title) {
-                      if (href != null) _launchUrl(context, href);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                ),
+              Padding(
+                padding: AppDesign.cardPadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      DateFormat.yMMMd(
-                        context.locale.languageCode,
-                      ).format(announcement.createdAt),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.6,
+                    if (announcement.title != null) ...[
+                      Text(
+                        announcement.title!,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (announcement.description != null) ...[
+                      MarkdownBody(
+                        data: announcement.description!,
+                        styleSheet: MarkdownStyleSheet(
+                          p: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          a: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        onTapLink: (text, href, title) {
+                          if (href != null) _launchUrl(context, href);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        Text(
+                          DateFormat.yMMMd(
+                            context.locale.languageCode,
+                          ).format(announcement.createdAt),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        if (announcement.link != null)
+                          TextButton(
+                            onPressed: () =>
+                                _launchUrl(context, announcement.link!),
+                            child: Text(
+                              announcement.link == 'gasofa://add_widget'
+                                  ? 'Añadir Widget'
+                                  : 'read_more'.tr(),
+                            ),
+                          ),
+                      ],
                     ),
-                    if (announcement.link != null)
-                      TextButton(
-                        onPressed: () =>
-                            _launchUrl(context, announcement.link!),
-                        child: Text(
-                          announcement.link == 'gasofa://add_widget'
-                              ? 'Añadir Widget'
-                              : 'read_more'.tr(),
-                        ),
-                      ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

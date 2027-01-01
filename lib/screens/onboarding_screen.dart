@@ -1,12 +1,14 @@
 /// Onboarding screen for first launch with location permission
 library;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import '../config/constants.dart';
+
+import '../config/design_tokens.dart';
 import '../services/location_service.dart';
-import 'package:easy_localization/easy_localization.dart';
 import '../services/preferences_service.dart';
+import '../widgets/app_ui.dart';
 
 class OnboardingScreen extends StatefulWidget {
   final VoidCallback onComplete;
@@ -65,8 +67,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    final theme = Theme.of(context);
+
+    return AppScreen(
+      backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
         child: Column(
           children: [
@@ -85,134 +89,127 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildWelcomePage() {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.all(40),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppColors.primaryLight, AppColors.accent],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+      padding: const EdgeInsets.all(32),
+      child: Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildHeroIcon(
+                icon: Icons.local_gas_station_rounded,
+                backgroundColor: theme.colorScheme.primaryContainer,
+                foregroundColor: theme.colorScheme.onPrimaryContainer,
               ),
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withAlpha(51),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+              const SizedBox(height: 40),
+              Text(
+                'welcome_to'.tr(),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurface,
+                  height: 1.2,
                 ),
-              ],
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.local_gas_station_rounded,
-                size: 60,
-                color: Colors.white,
               ),
-            ),
+              const SizedBox(height: 16),
+              Text(
+                'find_cheapest_gas_subtitle'.tr(),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 40),
-          Text(
-            'welcome_to'.tr(),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w700,
-              color: AppColors.text,
-              height: 1.2,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'find_cheapest_gas_subtitle'.tr(),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 16,
-              color: AppColors.textSecondary,
-              height: 1.5,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildLocationPage() {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.all(40),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              color: AppColors.secondary.withAlpha(51),
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: Center(
-              child: Icon(
-                Icons.location_on_rounded,
-                size: 60,
-                color: AppColors.secondary,
+      padding: const EdgeInsets.all(32),
+      child: Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildHeroIcon(
+                icon: Icons.location_on_rounded,
+                backgroundColor: theme.colorScheme.secondaryContainer,
+                foregroundColor: theme.colorScheme.onSecondaryContainer,
               ),
-            ),
+              const SizedBox(height: 40),
+              Text(
+                'your_location'.tr(),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'location_permission_desc'.tr(),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 40),
-          Text(
-            'your_location'.tr(),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              color: AppColors.text,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'location_permission_desc'.tr(),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 16,
-              color: AppColors.textSecondary,
-              height: 1.5,
-            ),
-          ),
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildHeroIcon({
+    required IconData icon,
+    required Color backgroundColor,
+    required Color foregroundColor,
+  }) {
+    return Container(
+      width: 120,
+      height: 120,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: AppDesign.rounded(AppDesign.cardRadius),
+      ),
+      child: Center(child: Icon(icon, size: 60, color: foregroundColor)),
     );
   }
 
   Widget _buildBottomSection() {
     const totalPages = 2;
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: AppDesign.screenPaddingInsets,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           // Page indicators
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(totalPages, (index) {
               return AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
+                duration: AppDesign.mediumAnimation,
                 margin: const EdgeInsets.symmetric(horizontal: 4),
                 width: _currentPage == index ? 24 : 8,
                 height: 8,
                 decoration: BoxDecoration(
                   color: _currentPage == index
-                      ? AppColors.primary
-                      : AppColors.textLight,
-                  borderRadius: BorderRadius.circular(4),
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outlineVariant,
+                  borderRadius: AppDesign.rounded(4),
                 ),
               );
             }),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: AppDesign.sectionSpacing),
 
           // Buttons
           if (_currentPage == 0)
@@ -226,17 +223,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   );
                 },
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                   ),
                 ),
                 child: Text(
                   'continue_btn'.tr(),
-                  style: const TextStyle(
-                    fontSize: 16,
+                  style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -250,26 +244,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   child: FilledButton(
                     onPressed: _isLoading ? null : _requestLocationAndContinue,
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: AppDesign.rounded(
+                          AppDesign.controlRadius,
+                        ),
                       ),
                     ),
                     child: _isLoading
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: theme.colorScheme.onPrimary,
                             ),
                           )
                         : Text(
                             'allow_location'.tr(),
-                            style: const TextStyle(
-                              fontSize: 16,
+                            style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -280,9 +273,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   onPressed: _skipAndContinue,
                   child: Text(
                     'not_now'.tr(),
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 14,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),

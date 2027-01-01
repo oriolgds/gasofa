@@ -7,6 +7,7 @@ import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
 import '../models/community_price_entity.dart';
 import '../services/community_price_service.dart';
+import '../config/design_tokens.dart';
 
 class ReportPriceDialog extends StatefulWidget {
   final GasStation station;
@@ -104,9 +105,12 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
         };
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(msgKey.tr()),
+            content: Text(
+              msgKey.tr(),
+              style: TextStyle(color: Theme.of(context).colorScheme.onError),
+            ),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: Colors.redAccent,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -117,9 +121,12 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('community_error_generic'.tr()),
+            content: Text(
+              'community_error_generic'.tr(),
+              style: TextStyle(color: Theme.of(context).colorScheme.onError),
+            ),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: Colors.redAccent,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -134,10 +141,12 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
       child: Container(
-        padding: const EdgeInsets.all(24),
+        padding: AppDesign.cardPadding,
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          color: theme.colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.vertical(
+            top: AppDesign.radius(AppDesign.cardRadius),
+          ),
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -209,7 +218,7 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
                   fillColor: theme.colorScheme.surfaceContainerHighest
                       .withAlpha(120),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                     borderSide: BorderSide.none,
                   ),
                   contentPadding: const EdgeInsets.symmetric(
@@ -257,7 +266,7 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
                   suffixText: widget.station.country.priceUnit,
                   errorText: _errorMessage,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                     borderSide: BorderSide.none,
                   ),
                   contentPadding: const EdgeInsets.symmetric(
@@ -273,7 +282,7 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primaryContainer.withAlpha(60),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                   border: Border.all(
                     color: theme.colorScheme.primary.withAlpha(60),
                   ),
@@ -308,12 +317,12 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
                 child: FilledButton.icon(
                   onPressed: _isSubmitting ? null : _submitReport,
                   icon: _isSubmitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: theme.colorScheme.onPrimary,
                           ),
                         )
                       : const Icon(Icons.send_rounded),
@@ -323,7 +332,7 @@ class _ReportPriceDialogState extends State<ReportPriceDialog> {
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                     ),
                   ),
                 ),

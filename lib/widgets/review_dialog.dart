@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../config/design_tokens.dart';
 
 class ReviewDialog extends StatefulWidget {
   final VoidCallback onPositiveResponse;
@@ -47,16 +48,21 @@ class _ReviewDialogState extends State<ReviewDialog> {
     final theme = Theme.of(context);
 
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      contentPadding: const EdgeInsets.all(24),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppDesign.rounded(AppDesign.cardRadius),
+      ),
+      contentPadding: AppDesign.cardPadding,
       title: Row(
         children: [
-          Icon(Icons.favorite, color: Colors.redAccent, size: 28),
+          Icon(Icons.favorite, color: theme.colorScheme.error, size: 28),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               'do_you_like_gasofa'.tr(),
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
         ],
@@ -67,21 +73,18 @@ class _ReviewDialogState extends State<ReviewDialog> {
         children: [
           Text(
             'review_dialog_description'.tr(),
-            style: TextStyle(
-              fontSize: 15,
+            style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 24),
           if (!_askedInitialQuestion) ...[
-            ElevatedButton(
+            FilledButton(
               onPressed: _handlePositiveResponse,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: theme.colorScheme.primary,
-                foregroundColor: theme.colorScheme.onPrimary,
+              style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                 ),
               ),
               child: Text(
@@ -98,16 +101,15 @@ class _ReviewDialogState extends State<ReviewDialog> {
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                 ),
                 side: BorderSide(color: theme.colorScheme.outlineVariant),
               ),
               child: Text(
                 'could_be_better'.tr(),
-                style: TextStyle(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurface,
                   fontWeight: FontWeight.w500,
-                  fontSize: 15,
                 ),
               ),
             ),

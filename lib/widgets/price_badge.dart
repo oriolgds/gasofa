@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import '../config/constants.dart';
+import '../config/design_tokens.dart';
 import '../providers/gas_stations_provider.dart';
 
 class PriceBadge extends StatelessWidget {
@@ -17,6 +18,7 @@ class PriceBadge extends StatelessWidget {
     this.priceUnit = '€/L',
   });
 
+  /// Semantic price colors are kept for callers that use the badge palette.
   Color get backgroundColor {
     switch (category) {
       case PriceCategory.excellent:
@@ -28,10 +30,11 @@ class PriceBadge extends StatelessWidget {
       case PriceCategory.high:
         return AppColors.priceHigh.withValues(alpha: 0.15);
       case PriceCategory.unknown:
-        return Colors.grey.withValues(alpha: 0.15);
+        return AppColors.surfaceVariant.withValues(alpha: 0.15);
     }
   }
 
+  /// Semantic price colors are kept for callers that use the badge palette.
   Color get textColor {
     switch (category) {
       case PriceCategory.excellent:
@@ -43,17 +46,35 @@ class PriceBadge extends StatelessWidget {
       case PriceCategory.high:
         return AppColors.priceHigh;
       case PriceCategory.unknown:
-        return Colors.grey;
+        return AppColors.textSecondary;
     }
+  }
+
+  Color _backgroundColor(ColorScheme colorScheme) {
+    if (category == PriceCategory.unknown) {
+      return colorScheme.surfaceContainerHighest;
+    }
+    return backgroundColor;
+  }
+
+  Color _textColor(ColorScheme colorScheme) {
+    if (category == PriceCategory.unknown) {
+      return colorScheme.onSurfaceVariant;
+    }
+    return textColor;
   }
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final background = _backgroundColor(colorScheme);
+    final foreground = _textColor(colorScheme);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(8),
+        color: background,
+        borderRadius: AppDesign.rounded(AppDesign.chipRadius),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -61,7 +82,7 @@ class PriceBadge extends StatelessWidget {
           Text(
             price != null ? price!.toStringAsFixed(3) : '-',
             style: TextStyle(
-              color: textColor,
+              color: foreground,
               fontWeight: FontWeight.bold,
               fontSize: 18,
             ),
@@ -69,7 +90,7 @@ class PriceBadge extends StatelessWidget {
           Text(
             priceUnit,
             style: TextStyle(
-              color: textColor.withValues(alpha: 0.8),
+              color: foreground.withValues(alpha: 0.8),
               fontSize: 11,
             ),
           ),

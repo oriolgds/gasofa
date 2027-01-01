@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import '../config/constants.dart';
+import '../config/design_tokens.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 class ProvinceDropdown extends StatelessWidget {
@@ -33,14 +34,14 @@ class ProvinceDropdown extends StatelessWidget {
         // Use location toggle
         InkWell(
           onTap: onUseLocationTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppDesign.rounded(AppDesign.controlRadius),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: useLocation
                   ? theme.colorScheme.primaryContainer
-                  : theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
+                  : theme.colorScheme.surfaceContainerLow,
+              borderRadius: AppDesign.rounded(AppDesign.controlRadius),
               border: Border.all(
                 color: useLocation
                     ? theme.colorScheme.primary
@@ -82,8 +83,8 @@ class ProvinceDropdown extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
+            color: theme.colorScheme.surfaceContainerLow,
+            borderRadius: AppDesign.rounded(AppDesign.controlRadius),
             border: Border.all(
               color: theme.colorScheme.outline.withValues(alpha: 0.5),
             ),

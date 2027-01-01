@@ -5,6 +5,7 @@ import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
+import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -85,15 +86,17 @@ class GasofaRemoteViewsFactory(private val context: Context) : RemoteViewsServic
             views.setTextViewText(R.id.item_station_price, price)
             views.setTextViewText(R.id.item_station_unit, priceUnit)
 
-            // Dynamic color code styling based on price category
             val priceColor = when (category) {
-                "excellent" -> 0xFF68D391.toInt() // Premium light green
-                "low" -> 0xFF9AE6B4.toInt() // Softer green
-                "medium" -> 0xFFF6AD55.toInt() // Warm orange
-                "high" -> 0xFFFC8181.toInt() // Soft red
-                else -> 0xFFE2E8F0.toInt() // Off-white fallback
+                "excellent" -> R.color.price_excellent
+                "low" -> R.color.price_low
+                "medium" -> R.color.price_medium
+                "high" -> R.color.price_high
+                else -> R.color.price_unknown
             }
-            views.setTextColor(R.id.item_station_price, priceColor)
+            views.setTextColor(
+                R.id.item_station_price,
+                ContextCompat.getColor(context, priceColor)
+            )
 
         } catch (e: Exception) {
             e.printStackTrace()

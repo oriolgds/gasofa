@@ -19,23 +19,43 @@ import '../services/brand_service.dart';
 import '../services/database_service.dart';
 import '../widgets/bouncing_widget.dart';
 import '../config/constants.dart';
+import '../config/design_tokens.dart';
+import '../widgets/app_ui.dart';
 import '../services/analytics_service.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-class AddDiscountScreen extends StatefulWidget {
+/// Discount editor form: identity, amount, eligible stations and actions.
+///
+/// Shown inline below a wallet card in the discounts screen. [draft] is the
+/// current editable card and [onChanged] emits a fresh snapshot whenever a
+/// field changes, allowing the caller to update its preview in real time.
+/// When [existing] is null a new card is created on save; otherwise the given
+/// card is updated. [onDone] is called after saving, while [onDelete] lets the
+/// caller handle deletion and its undo feedback.
+class DiscountEditForm extends StatefulWidget {
   final UserDiscount? existing;
+  final UserDiscount draft;
+  final ValueChanged<UserDiscount> onChanged;
+  final ValueChanged<UserDiscount> onDelete;
+  final VoidCallback onDone;
 
-  const AddDiscountScreen({super.key, this.existing});
+  const DiscountEditForm({
+    super.key,
+    this.existing,
+    required this.draft,
+    required this.onChanged,
+    required this.onDelete,
+    required this.onDone,
+  });
 
   @override
-  State<AddDiscountScreen> createState() => _AddDiscountScreenState();
+  State<DiscountEditForm> createState() => _DiscountEditFormState();
 }
 
-class _AddDiscountScreenState extends State<AddDiscountScreen> {
+class _DiscountEditFormState extends State<DiscountEditForm> {
   final _titleController = TextEditingController();
   final _amountController = TextEditingController(); // Centavos
   final _amountPercentController = TextEditingController(); // Porcentaje
-  final _scrollController = ScrollController();
 
   final List<DiscountRule> _rules = [];
   final List<TextEditingController> _ruleControllers = [];
@@ -56,72 +76,64 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
   void initState() {
     super.initState();
 
-    if (_isEditing) {
-      final e = widget.existing!;
-      _colorIndex = e.colorIndex;
-      _availableColorIndices = List.generate(
-        AppColors.walletGradients.length,
-        (index) => index,
-      );
-      if (_colorIndex != null &&
-          _colorIndex! >= 0 &&
-          _colorIndex! < AppColors.walletGradients.length) {
-        _availableColorIndices.remove(_colorIndex);
-      } else {
-        _colorIndex = Random().nextInt(AppColors.walletGradients.length);
-        _availableColorIndices.remove(_colorIndex);
-      }
-
-      _titleController.text = e.title;
-
-      double c = 0.0;
-      double p = 0.0;
-
-      if (e.isPercentage) {
-        p = e.amount;
-      } else {
-        c = e.amount;
-      }
-
-      for (var r in e.rules) {
-        if (r.target == '_percent') {
-          p += double.tryParse(r.value ?? '') ?? 0.0;
-        } else if (r.target == '_cents') {
-          c += double.tryParse(r.value ?? '') ?? 0.0;
-        }
-      }
-
-      if (c > 0) _amountController.text = c.toString();
-      if (p > 0) _amountPercentController.text = p.toString();
-
-      _selectedStationIds = List.from(e.stationIds);
-      _pickSpecificStations = e.stationIds.isNotEmpty;
-
-      final visibleRules = e.rules
-          .where((r) => r.target != null && !r.target!.startsWith('_'))
-          .toList();
-      for (var r in visibleRules) {
-        _addRule(
-          DiscountRule(
-            target: r.target,
-            value: r.value,
-            logicalOperator: r.logicalOperator,
-          ),
-        );
-      }
-
-      if (_rules.isNotEmpty) {
-        _logicalOperator = _rules.first.logicalOperator ?? 'AND';
-      }
-    } else {
-      _availableColorIndices = List.generate(
-        AppColors.walletGradients.length,
-        (index) => index,
-      );
+    final e = widget.draft;
+    _availableColorIndices = List.generate(
+      AppColors.walletGradients.length,
+      (index) => index,
+    );
+    _colorIndex = e.colorIndex;
+    if (_colorIndex == null ||
+        _colorIndex! < 0 ||
+        _colorIndex! >= AppColors.walletGradients.length) {
       _colorIndex = Random().nextInt(AppColors.walletGradients.length);
-      _availableColorIndices.remove(_colorIndex);
-      // widget.existing is null, we randomly picked one
     }
+    _availableColorIndices.remove(_colorIndex);
+
+    _titleController.text = e.title;
+
+    double c = 0.0;
+    double p = 0.0;
+
+    if (e.isPercentage) {
+      p = e.amount;
+    } else {
+      c = e.amount;
+    }
+
+    for (var r in e.rules) {
+      if (r.target == '_percent') {
+        p += double.tryParse(r.value ?? '') ?? 0.0;
+      } else if (r.target == '_cents') {
+        c += double.tryParse(r.value ?? '') ?? 0.0;
+      }
+    }
+
+    if (c > 0) _amountController.text = c.toString();
+    if (p > 0) _amountPercentController.text = p.toString();
+
+    _selectedStationIds = List.from(e.stationIds);
+    _pickSpecificStations = e.stationIds.isNotEmpty;
+
+    final visibleRules = e.rules
+        .where((r) => r.target != null && !r.target!.startsWith('_'))
+        .toList();
+    for (var r in visibleRules) {
+      _addRule(
+        DiscountRule(
+          target: r.target,
+          value: r.value,
+          logicalOperator: r.logicalOperator,
+        ),
+      );
+    }
+
+    if (_rules.isNotEmpty) {
+      _logicalOperator = _rules.first.logicalOperator ?? 'AND';
+    }
+
+    _titleController.addListener(_notifyChanged);
+    _amountController.addListener(_notifyChanged);
+    _amountPercentController.addListener(_notifyChanged);
 
     _loadBrands();
     getTemporaryDirectory().then((dir) {
@@ -151,16 +163,26 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
   }
 
   void _addRule(DiscountRule rule) {
+    final controller = TextEditingController(text: rule.value);
+    controller.addListener(_notifyChanged);
     _rules.add(rule);
-    _ruleControllers.add(TextEditingController(text: rule.value));
+    _ruleControllers.add(controller);
   }
 
   void _removeRule(int index) {
     setState(() {
       _rules.removeAt(index);
+      _ruleControllers[index].removeListener(_notifyChanged);
       _ruleControllers[index].dispose();
       _ruleControllers.removeAt(index);
     });
+    _notifyChanged();
+  }
+
+  void _notifyChanged() {
+    if (mounted) {
+      widget.onChanged(_buildDiscount());
+    }
   }
 
   void _changeColor() {
@@ -183,45 +205,42 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
         _availableColorIndices.removeAt(randomPos);
       }
     });
+    _notifyChanged();
   }
 
   @override
   void dispose() {
+    _titleController.removeListener(_notifyChanged);
+    _amountController.removeListener(_notifyChanged);
+    _amountPercentController.removeListener(_notifyChanged);
     _titleController.dispose();
     _amountController.dispose();
     _amountPercentController.dispose();
     for (var c in _ruleControllers) {
+      c.removeListener(_notifyChanged);
       c.dispose();
     }
-    _scrollController.dispose();
     _cacheStore?.close();
     super.dispose();
   }
 
-  void _save() {
-    final title = _titleController.text.trim();
+  UserDiscount _buildDiscount() {
     final cents =
         double.tryParse(_amountController.text.replaceAll(',', '.')) ?? 0.0;
     final percent =
         double.tryParse(_amountPercentController.text.replaceAll(',', '.')) ??
         0.0;
 
-    if (title.isEmpty) {
-      _showError('Por favor, indica un nombre para la tarjeta.');
-      return;
-    }
-    if (cents <= 0 && percent <= 0) {
-      _showError('Indica un importe (céntimos o porcentaje).');
-      return;
-    }
-
-    for (int i = 0; i < _rules.length; i++) {
-      _rules[i].value = _ruleControllers[i].text.trim();
-    }
-
-    final savedRules = List<DiscountRule>.from(_rules);
+    final rules = <DiscountRule>[
+      for (int i = 0; i < _rules.length; i++)
+        DiscountRule(
+          target: _rules[i].target,
+          value: _ruleControllers[i].text.trim(),
+          logicalOperator: _rules[i].logicalOperator ?? _logicalOperator,
+        ),
+    ];
     if (percent > 0 && cents > 0) {
-      savedRules.add(
+      rules.add(
         DiscountRule(
           target: '_percent',
           value: percent.toString(),
@@ -230,25 +249,40 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
       );
     }
 
-    final discount = UserDiscount(
-      title: title,
+    return UserDiscount(
+      id: widget.draft.id,
+      title: _titleController.text.trim(),
       amount: cents > 0 ? cents : percent,
       isPercentage: cents <= 0 && percent > 0,
-      rules: savedRules,
-      stationIds: _pickSpecificStations ? _selectedStationIds : [],
+      rules: rules,
+      stationIds: _pickSpecificStations
+          ? List<String>.from(_selectedStationIds)
+          : <String>[],
+      brandId: widget.draft.brandId,
+      isEnabled: widget.draft.isEnabled,
       colorIndex: _colorIndex,
     );
+  }
+
+  void _save() {
+    final discount = _buildDiscount();
+    if (discount.title.isEmpty) {
+      _showError('Por favor, indica un nombre para la tarjeta.');
+      return;
+    }
+    if (discount.amount <= 0) {
+      _showError('Indica un importe (céntimos o porcentaje).');
+      return;
+    }
 
     final provider = context.read<UserDiscountsProvider>();
     if (_isEditing) {
-      discount.id = widget.existing!.id;
-      discount.isEnabled = widget.existing!.isEnabled;
       provider.updateDiscount(widget.existing!.id, discount);
     } else {
       provider.addDiscount(discount);
     }
     AnalyticsService.logCardConfigured(isEditing: _isEditing);
-    Navigator.pop(context);
+    widget.onDone();
   }
 
   void _showError(String msg) {
@@ -257,7 +291,9 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
         content: Text(msg),
         behavior: SnackBarBehavior.floating,
         backgroundColor: Theme.of(context).colorScheme.error,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+        ),
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       ),
     );
@@ -266,237 +302,175 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final walletGradient = AppColors.walletGradients[_colorIndex ?? 0];
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: Icon(
-            Icons.close_rounded,
-            color: theme.colorScheme.onSurface,
-            size: 28,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildCardPreview(walletGradient),
+          const SizedBox(height: AppDesign.sectionSpacing),
+          SectionHeader(
+            title: 'Identidad',
+            subtitle: 'Nombre y aspecto de la tarjeta',
+            padding: EdgeInsets.zero,
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: CustomScrollView(
-        controller: _scrollController,
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 10),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _isEditing
-                              ? 'Configurar\nTarjeta'
-                              : 'Añadir\nTarjeta',
-                          style: TextStyle(
-                            fontSize: 42,
-                            height: 1.1,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -1.5,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      BouncingWidget(
-                        onTap: _changeColor,
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors:
-                                  AppColors.walletGradients[_colorIndex ?? 0],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
-
-                  // NAME INPUT
-                  _buildFloatingInput(
-                    controller: _titleController,
-                    hint: 'Nombre de la promoción o tarjeta',
-                    theme: theme,
-                  ),
-                  const SizedBox(height: 32),
-
-                  // AMOUNTS
-                  Text(
-                    'IMPORTE',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 2.0,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildGiantNumberInput(
-                          controller: _amountController,
-                          hint: '0',
-                          suffix: ' cts',
-                          theme: theme,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Container(
-                        width: 2,
-                        height: 40,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.1,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _buildGiantNumberInput(
-                          controller: _amountPercentController,
-                          hint: '0',
-                          suffix: ' %',
-                          theme: theme,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 48),
-
-                  // SCOPE
-                  Text(
-                    'GASOLINERAS ELEGIBLES',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 2.0,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.05,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _SegmentButton(
-                            title: 'Criterios',
-                            isSelected: !_pickSpecificStations,
-                            onTap: () =>
-                                setState(() => _pickSpecificStations = false),
-                          ),
-                        ),
-                        Expanded(
-                          child: _SegmentButton(
-                            title: 'Específicas',
-                            isSelected: _pickSpecificStations,
-                            onTap: () =>
-                                setState(() => _pickSpecificStations = true),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  AnimatedCrossFade(
-                    duration: const Duration(milliseconds: 300),
-                    crossFadeState: _pickSpecificStations
-                        ? CrossFadeState.showSecond
-                        : CrossFadeState.showFirst,
-                    firstChild: _buildCriteriaArea(theme),
-                    secondChild: _buildMapArea(theme),
-                  ),
-
-                  const SizedBox(height: 48),
-
-                  // SAVE BUTTON
-                  BouncingWidget(
-                    onTap: _save,
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.onSurface,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Center(
-                        child: Text(
-                          _isEditing ? 'Guardar Cambios' : 'Generar Tarjeta',
-                          style: TextStyle(
-                            color: theme.colorScheme.surface,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  if (_isEditing) ...[
-                    const SizedBox(height: 16),
-                    BouncingWidget(
-                      onTap: () {
-                        context.read<UserDiscountsProvider>().removeDiscount(
-                          widget.existing!.id,
-                        );
-                        Navigator.pop(context);
-                      },
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 20),
-                        decoration: BoxDecoration(
-                          color: Colors.transparent,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: theme.colorScheme.error.withValues(
-                              alpha: 0.5,
-                            ),
-                            width: 2,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Eliminar Tarjeta',
-                            style: TextStyle(
-                              color: theme.colorScheme.error,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-
-                  const SizedBox(height: 60),
-                ],
+          const SizedBox(height: 12),
+          AppCard(
+            child: _buildFloatingInput(
+              controller: _titleController,
+              hint: 'Nombre de la promoción o tarjeta',
+              theme: theme,
+            ),
+          ),
+          const SizedBox(height: AppDesign.sectionSpacing),
+          SectionHeader(
+            title: 'Importe',
+            subtitle: 'Añade céntimos, porcentaje o ambos',
+            padding: EdgeInsets.zero,
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            child: Column(
+              children: [
+                _buildGiantNumberInput(
+                  controller: _amountController,
+                  hint: '0',
+                  suffix: 'cts',
+                  label: 'Céntimos por litro',
+                  theme: theme,
+                ),
+                const Divider(height: 24),
+                _buildGiantNumberInput(
+                  controller: _amountPercentController,
+                  hint: '0',
+                  suffix: '%',
+                  label: 'Porcentaje',
+                  theme: theme,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppDesign.sectionSpacing),
+          SectionHeader(
+            title: 'Gasolineras elegibles',
+            subtitle: 'Elige criterios o gasolineras específicas',
+            padding: EdgeInsets.zero,
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment<bool>(
+                  value: false,
+                  label: Text('Criterios'),
+                  icon: Icon(Icons.rule_rounded),
+                ),
+                ButtonSegment<bool>(
+                  value: true,
+                  label: Text('Específicas'),
+                  icon: Icon(Icons.location_on_outlined),
+                ),
+              ],
+              selected: {_pickSpecificStations},
+              onSelectionChanged: (selection) {
+                if (selection.isNotEmpty) {
+                  setState(() => _pickSpecificStations = selection.first);
+                  _notifyChanged();
+                }
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+          AnimatedCrossFade(
+            duration: AppDesign.mediumAnimation,
+            crossFadeState: _pickSpecificStations
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            firstChild: _buildCriteriaArea(theme),
+            secondChild: _buildMapArea(theme),
+          ),
+          const SizedBox(height: AppDesign.sectionSpacing),
+          FilledButton.icon(
+            onPressed: _save,
+            icon: Icon(
+              _isEditing ? Icons.save_rounded : Icons.add_rounded,
+            ),
+            label: Text(
+              _isEditing ? 'Guardar Cambios' : 'Generar Tarjeta',
+            ),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+          ),
+          if (_isEditing) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => widget.onDelete(widget.existing!),
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: const Text('Eliminar Tarjeta'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                foregroundColor: theme.colorScheme.error,
+                side: BorderSide(color: theme.colorScheme.error),
               ),
             ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCardPreview(List<Color> gradient) {
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Row(
+        children: [
+          BouncingWidget(
+            onTap: _changeColor,
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: gradient,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+              ),
+              child: const Icon(Icons.style_rounded, color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Vista previa',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Toca el color para personalizarla',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton.filledTonal(
+            tooltip: 'Cambiar color',
+            onPressed: _changeColor,
+            icon: const Icon(Icons.palette_outlined),
           ),
         ],
       ),
@@ -512,32 +486,13 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
   }) {
     return TextField(
       controller: controller,
-      style: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
+      style: theme.textTheme.titleMedium?.copyWith(
         color: theme.colorScheme.onSurface,
+        fontWeight: FontWeight.w600,
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-        ),
-        border: UnderlineInputBorder(
-          borderSide: BorderSide(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
-            width: 2,
-          ),
-        ),
-        enabledBorder: UnderlineInputBorder(
-          borderSide: BorderSide(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
-            width: 2,
-          ),
-        ),
-        focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: theme.colorScheme.onSurface, width: 3),
-        ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        prefixIcon: const Icon(Icons.local_offer_outlined),
       ),
     );
   }
@@ -546,311 +501,264 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
     required TextEditingController controller,
     required String hint,
     required String suffix,
+    required String label,
     required ThemeData theme,
   }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Expanded(
-          child: TextField(
-            controller: controller,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*')),
-            ],
-            style: TextStyle(
-              fontSize: 48,
-              fontWeight: FontWeight.w900,
-              color: theme.colorScheme.onSurface,
-              letterSpacing: -2.0,
-            ),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: TextStyle(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
-              ),
-              border: InputBorder.none,
-              isDense: true,
-              contentPadding: EdgeInsets.zero,
-            ),
-          ),
-        ),
-        Text(
-          suffix,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-          ),
-        ),
+    return TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*')),
       ],
+      style: theme.textTheme.headlineSmall?.copyWith(
+        color: theme.colorScheme.onSurface,
+        fontWeight: FontWeight.w700,
+      ),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        suffixText: suffix,
+        prefixIcon: Icon(
+          suffix == '%' ? Icons.percent_rounded : Icons.numbers_rounded,
+          color: theme.colorScheme.primary,
+        ),
+      ),
     );
   }
 
   Widget _buildCriteriaArea(ThemeData theme) {
+    final colorScheme = theme.colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_rules.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Row(
-              children: [
-                DropdownButton<String>(
-                  value: _logicalOperator,
-                  underline: const SizedBox(),
-                  icon: Icon(
-                    Icons.unfold_more_rounded,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                  onChanged: (val) {
-                    if (val != null) {
-                      setState(() {
-                        _logicalOperator = val;
-                        for (var r in _rules) {
-                          r.logicalOperator = val;
-                        }
-                      });
+        if (_rules.isNotEmpty) ...[
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: DropdownButtonFormField<String>(
+              initialValue: _logicalOperator,
+              decoration: const InputDecoration(labelText: 'Combinar reglas'),
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: colorScheme.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() {
+                    _logicalOperator = val;
+                    for (final rule in _rules) {
+                      rule.logicalOperator = val;
                     }
-                  },
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'AND',
-                      child: Text('TODAS ESTAS REGLAS (AND)'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'OR',
-                      child: Text('CUALQUIER REGLA (OR)'),
-                    ),
-                  ],
+                  });
+                  _notifyChanged();
+                }
+              },
+              items: const [
+                DropdownMenuItem(
+                  value: 'AND',
+                  child: Text('TODAS ESTAS REGLAS (AND)'),
+                ),
+                DropdownMenuItem(
+                  value: 'OR',
+                  child: Text('CUALQUIER REGLA (OR)'),
                 ),
               ],
             ),
           ),
-        ..._rules.asMap().entries.map((e) {
-          final i = e.key;
-          final rule = e.value;
-          final cont = _ruleControllers[i];
+          const SizedBox(height: 12),
+        ],
+        ..._rules.asMap().entries.map((entry) {
+          final index = entry.key;
+          final rule = entry.value;
+          final controller = _ruleControllers[index];
 
-          return Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.1),
-                width: 2,
-              ),
-            ),
-            child: Row(
-              children: [
-                DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: rule.target,
-                    icon: const SizedBox.shrink(),
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
-                    onChanged: (val) {
-                      if (val != null) setState(() => rule.target = val);
-                    },
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'brand',
-                        child: Text('MARCA   ='),
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: AppCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: rule.target,
+                          decoration: const InputDecoration(
+                            labelText: 'Criterio',
+                          ),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() => rule.target = val);
+                              _notifyChanged();
+                            }
+                          },
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'brand',
+                              child: Text('Marca'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'name',
+                              child: Text('Nombre'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'location',
+                              child: Text('Lugar'),
+                            ),
+                          ],
+                        ),
                       ),
-                      DropdownMenuItem(value: 'name', child: Text('NOMBRE  =')),
-                      DropdownMenuItem(
-                        value: 'location',
-                        child: Text('LUGAR   ='),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: 'Eliminar regla',
+                        onPressed: () => _removeRule(index),
+                        icon: const Icon(Icons.close_rounded),
+                        style: IconButton.styleFrom(
+                          foregroundColor: colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: rule.target == 'brand'
-                      ? Autocomplete<String>(
-                          initialValue: TextEditingValue(text: cont.text),
-                          optionsBuilder: (TextEditingValue textEditingValue) {
-                            if (textEditingValue.text.isEmpty) {
-                              return _brands.map((b) => _capitalize(b.brandId));
-                            }
-                            return _brands
-                                .map((b) => _capitalize(b.brandId))
-                                .where(
-                                  (brand) => brand.toLowerCase().contains(
-                                    textEditingValue.text.toLowerCase(),
-                                  ),
-                                );
-                          },
-                          onSelected: (String selection) {
-                            FocusScope.of(context).unfocus();
-                            setState(() {
-                              cont.text = selection;
-                              rule.value = selection;
-                              if (_titleController.text.isEmpty) {
-                                _titleController.text = selection;
-                              }
-                            });
-                          },
-                          optionsViewBuilder: (context, onSelected, options) {
-                            return Align(
-                              alignment: Alignment.topLeft,
-                              child: Material(
-                                elevation: 4.0,
-                                borderRadius: BorderRadius.circular(12),
-                                color: theme.colorScheme.surface,
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxHeight: 200,
-                                    maxWidth: 250,
-                                  ),
-                                  child: ListView.builder(
-                                    padding: EdgeInsets.zero,
-                                    shrinkWrap: true,
-                                    itemCount: options.length,
-                                    itemBuilder: (BuildContext context, int index) {
-                                      final String option = options.elementAt(
-                                        index,
-                                      );
-                                      final logoUrl = BrandService().getLogoUrl(
-                                        option,
-                                      );
-                                      return InkWell(
-                                        onTap: () {
-                                          onSelected(option);
-                                        },
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(12.0),
-                                          child: Row(
-                                            children: [
-                                              Container(
-                                                width: 32,
-                                                height: 32,
-                                                decoration: const BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: Colors.white,
-                                                ),
-                                                clipBehavior: Clip.antiAlias,
-                                                child: logoUrl != null
-                                                    ? CachedNetworkImage(
-                                                        imageUrl: logoUrl,
-                                                        fit: BoxFit.contain,
-                                                        errorListener: (_) {},
-                                                        errorWidget:
-                                                            (_, _, _) => Icon(
-                                                              Icons
-                                                                  .local_gas_station_rounded,
-                                                              size: 18,
-                                                              color: theme
-                                                                  .colorScheme
-                                                                  .onSurface,
-                                                            ),
-                                                      )
-                                                    : Icon(
-                                                        Icons
-                                                            .local_gas_station_rounded,
-                                                        size: 18,
-                                                        color: theme
-                                                            .colorScheme
-                                                            .onSurface,
-                                                      ),
+                  const SizedBox(height: 8),
+                  if (rule.target == 'brand')
+                    Autocomplete<String>(
+                      initialValue: TextEditingValue(text: controller.text),
+                      optionsBuilder: (textEditingValue) {
+                        if (textEditingValue.text.isEmpty) {
+                          return _brands.map((b) => _capitalize(b.brandId));
+                        }
+                        return _brands
+                            .map((b) => _capitalize(b.brandId))
+                            .where(
+                              (brand) => brand.toLowerCase().contains(
+                                textEditingValue.text.toLowerCase(),
+                              ),
+                            );
+                      },
+                      onSelected: (selection) {
+                        FocusScope.of(context).unfocus();
+                        setState(() {
+                          controller.text = selection;
+                          rule.value = selection;
+                          if (_titleController.text.isEmpty) {
+                            _titleController.text = selection;
+                          }
+                        });
+                      },
+                      optionsViewBuilder: (context, onSelected, options) {
+                        return Align(
+                          alignment: Alignment.topLeft,
+                          child: Material(
+                            elevation: 2,
+                            borderRadius: AppDesign.rounded(
+                              AppDesign.controlRadius,
+                            ),
+                            color: colorScheme.surfaceContainerHigh,
+                            clipBehavior: Clip.antiAlias,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxHeight: 200,
+                                maxWidth: 280,
+                              ),
+                              child: ListView.builder(
+                                padding: EdgeInsets.zero,
+                                shrinkWrap: true,
+                                itemCount: options.length,
+                                itemBuilder: (context, index) {
+                                  final option = options.elementAt(index);
+                                  final logoUrl = BrandService().getLogoUrl(
+                                    option,
+                                  );
+                                  return ListTile(
+                                    onTap: () => onSelected(option),
+                                    leading: Container(
+                                      width: 36,
+                                      height: 36,
+                                      decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Colors.white,
+                                      ),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: logoUrl != null
+                                          ? CachedNetworkImage(
+                                              imageUrl: logoUrl,
+                                              fit: BoxFit.contain,
+                                              errorListener: (_) {},
+                                              errorWidget: (_, _, _) => Icon(
+                                                Icons.local_gas_station_rounded,
+                                                size: 18,
+                                                color: colorScheme.onSurface,
                                               ),
-                                              const SizedBox(width: 12),
-                                              Text(
-                                                option,
-                                                style: TextStyle(
-                                                  color: theme
-                                                      .colorScheme
-                                                      .onSurface,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ],
+                                            )
+                                          : Icon(
+                                              Icons.local_gas_station_rounded,
+                                              size: 18,
+                                              color: colorScheme.onSurface,
+                                            ),
+                                    ),
+                                    title: Text(
+                                      option,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            color: colorScheme.onSurface,
+                                            fontWeight: FontWeight.w600,
                                           ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                      fieldViewBuilder:
+                          (
+                            context,
+                            textEditingController,
+                            focusNode,
+                            onFieldSubmitted,
+                          ) {
+                            return TextField(
+                              controller: textEditingController,
+                              focusNode: focusNode,
+                              onChanged: (value) => controller.text = value,
+                              onSubmitted: (_) => onFieldSubmitted(),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              decoration: const InputDecoration(
+                                hintText: 'Elige una marca o escribe...',
+                                prefixIcon: Icon(Icons.search_rounded),
                               ),
                             );
                           },
-                          fieldViewBuilder:
-                              (
-                                context,
-                                textEditingController,
-                                focusNode,
-                                onFieldSubmitted,
-                              ) {
-                                return TextField(
-                                  controller: textEditingController,
-                                  focusNode: focusNode,
-                                  onChanged: (value) {
-                                    cont.text = value;
-                                  },
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                  decoration: InputDecoration(
-                                    hintText: 'Elige una marca o escribe...',
-                                    hintStyle: TextStyle(
-                                      color: theme.colorScheme.onSurface
-                                          .withValues(alpha: 0.3),
-                                    ),
-                                    border: InputBorder.none,
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                  ),
-                                );
-                              },
-                        )
-                      : TextField(
-                          controller: cont,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Valor',
-                            hintStyle: TextStyle(
-                              color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.3,
-                              ),
-                            ),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                        ),
-                ),
-                IconButton(
-                  icon: Icon(
-                    Icons.close_rounded,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                  ),
-                  onPressed: () => _removeRule(i),
-                ),
-              ],
+                    )
+                  else
+                    TextField(
+                      controller: controller,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      decoration: const InputDecoration(
+                        hintText: 'Valor',
+                        prefixIcon: Icon(Icons.edit_outlined),
+                      ),
+                    ),
+                ],
+              ),
             ),
           );
         }),
-        const SizedBox(height: 12),
-        BouncingWidget(
-          onTap: () {
+        const SizedBox(height: 4),
+        OutlinedButton.icon(
+          onPressed: () {
             setState(() {
               _addRule(
                 DiscountRule(
@@ -860,33 +768,10 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
                 ),
               );
             });
+            _notifyChanged();
           },
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.3),
-                style: BorderStyle.none,
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.add_circle_rounded, color: AppColors.primary),
-                const SizedBox(width: 8),
-                Text(
-                  'AÑADIR REGLA',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.0,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Añadir regla'),
         ),
       ],
     );
@@ -896,47 +781,10 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
     return _StationMapPicker(
       selectedIds: _selectedStationIds,
       cacheStore: _cacheStore,
-      onChanged: (ids) => setState(() => _selectedStationIds = ids),
-    );
-  }
-}
-
-class _SegmentButton extends StatelessWidget {
-  final String title;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _SegmentButton({
-    required this.title,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return BouncingWidget(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected ? theme.colorScheme.onSurface : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Center(
-          child: Text(
-            title.toUpperCase(),
-            style: TextStyle(
-              color: isSelected
-                  ? theme.colorScheme.surface
-                  : theme.colorScheme.onSurface.withValues(alpha: 0.5),
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
-              letterSpacing: 1.0,
-            ),
-          ),
-        ),
-      ),
+      onChanged: (ids) {
+        setState(() => _selectedStationIds = ids);
+        _notifyChanged();
+      },
     );
   }
 }
@@ -1030,116 +878,119 @@ class _StationMapPickerState extends State<_StationMapPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: SizedBox(
-            height: 380,
-            child: FlutterMap(
-              mapController: _mapController,
-              options: MapOptions(
-                initialCenter: LatLng(cLat, cLng),
-                initialZoom: initialZoom,
-                maxZoom: 18.0,
-                interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                ),
-                onMapReady: () {
-                  if (mounted) {
-                    setState(() {
-                      _currentBounds = _mapController.camera.visibleBounds;
-                      _currentZoom = _mapController.camera.zoom;
-                    });
-                  }
-                },
-                onPositionChanged: (position, hasGesture) {
-                  if (_debounce?.isActive ?? false) _debounce!.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 200), () {
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: ClipRRect(
+            borderRadius: AppDesign.rounded(AppDesign.cardRadius),
+            child: SizedBox(
+              height: 380,
+              child: FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: LatLng(cLat, cLng),
+                  initialZoom: initialZoom,
+                  maxZoom: 18.0,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                  ),
+                  onMapReady: () {
                     if (mounted) {
                       setState(() {
-                        _currentBounds = position.visibleBounds;
-                        _currentZoom = position.zoom;
+                        _currentBounds = _mapController.camera.visibleBounds;
+                        _currentZoom = _mapController.camera.zoom;
                       });
                     }
-                  });
-                },
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: () {
-                    final cartoKey = dotenv.env['CARTO'] ?? '';
-                    final keyParam = cartoKey.isNotEmpty
-                        ? '?key=$cartoKey'
-                        : '';
-                    return 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png$keyParam';
-                  }(),
-                  userAgentPackageName: 'com.gasofa.app',
-                  retinaMode: RetinaMode.isHighDensity(context),
-                  tileProvider: widget.cacheStore != null
-                      ? CachedTileProvider(store: widget.cacheStore!)
-                      : null,
+                  },
+                  onPositionChanged: (position, hasGesture) {
+                    if (_debounce?.isActive ?? false) _debounce!.cancel();
+                    _debounce = Timer(const Duration(milliseconds: 200), () {
+                      if (mounted) {
+                        setState(() {
+                          _currentBounds = position.visibleBounds;
+                          _currentZoom = position.zoom;
+                        });
+                      }
+                    });
+                  },
                 ),
-                MarkerLayer(
-                  markers: stations
-                      .where(
-                        (station) =>
-                            station.latitude.isFinite &&
-                            station.longitude.isFinite,
-                      )
-                      .map((station) {
-                        final isSelected = _ids.contains(station.id);
-                        final logoUrl = BrandService().getLogoUrl(
-                          station.name,
-                          countryCode: station.country.code,
-                        );
-                        return Marker(
-                          point: LatLng(station.latitude, station.longitude),
-                          width: 44,
-                          height: 44,
-                          child: GestureDetector(
-                            onTap: () => _toggle(station.id),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              padding: EdgeInsets.all(isSelected ? 3 : 5),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? theme.colorScheme.onSurface
-                                    : Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: theme.colorScheme.onSurface,
-                                  width: 2,
-                                ),
-                              ),
-                              child: Container(
-                                decoration: const BoxDecoration(
+                children: [
+                  TileLayer(
+                    urlTemplate: () {
+                      final cartoKey = dotenv.env['CARTO'] ?? '';
+                      final keyParam = cartoKey.isNotEmpty
+                          ? '?key=$cartoKey'
+                          : '';
+                      return 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png$keyParam';
+                    }(),
+                    userAgentPackageName: 'com.gasofa.app',
+                    retinaMode: RetinaMode.isHighDensity(context),
+                    tileProvider: widget.cacheStore != null
+                        ? CachedTileProvider(store: widget.cacheStore!)
+                        : null,
+                  ),
+                  MarkerLayer(
+                    markers: stations
+                        .where(
+                          (station) =>
+                              station.latitude.isFinite &&
+                              station.longitude.isFinite,
+                        )
+                        .map((station) {
+                          final isSelected = _ids.contains(station.id);
+                          final logoUrl = BrandService().getLogoUrl(
+                            station.name,
+                            countryCode: station.country.code,
+                          );
+                          return Marker(
+                            point: LatLng(station.latitude, station.longitude),
+                            width: 44,
+                            height: 44,
+                            child: GestureDetector(
+                              onTap: () => _toggle(station.id),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: EdgeInsets.all(isSelected ? 3 : 5),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.surface,
                                   shape: BoxShape.circle,
-                                  color: Colors.white,
+                                  border: Border.all(
+                                    color: theme.colorScheme.onSurface,
+                                    width: 2,
+                                  ),
                                 ),
-                                clipBehavior: Clip.antiAlias,
-                                child: logoUrl != null
-                                    ? CachedNetworkImage(
-                                        imageUrl: logoUrl,
-                                        fit: BoxFit.contain,
-                                        errorListener: (_) {},
-                                        errorWidget: (_, _, _) => Icon(
+                                child: Container(
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white,
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: logoUrl != null
+                                      ? CachedNetworkImage(
+                                          imageUrl: logoUrl,
+                                          fit: BoxFit.contain,
+                                          errorListener: (_) {},
+                                          errorWidget: (_, _, _) => Icon(
+                                            Icons.local_gas_station_rounded,
+                                            size: 18,
+                                            color: theme.colorScheme.onSurface,
+                                          ),
+                                        )
+                                      : Icon(
                                           Icons.local_gas_station_rounded,
                                           size: 18,
                                           color: theme.colorScheme.onSurface,
                                         ),
-                                      )
-                                    : Icon(
-                                        Icons.local_gas_station_rounded,
-                                        size: 18,
-                                        color: theme.colorScheme.onSurface,
-                                      ),
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      })
-                      .toList(),
-                ),
-              ],
+                          );
+                        })
+                        .toList(),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1148,34 +999,30 @@ class _StationMapPickerState extends State<_StationMapPicker> {
           ...selectedStations.map(
             (s) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-                    width: 2,
-                  ),
+              child: AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
                 ),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
                         s.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.onSurface,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    BouncingWidget(
-                      onTap: () => _toggle(s.id),
-                      child: Icon(
-                        Icons.close_rounded,
-                        color: theme.colorScheme.onSurface,
+                    IconButton(
+                      tooltip: 'Quitar gasolinera',
+                      onPressed: () => _toggle(s.id),
+                      icon: const Icon(Icons.close_rounded),
+                      style: IconButton.styleFrom(
+                        foregroundColor: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],

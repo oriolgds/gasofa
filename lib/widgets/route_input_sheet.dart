@@ -1,24 +1,19 @@
-/// Route input panel — styled like Google Maps route entry.
-///
-/// Provides:
-/// - Origin / destination search fields (Photon autocomplete)
-/// - "My location" shortcut for origin
-/// - Swap button
-/// - Adjustable radius slider
-/// - Calculate / Cancel actions
+/// Route planning UI: origin/destination search, route radius, and route summary.
 library;
 
 import 'dart:async';
-import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:easy_localization/easy_localization.dart';
+
+import '../config/design_tokens.dart';
 import '../providers/gas_stations_provider.dart';
 import '../providers/route_provider.dart';
 import '../services/place_suggestions_service.dart';
+import '../services/route_service.dart';
+import 'app_ui.dart';
 
-// ─── Public entry point ───────────────────────────────────────────────────────
-
-/// Overlays the route input panel on the map stack.
 class RouteInputOverlay extends StatelessWidget {
   const RouteInputOverlay({super.key});
 
@@ -26,21 +21,19 @@ class RouteInputOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<RouteProvider>(
       builder: (context, routeProvider, _) {
-        final isVisible = routeProvider.isInputting || routeProvider.isLoading;
         return _RouteInputPanel(
           routeProvider: routeProvider,
-          isVisible: isVisible,
+          isVisible: routeProvider.isInputting || routeProvider.isLoading,
         );
       },
     );
   }
 }
 
-// ─── Panel ────────────────────────────────────────────────────────────────────
-
 class _RouteInputPanel extends StatefulWidget {
   final RouteProvider routeProvider;
   final bool isVisible;
+
   const _RouteInputPanel({
     required this.routeProvider,
     required this.isVisible,
@@ -55,7 +48,6 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
   final _destController = TextEditingController();
   final _originFocus = FocusNode();
   final _destFocus = FocusNode();
-
   final PlaceSuggestionsService _suggestions = PlaceSuggestionsService();
 
   List<PlaceSuggestion> _originSuggestions = [];
@@ -69,11 +61,12 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
   @override
   void initState() {
     super.initState();
-    // Pre-fill from existing provider state
-    final rp = widget.routeProvider;
-    if (rp.origin != null) _originController.text = rp.origin!.displayName;
-    if (rp.destination != null) {
-      _destController.text = rp.destination!.displayName;
+    final route = widget.routeProvider;
+    if (route.origin != null) {
+      _originController.text = route.origin!.displayName;
+    }
+    if (route.destination != null) {
+      _destController.text = route.destination!.displayName;
     }
   }
 
@@ -127,9 +120,9 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
     });
   }
 
-  void _selectOrigin(PlaceSuggestion s) {
-    _originController.text = s.displayName;
-    widget.routeProvider.setOrigin(s);
+  void _selectOrigin(PlaceSuggestion suggestion) {
+    _originController.text = suggestion.displayName;
+    widget.routeProvider.setOrigin(suggestion);
     setState(() {
       _showOriginSuggestions = false;
       _originSuggestions = [];
@@ -137,9 +130,9 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
     FocusScope.of(context).unfocus();
   }
 
-  void _selectDest(PlaceSuggestion s) {
-    _destController.text = s.displayName;
-    widget.routeProvider.setDestination(s);
+  void _selectDestination(PlaceSuggestion suggestion) {
+    _destController.text = suggestion.displayName;
+    widget.routeProvider.setDestination(suggestion);
     setState(() {
       _showDestSuggestions = false;
       _destSuggestions = [];
@@ -148,29 +141,24 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
   }
 
   void _useMyLocation() {
-    final pos = context.read<GasStationsProvider>().userPosition;
-    if (pos == null) {
+    final position = context.read<GasStationsProvider>().userPosition;
+    if (position == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Ubicación no disponible. Activa el GPS.'),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text('route_location_unavailable'.tr())),
       );
       return;
     }
-    widget.routeProvider.setOriginFromPosition(pos);
-    _originController.text = 'Mi ubicación';
-    setState(() {
-      _showOriginSuggestions = false;
-    });
+    widget.routeProvider.setOriginFromPosition(position);
+    _originController.text = 'your_location'.tr();
+    setState(() => _showOriginSuggestions = false);
     FocusScope.of(context).unfocus();
   }
 
   void _swap() {
     widget.routeProvider.swapOriginDestination();
-    final tmp = _originController.text;
+    final previousOrigin = _originController.text;
     _originController.text = _destController.text;
-    _destController.text = tmp;
+    _destController.text = previousOrigin;
     setState(() {
       _showOriginSuggestions = false;
       _showDestSuggestions = false;
@@ -182,330 +170,41 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
       widget.routeProvider.destination != null;
 
   void _calculate() {
+    if (!_canCalculate) return;
     FocusScope.of(context).unfocus();
-    final gsProvider = context.read<GasStationsProvider>();
+    final stations = context.read<GasStationsProvider>();
     widget.routeProvider.calculateRoute(
-      allStations: gsProvider.allFilteredStations,
-      fuelType: gsProvider.selectedFuelType,
+      allStations: stations.allFilteredStations,
+      fuelType: stations.selectedFuelType,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final isLandscape =
-        MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-    final top = isLandscape
-        ? MediaQuery.paddingOf(context).top + 8
-        : MediaQuery.paddingOf(context).top + 80;
-    final rp = widget.routeProvider;
-
     return AnimatedPositioned(
-      duration: const Duration(milliseconds: 600),
+      duration: AppDesign.mediumAnimation,
       curve: Curves.easeOutCubic,
-      top: widget.isVisible ? top : -800,
-      left: 12,
-      right: 12,
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 400),
-        opacity: widget.isVisible ? 1.0 : 0.0,
-        child: ExcludeFocus(
-          excluding: !widget.isVisible,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface.withAlpha(
-                    isDark ? 220 : 230,
+      left: 0,
+      right: 0,
+      bottom: widget.isVisible ? 0 : -800,
+      child: ExcludeFocus(
+        excluding: !widget.isVisible,
+        child: IgnorePointer(
+          ignoring: !widget.isVisible,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Material(
+                    elevation: 4,
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderRadius: AppDesign.rounded(AppDesign.cardRadius),
+                    clipBehavior: Clip.antiAlias,
+                    child: _buildContent(context),
                   ),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withAlpha(80),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(isDark ? 60 : 25),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // ── Header ──────────────────────────────────────────────────
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 8, 0),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.route_rounded,
-                            color: theme.colorScheme.primary,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Planificar ruta',
-                            style: TextStyle(
-                              color: theme.colorScheme.onSurface,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16,
-                            ),
-                          ),
-                          const Spacer(),
-                          IconButton(
-                            icon: Icon(
-                              Icons.close_rounded,
-                              color: theme.colorScheme.onSurfaceVariant,
-                              size: 20,
-                            ),
-                            onPressed: () {
-                              FocusScope.of(context).unfocus();
-                              rp.cancelInput();
-                            },
-                            padding: const EdgeInsets.all(6),
-                            constraints: const BoxConstraints(),
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // ── Origin / Destination fields ──────────────────────────────
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          // Connector dots + swap
-                          Column(
-                            children: [
-                              _Dot(
-                                color: const Color(0xFF2E7D32),
-                                icon: Icons.trip_origin,
-                              ),
-                              Container(
-                                width: 2,
-                                height: 20,
-                                color: theme.colorScheme.outlineVariant,
-                              ),
-                              GestureDetector(
-                                onTap: _swap,
-                                child: Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    color: theme
-                                        .colorScheme
-                                        .surfaceContainerHighest,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.swap_vert_rounded,
-                                    size: 14,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                width: 2,
-                                height: 20,
-                                color: theme.colorScheme.outlineVariant,
-                              ),
-                              _Dot(
-                                color: theme.colorScheme.error,
-                                icon: Icons.place_rounded,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(width: 10),
-                          // Text fields
-                          Expanded(
-                            child: Column(
-                              children: [
-                                // Origin
-                                _SearchField(
-                                  controller: _originController,
-                                  focusNode: _originFocus,
-                                  hint: 'Origen',
-                                  isLoading: _originLoading,
-                                  onChanged: (v) => _search(v, true),
-                                  suffix: IconButton(
-                                    icon: Icon(
-                                      Icons.my_location_rounded,
-                                      size: 18,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                    onPressed: _useMyLocation,
-                                    tooltip: 'Mi ubicación',
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                // Destination
-                                _SearchField(
-                                  controller: _destController,
-                                  focusNode: _destFocus,
-                                  hint: 'Destino',
-                                  isLoading: _destLoading,
-                                  onChanged: (v) => _search(v, false),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // ── Origin suggestions ──────────────────────────────────────
-                    if (_showOriginSuggestions && _originSuggestions.isNotEmpty)
-                      _SuggestionList(
-                        suggestions: _originSuggestions,
-                        onSelect: _selectOrigin,
-                      ),
-
-                    // ── Dest suggestions ────────────────────────────────────────
-                    if (_showDestSuggestions && _destSuggestions.isNotEmpty)
-                      _SuggestionList(
-                        suggestions: _destSuggestions,
-                        onSelect: _selectDest,
-                      ),
-
-                    const SizedBox(height: 12),
-
-                    // ── Radius slider ────────────────────────────────────────────
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Radio de búsqueda',
-                                style: TextStyle(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.primaryContainer,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  '${rp.radiusKm.toStringAsFixed(0)} km',
-                                  style: TextStyle(
-                                    color: theme.colorScheme.onPrimaryContainer,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          SliderTheme(
-                            data: SliderTheme.of(context).copyWith(
-                              trackHeight: 3,
-                              thumbShape: const RoundSliderThumbShape(
-                                enabledThumbRadius: 7,
-                              ),
-                              overlayShape: const RoundSliderOverlayShape(
-                                overlayRadius: 14,
-                              ),
-                            ),
-                            child: Slider(
-                              value: rp.radiusKm,
-                              min: 1,
-                              max: 20,
-                              divisions: 19,
-                              onChanged: (v) => rp.setRadiusKm(v),
-                              activeColor: theme.colorScheme.primary,
-                              inactiveColor: theme.colorScheme.primary
-                                  .withAlpha(40),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    // ── Actions ──────────────────────────────────────────────────
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-                      child: rp.isLoading
-                          ? Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Text(
-                                  'Calculando ruta…',
-                                  style: TextStyle(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : SizedBox(
-                              width: double.infinity,
-                              child: FilledButton.icon(
-                                onPressed: _canCalculate ? _calculate : null,
-                                icon: const Icon(
-                                  Icons.directions_rounded,
-                                  size: 18,
-                                ),
-                                label: const Text(
-                                  'Calcular ruta',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 14,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                              ),
-                            ),
-                    ),
-
-                    // Error message
-                    if (rp.errorMessage != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: Text(
-                          rp.errorMessage!,
-                          style: TextStyle(
-                            color: theme.colorScheme.error,
-                            fontSize: 12,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                  ],
                 ),
               ),
             ),
@@ -514,33 +213,392 @@ class _RouteInputPanelState extends State<_RouteInputPanel> {
       ),
     );
   }
-}
 
-// ─── Helper widgets ───────────────────────────────────────────────────────────
+  Widget _buildContent(BuildContext context) {
+    final route = widget.routeProvider;
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 12, 8),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: theme.colorScheme.primaryContainer,
+                child: Icon(
+                  Icons.route_rounded,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'route_planner_title'.tr(),
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      route.isLoading
+                          ? 'route_calculating'.tr()
+                          : 'route_planner_subtitle'.tr(),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'close'.tr(),
+                onPressed: () {
+                  FocusScope.of(context).unfocus();
+                  route.cancelInput();
+                },
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+        ),
+        if (route.isLoading) const LinearProgressIndicator(minHeight: 2),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: _buildRouteFields(context),
+        ),
+        if (!route.isLoading && _showOriginSuggestions)
+          _RouteSuggestionList(
+            suggestions: _originSuggestions,
+            onSelect: _selectOrigin,
+          ),
+        if (!route.isLoading && _showDestSuggestions)
+          _RouteSuggestionList(
+            suggestions: _destSuggestions,
+            onSelect: _selectDestination,
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: _buildRadius(context),
+        ),
+        if (route.errorMessage != null) ...[
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.errorContainer,
+                borderRadius: AppDesign.rounded(AppDesign.controlRadius),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.error_outline_rounded,
+                    color: theme.colorScheme.onErrorContainer,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      route.errorMessage!,
+                      style: TextStyle(
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+          child: _buildActions(context),
+        ),
+      ],
+    );
+  }
 
-class _Dot extends StatelessWidget {
-  final Color color;
-  final IconData icon;
-  const _Dot({required this.color, required this.icon});
+  Widget _buildRouteFields(BuildContext context) {
+    final route = widget.routeProvider;
+    final theme = Theme.of(context);
+    final enabled = !route.isLoading;
+    return AppCard(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Icon(
+                  Icons.trip_origin_rounded,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              IconButton.filledTonal(
+                tooltip: 'route_swap'.tr(),
+                onPressed: enabled ? _swap : null,
+                icon: const Icon(Icons.swap_vert_rounded, size: 18),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Icon(
+                  Icons.place_rounded,
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              children: [
+                _RouteSearchField(
+                  controller: _originController,
+                  focusNode: _originFocus,
+                  hint: 'route_origin'.tr(),
+                  icon: Icons.trip_origin_rounded,
+                  enabled: enabled,
+                  isLoading: _originLoading,
+                  onChanged: (value) {
+                    // Manual edits invalidate the selected suggestion; it must
+                    // be picked again for the route to be calculable.
+                    route.clearOrigin();
+                    _search(value, true);
+                  },
+                  suffix: IconButton(
+                    tooltip: 'route_use_my_location'.tr(),
+                    icon: const Icon(Icons.my_location_rounded, size: 18),
+                    onPressed: enabled ? _useMyLocation : null,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _RouteSearchField(
+                  controller: _destController,
+                  focusNode: _destFocus,
+                  hint: 'route_destination'.tr(),
+                  icon: Icons.place_outlined,
+                  enabled: enabled,
+                  isLoading: _destLoading,
+                  onChanged: (value) {
+                    route.clearDestination();
+                    _search(value, false);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    return Icon(icon, color: color, size: 16);
+  Widget _buildRadius(BuildContext context) {
+    final route = widget.routeProvider;
+    final theme = Theme.of(context);
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'route_search_radius'.tr(),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Chip(
+                label: Text('${route.radiusKm.toStringAsFixed(0)} km'),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ],
+          ),
+          Slider(
+            value: route.radiusKm,
+            min: 1,
+            max: 20,
+            divisions: 19,
+            onChanged: route.isLoading ? null : route.setRadiusKm,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActions(BuildContext context) {
+    final route = widget.routeProvider;
+    if (route.isLoading) {
+      return FilledButton.icon(
+        onPressed: null,
+        icon: const SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+        label: Text('route_calculating'.tr()),
+      );
+    }
+    return FilledButton.icon(
+      onPressed: _canCalculate ? _calculate : null,
+      icon: const Icon(Icons.directions_rounded),
+      label: Text('route_calculate'.tr()),
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+    );
   }
 }
 
-class _SearchField extends StatelessWidget {
+/// A compact summary shown after a route has been calculated.
+class RouteSummaryCard extends StatelessWidget {
+  final RouteResult result;
+  final int stationCount;
+  final VoidCallback onPlanStops;
+  final VoidCallback onEdit;
+  final VoidCallback onCancel;
+
+  const RouteSummaryCard({
+    super.key,
+    required this.result,
+    required this.stationCount,
+    required this.onPlanStops,
+    required this.onEdit,
+    required this.onCancel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.route_rounded, color: theme.colorScheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'route_summary'.tr(),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'close'.tr(),
+                onPressed: onCancel,
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _RouteMetric(
+                icon: Icons.schedule_rounded,
+                label: result.durationFormatted,
+              ),
+              const SizedBox(width: 20),
+              _RouteMetric(
+                icon: Icons.straight_rounded,
+                label: '${result.distanceKm.toStringAsFixed(1)} km',
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'route_stations_found'.tr(args: ['$stationCount']),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onPlanStops,
+              icon: const Icon(Icons.local_gas_station_rounded),
+              label: Text('route_plan_stops'.tr()),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_rounded),
+                  label: Text('route_edit'.tr()),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: onCancel,
+                  icon: const Icon(Icons.close_rounded),
+                  label: Text('route_cancel'.tr()),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RouteMetric extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _RouteMetric({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: theme.colorScheme.primary),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RouteSearchField extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final String hint;
+  final IconData icon;
+  final bool enabled;
   final bool isLoading;
   final ValueChanged<String> onChanged;
   final Widget? suffix;
 
-  const _SearchField({
+  const _RouteSearchField({
     required this.controller,
     required this.focusNode,
     required this.hint,
+    required this.icon,
+    required this.enabled,
     required this.isLoading,
     required this.onChanged,
     this.suffix,
@@ -549,149 +607,98 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withAlpha(160),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withAlpha(60),
-        ),
-      ),
-      child: TextField(
-        controller: controller,
-        focusNode: focusNode,
-        onChanged: onChanged,
-        style: TextStyle(
-          color: theme.colorScheme.onSurface,
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-        ),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: TextStyle(
-            color: theme.colorScheme.onSurfaceVariant.withAlpha(160),
-            fontSize: 14,
-          ),
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
-          ),
-          border: InputBorder.none,
-          suffixIcon: isLoading
-              ? Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                )
-              : ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: controller,
-                  builder: (context, value, child) {
-                    final hasText = value.text.isNotEmpty;
-                    return Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        if (hasText)
-                          IconButton(
-                            icon: Icon(
-                              Icons.clear_rounded,
-                              size: 18,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            onPressed: () {
-                              controller.clear();
-                              onChanged('');
-                            },
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                          ),
-                        if (hasText && suffix != null) const SizedBox(width: 4),
-                        ?suffix,
-                        const SizedBox(width: 8),
-                      ],
-                    );
-                  },
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      enabled: enabled,
+      onChanged: onChanged,
+      style: theme.textTheme.bodyMedium,
+      decoration: InputDecoration(
+        hintText: hint,
+        prefixIcon: Icon(icon, size: 20),
+        suffixIcon: isLoading
+            ? const Padding(
+                padding: EdgeInsets.all(12),
+                child: SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 ),
-          suffixIconConstraints: const BoxConstraints(
-            minWidth: 40,
-            minHeight: 36,
-          ),
-        ),
+              )
+            : ValueListenableBuilder<TextEditingValue>(
+                valueListenable: controller,
+                builder: (context, value, _) {
+                  if (value.text.isEmpty) {
+                    return suffix == null
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: suffix,
+                          );
+                  }
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ?suffix,
+                      IconButton(
+                        tooltip: 'close'.tr(),
+                        icon: const Icon(Icons.clear_rounded, size: 18),
+                        onPressed: () {
+                          controller.clear();
+                          onChanged('');
+                        },
+                      ),
+                    ],
+                  );
+                },
+              ),
       ),
     );
   }
 }
 
-class _SuggestionList extends StatelessWidget {
+class _RouteSuggestionList extends StatelessWidget {
   final List<PlaceSuggestion> suggestions;
   final ValueChanged<PlaceSuggestion> onSelect;
 
-  const _SuggestionList({required this.suggestions, required this.onSelect});
+  const _RouteSuggestionList({
+    required this.suggestions,
+    required this.onSelect,
+  });
 
   @override
   Widget build(BuildContext context) {
+    if (suggestions.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 180),
-      child: ListView.separated(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        itemCount: suggestions.length,
-        separatorBuilder: (_, _) => Divider(
-          height: 1,
-          indent: 48,
-          color: theme.colorScheme.outlineVariant.withAlpha(60),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 220),
+        child: AppCard(
+          padding: EdgeInsets.zero,
+          child: ListView.separated(
+            shrinkWrap: true,
+            itemCount: suggestions.length,
+            separatorBuilder: (_, _) =>
+                Divider(height: 1, color: theme.colorScheme.outlineVariant),
+            itemBuilder: (context, index) {
+              final suggestion = suggestions[index];
+              return ListTile(
+                leading: Icon(
+                  Icons.place_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(suggestion.displayName),
+                subtitle: Text(
+                  suggestion.fullName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => onSelect(suggestion),
+              );
+            },
+          ),
         ),
-        itemBuilder: (context, i) {
-          final s = suggestions[i];
-          return InkWell(
-            onTap: () => onSelect(s),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.place_outlined,
-                    size: 18,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s.displayName,
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurface,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          s.fullName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
       ),
     );
   }

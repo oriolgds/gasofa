@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../providers/gas_stations_provider.dart';
+import '../config/design_tokens.dart';
 
 class FilterSheet extends StatefulWidget {
   const FilterSheet({super.key});
@@ -39,8 +40,10 @@ class FilterSheetState extends State<FilterSheet> {
         maxHeight: MediaQuery.of(context).size.height * 0.9,
       ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.vertical(
+          top: AppDesign.radius(AppDesign.cardRadius),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -48,7 +51,12 @@ class FilterSheetState extends State<FilterSheet> {
         children: [
           // Header
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 16, 16),
+            padding: EdgeInsets.fromLTRB(
+              AppDesign.sectionSpacing,
+              AppDesign.sectionSpacing,
+              AppDesign.screenPadding,
+              AppDesign.controlRadius,
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -88,7 +96,9 @@ class FilterSheetState extends State<FilterSheet> {
           // Scrollable Content
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: EdgeInsets.symmetric(
+                horizontal: AppDesign.sectionSpacing,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -106,7 +116,7 @@ class FilterSheetState extends State<FilterSheet> {
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surfaceContainerHighest
                           .withAlpha(80),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                       border: Border.all(
                         color: theme.colorScheme.outlineVariant.withAlpha(100),
                       ),
@@ -132,7 +142,9 @@ class FilterSheetState extends State<FilterSheet> {
                           value: provider.hideCooperatives,
                           onChanged: (val) => provider.setHideCooperatives(val),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: AppDesign.rounded(
+                              AppDesign.controlRadius,
+                            ),
                           ),
                         ),
                         Divider(
@@ -162,7 +174,9 @@ class FilterSheetState extends State<FilterSheet> {
                           value: provider.isOpen24h,
                           onChanged: (val) => provider.setIsOpen24h(val),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: AppDesign.rounded(
+                              AppDesign.controlRadius,
+                            ),
                           ),
                         ),
                       ],
@@ -189,7 +203,9 @@ class FilterSheetState extends State<FilterSheet> {
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surfaceContainerHighest
                             .withAlpha(80),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: AppDesign.rounded(
+                          AppDesign.controlRadius,
+                        ),
                         border: Border.all(
                           color: theme.colorScheme.outlineVariant.withAlpha(
                             100,
@@ -312,10 +328,12 @@ class FilterSheetState extends State<FilterSheet> {
                                   : FontWeight.normal,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: AppDesign.rounded(
+                                AppDesign.chipRadius,
+                              ),
                               side: BorderSide(
                                 color: isSelected
-                                    ? Colors.transparent
+                                    ? theme.colorScheme.primaryContainer
                                     : theme.colorScheme.outlineVariant,
                               ),
                             ),
@@ -333,16 +351,18 @@ class FilterSheetState extends State<FilterSheet> {
           // Footer
           Container(
             padding: EdgeInsets.only(
-              top: 16,
-              left: 24,
-              right: 24,
-              bottom: MediaQuery.of(context).padding.bottom + 24,
+              top: AppDesign.controlRadius,
+              left: AppDesign.sectionSpacing,
+              right: AppDesign.sectionSpacing,
+              bottom:
+                  MediaQuery.of(context).padding.bottom +
+                  AppDesign.sectionSpacing,
             ),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
+              color: theme.colorScheme.surfaceContainerLow,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withAlpha(10),
+                  color: theme.colorScheme.shadow.withAlpha(10),
                   offset: const Offset(0, -4),
                   blurRadius: 12,
                 ),
@@ -355,7 +375,7 @@ class FilterSheetState extends State<FilterSheet> {
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: AppDesign.rounded(AppDesign.controlRadius),
                 ),
               ),
               child: Text(

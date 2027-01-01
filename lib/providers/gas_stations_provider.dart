@@ -159,6 +159,7 @@ class GasStationsProvider extends ChangeNotifier {
   }
 
   FuelType _selectedFuelType = FuelType.gasolina95;
+  bool _isFuelTypeLoaded = false;
   Country _selectedCountry = Country.spain;
   String? _selectedProvinceCode;
   SortMode _sortMode = SortMode.combined;
@@ -403,12 +404,15 @@ class GasStationsProvider extends ChangeNotifier {
   final Set<String> _excellentStationIds = {};
   final Map<Country, double> _lowPriceThresholdsByCountry = {};
   final Map<Country, double> _highPriceThresholdsByCountry = {};
+  final Map<Country, double> _minPriceByCountry = {};
+  final Map<Country, double> _maxPriceByCountry = {};
 
   // Getters
   List<GasStation> get stations => _stations;
   LoadingState get loadingState => _loadingState;
   String? get errorMessage => _errorMessage;
   FuelType get selectedFuelType => _selectedFuelType;
+  bool get isFuelTypeLoaded => _isFuelTypeLoaded;
   Country get selectedCountry => _selectedCountry;
   String? get selectedProvinceCode => _selectedProvinceCode;
   SortMode get sortMode => _sortMode;
@@ -1334,6 +1338,8 @@ class GasStationsProvider extends ChangeNotifier {
           debugPrint('Error parsing saved fuel type: $e');
         }
       }
+      _isFuelTypeLoaded = true;
+      notifyListeners();
 
       // Restore last known location to enable distance calcs immediately
       await _restoreUserLocation();
@@ -2894,6 +2900,8 @@ class GasStationsProvider extends ChangeNotifier {
   void updateLowHighThresholds() {
     _lowPriceThresholdsByCountry.clear();
     _highPriceThresholdsByCountry.clear();
+    _minPriceByCountry.clear();
+    _maxPriceByCountry.clear();
 
     final stationsToProcess = _stations.isNotEmpty ? _stations : _listStations;
     if (stationsToProcess.isEmpty) return;
@@ -2913,6 +2921,8 @@ class GasStationsProvider extends ChangeNotifier {
       final prices = entry.value;
       if (prices.isEmpty) continue;
       prices.sort();
+      _minPriceByCountry[country] = prices.first;
+      _maxPriceByCountry[country] = prices.last;
       _lowPriceThresholdsByCountry[country] =
           prices[(prices.length * 0.33).floor()];
       _highPriceThresholdsByCountry[country] =
@@ -2948,6 +2958,29 @@ class GasStationsProvider extends ChangeNotifier {
       getDiscountedPrice(station, _selectedFuelType),
       station.country,
     );
+  }
+
+  /// Position (0..1) of the station's discounted price within its country's
+  /// price range, for shading price tags on a gradient from the cheapest (0)
+  /// to the most expensive (1). Null when the station has no price or the
+  /// range has not been computed yet. The position is eased logarithmically
+  /// so the gradient advances quickly among the cheaper stations (the first
+  /// elements of a price-sorted list) and compresses at the expensive end,
+  /// which users rarely scroll to.
+  double? getPriceGradientPosition(GasStation station) {
+    final price =
+        _cachedDiscountedPrices[station.id] ??
+        station.getPrice(_selectedFuelType);
+    if (price == null) return null;
+    final min = _minPriceByCountry[station.country];
+    final max = _maxPriceByCountry[station.country];
+    if (min == null || max == null) return null;
+    if ((max - min).abs() < 0.0001) return 0.5;
+    final position = ((price - min) / (max - min)).clamp(0.0, 1.0);
+    // Logarithmic easing, strongly front-loaded: small price differences
+    // among the cheaper stations cover most of the gradient.
+    const logScale = 100;
+    return (log(1 + logScale * position) / log(1 + logScale)).toDouble();
   }
 
   /// Get the discounted price for a station and fuel type.

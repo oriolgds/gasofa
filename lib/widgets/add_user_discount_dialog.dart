@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/user_discount.dart';
 import '../providers/user_discounts_provider.dart';
+import '../config/design_tokens.dart';
 
 class AddUserDiscountDialog extends StatefulWidget {
   const AddUserDiscountDialog({super.key});
@@ -34,7 +35,12 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return AlertDialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: AppDesign.rounded(AppDesign.cardRadius),
+      ),
       title: const Text('Add Discount'),
       content: SingleChildScrollView(
         child: Column(
@@ -46,7 +52,7 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
                 labelText: 'Title (e.g. Repsol Waylet)',
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppDesign.controlRadius),
             Row(
               children: [
                 Expanded(
@@ -74,13 +80,16 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppDesign.sectionSpacing),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Rules',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
                 if (_rules.isNotEmpty)
                   DropdownButton<String>(
@@ -140,7 +149,10 @@ class _AddUserDiscountDialogState extends State<AddUserDiscountDialog> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.remove_circle, color: Colors.red),
+                    icon: Icon(
+                      Icons.remove_circle,
+                      color: theme.colorScheme.error,
+                    ),
                     onPressed: () => setState(() => _rules.removeAt(i)),
                   ),
                 ],

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/announcement.dart';
+import '../config/design_tokens.dart';
 
 class AnnouncementOverlay extends StatefulWidget {
   final Announcement announcement;
@@ -92,11 +93,11 @@ class _AnnouncementOverlayState extends State<AnnouncementOverlay>
             },
             child: Container(
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(16),
+                color: theme.colorScheme.surfaceContainerHigh,
+                borderRadius: AppDesign.rounded(AppDesign.cardRadius),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
+                    color: theme.colorScheme.shadow.withValues(alpha: 0.1),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),
@@ -150,7 +151,9 @@ class _AnnouncementOverlayState extends State<AnnouncementOverlay>
                                       RegExp(r'\n+'),
                                       ' ',
                                     ), // Strip markdown and html roughly for preview
-                                style: theme.textTheme.bodyMedium,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
