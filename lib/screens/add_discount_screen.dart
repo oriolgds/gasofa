@@ -21,7 +21,6 @@ import '../widgets/bouncing_widget.dart';
 import '../config/constants.dart';
 import '../config/design_tokens.dart';
 import '../widgets/app_ui.dart';
-import '../services/analytics_service.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 /// Discount editor form: identity, amount, eligible stations and actions.
@@ -281,7 +280,6 @@ class _DiscountEditFormState extends State<DiscountEditForm> {
     } else {
       provider.addDiscount(discount);
     }
-    AnalyticsService.logCardConfigured(isEditing: _isEditing);
     widget.onDone();
   }
 

@@ -1,12 +1,11 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../models/announcement.dart';
 import '../services/preferences_service.dart';
+import '../services/remote_config_service.dart';
 
 class AnnouncementsProvider extends ChangeNotifier {
-  final FirebaseRemoteConfig? _remoteConfig;
+  final RemoteConfigService _remoteConfig;
   final PreferencesService _prefsService;
 
   List<Announcement> _rawAnnouncements = [];
@@ -21,21 +20,13 @@ class AnnouncementsProvider extends ChangeNotifier {
 
   AnnouncementsProvider(
     this._prefsService, {
-    FirebaseRemoteConfig? remoteConfig,
+    RemoteConfigService? remoteConfig,
     bool autoInit = true,
-  }) : _remoteConfig = remoteConfig ?? _getRemoteConfigInstance() {
-    if (autoInit && _remoteConfig != null) {
+  }) : _remoteConfig = remoteConfig ?? RemoteConfigService() {
+    if (autoInit) {
       _init();
-    } else if (_remoteConfig == null) {
+    } else {
       _isLoading = false;
-    }
-  }
-
-  static FirebaseRemoteConfig? _getRemoteConfigInstance() {
-    try {
-      return FirebaseRemoteConfig.instance;
-    } catch (_) {
-      return null;
     }
   }
 
@@ -48,32 +39,12 @@ class AnnouncementsProvider extends ChangeNotifier {
   }
 
   Future<void> _init() async {
-    if (_remoteConfig == null) {
-      _isLoading = false;
-      notifyListeners();
-      return;
-    }
     try {
-      await _remoteConfig.setDefaults({
-        'api_url':
-            'https://d25kv2u6jwyslle7x4nzj34piy0axsvm.lambda-url.eu-west-3.on.aws/',
-        'copilot_use_speed_model': true,
-      });
-
-      await _remoteConfig.setConfigSettings(
-        RemoteConfigSettings(
-          fetchTimeout: const Duration(minutes: 1),
-          minimumFetchInterval: kDebugMode
-              ? const Duration(seconds: 1)
-              : const Duration(days: 1),
-        ),
-      );
-
-      await _remoteConfig.fetchAndActivate();
+      await _remoteConfig.load();
       await _parseAnnouncements();
     } catch (e) {
       if (kDebugMode) {
-        debugPrint("Error initializing Remote Config: $e");
+        debugPrint('Error initializing remote config: $e');
       }
       _isLoading = false;
       notifyListeners();
@@ -81,13 +52,11 @@ class AnnouncementsProvider extends ChangeNotifier {
   }
 
   Future<void> refresh() async {
-    if (_remoteConfig != null) {
-      try {
-        await _remoteConfig.fetchAndActivate();
-      } catch (e) {
-        if (kDebugMode) {
-          debugPrint("Error fetching Remote Config on refresh: $e");
-        }
+    try {
+      await _remoteConfig.load(forceRefresh: true);
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('Error fetching remote config on refresh: $e');
       }
     }
     await _parseAnnouncements();
@@ -98,22 +67,23 @@ class AnnouncementsProvider extends ChangeNotifier {
       final packageInfo = await PackageInfo.fromPlatform();
       final appVersion = packageInfo.version;
 
-      final jsonString = _remoteConfig?.getString('announcements') ?? '';
-      if (jsonString.isNotEmpty) {
-        final List<dynamic> decodedList = jsonDecode(jsonString);
-        final parsedAnnouncements = decodedList
-            .map((json) => Announcement.fromJson(json))
-            .toList();
+      final decodedList = _remoteConfig.getList('announcements');
+      final parsedAnnouncements = decodedList
+          .whereType<Map>()
+          .map((json) => Announcement.fromJson(Map<String, dynamic>.from(json)))
+          .toList();
 
-        _rawAnnouncements = parsedAnnouncements.where((a) {
-          if (a.version == null || a.version!.isEmpty) return true;
-          return _isVersionGreaterOrEqual(appVersion, a.version!);
-        }).toList();
+      _rawAnnouncements = parsedAnnouncements.where((a) {
+        if (a.version == null || a.version!.isEmpty) return true;
+        return _isVersionGreaterOrEqual(appVersion, a.version!);
+      }).toList();
 
-        // Order by date descending (newest first)
-        _rawAnnouncements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      } else {
-        _rawAnnouncements = [];
+      // Order by date descending (newest first)
+      _rawAnnouncements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+      // New users should not be overwhelmed by the existing announcements.
+      if (_prefsService.isFirstSession) {
+        await markAllAsSeen();
       }
     } catch (e) {
       if (kDebugMode) {

@@ -4,8 +4,6 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   dynamic_color
-  firebase_core
-  firebase_remote_config
   geolocator_windows
   isar_plus_flutter_libs
   permission_handler_windows

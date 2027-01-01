@@ -6,7 +6,6 @@ library;
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,7 +29,6 @@ import '../services/adapters/uk_adapter.dart';
 import '../services/adapters/andorra_adapter.dart';
 import '../models/discount_applier.dart';
 import '../models/user_discount.dart';
-import '../services/analytics_service.dart';
 import '../services/widget_sync_service.dart';
 import '../services/preferences_service.dart';
 import '../services/community_price_service.dart';
@@ -70,38 +68,10 @@ String _friendlyError(Object e) {
 enum LoadingState { idle, loading, syncing, loaded, error }
 
 class GasStationsProvider extends ChangeNotifier {
-  /// Centralized logging/error reporting following project conventions:
-  /// - Wrap console logs in [kDebugMode] to prevent leaking internal details in release.
-  /// - Report non-network errors to Firebase Crashlytics for production tracking.
+  /// Centralized debug logging without leaking internal details in release.
   void _logError(String message, Object error, [StackTrace? stackTrace]) {
     if (kDebugMode) {
       debugPrint('$message: $error');
-    }
-
-    // Only report significant/unexpected errors to Crashlytics in production.
-    // Avoid reporting common network connectivity issues.
-    final errorStr = error.toString().toLowerCase();
-    final isNetworkError =
-        errorStr.contains('socketexception') ||
-        errorStr.contains('failed host lookup') ||
-        errorStr.contains('no address associated') ||
-        errorStr.contains('network is unreachable') ||
-        errorStr.contains('connection refused') ||
-        errorStr.contains('software caused connection abort') ||
-        errorStr.contains('clientexception') ||
-        errorStr.contains('timeoutexception') ||
-        errorStr.contains('connection timed out') ||
-        errorStr.contains('timed out') ||
-        errorStr.contains('handshakeexception') ||
-        errorStr.contains('certificate') ||
-        errorStr.contains('tlsexception');
-
-    if (!isNetworkError && !kDebugMode && !kIsWeb) {
-      FirebaseCrashlytics.instance.recordError(
-        error,
-        stackTrace,
-        reason: message,
-      );
     }
   }
 
@@ -432,7 +402,6 @@ class GasStationsProvider extends ChangeNotifier {
   void setSearchRadius(double km) {
     final clamped = km.clamp(5.0, 100.0);
     if (_searchRadiusKm == clamped) return;
-    AnalyticsService.logFilterChanged('search_radius', clamped);
     final oldRadius = _searchRadiusKm;
     _searchRadiusKm = clamped;
     _saveFiltersState();
@@ -461,7 +430,6 @@ class GasStationsProvider extends ChangeNotifier {
 
   void setHideCooperatives(bool hide) {
     if (_hideCooperatives == hide) return;
-    AnalyticsService.logFilterChanged('hide_cooperatives', hide);
     _hideCooperatives = hide;
     _saveFiltersState();
     _updateFilteredStationsAsync();
@@ -469,7 +437,6 @@ class GasStationsProvider extends ChangeNotifier {
 
   void setIsOpen24h(bool isOpen) {
     if (_isOpen24h == isOpen) return;
-    AnalyticsService.logFilterChanged('is_open_24h', isOpen);
     _isOpen24h = isOpen;
     _saveFiltersState();
     _updateFilteredStationsAsync();
@@ -477,8 +444,6 @@ class GasStationsProvider extends ChangeNotifier {
 
   void setPriceRange(double? min, double? max) {
     if (_minPriceFilter == min && _maxPriceFilter == max) return;
-    AnalyticsService.logFilterChanged('price_range_min', min);
-    AnalyticsService.logFilterChanged('price_range_max', max);
     _minPriceFilter = min;
     _maxPriceFilter = max;
     _saveFiltersState();
@@ -924,7 +889,6 @@ class GasStationsProvider extends ChangeNotifier {
 
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 300), () {
-      AnalyticsService.logFilterChanged('search_query', query);
       _searchQuery = query;
       _updateFilteredStationsAsync();
     });
@@ -1027,7 +991,6 @@ class GasStationsProvider extends ChangeNotifier {
     required double lng,
     required String displayName,
   }) async {
-    AnalyticsService.logFilterChanged('city_filter', displayName);
     // Save current GPS context before context switching
     if (!hasCityFilter && _userPosition != null && _listStations.isNotEmpty) {
       _gpsCachedListStations = List.from(_listStations);
@@ -1049,7 +1012,6 @@ class GasStationsProvider extends ChangeNotifier {
   Future<void> setFuelType(FuelType fuelType) async {
     if (_selectedFuelType == fuelType) return;
 
-    AnalyticsService.logFilterChanged('fuel_type', fuelType.name);
     _selectedFuelType = fuelType;
     _invalidateAllFilteredStationsCache();
 
@@ -1065,7 +1027,6 @@ class GasStationsProvider extends ChangeNotifier {
 
   /// Set province filter
   void setProvince(String? provinceCode) {
-    AnalyticsService.logFilterChanged('province', provinceCode);
     _selectedProvinceCode = provinceCode;
     notifyListeners();
   }
@@ -1074,7 +1035,6 @@ class GasStationsProvider extends ChangeNotifier {
   Future<void> setSortMode(SortMode mode) async {
     if (_sortMode == mode) return;
 
-    AnalyticsService.logFilterChanged('sort_mode', mode.name);
     _sortMode = mode;
     await _saveFiltersState();
     notifyListeners(); // Notify to update UI selection state

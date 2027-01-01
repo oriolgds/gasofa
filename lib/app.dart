@@ -3,7 +3,6 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
@@ -13,7 +12,6 @@ import 'config/theme.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/main_shell.dart';
 import 'widgets/web_redirect_wrapper.dart';
-import 'services/analytics_service.dart';
 
 class GasofaApp extends StatefulWidget {
   final bool isFirstLaunch;
@@ -38,9 +36,6 @@ class _GasofaAppState extends State<GasofaApp> {
     return DynamicColorBuilder(
       builder: (lightDynamic, darkDynamic) {
         return MaterialApp(
-          navigatorObservers: [
-            FirebaseAnalyticsObserver(analytics: AnalyticsService.analytics),
-          ],
           localizationsDelegates: <LocalizationsDelegate<dynamic>>[
             ...context.localizationDelegates,
             GlobalMaterialLocalizations.delegate,

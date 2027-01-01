@@ -5,7 +5,6 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import '../providers/purchase_provider.dart';
 import '../config/design_tokens.dart';
 import '../widgets/app_ui.dart';
-import '../services/analytics_service.dart';
 
 class DonationScreen extends StatefulWidget {
   const DonationScreen({super.key});
@@ -22,7 +21,6 @@ class _DonationScreenState extends State<DonationScreen>
   @override
   void initState() {
     super.initState();
-    AnalyticsService.logPageView('donations');
 
     _heartController = AnimationController(
       vsync: this,

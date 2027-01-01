@@ -1,6 +1,4 @@
 import 'dart:io';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -16,11 +14,9 @@ import 'providers/tutorial_provider.dart';
 import 'providers/announcements_provider.dart';
 import 'providers/purchase_provider.dart';
 import 'providers/route_provider.dart';
-import 'firebase_options.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:home_widget/home_widget.dart';
 import 'services/widget_sync_service.dart';
-import 'services/analytics_service.dart';
 
 void main() async {
   if (!kIsWeb) {
@@ -31,48 +27,6 @@ void main() async {
     HomeWidget.registerInteractivityCallback(interactiveCallback);
   }
   await EasyLocalization.ensureInitialized();
-  // 1. Inicializar Firebase
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await AnalyticsService.init();
-
-  // 2. Pass unexpected errors to Firebase (Crashlytics) only in release mode
-  if (!kIsWeb) {
-    if (kDebugMode) {
-      await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
-    } else {
-      await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
-
-      bool isIgnoredError(dynamic error) {
-        final errorStr = error.toString();
-        return errorStr.contains('SocketException') ||
-            errorStr.contains('ClientException') ||
-            errorStr.contains('HandshakeException') ||
-            errorStr.contains('TlsException') ||
-            errorStr.contains('MdbxError (11)');
-      }
-
-      FlutterError.onError = (details) {
-        if (!isIgnoredError(details.exception)) {
-          FirebaseCrashlytics.instance.setCustomKey(
-            'error_type',
-            'FlutterError',
-          );
-          FirebaseCrashlytics.instance.recordFlutterFatalError(details);
-        }
-      };
-
-      PlatformDispatcher.instance.onError = (error, stack) {
-        if (!isIgnoredError(error)) {
-          FirebaseCrashlytics.instance.setCustomKey(
-            'error_type',
-            'PlatformError',
-          );
-          FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-        }
-        return true;
-      };
-    }
-  }
   // Pre-load preferences
   final prefs = await PreferencesService.getInstance();
   prefs.isFirstSession = prefs.isFirstLaunch;

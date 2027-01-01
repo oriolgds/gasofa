@@ -1,0 +1,5 @@
+GASOFA helps you compare fuel prices and find the best station nearby.
+
+Browse real-time prices on an interactive map or in a sortable list, filter by fuel type, distance, price and location, and save your favorite stations for quick access.
+
+Check station details, track price history, discover discounts, and use route planning to compare the cost of your journey. GASOFA also works offline with cached data and supports multiple languages and light/dark themes.

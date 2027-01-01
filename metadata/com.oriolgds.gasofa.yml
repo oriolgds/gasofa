@@ -1,0 +1,34 @@
+# Template for fdroiddata/metadata/com.oriolgds.gasofa.yml.
+# Copy this file into your fdroiddata fork and complete the Builds section
+# before submitting it. Flutter build reference:
+# https://gitlab.com/fdroid/fdroiddata/-/blob/master/templates/build-flutter.yml
+
+AutoName: gasofa
+Name: GASOFA
+Categories:
+  - Travel
+License: MIT
+AuthorName: oriolgds
+WebSite: https://gasofa.tech
+SourceCode: https://github.com/oriolgds/gasofa
+IssueTracker: https://github.com/oriolgds/gasofa/issues
+RepoType: git
+Repo: https://github.com/oriolgds/gasofa.git
+
+# Summary and Description are supplied by fastlane/metadata/android/en-US/.
+
+# TODO: Uncomment and complete this block with a release commit and the
+# prebuild/build commands required by your Flutter SDK.
+# Builds:
+#   - versionName: '3.6.10-beta'
+#     versionCode: 283
+#     commit: TODO_RELEASE_COMMIT
+#     srclibs:
+#       - flutter@stable
+#     output: build/app/outputs/flutter-apk/app-release.apk
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
+CurrentVersion: '3.6.10-beta'
+CurrentVersionCode: 283
