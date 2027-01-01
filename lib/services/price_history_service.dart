@@ -15,11 +15,8 @@
 library;
 
 import 'dart:convert';
-import 'dart:math';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:msgpack_dart/msgpack_dart.dart' as msgpack;
 import 'remote_config_service.dart';
 import '../models/gas_station.dart';
@@ -29,7 +26,6 @@ import '../models/historical_price_record.dart';
 import '../models/history_cache_entity.dart';
 import '../models/fast_hash.dart';
 import 'database_service.dart';
-import 'cloudflare_verification_service.dart';
 import 'adapters/andorra_adapter.dart';
 
 class PriceHistoryService {
@@ -37,7 +33,6 @@ class PriceHistoryService {
   factory PriceHistoryService() => _instance;
   PriceHistoryService._internal();
 
-  static const _platform = MethodChannel('com.oriolgds/gasofa/play_integrity');
   final DatabaseService _db = DatabaseService();
   final RemoteConfigService _remoteConfig = RemoteConfigService();
 
@@ -191,49 +186,6 @@ class PriceHistoryService {
     return '${diff.inDays}d';
   }
 
-  Future<String?> _getPlayIntegrityToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    final cachedToken = prefs.getString('play_integrity_token');
-    final tokenTime = prefs.getInt('play_integrity_token_time') ?? 0;
-
-    // Cache for 2 hours
-    if (cachedToken != null &&
-        DateTime.now().millisecondsSinceEpoch - tokenTime <
-            2 * 60 * 60 * 1000) {
-      return cachedToken;
-    }
-
-    try {
-      final random = Random.secure();
-      final bytes = List<int>.generate(32, (_) => random.nextInt(256));
-      final nonce = base64UrlEncode(bytes).replaceAll('=', '');
-
-      final String? token = await _platform.invokeMethod(
-        'requestIntegrityToken',
-        {'nonce': nonce},
-      );
-      if (token != null) {
-        await prefs.setString('play_integrity_token', token);
-        await prefs.setInt(
-          'play_integrity_token_time',
-          DateTime.now().millisecondsSinceEpoch,
-        );
-      }
-      return token;
-    } catch (e) {
-      if (kDebugMode) debugPrint('[PriceHistoryService] Integrity Error: $e');
-      return null;
-    }
-  }
-
-  Future<void> _clearCachedPlayIntegrityToken() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('play_integrity_token');
-      await prefs.remove('play_integrity_token_time');
-    } catch (_) {}
-  }
-
   // ── API fetch (MessagePack with JSON fallback) ────────────────────────────
 
   Future<List<HistoricalPriceEntry>> _fetchFromApi(
@@ -241,21 +193,6 @@ class PriceHistoryService {
     String interval,
   ) async {
     await _remoteConfig.load();
-    String? integrityToken;
-    String? cloudflareToken;
-    final isLongInterval = ['year1', 'year2', 'year5'].contains(interval);
-
-    if (kIsWeb) {
-      cloudflareToken = await CloudflareVerificationService()
-          .getCloudflareToken();
-    } else if (isLongInterval) {
-      integrityToken = await _getPlayIntegrityToken();
-      // If Play Integrity is unavailable or fails, use fallback verification token
-      if (integrityToken == null || integrityToken.isEmpty) {
-        cloudflareToken = await CloudflareVerificationService()
-            .getCloudflareToken();
-      }
-    }
 
     final queryParams = <String, String>{
       'stationId': stationId,
@@ -263,9 +200,6 @@ class PriceHistoryService {
     };
     if (_appToken.isNotEmpty) {
       queryParams['token'] = _appToken;
-    }
-    if (cloudflareToken != null && cloudflareToken.isNotEmpty) {
-      queryParams['cf_token'] = cloudflareToken;
     }
 
     final baseUrl = _apiBaseUrl;
@@ -283,10 +217,6 @@ class PriceHistoryService {
         headers = <String, String>{
           'Accept': 'application/x-msgpack',
           if (_appToken.isNotEmpty) 'X-App-Token': _appToken,
-          if (integrityToken != null && integrityToken.isNotEmpty)
-            'X-Play-Integrity': integrityToken,
-          if (cloudflareToken != null && cloudflareToken.isNotEmpty)
-            'X-Cloudflare-Token': cloudflareToken,
         };
       }
 
@@ -299,10 +229,6 @@ class PriceHistoryService {
           debugPrint(
             '[PriceHistoryService] HTTP ${response.statusCode} → $uri',
           );
-        }
-        if (response.statusCode == 403 && integrityToken != null) {
-          // Invalidate cached integrity token so future requests do not re-send a rejected token
-          await _clearCachedPlayIntegrityToken();
         }
         return [];
       }

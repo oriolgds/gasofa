@@ -12,7 +12,6 @@ import 'services/update_service.dart';
 import 'providers/eu_stats_provider.dart';
 import 'providers/tutorial_provider.dart';
 import 'providers/announcements_provider.dart';
-import 'providers/purchase_provider.dart';
 import 'providers/route_provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:home_widget/home_widget.dart';
@@ -68,7 +67,6 @@ void main() async {
           ChangeNotifierProvider(create: (_) => EuStatsProvider()),
           ChangeNotifierProvider(create: (_) => TutorialProvider()),
           ChangeNotifierProvider(create: (_) => AnnouncementsProvider(prefs)),
-          ChangeNotifierProvider(create: (_) => PurchaseProvider()),
           ChangeNotifierProxyProvider<UserDiscountsProvider, RouteProvider>(
             create: (_) => RouteProvider(),
             update: (_, userDiscountsProvider, routeProvider) {
