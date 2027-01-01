@@ -8,12 +8,37 @@ class AnnouncementsProvider extends ChangeNotifier {
   final RemoteConfigService _remoteConfig;
   final PreferencesService _prefsService;
 
+  static const int _defaultAnnouncementsMaxDays = 30;
+
   List<Announcement> _rawAnnouncements = [];
   bool _isLoading = true;
 
   List<Announcement> get announcements {
     final now = DateTime.now();
     return _rawAnnouncements.where((a) => !a.createdAt.isAfter(now)).toList();
+  }
+
+  int get announcementsMaxDays {
+    final maxDays = _remoteConfig.getInt(
+      'announcementsMaxDays',
+      _defaultAnnouncementsMaxDays,
+    );
+    return maxDays >= 0 ? maxDays : _defaultAnnouncementsMaxDays;
+  }
+
+  List<Announcement> get recentAnnouncements =>
+      _announcementsByAge(older: false);
+
+  List<Announcement> get olderAnnouncements => _announcementsByAge(older: true);
+
+  List<Announcement> _announcementsByAge({required bool older}) {
+    final cutoff = DateTime.now().subtract(
+      Duration(days: announcementsMaxDays),
+    );
+    return announcements.where((announcement) {
+      final isOlder = announcement.createdAt.isBefore(cutoff);
+      return older ? isOlder : !isOlder;
+    }).toList();
   }
 
   bool get isLoading => _isLoading;

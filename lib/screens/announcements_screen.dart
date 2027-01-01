@@ -21,6 +21,8 @@ class AnnouncementsScreen extends StatefulWidget {
 }
 
 class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
+  bool _showOlderAnnouncements = false;
+
   @override
   void initState() {
     super.initState();
@@ -50,12 +52,17 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               return _buildShimmerLoading(context);
             }
 
-            final announcements = provider.announcements;
-            if (announcements.isEmpty) {
+            final recentAnnouncements = provider.recentAnnouncements;
+            final olderAnnouncements = provider.olderAnnouncements;
+            if (recentAnnouncements.isEmpty && olderAnnouncements.isEmpty) {
               return _buildEmptyState(context);
             }
 
-            return _buildResponsiveContent(context, announcements);
+            return _buildResponsiveContent(
+              context,
+              recentAnnouncements,
+              olderAnnouncements,
+            );
           },
         ),
       ),
@@ -104,7 +111,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
   Widget _buildResponsiveContent(
     BuildContext context,
-    List<Announcement> items,
+    List<Announcement> recentItems,
+    List<Announcement> olderItems,
   ) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -112,45 +120,115 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         // Intelligently choose columns based on width (1 for mobile, 2 for large phones/small tablet, 3 for large tablets)
         final int columns = maxWidth > 900 ? 3 : (maxWidth > 600 ? 2 : 1);
 
+        final content = <Widget>[
+          if (recentItems.isEmpty) _buildNoNewAnnouncements(context),
+          if (recentItems.isNotEmpty)
+            _buildAnnouncementItems(recentItems, columns),
+          if (olderItems.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _buildOlderAnnouncementsButton(),
+            if (_showOlderAnnouncements) ...[
+              const SizedBox(height: 16),
+              SectionHeader(
+                title: 'older_announcements'.tr(),
+                padding: EdgeInsets.zero,
+              ),
+              _buildAnnouncementItems(olderItems, columns),
+            ],
+          ],
+        ];
+
         if (columns == 1) {
-          return ListView.builder(
+          return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: AppDesign.screenPaddingInsets,
-            itemCount: items.length,
-            itemBuilder: (context, index) =>
-                _AnnouncementCard(announcement: items[index]),
+            children: content,
           );
-        }
-
-        // Distribute items sequentially across column arrays to form dynamic Masonry behavior natively
-        final List<List<Announcement>> bucketedItems = List.generate(
-          columns,
-          (_) => [],
-        );
-        for (int i = 0; i < items.length; i++) {
-          bucketedItems[i % columns].add(items[i]);
         }
 
         return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.all(AppDesign.screenPadding / 2),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: List.generate(columns, (colIndex) {
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Column(
-                    children: bucketedItems[colIndex].map((announcement) {
-                      return _AnnouncementCard(announcement: announcement);
-                    }).toList(),
-                  ),
-                ),
-              );
-            }),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: content,
           ),
         );
       },
+    );
+  }
+
+  Widget _buildAnnouncementItems(List<Announcement> items, int columns) {
+    if (columns == 1) {
+      return Column(
+        children: items
+            .map(
+              (announcement) => _AnnouncementCard(announcement: announcement),
+            )
+            .toList(),
+      );
+    }
+
+    // Distribute items sequentially across column arrays to form dynamic Masonry behavior natively
+    final List<List<Announcement>> bucketedItems = List.generate(
+      columns,
+      (_) => [],
+    );
+    for (int i = 0; i < items.length; i++) {
+      bucketedItems[i % columns].add(items[i]);
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: List.generate(columns, (colIndex) {
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Column(
+              children: bucketedItems[colIndex].map((announcement) {
+                return _AnnouncementCard(announcement: announcement);
+              }).toList(),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildNoNewAnnouncements(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32),
+      child: Text(
+        'no_new_announcements'.tr(),
+        textAlign: TextAlign.center,
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOlderAnnouncementsButton() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Center(
+        child: OutlinedButton.icon(
+          onPressed: () {
+            setState(() {
+              _showOlderAnnouncements = !_showOlderAnnouncements;
+            });
+          },
+          icon: Icon(
+            _showOlderAnnouncements ? Icons.expand_less : Icons.expand_more,
+          ),
+          label: Text(
+            _showOlderAnnouncements
+                ? 'hide_older_announcements'.tr()
+                : 'show_older_announcements'.tr(),
+          ),
+        ),
+      ),
     );
   }
 }
