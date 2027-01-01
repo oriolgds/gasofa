@@ -360,6 +360,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                   tileProvider: _cacheStore != null
                       ? CachedTileProvider(store: _cacheStore!)
                       : null,
+                  tileUpdateTransformer: TileUpdateTransformers.debounce(
+                    const Duration(milliseconds: 100),
+                  ),
                   evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
                 ),
 
@@ -373,6 +376,9 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                     tileProvider: _cacheStore != null
                         ? CachedTileProvider(store: _cacheStore!)
                         : null,
+                    tileUpdateTransformer: TileUpdateTransformers.debounce(
+                      const Duration(milliseconds: 100),
+                    ),
                     evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
                   ),
 

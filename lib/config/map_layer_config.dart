@@ -12,7 +12,7 @@ class MapLayerConfig {
   static List<Map<String, String>> get layers => [
     {
       'nameKey': 'google_maps',
-      'url': 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&scale=2',
+      'url': 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
       'retinaMode': 'false',
     },
     {
