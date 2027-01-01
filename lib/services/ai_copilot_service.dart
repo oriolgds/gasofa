@@ -12,7 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:firebase_remote_config/firebase_remote_config.dart';
+import 'remote_config_service.dart';
 import 'dart:math';
 import '../models/refuel_strategy.dart';
 import '../models/fuel_type.dart';
@@ -103,12 +103,12 @@ class AiCopilotService {
 
   Future<bool> _loadCopilotEnabled() async {
     try {
-      final remoteConfig = FirebaseRemoteConfig.instance;
-      await remoteConfig.setDefaults({_copilotEnabledKey: true});
-      await remoteConfig.fetchAndActivate().timeout(
-        const Duration(seconds: 15),
+      final remoteConfig = RemoteConfigService();
+      await remoteConfig.load();
+      _copilotEnabled = remoteConfig.getBool(
+        _copilotEnabledKey,
+        _copilotEnabled,
       );
-      _copilotEnabled = remoteConfig.getBool(_copilotEnabledKey);
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[AiCopilot] Failed to load copilot_enabled: $e');
@@ -1404,7 +1404,7 @@ class AiCopilotService {
     ];
   }
 
-  /// Fetches model names from Firebase Remote Config (key: copilot_ai_model),
+  /// Fetches model names from remote config (key: copilot_ai_model),
   /// cached hourly in SharedPreferences. The value is a comma-separated list.
   Future<List<String>> _fetchSpeedModels() async {
     try {
@@ -1440,8 +1440,8 @@ class AiCopilotService {
         );
       }
 
-      final remoteConfig = FirebaseRemoteConfig.instance;
-      await remoteConfig.fetchAndActivate().timeout(const Duration(seconds: 15));
+      final remoteConfig = RemoteConfigService();
+      await remoteConfig.load();
 
       final modelString = remoteConfig.getString(_remoteConfigKey);
       

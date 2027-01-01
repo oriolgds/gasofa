@@ -14,7 +14,7 @@ class BrandService {
   factory BrandService() => _instance;
   BrandService._internal();
 
-  static const _manifestUrl = 'https://gasofas.pages.dev/v1/brands.json';
+  static const _manifestUrl = 'https://gasofas.pages.dev/v2/images/brands.json';
 
   List<BrandEntity> _brands = [];
   bool _loaded = false;

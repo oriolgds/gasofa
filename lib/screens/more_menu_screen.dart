@@ -7,7 +7,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../services/analytics_service.dart';
 import '../services/update_service.dart';
 import '../providers/tutorial_provider.dart';
 import '../config/design_tokens.dart';
@@ -39,7 +38,6 @@ class MoreMenuScreen extends StatelessWidget {
             subtitle: 'discount_plans_subtitle'.tr(),
             icon: Icons.local_offer_rounded,
             onTap: () {
-              AnalyticsService.logPageView('discounts');
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -53,7 +51,6 @@ class MoreMenuScreen extends StatelessWidget {
             subtitle: 'announcements_subtitle'.tr(),
             icon: Icons.card_giftcard_rounded,
             onTap: () {
-              AnalyticsService.logPageView('announcements');
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -67,7 +64,6 @@ class MoreMenuScreen extends StatelessWidget {
             subtitle: 'eu_stats_subtitle'.tr(),
             icon: Icons.bar_chart_rounded,
             onTap: () {
-              AnalyticsService.logPageView('eu_stats');
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const EuStatsScreen()),
@@ -129,7 +125,6 @@ class MoreMenuScreen extends StatelessWidget {
             subtitle: 'about_gasofa_subtitle'.tr(),
             icon: Icons.info_outline_rounded,
             onTap: () {
-              AnalyticsService.logPageView('about');
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const AboutScreen()),

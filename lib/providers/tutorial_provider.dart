@@ -1,10 +1,8 @@
 /// Tutorial state management
 library;
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../services/preferences_service.dart';
-import '../services/analytics_service.dart';
 
 /// All tutorial steps in linear order.
 /// Steps 0-4: MainShell bottom nav walkthrough (informational, no forced navigation)
@@ -65,16 +63,6 @@ class TutorialProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await PreferencesService.getInstance();
     await prefs.completeTutorial();
-
-    try {
-      if (skipped) {
-        await AnalyticsService.logEvent('tutorial_skipped');
-      } else {
-        await AnalyticsService.logEvent('tutorial_completed');
-      }
-    } catch (e) {
-      debugPrint('Error logging tutorial analytics: $e');
-    }
   }
 
   /// Skip the tutorial (same as complete but called from skip button).

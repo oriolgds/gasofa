@@ -21,7 +21,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:msgpack_dart/msgpack_dart.dart' as msgpack;
-import 'package:firebase_remote_config/firebase_remote_config.dart';
+import 'remote_config_service.dart';
 import '../models/gas_station.dart';
 import '../models/fuel_type.dart';
 import '../models/historical_price_entry.dart';
@@ -39,6 +39,7 @@ class PriceHistoryService {
 
   static const _platform = MethodChannel('com.oriolgds/gasofa/play_integrity');
   final DatabaseService _db = DatabaseService();
+  final RemoteConfigService _remoteConfig = RemoteConfigService();
 
   // ── Cache TTLs ─────────────────────────────────────────────────────────────
 
@@ -52,7 +53,7 @@ class PriceHistoryService {
   // ── API ────────────────────────────────────────────────────────────────────
 
   String get _apiBaseUrl {
-    String url = FirebaseRemoteConfig.instance.getString('api_url');
+    String url = _remoteConfig.getString('api_url');
     if (url.endsWith('/')) {
       url = url.substring(0, url.length - 1);
     }
@@ -62,8 +63,7 @@ class PriceHistoryService {
     return url;
   }
 
-  String get _appToken =>
-      FirebaseRemoteConfig.instance.getString('history_app_token');
+  String get _appToken => _remoteConfig.getString('history_app_token');
 
   // ── Public API ─────────────────────────────────────────────────────────────
 
@@ -240,6 +240,7 @@ class PriceHistoryService {
     String stationId,
     String interval,
   ) async {
+    await _remoteConfig.load();
     String? integrityToken;
     String? cloudflareToken;
     final isLongInterval = ['year1', 'year2', 'year5'].contains(interval);

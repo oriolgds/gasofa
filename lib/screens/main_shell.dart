@@ -30,7 +30,6 @@ import '../widgets/announcement_modal.dart';
 import '../widgets/announcement_overlay.dart';
 import '../models/announcement.dart';
 import 'discounts_screen.dart';
-import '../services/analytics_service.dart';
 import '../services/location_service.dart';
 import 'package:home_widget/home_widget.dart';
 
@@ -488,26 +487,8 @@ class _MainShellState extends State<MainShell> {
     }
 
     setState(() => _navIndex = index);
-    _logPageViewForIndex(index);
     if (_pageController.hasClients) {
       _pageController.jumpToPage(_pageIndex);
-    }
-  }
-
-  void _logPageViewForIndex(int index) {
-    switch (index) {
-      case 0:
-        AnalyticsService.logPageView('list');
-        break;
-      case 1:
-        AnalyticsService.logPageView('map');
-        break;
-      case 3:
-        AnalyticsService.logPageView('favorites');
-        break;
-      case 4:
-        AnalyticsService.logPageView('more_menu');
-        break;
     }
   }
 
@@ -624,7 +605,6 @@ class _MainShellState extends State<MainShell> {
             if (index == 3) newNavIndex = 4;
             if (_navIndex != newNavIndex) {
               setState(() => _navIndex = newNavIndex);
-              _logPageViewForIndex(newNavIndex);
             }
           },
           children: [

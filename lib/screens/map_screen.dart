@@ -28,7 +28,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'station_detail_screen.dart';
 import '../widgets/app_ui.dart';
 import '../widgets/filter_sheet.dart';
-import '../services/analytics_service.dart';
 import 'package:gasofa/widgets/copilot_bottom_sheet.dart';
 import '../providers/route_provider.dart';
 import '../widgets/route_input_sheet.dart';
@@ -324,9 +323,6 @@ class _MapScreenRedesignedState extends State<MapScreenRedesigned> {
                   if (_debounce?.isActive ?? false) _debounce!.cancel();
                   _debounce = Timer(const Duration(milliseconds: 200), () {
                     if (mounted) {
-                      if (position.zoom < _currentZoom) {
-                        AnalyticsService.logMapZoomOut(position.zoom);
-                      }
                       setState(() {
                         _currentBounds = position.visibleBounds;
                         _currentZoom = position.zoom;

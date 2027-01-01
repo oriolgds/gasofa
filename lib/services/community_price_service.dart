@@ -5,14 +5,13 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:firebase_remote_config/firebase_remote_config.dart';
+import 'remote_config_service.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import '../models/country.dart';
 import '../models/fuel_type.dart';
 import '../models/community_price_entity.dart';
 import '../models/fast_hash.dart';
 import 'database_service.dart';
-import 'analytics_service.dart';
 
 enum CommunityPriceErrorType { dailyLimitExceeded, alreadyVoted, generic }
 
@@ -33,9 +32,10 @@ class CommunityPriceService {
   CommunityPriceService._internal();
 
   final DatabaseService _db = DatabaseService();
+  final RemoteConfigService _remoteConfig = RemoteConfigService();
 
   String get _apiBaseUrl {
-    String url = FirebaseRemoteConfig.instance.getString('api_url');
+    String url = _remoteConfig.getString('api_url');
     if (url.endsWith('/')) {
       url = url.substring(0, url.length - 1);
     }
@@ -48,8 +48,7 @@ class CommunityPriceService {
     return url;
   }
 
-  String get _appToken =>
-      FirebaseRemoteConfig.instance.getString('history_app_token');
+  String get _appToken => _remoteConfig.getString('history_app_token');
 
   Future<String> _getUserId() async {
     try {
@@ -137,6 +136,7 @@ class CommunityPriceService {
     }
 
     try {
+      await _remoteConfig.load();
       final baseUrl = _apiBaseUrl;
       final uri = Uri.parse(baseUrl).replace(
         queryParameters: {
@@ -224,6 +224,7 @@ class CommunityPriceService {
       ..updatedAt = DateTime.now();
 
     try {
+      await _remoteConfig.load();
       final baseUrl = _apiBaseUrl;
       final uri = Uri.parse(baseUrl).replace(
         queryParameters: {if (_appToken.isNotEmpty) 'token': _appToken},
@@ -260,34 +261,13 @@ class CommunityPriceService {
       // Save to local Isar DB on success
       await _db.saveCommunityPrice(entity);
 
-      AnalyticsService.logCommunityPriceReported(
-        stationId: stationId,
-        fuelType: fuelType.name,
-        price: price,
-        country: country.code,
-      );
-
       return entity;
-    } on CommunityPriceException catch (e) {
-      AnalyticsService.logCommunityPriceError(
-        action: 'report',
-        errorType: e.type.name,
-        stationId: stationId,
-        fuelType: fuelType.name,
-        errorMessage: e.message,
-      );
+    } on CommunityPriceException {
       rethrow;
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[CommunityPriceService] Report sync error: $e');
       }
-      AnalyticsService.logCommunityPriceError(
-        action: 'report',
-        errorType: CommunityPriceErrorType.generic.name,
-        stationId: stationId,
-        fuelType: fuelType.name,
-        errorMessage: e.toString(),
-      );
       throw const CommunityPriceException(CommunityPriceErrorType.generic);
     }
   }
@@ -311,6 +291,7 @@ class CommunityPriceService {
     await _db.saveCommunityPrice(entity);
 
     try {
+      await _remoteConfig.load();
       final baseUrl = '$_apiBaseUrl/community/like';
       final uri = Uri.parse(baseUrl).replace(
         queryParameters: {if (_appToken.isNotEmpty) 'token': _appToken},
@@ -348,33 +329,13 @@ class CommunityPriceService {
         _handleErrorResponse(response);
       }
 
-      AnalyticsService.logCommunityPriceLiked(
-        stationId: entity.stationId,
-        fuelType: entity.fuelType,
-        reportId: entity.reportId,
-        likesCount: entity.likes,
-      );
-    } on CommunityPriceException catch (e) {
-      AnalyticsService.logCommunityPriceError(
-        action: 'like',
-        errorType: e.type.name,
-        stationId: entity.stationId,
-        fuelType: entity.fuelType,
-        errorMessage: e.message,
-      );
+    } on CommunityPriceException {
       rethrow;
     } catch (e) {
       if (kDebugMode) debugPrint('[CommunityPriceService] Like sync error: $e');
       entity.likes = originalLikes;
       entity.isLikedByMe = originalLiked;
       await _db.saveCommunityPrice(entity);
-      AnalyticsService.logCommunityPriceError(
-        action: 'like',
-        errorType: CommunityPriceErrorType.generic.name,
-        stationId: entity.stationId,
-        fuelType: entity.fuelType,
-        errorMessage: e.toString(),
-      );
       throw const CommunityPriceException(CommunityPriceErrorType.generic);
     }
 
@@ -387,6 +348,7 @@ class CommunityPriceService {
     String country = 'ES',
   }) async {
     try {
+      await _remoteConfig.load();
       final baseUrl = _apiBaseUrl;
       final uri = Uri.parse(baseUrl).replace(
         queryParameters: {

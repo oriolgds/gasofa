@@ -1,7 +1,8 @@
 # Remote Config Announcements
 
-This app supports dynamic announcements fetched from Firebase Remote Config.
-The configuration key must be named `announcements` and its value must be a valid JSON array of objects.
+This app supports dynamic announcements fetched from the self-hosted remote config endpoint:
+`https://gasofas.pages.dev/v2/remote/gasofa.json`.
+The `announcements` field in the response must be a valid JSON array of objects.
 
 ## Data Structure
 
