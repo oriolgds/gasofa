@@ -84,6 +84,30 @@ class AboutScreen extends StatelessWidget {
                         },
                       ),
                       const SizedBox(height: AppDesign.sectionSpacing),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: () => _launchUrl(
+                            'https://github.com/oriolgds/gasofa',
+                          ),
+                          icon: const Icon(Icons.code_rounded),
+                          label: Text('view_source_code'.tr()),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: theme.colorScheme.primary,
+                            foregroundColor: theme.colorScheme.onPrimary,
+                            textStyle: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 18),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: AppDesign.rounded(
+                                AppDesign.controlRadius,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppDesign.sectionSpacing),
                       const _UpdateCard(),
                       const SizedBox(height: AppDesign.sectionSpacing),
                     ],

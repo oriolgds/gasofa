@@ -98,6 +98,7 @@
   "taxes": "Taxes",
   "about": "About",
   "version_build": "Version {} (Build {})",
+  "view_source_code": "View source code on GitHub",
   "legal_notice_data_source": "Legal Notice and Data Source",
   "disclaimer": "Disclaimer:",
   "disclaimer_text": "Gasofa is an independent application developed by third parties and is NOT affiliated, associated, authorized, endorsed or officially connected in any way with the Ministry for the Ecological Transition and the Demographic Challenge of Spain, or with any other government entity.",

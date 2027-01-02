@@ -98,6 +98,7 @@
   "taxes": "Impostos",
   "about": "Sobre nosaltres",
   "version_build": "Versió {} (Build {})",
+  "view_source_code": "Veure el codi font a GitHub",
   "legal_notice_data_source": "Avís Legal i Font de Dades",
   "disclaimer": "Renúncia de responsabilitat:",
   "disclaimer_text": "Gasofa és una aplicació independent desenvolupada per tercers i NO està afiliada, associada, autoritzada, recolzada ni connectada oficialment de cap manera amb el Ministeri per a la Transició Ecològica i el Repte Demogràfic d'Espanya, ni amb cap altra entitat governamental.",
