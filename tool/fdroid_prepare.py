@@ -1,5 +1,3 @@
-import argparse
-import json
 from pathlib import Path
 
 
@@ -107,43 +105,7 @@ def disable_android_update_plugin() -> None:
     pubspec.write_text(contents[: contents.index(flutter_section)] + "\n")
 
 
-def finalize_flutter_plugins() -> None:
-    plugin_file = Path(".flutter-plugins-dependencies")
-    if not plugin_file.is_file():
-        raise SystemExit("Flutter plugin dependency metadata is missing")
-
-    metadata = json.loads(plugin_file.read_text())
-    android_plugins = metadata.get("plugins", {}).get("android")
-    if not isinstance(android_plugins, list):
-        raise SystemExit("Flutter Android plugin metadata is missing")
-
-    disabled_plugins = {"in_app_review", "in_app_update"}
-    metadata["plugins"]["android"] = [
-        plugin
-        for plugin in android_plugins
-        if plugin.get("name") not in disabled_plugins
-    ]
-    remaining = {
-        plugin.get("name")
-        for plugin in metadata["plugins"]["android"]
-        if plugin.get("name") in disabled_plugins
-    }
-    if remaining:
-        raise SystemExit(
-            "Google Play plugins remain registered for Android: "
-            + ", ".join(sorted(remaining))
-        )
-    plugin_file.write_text(json.dumps(metadata, separators=(",", ":")) + "\n")
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--finalize", action="store_true")
-    args = parser.parse_args()
-    if args.finalize:
-        finalize_flutter_plugins()
-        return
-
     prepare_geolocator()
     disable_android_plugin("in_app_review")
     disable_android_update_plugin()
