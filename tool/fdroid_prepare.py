@@ -74,41 +74,8 @@ def prepare_geolocator() -> None:
     fused_client.unlink()
 
 
-def disable_android_plugin(name: str) -> None:
-    pubspec = find_package(name) / "pubspec.yaml"
-    lines = pubspec.read_text().splitlines(keepends=True)
-    android_blocks = [
-        index for index, line in enumerate(lines) if line == "      android:\n"
-    ]
-    if len(android_blocks) != 1:
-        raise SystemExit(f"Could not locate {name} Android plugin entry")
-
-    start = android_blocks[0]
-    end = start + 1
-    while end < len(lines):
-        line = lines[end]
-        if line.strip() and len(line) - len(line.lstrip()) <= 6:
-            break
-        end += 1
-    if end == start + 1:
-        raise SystemExit(f"{name} Android plugin entry is empty")
-    del lines[start:end]
-    pubspec.write_text("".join(lines))
-
-
-def disable_android_update_plugin() -> None:
-    pubspec = find_package("in_app_update") / "pubspec.yaml"
-    contents = pubspec.read_text()
-    flutter_section = "\nflutter:\n"
-    if contents.count(flutter_section) != 1:
-        raise SystemExit("Could not locate in_app_update Flutter plugin section")
-    pubspec.write_text(contents[: contents.index(flutter_section)] + "\n")
-
-
 def main() -> None:
     prepare_geolocator()
-    disable_android_plugin("in_app_review")
-    disable_android_update_plugin()
 
 
 if __name__ == "__main__":

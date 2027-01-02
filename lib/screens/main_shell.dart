@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
+
 import '../config/design_tokens.dart';
 import '../models/fuel_type.dart';
 import '../providers/gas_stations_provider.dart';
@@ -20,9 +21,7 @@ import 'list_screen.dart';
 import 'map_screen.dart';
 import 'favorites_screen.dart';
 import 'more_menu_screen.dart';
-import '../services/update_service.dart';
 import '../services/preferences_service.dart';
-import '../services/review_service.dart';
 import 'station_detail_screen.dart';
 import '../providers/announcements_provider.dart';
 import 'announcements_screen.dart';
@@ -31,6 +30,7 @@ import '../widgets/announcement_overlay.dart';
 import '../models/announcement.dart';
 import 'discounts_screen.dart';
 import '../services/location_service.dart';
+
 import 'package:home_widget/home_widget.dart';
 
 enum AppBarShowcaseTarget { fuel, wallet }
@@ -441,20 +441,6 @@ class _MainShellState extends State<MainShell> {
     final provider = context.read<GasStationsProvider>();
     await provider.performOptimizedInitialLoad();
 
-    // Check for updates at startup
-    if (mounted) {
-      context.read<UpdateService>().checkForUpdate();
-    }
-
-    // Check if we should show the review dialog
-    if (mounted) {
-      final prefs = await PreferencesService.getInstance();
-      final reviewService = ReviewService(prefs);
-      if (mounted) {
-        await reviewService.handleAppStartup(context);
-      }
-    }
-
     // Start tutorial if not completed (triggered right after onboarding/first data load)
     if (mounted) {
       final tutorialProvider = context.read<TutorialProvider>();
@@ -772,8 +758,8 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _buildNavigationBar(BuildContext context) {
-    return Consumer2<UpdateService, AnnouncementsProvider>(
-      builder: (context, updateService, announcements, _) {
+    return Consumer<AnnouncementsProvider>(
+      builder: (context, announcements, _) {
         final provider = context.read<GasStationsProvider>();
         final isLoading =
             provider.loadingState == LoadingState.loading ||
@@ -809,9 +795,7 @@ class _MainShellState extends State<MainShell> {
               key: _moreNavKey,
               icon: Icons.menu_rounded,
               label: 'more'.tr(),
-              hasBadge:
-                  updateService.updateAvailable ||
-                  announcements.unseenAnnouncements.isNotEmpty,
+              hasBadge: announcements.unseenAnnouncements.isNotEmpty,
             ),
           ],
         );
@@ -820,8 +804,8 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _buildNavigationRail(BuildContext context) {
-    return Consumer2<UpdateService, AnnouncementsProvider>(
-      builder: (context, updateService, announcements, _) {
+    return Consumer<AnnouncementsProvider>(
+      builder: (context, announcements, _) {
         final provider = context.read<GasStationsProvider>();
         final isLoading =
             provider.loadingState == LoadingState.loading ||
@@ -860,9 +844,7 @@ class _MainShellState extends State<MainShell> {
               key: _moreNavKey,
               icon: Icons.menu_rounded,
               label: 'more'.tr(),
-              hasBadge:
-                  updateService.updateAvailable ||
-                  announcements.unseenAnnouncements.isNotEmpty,
+              hasBadge: announcements.unseenAnnouncements.isNotEmpty,
             ),
           ],
         );
@@ -1154,9 +1136,8 @@ class WalletAppBarButton extends StatelessWidget {
     if (controller.expandedTarget == AppBarShowcaseTarget.wallet) {
       controller.collapse();
     }
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (context) => const DiscountsScreen()));
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (context) => const DiscountsScreen()));
   }
 
   @override

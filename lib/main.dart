@@ -1,20 +1,23 @@
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
+
 import 'app.dart';
 import 'providers/gas_stations_provider.dart';
 import 'providers/discounts_provider.dart';
 import 'providers/user_discounts_provider.dart';
 import 'services/preferences_service.dart';
-import 'services/update_service.dart';
 import 'providers/eu_stats_provider.dart';
 import 'providers/tutorial_provider.dart';
 import 'providers/announcements_provider.dart';
 import 'providers/route_provider.dart';
+
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:home_widget/home_widget.dart';
+
 import 'services/widget_sync_service.dart';
 
 void main() async {
@@ -63,7 +66,6 @@ void main() async {
           ),
           ChangeNotifierProvider(create: (_) => DiscountsProvider()),
 
-          ChangeNotifierProvider(create: (_) => UpdateService()),
           ChangeNotifierProvider(create: (_) => EuStatsProvider()),
           ChangeNotifierProvider(create: (_) => TutorialProvider()),
           ChangeNotifierProvider(create: (_) => AnnouncementsProvider(prefs)),

@@ -7,9 +7,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../services/update_service.dart';
 import '../providers/tutorial_provider.dart';
-import '../config/design_tokens.dart';
 import '../widgets/app_ui.dart';
 import 'about_screen.dart';
 import 'announcements_screen.dart';
@@ -22,155 +20,138 @@ class MoreMenuScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<UpdateService>(
-      builder: (context, updateService, _) {
-        final generalItems = [
-          _MoreMenuItem(
-            title: 'language'.tr(),
-            subtitle: _getLanguageName(context.locale.languageCode),
-            icon: Icons.language_rounded,
-            onTap: () => _showLanguageDialog(context),
-          ),
-        ];
-        final discoverItems = [
-          _MoreMenuItem(
-            title: 'discount_plans'.tr(),
-            subtitle: 'discount_plans_subtitle'.tr(),
-            icon: Icons.local_offer_rounded,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const DiscountsScreen(),
-                ),
-              );
-            },
-          ),
-          _MoreMenuItem(
-            title: 'announcements'.tr(),
-            subtitle: 'announcements_subtitle'.tr(),
-            icon: Icons.campaign_rounded,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const AnnouncementsScreen(),
-                ),
-              );
-            },
-          ),
-          _MoreMenuItem(
-            title: 'eu_stats'.tr(),
-            subtitle: 'eu_stats_subtitle'.tr(),
-            icon: Icons.bar_chart_rounded,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const EuStatsScreen()),
-              );
-            },
-          ),
-        ];
-        final communityItems = [
-          _MoreMenuItem(
-            title: 'suggestions_feedback'.tr(),
-            subtitle: 'suggestions_feedback_subtitle'.tr(),
-            icon: Icons.feedback_outlined,
-            onTap: () => _showContactOptionsBottomSheet(context),
-          ),
-          _MoreMenuItem(
-            title: 'rate_app'.tr(),
-            subtitle: 'rate_app_subtitle'.tr(),
-            icon: Icons.star_outline_rounded,
-            onTap: () => _launch(
-              context,
-              'https://play.google.com/store/apps/details?id=com.oriolgds.gasofa',
+    final generalItems = [
+      _MoreMenuItem(
+        title: 'language'.tr(),
+        subtitle: _getLanguageName(context.locale.languageCode),
+        icon: Icons.language_rounded,
+        onTap: () => _showLanguageDialog(context),
+      ),
+    ];
+    final discoverItems = [
+      _MoreMenuItem(
+        title: 'discount_plans'.tr(),
+        subtitle: 'discount_plans_subtitle'.tr(),
+        icon: Icons.local_offer_rounded,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const DiscountsScreen()),
+          );
+        },
+      ),
+      _MoreMenuItem(
+        title: 'announcements'.tr(),
+        subtitle: 'announcements_subtitle'.tr(),
+        icon: Icons.campaign_rounded,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const AnnouncementsScreen(),
             ),
-          ),
-          _MoreMenuItem(
-            title: 'share_with_friends'.tr(),
-            subtitle: 'share_with_friends_subtitle'.tr(),
-            icon: Icons.share_rounded,
-            onTap: () {
-              SharePlus.instance.share(
-                ShareParams(
-                  text: 'share_text'.tr(),
-                  subject: 'share_subject'.tr(),
-                ),
-              );
-            },
-          ),
-          _MoreMenuItem(
-            title: 'official_website'.tr(),
-            subtitle: 'official_website_subtitle'.tr(),
-            icon: Icons.public_rounded,
-            onTap: () => _launch(context, 'https://gasofa.tech'),
-          ),
-          _MoreMenuItem(
-            title: 'telegram_bot'.tr(),
-            subtitle: 'telegram_bot_subtitle'.tr(),
-            icon: Icons.telegram,
-            onTap: () => _launch(context, 'https://t.me/appgasofa_bot'),
-          ),
-        ];
-        final aboutItems = [
-          _MoreMenuItem(
-            title: 'replay_tutorial'.tr(),
-            subtitle: 'replay_tutorial_subtitle'.tr(),
-            icon: Icons.school_rounded,
-            onTap: () => _replayTutorial(context),
-          ),
-          _MoreMenuItem(
-            title: 'about_gasofa'.tr(),
-            subtitle: 'about_gasofa_subtitle'.tr(),
-            icon: Icons.info_outline_rounded,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const AboutScreen()),
-              );
-            },
-          ),
-        ];
+          );
+        },
+      ),
+      _MoreMenuItem(
+        title: 'eu_stats'.tr(),
+        subtitle: 'eu_stats_subtitle'.tr(),
+        icon: Icons.bar_chart_rounded,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const EuStatsScreen()),
+          );
+        },
+      ),
+    ];
+    final communityItems = [
+      _MoreMenuItem(
+        title: 'suggestions_feedback'.tr(),
+        subtitle: 'suggestions_feedback_subtitle'.tr(),
+        icon: Icons.feedback_outlined,
+        onTap: () => _showContactOptionsBottomSheet(context),
+      ),
+      _MoreMenuItem(
+        title: 'rate_app'.tr(),
+        subtitle: 'rate_app_subtitle'.tr(),
+        icon: Icons.star_outline_rounded,
+        onTap: () => _launch(
+          context,
+          'https://play.google.com/store/apps/details?id=com.oriolgds.gasofa',
+        ),
+      ),
+      _MoreMenuItem(
+        title: 'share_with_friends'.tr(),
+        subtitle: 'share_with_friends_subtitle'.tr(),
+        icon: Icons.share_rounded,
+        onTap: () {
+          SharePlus.instance.share(
+            ShareParams(text: 'share_text'.tr(), subject: 'share_subject'.tr()),
+          );
+        },
+      ),
+      _MoreMenuItem(
+        title: 'official_website'.tr(),
+        subtitle: 'official_website_subtitle'.tr(),
+        icon: Icons.public_rounded,
+        onTap: () => _launch(context, 'https://gasofa.tech'),
+      ),
+      _MoreMenuItem(
+        title: 'telegram_bot'.tr(),
+        subtitle: 'telegram_bot_subtitle'.tr(),
+        icon: Icons.telegram,
+        onTap: () => _launch(context, 'https://t.me/appgasofa_bot'),
+      ),
+    ];
+    final aboutItems = [
+      _MoreMenuItem(
+        title: 'replay_tutorial'.tr(),
+        subtitle: 'replay_tutorial_subtitle'.tr(),
+        icon: Icons.school_rounded,
+        onTap: () => _replayTutorial(context),
+      ),
+      _MoreMenuItem(
+        title: 'about_gasofa'.tr(),
+        subtitle: 'about_gasofa_subtitle'.tr(),
+        icon: Icons.info_outline_rounded,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const AboutScreen()),
+          );
+        },
+      ),
+    ];
 
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (updateService.updateAvailable) ...[
-                      _buildUpdateBanner(context, updateService),
-                      const SizedBox(height: 8),
-                    ],
-                    _buildMenuSection(
-                      context,
-                      'general'.tr(),
-                      generalItems,
-                      isFirst: true,
-                    ),
-                    _buildMenuSection(context, 'discover'.tr(), discoverItems),
-                    _buildMenuSection(
-                      context,
-                      'community_and_support'.tr(),
-                      communityItems,
-                      header: _buildDonationBanner(context),
-                    ),
-                    _buildMenuSection(
-                      context,
-                      'about_and_help'.tr(),
-                      aboutItems,
-                    ),
-                  ],
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildMenuSection(
+                  context,
+                  'general'.tr(),
+                  generalItems,
+                  isFirst: true,
                 ),
-              ),
+                _buildMenuSection(context, 'discover'.tr(), discoverItems),
+                _buildMenuSection(
+                  context,
+                  'community_and_support'.tr(),
+                  communityItems,
+                  header: _buildDonationBanner(context),
+                ),
+                _buildMenuSection(context, 'about_and_help'.tr(), aboutItems),
+              ],
             ),
-          ],
-        );
-      },
+          ),
+        ),
+      ],
     );
   }
 
@@ -196,9 +177,9 @@ class MoreMenuScreen extends StatelessWidget {
               padding: EdgeInsets.zero,
               child: ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: Theme.of(
-                    context,
-                  ).colorScheme.primaryContainer,
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer,
                   child: Icon(
                     item.icon,
                     color: Theme.of(context).colorScheme.onPrimaryContainer,
@@ -213,56 +194,6 @@ class MoreMenuScreen extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildUpdateBanner(BuildContext context, UpdateService updateService) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.all(Radius.circular(AppDesign.cardRadius)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.system_update_rounded,
-                color: theme.colorScheme.onErrorContainer,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'update_available'.tr(),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.onErrorContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      'update_ready_text'.tr(),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onErrorContainer,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => updateService.startFlexibleUpdate(),
-            child: Text('update_now'.tr()),
-          ),
-        ],
-      ),
     );
   }
 
@@ -305,9 +236,8 @@ class MoreMenuScreen extends StatelessWidget {
       mode: LaunchMode.externalApplication,
     );
     if (!launched && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('could_not_open_link'.tr())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('could_not_open_link'.tr())));
     }
   }
 

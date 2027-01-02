@@ -8,11 +8,6 @@ class PreferencesService {
   static const String _keyDefaultProvince = 'default_province';
   static const String _keySelectedCountry = 'selected_country';
 
-  // Review keys
-  static const String _keyAppLaunchCount = 'app_launch_count';
-  static const String _keyReviewDeclinedForever = 'review_declined_forever';
-  static const String _keyReviewLaterDate = 'review_later_date';
-
   // Copilot Vehicle Settings
   static const String _keyTankCapacity = 'tank_capacity';
   static const String _keyFuelConsumption = 'fuel_consumption';
@@ -55,32 +50,6 @@ class PreferencesService {
 
   Future<void> setSelectedCountry(String countryCode) async {
     await _prefs.setString(_keySelectedCountry, countryCode);
-  }
-
-  // --- Review Settings ---
-
-  int get appLaunchCount => _prefs.getInt(_keyAppLaunchCount) ?? 0;
-
-  Future<void> incrementAppLaunchCount() async {
-    final count = appLaunchCount + 1;
-    await _prefs.setInt(_keyAppLaunchCount, count);
-  }
-
-  bool get reviewDeclinedForever =>
-      _prefs.getBool(_keyReviewDeclinedForever) ?? false;
-
-  Future<void> setReviewDeclinedForever() async {
-    await _prefs.setBool(_keyReviewDeclinedForever, true);
-  }
-
-  DateTime? get reviewLaterDate {
-    final ms = _prefs.getInt(_keyReviewLaterDate);
-    if (ms == null) return null;
-    return DateTime.fromMillisecondsSinceEpoch(ms);
-  }
-
-  Future<void> setReviewLaterDate(DateTime date) async {
-    await _prefs.setInt(_keyReviewLaterDate, date.millisecondsSinceEpoch);
   }
 
   // --- Historical Price Fetch Settings ---
