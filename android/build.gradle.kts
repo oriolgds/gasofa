@@ -17,10 +17,6 @@ subprojects {
 }
 
 subprojects {
-    project.evaluationDependsOn(":app")
-}
-
-subprojects {
     if (project.path != ":app") {
         project.pluginManager.withPlugin("com.android.library") {
             val android = project.extensions.getByType(com.android.build.gradle.LibraryExtension::class.java)
