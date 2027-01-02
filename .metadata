@@ -4,7 +4,7 @@
 # This file should be version controlled and should not be manually edited.
 
 version:
-  revision: "3b62efc2a3da49882f43c372e0bc53daef7295a6"
+  revision: "fd84ba6db81a704a5cc59ea539c3ecc244c930b3"
   channel: "stable"
 
 project_type: app
