@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:in_app_review/in_app_review.dart';
+
+import '../config/build_config.dart';
 import 'preferences_service.dart';
 
 class ReviewService {
@@ -13,6 +15,8 @@ class ReviewService {
 
   /// Called on app startup to handle launch counting and potentially showing the review dialog.
   Future<void> handleAppStartup(BuildContext context) async {
+    if (isFdroidBuild) return;
+
     await _prefsService.incrementAppLaunchCount();
 
     if (_shouldShowReviewDialog()) {
