@@ -1,0 +1,5 @@
+GASOFA te ayuda a comparar precios de combustible y encontrar la gasolinera más barata cerca de ti.
+
+Consulta los precios en tiempo real en un mapa interactivo o en una lista ordenable, filtra por tipo de combustible, distancia, precio y ubicación, y guarda tus gasolineras favoritas para acceder rápidamente a ellas.
+
+Consulta los detalles de las gasolineras, sigue el historial de precios, descubre descuentos y utiliza la planificación de rutas para comparar el coste de tu viaje. GASOFA también funciona sin conexión con datos almacenados en caché y admite varios idiomas y temas claro y oscuro.
