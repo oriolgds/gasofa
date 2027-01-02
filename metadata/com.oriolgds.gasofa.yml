@@ -27,7 +27,7 @@ Builds:
       - web
       - windows
     prebuild:
-      - export flutterVersion=$(sed -n -E 's/.*revision: "(.*)"/\1/p' .metadata)
+      - export flutterVersion=$(sed -n -E 's/.*revision:[ ]*"(.*)"/\1/p' .metadata)
       - '[[ $flutterVersion ]]'
       - git -C $$flutter$$ checkout -f "$flutterVersion"
       - export PUB_CACHE=$(pwd)/.pub-cache
